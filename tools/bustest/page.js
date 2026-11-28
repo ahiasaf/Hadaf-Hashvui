@@ -145,13 +145,13 @@ function qEmpty(p) {
     ok((await pa2.textContent('.full .fh')) === 'אוטובוס 1 מלא', 'full banner');
     ok((await pa2.textContent('[data-tab="1"]')).indexOf('עלו 2/2') >= 0, 'live tab counter');
     ok((await pa2.textContent('.cnt')).indexOf('עלו 2 · מתוכנן 3 · פנויים 0') >= 0, 'live line', await pa2.textContent('.cnt'));
-    ok((await pa2.textContent('.lh')) === 'משבצים רק אם נשאר מקום באוטובוס' && (await pa2.textContent('.lt')).indexOf('עולה אחרון') >= 0, 'last group in A');
+    ok(!(await pa2.$('.lh')) && !(await pa2.$('.lt')), '"עולה אחרון" בוטל (8.99.627)');
     var ovb = await pa2.$('[data-ov="s|ז|3|' + A + '"]');
     ok(ovb && (await ovb.textContent()) === 'העברה לאוטובוס 2', 'move to first free bus');
     var pb2 = await page(b, port, W, '/bus?w=b&x=' + ad.b);
     await pb2.waitForSelector('[data-me]'); await pb2.click('[data-me="0"]');
-    await pb2.waitForSelector('.lh');
-    ok((await pb2.textContent('.lh')).indexOf('רק אם נשאר מקום') >= 0, 'last group in B');
+    await pb2.waitForSelector('.row .hb');
+    ok(!(await pb2.$('.lh')), 'no last group in B');
     await ovb.click();
     await pa2.waitForFunction(function () { return !document.querySelector('[data-ov]') && !document.querySelector('#say').textContent; });
     await qEmpty(pa2);
@@ -162,7 +162,8 @@ function qEmpty(p) {
     ok((await pb2.textContent('.row.gone')).indexOf('הועבר לאוטובוס 2') >= 0, 'grey at original rav');
     ok(await pb2.$('.row.gone .hb') === null, 'not markable');
     await pa2.click('[data-tab="2"]');
-    await pa2.click('[data-mv="s|ז|3|' + A + '"][data-v="1"]');
+    ok(await pa2.$eval('[data-mv="s|ז|3|' + A + '"][data-v="1"]', function (e) { return e.disabled && e.className === 'fu'; }), 'full bus locked (8.99.627)');
+    await pa2.click('[data-mv="s|ז|3|' + A + '"][data-v="3"]');
     await pa2.waitForFunction(function () { return !document.querySelector('#say').textContent || true; });
     await qEmpty(pa2);
     ok(st.d[ri][12] === '', 'regular move clears from', st.d[ri]);

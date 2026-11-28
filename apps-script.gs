@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 291;
+var SCRIPT_VERSION = 292;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -21552,7 +21552,10 @@ function tzmRoute_(P) {
      w=adm&key=READ_KEY — אחיאסף. שמות פרמטרים: לא c/sid/rt (שמורים בגוגל).
    ============================================================ */
 var BUS_TAB_ = 'צמאה — אוטובוסים';
-var BUS_COLS_ = ['אוטובוס', 'מנהל', 'רבנים נוספים', 'מלא'];
+var BUS_COLS_ = ['אוטובוס', 'מנהל', 'רבנים נוספים', 'מלא', 'קיבולת'];
+/* 8.99.624 (אחיאסף 28.11): "קיבולת" לכל אוטובוס (ריק = BUS_CAP). מתווסף/מוסר/משתנה מהמסך (?bus=bcfg).
+   "עולה אחרון" בוטל — העמודה בלשונית השיבוץ נשארת ואינה נקראת. אוטובוס מלא (עלו ≥ קיבולת, או "מילאתי") —
+   כפתור המספר שלו נעול במסך המנהל. */
 /* "מלא" (בריף v5): הרב לחץ "מילאתי את האוטובוס" — מתי · מי. ריק = לא סומן. האיפוס לנסיעה חזרה מנקה, השחזור מחזיר. */
 var BUS_ST_TAB_ = 'צמאה — שיבוץ';
 var BUS_ST_COLS_ = ['מפתח', 'סוג', 'שכבה', 'כיתה'].concat(['שם'], ['אוטובוס', 'הגיע', 'אישור הורים', 'אישר', 'אישור ניהול', 'עודכן', 'עולה אחרון', 'הועבר מ']);
@@ -21564,6 +21567,7 @@ var BUS_LOG_COLS_ = ['מתי', 'מי', 'אוטובוס', 'מסומנים', 'מס
 function busLock_() { return LockService.getDocumentLock() || LockService.getUserLock(); }
 function busP_() { return PropertiesService.getScriptProperties(); }
 function busCap_() { var v = +busP_().getProperty('BUS_CAP'); return v > 0 ? v : 50; }
+function busCapOk_(v) { v = Math.floor(+v); return v > 0 && v < 200 ? v : 0; }
 function busCnt_() { var v = +busP_().getProperty('BUS_CNT'); return v > 0 && v < 40 ? v : 6; }
 function busKeyOf_(w, make) {
   var name = 'BUS_KEY_' + w.toUpperCase(), P = busP_(), k = P.getProperty(name) || '';
@@ -21615,7 +21619,7 @@ function busBuses_() {
   L.forEach(function (o) { var b = +o['אוטובוס']; if (b > 0) at[b] = o; });
   for (var b = 1; b <= cnt; b++) {
     var o = at[b] || {};
-    out.push({ b: b, m: tzmNm_(o['מנהל']), r: busNames_(o['רבנים נוספים']), f: o['מלא'] ? 1 : 0 });
+    out.push({ b: b, m: tzmNm_(o['מנהל']), r: busNames_(o['רבנים נוספים']), f: o['מלא'] ? 1 : 0, c: busCapOk_(o['קיבולת']) || busCap_() });
   }
   return out;
 }
@@ -21690,7 +21694,7 @@ function busState_() {
   var out = { cap: busCap_(), cnt: busCnt_(), buses: S.B, p: S.rows.map(function (o) {
     return [o['מפתח'], o['סוג'] === 'צוות' ? 'r' : 's', o['שכבה'], o['כיתה'], o['שם'], +o['אוטובוס'] || 0, o['הגיע'] ? 1 : 0, busAp_(o),
       o['אישור ניהול'] ? 1 : 0, o['אישור הורים'] === 'כן' ? 'y' : o['אישור הורים'] === 'לא' ? 'n' : '',
-      o['עולה אחרון'] ? 1 : 0, +o['הועבר מ'] || 0];
+      0, +o['הועבר מ'] || 0];
   }) };
   try { rc.put('bus:st', JSON.stringify(out), 10); } catch (x) {}
   return out;
@@ -21756,6 +21760,8 @@ function busBatch_(role, P) {
       if (!ok || !ok[role] || !Q.k) { res[i] = 'denied'; return; }
       var r = busPut_(role, Q, sh, at);
       if (r.status !== 'ok') { res[i] = r.status; return; }
+      /* רב אוטובוס שהועבר — גם בלשונית האוטובוסים, כך שהמסך שלו עובר לאוטובוס החדש. */
+      if (Q.f === 'b' && at[Q.k]['סוג'] === 'צוות' && r.val) r.rav = busRavMv_(at[Q.k]['שם'], +r.val);
       done.push({ i: i, r: r });
     });
     if (done.length) { SpreadsheetApp.flush(); busBust_(); }
@@ -21763,7 +21769,7 @@ function busBatch_(role, P) {
       if (d.full) {
         var back = String(d.full.sh.getRange(d.full.r, d.col).getDisplayValue() || '').trim();
         res[d.i] = !!back === d.on ? 'ok' : 'error';
-      } else res[d.i] = busBack_(sh, d.r) ? 'ok' : 'error';
+      } else res[d.i] = busBack_(sh, d.r) && (!d.r.rav || busRavAt_(d.r.rav.n) === d.r.rav.b) ? 'ok' : 'error';
     });
     return { status: 'ok', res: res };
   } finally { lk.releaseLock(); }
@@ -21860,7 +21866,7 @@ function busFullRow_(bn, make) {
   var sh = busHead_(BUS_TAB_, BUS_COLS_), L = busRead_(sh, BUS_COLS_);
   for (var i = 0; i < L.length; i++) if (+L[i]['אוטובוס'] === bn) return { sh: sh, r: L[i].r, v: L[i]['מלא'] };
   if (!make) return null;
-  sh.appendRow([bn, '', '', '']);
+  sh.appendRow([bn, '', '', '', '']);
   SpreadsheetApp.flush();
   return { sh: sh, r: sh.getLastRow(), v: '' };
 }
@@ -21877,6 +21883,63 @@ function busFull_(role, P) {
     busBust_();
     var back = String(fr.sh.getRange(fr.r, col).getDisplayValue() || '').trim();
     return !!back === on ? { status: 'ok', f: on ? 1 : 0 } : { status: 'error' };
+  } finally { lk.releaseLock(); }
+}
+/* רב אוטובוס (מנהל או רבנים נוספים) → האוטובוס to בלשונית האוטובוסים. מי שאינו שם — לא נוגעים (נוסע בלבד).
+   בלי נעילה משלו — נקרא מתוך busBatch_. מחזיר { n, b } לבדיקה חוזרת, או null. */
+function busRavMv_(n, to) {
+  n = tzmNm_(n);
+  var sh = busHead_(BUS_TAB_, BUS_COLS_), L = busRead_(sh, BUS_COLS_), mC = BUS_COLS_.indexOf('מנהל') + 1, rC = BUS_COLS_.indexOf('רבנים נוספים') + 1, had = false;
+  L.forEach(function (o) {
+    if (tzmNm_(o['מנהל']) === n) { sh.getRange(o.r, mC).setValue(''); o['מנהל'] = ''; had = true; }
+    var R = busNames_(o['רבנים נוספים']);
+    if (R.indexOf(n) >= 0) { o['רבנים נוספים'] = R.filter(function (x) { return x !== n; }).join(', '); sh.getRange(o.r, rC).setValue(o['רבנים נוספים']); had = true; }
+  });
+  if (!had) return null;
+  var T = null;
+  L.forEach(function (o) { if (+o['אוטובוס'] === to) T = o; });
+  if (!T) { var fr = busFullRow_(to, true); T = { r: fr.r, 'מנהל': '', 'רבנים נוספים': '' }; }
+  if (!tzmNm_(T['מנהל'])) sh.getRange(T.r, mC).setValue(n);
+  else sh.getRange(T.r, rC).setValue(busNames_(T['רבנים נוספים']).concat([n]).join(', '));
+  return { n: n, b: to };
+}
+function busRavAt_(n) {
+  var at = 0;
+  busBuses_().forEach(function (o) { if (o.m === n || o.r.indexOf(n) >= 0) at = o.b; });
+  return at;
+}
+/* הגדרות האוטובוסים מהמסך (מנהל האירוע / אחיאסף): act=cap (bn, cap) · add (cap) · del (רק האחרון, וריק). */
+function busCfgB_(P) {
+  var act = String(P.act || ''), lk = busLock_();
+  if (!lk.tryLock(15000)) return { status: 'busy' };
+  try {
+    var cnt = busCnt_(), cC = BUS_COLS_.indexOf('קיבולת') + 1, cap = busCapOk_(P.cap), fr;
+    if (act === 'cap') {
+      var bn = +P.bn;
+      if (!(bn >= 1 && bn <= cnt) || !cap) return { status: 'error' };
+      fr = busFullRow_(bn, true);
+      fr.sh.getRange(fr.r, cC).setValue(cap);
+    } else if (act === 'add') {
+      if (!cap || cnt >= 39) return { status: 'error' };
+      fr = busFullRow_(cnt + 1, true);
+      fr.sh.getRange(fr.r, 2, 1, 4).setValues([['', '', '', cap]]);
+      busP_().setProperty('BUS_CNT', String(cnt + 1));
+    } else if (act === 'del') {
+      if (+P.bn !== cnt || cnt <= 1) return { status: 'last' };
+      var rows = busRead_(busHead_(BUS_ST_TAB_, BUS_ST_COLS_), BUS_ST_COLS_);
+      var B = busBuses_()[cnt - 1] || {};
+      if (B.m || (B.r || []).length || rows.some(function (o) { return +o['אוטובוס'] === cnt; })) return { status: 'used' };
+      fr = busFullRow_(cnt, false);
+      if (fr) fr.sh.getRange(fr.r, 2, 1, 4).setValues([['', '', '', '']]);
+      busP_().setProperty('BUS_CNT', String(cnt - 1));
+    } else return { status: 'error' };
+    SpreadsheetApp.flush();
+    busBust_();
+    var B2 = busBuses_();
+    if (act === 'cap' && B2[+P.bn - 1].c !== cap) return { status: 'error' };
+    if (act === 'add' && (B2.length !== cnt + 1 || B2[cnt].c !== cap)) return { status: 'error' };
+    if (act === 'del' && B2.length !== cnt - 1) return { status: 'error' };
+    return { status: 'ok', cnt: B2.length };
   } finally { lk.releaseLock(); }
 }
 function busLog_(P) {
@@ -21896,6 +21959,7 @@ function busRoute_(P) {
   if (op === 'undo') return busUndo_(role, P);
   if (op === 'full') return busFull_(role, P);
   if (op === 'log') return busLog_(P);
+  if (op === 'bcfg') return role === 'a' || role === 'adm' ? busCfgB_(P) : { status: 'denied' };
   if (role !== 'adm') return { status: 'denied' };
   if (op === 'adm') return { status: 'ok', p: busKeyOf_('p', true), a: busKeyOf_('a', true), b: busKeyOf_('b', true), cap: busCap_(), cnt: busCnt_() };
   if (op === 'cfg') {

@@ -149,6 +149,22 @@ body.hasbar{padding-bottom:calc(env(safe-area-inset-bottom) + 110px)}
 .noap{margin-bottom:12px;padding:10px 12px;border-radius:14px;background:#FDECEA;border:2px solid var(--stop)}
 .noap summary{font-weight:900;color:var(--stop);cursor:pointer}
 .noap div{padding:6px 0 0;font-weight:700}
+/* 8.99.627 (אחיאסף 28.11): שם בשורה אחת · אוטובוס מלא נעול באפור כהה · ניהול האוטובוסים. */
+.top .t b.nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .t b.nm span{font-weight:700;color:var(--ink-2);font-size:.9rem}
+.row .r2{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:6px}
+.mv button.fu,.mv button.fu[disabled]{background:#4A4A4A;border-color:#4A4A4A;color:#fff;opacity:1;cursor:not-allowed}
+.chips button.fu{background:#4A4A4A;border-color:#4A4A4A;color:#fff}
+.chips button.fu.on{outline:3px solid var(--green-d);outline-offset:2px}
+.bmg summary{font-weight:900;font-size:1.02rem;cursor:pointer}
+.bmg .br{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--rule);font-weight:800}
+.bmg .br:first-of-type{border-top:0}
+.bmg .br span{flex:1;white-space:nowrap}
+.bmg input{width:76px;border:1.5px solid var(--rule);border-radius:10px;padding:8px;font:inherit;font-size:16px;text-align:center}
+.bmg button{border:0;border-radius:10px;background:#1F4E8C;color:#fff;font:inherit;font-weight:900;padding:9px 12px;cursor:pointer}
+.bmg button.del{background:#fff;color:var(--stop);border:2px solid var(--stop)}
+.bmg button[disabled]{opacity:.5}
+.bmg .add{margin-top:10px;padding-top:10px;border-top:2px solid var(--rule)}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -317,7 +333,7 @@ function people() {
   var L = (S.d && S.d.p) || [];
   return L.map(function (x) {
     var o = S.dm === 'p' ? { k: x[0], t: 's', g: x[1], c: x[2], n: x[3], b: 0, h: 0, ap: x[4], ov: x[5], rv: x[6] }
-      : { k: x[0], t: x[1], g: x[2], c: x[3], n: x[4], b: x[5], h: x[6], ap: x[7], ov: x[8], rv: x[9], last: x[10] ? 1 : 0, mf: x[11] || 0 };
+      : { k: x[0], t: x[1], g: x[2], c: x[3], n: x[4], b: x[5], h: x[6], ap: x[7], ov: x[8], rv: x[9], mf: x[11] || 0 };
     if (PEND[o.k + '|h'] != null) o.h = PEND[o.k + '|h'];
     if (PEND[o.k + '|b'] != null) { if (PEND[o.k + '|mf'] != null) o.mf = PEND[o.k + '|mf']; o.b = PEND[o.k + '|b']; }
     if (PEND[o.k + '|ap'] != null) {
@@ -335,13 +351,13 @@ function flag(o) {
   return o.ap === 'y' ? '<span class="fl y">' + esc(UI.busFlagY) + '</span>' : '<span class="fl n">' + esc(UI.busFlagN) + '</span>';
 }
 function sub(o) { return o.t === 's' ? clsD(o.g, o.c) : UI.busStaff + (o.c ? ' · ' + o.c : ''); }
+/* השם בשורה אחת, והכיתה צמודה אליו אחרי נקודה — לא מספר בודד בשורה משלו. */
+function nmLine(o) { return '<b class="nm">' + esc(o.n) + ' <span>· ' + esc(sub(o)) + '</span></b>'; }
+/* קיבולת של אוטובוס (לכל אוטובוס משלו), ומלא = עלו ≥ קיבולת או שהרב סימן "מילאתי". */
+function capOf(b) { var o = ((S.d && S.d.buses) || [])[b - 1] || {}; return o.c || (S.d && S.d.cap) || 50; }
+function isFull(b, m) { var x = (m || stats())[b] || { h: 0 }; return x.h >= capOf(b) || !!busF(b); }
 function hBtn(o) {
   return '<button class="hb' + (o.h ? ' on' : '') + '" type="button" data-h="' + esc(o.k) + '">' + esc(o.h ? UI.busHereOn : UI.busMark) + '</button>';
-}
-function counts() {
-  var m = {}, P = people();
-  P.forEach(function (o) { if (o.b) m[o.b] = (m[o.b] || 0) + 1; });
-  return m;
 }
 
 /* ---------- שתי הלשוניות (8.99.619) ---------- */
@@ -397,10 +413,14 @@ function paintP() {
 }
 
 /* ---------- מנהל האירוע / ניהול ---------- */
-function rowFull(o, cnt) {
-  var h = '<div class="row' + (o.h ? ' h' : '') + '"><div class="top"><span class="t"><b>' + esc(o.n) + lastTag(o) + '</b><small>' + esc(sub(o)) + '</small></span>' +
-    flag(o) + hBtn(o) + '</div><div class="mv">' + esc(UI.busMove);
-  for (var b = 1; b <= cnt; b++) h += '<button type="button" data-mv="' + esc(o.k) + '" data-v="' + b + '"' + (o.b === b ? ' class="on"' : '') + '>' + b + '</button>';
+function rowFull(o, cnt, fu) {
+  var h = '<div class="row' + (o.h ? ' h' : '') + '"><div class="top"><span class="t">' + nmLine(o) + '</span></div>' +
+    '<div class="r2">' + flag(o) + hBtn(o) + '</div><div class="mv">' + esc(UI.busMove);
+  /* אוטובוס מלא — נעול ואפור כהה, אלא אם זה האוטובוס שלו. רבנים — לא ננעל (החלפת רבנים בין אוטובוסים מלאים). */
+  for (var b = 1; b <= cnt; b++) {
+    var lk = o.b !== b && o.t === 's' && fu[b];
+    h += '<button type="button" data-mv="' + esc(o.k) + '" data-v="' + b + '"' + (o.b === b ? ' class="on"' : lk ? ' class="fu" disabled' : '') + '>' + b + '</button>';
+  }
   h += '</div>';
   if (W === 'adm' && o.t === 's') {
     h += '<div class="ap">' + esc(UI.busApAdm) +
@@ -410,7 +430,6 @@ function rowFull(o, cnt) {
   }
   return h + '</div>';
 }
-function lastTag(o) { return o.last ? ' <span class="lt">' + esc(UI.busLastTag) + '</span>' : ''; }
 /* מונים חיים לכל אוטובוס (בריף v4): עלו · מתוכנן · פנויים (= קיבולת פחות מי שעלה). */
 function stats() {
   var m = {}, P = people();
@@ -421,25 +440,17 @@ function stats() {
   });
   return m;
 }
-/* בסיס למעלה, ואחריהם "רק אם נשאר מקום" תחת כותרת. */
-function groups(L, row) {
-  var base = L.filter(function (o) { return !o.last; }), late = L.filter(function (o) { return o.last; });
-  var h = base.length ? '<div class="list">' + base.map(row).join('') + '</div>' : '';
-  if (late.length) h += '<div class="lh">' + esc(UI.busLastH) + '</div><div class="list">' + late.map(row).join('') + '</div>';
-  return h;
-}
 /* אוטובוס מלא: באנר אדום, ומתחתיו מי שעוד לא עלה — העברה בלחיצה לאוטובוס הראשון עם מקום פנוי. */
 function busF(b) { var o = ((S.d && S.d.buses) || [])[b - 1] || {}; return FULLP[b] != null ? FULLP[b] : o.f; }
-function fullHtml(m, cap, cnt) {
-  var P = people(), h = '', d0 = ((S.d && S.d.buses) || []).map(function (o) { return { f: busF(o.b) }; });
+function fullHtml(m, cnt, fu) {
+  var P = people(), h = '';
   for (var b = 1; b <= cnt; b++) {
-    var x = m[b] || { n: 0, h: 0 }, bs = d0[b - 1] || {};
-    if (x.h < cap && !bs.f) continue;
+    if (!fu[b]) continue;
     var left = P.filter(function (o) { return o.b === b && o.t === 's' && !o.h; }).sort(byName), to = 0;
-    for (var y = 1; y <= cnt && !to; y++) if (y !== b && ((m[y] && m[y].n) || 0) < cap) to = y;
+    for (var y = 1; y <= cnt && !to; y++) if (y !== b && !fu[y]) to = y;
     h += '<div class="full"><div class="fh">' + esc(tp(UI.busFull, { b: b })) + '</div>';
     if (left.length) h += '<div class="fl2">' + esc(UI.busLeftH) + '</div>' + left.map(function (o) {
-      return '<div class="frow"><span class="t"><b>' + esc(o.n) + lastTag(o) + '</b><small>' + esc(sub(o)) + '</small></span>' + flag(o) +
+      return '<div class="frow"><span class="t"><b>' + esc(o.n) + '</b><small>' + esc(sub(o)) + '</small></span>' + flag(o) +
         (to ? '<button type="button" class="hb" data-ov="' + esc(o.k) + '" data-v="' + to + '">' + esc(tp(UI.busMoveTo, { b: to })) + '</button>'
           : '<small>' + esc(UI.busNoRoom) + '</small>') + '</div>';
     }).join('');
@@ -448,13 +459,14 @@ function fullHtml(m, cap, cnt) {
   return h;
 }
 function paintA() {
-  var P = people(), d = S.d, cap = d.cap, cnt = d.cnt, m = stats(), q = String($('q').value || '').replace(/\s+/g, ' ').trim();
+  var P = people(), d = S.d, cnt = d.cnt, m = stats(), q = String($('q').value || '').replace(/\s+/g, ' ').trim(), fu = {};
+  for (var b0 = 1; b0 <= cnt; b0++) fu[b0] = isFull(b0, m);
   var un = P.filter(function (o) { return !o.b; }).length;
-  var h = fullHtml(m, cap, cnt) + '<div class="card"><div class="chips">';
+  var h = fullHtml(m, cnt, fu) + '<div class="card"><div class="chips">';
   for (var b = 1; b <= cnt; b++) {
     var x = m[b] || { n: 0, h: 0 };
-    h += '<button type="button" data-tab="' + b + '" class="' + (S.tab === b ? 'on' : '') + (x.h >= cap || x.n > cap || busF(b) ? ' ov' : '') + '">' + esc(tp(UI.busTab, { b: b })) +
-      '<small>' + esc(tp(UI.busTabLive, { h: x.h, cap: cap })) + '</small></button>';
+    h += '<button type="button" data-tab="' + b + '" class="' + (S.tab === b ? 'on' : '') + (fu[b] ? ' fu' : '') + '">' + esc(tp(UI.busTab, { b: b })) +
+      '<small>' + esc(tp(UI.busTabLive, { h: x.h, cap: capOf(b) })) + '</small></button>';
   }
   h += '<button type="button" data-tab="0"' + (S.tab === 0 ? ' class="on"' : '') + '>' + esc(UI.busNone) + '<small>' + un + '</small></button></div></div>';
   var L;
@@ -462,14 +474,14 @@ function paintA() {
   else L = P.filter(function (o) { return o.b === S.tab; });
   L.sort(function (a, b) { return (a.t === b.t ? 0 : a.t === 'r' ? -1 : 1) || byName(a, b); });
   if (!q && S.tab) {
-    var bs = d.buses[S.tab - 1] || {}, xb = m[S.tab] || { n: 0, h: 0 };
-    h += '<div class="cnt' + (xb.h >= cap || xb.n > cap ? ' ov' : '') + '">' + esc(tp(UI.busLive, { h: xb.h, n: xb.n, f: Math.max(0, cap - xb.h) })) +
-      (xb.n > cap ? ' · ' + esc(tp(UI.busOver, { n: xb.n - cap })) : '') + '</div>' +
+    var bs = d.buses[S.tab - 1] || {}, xb = m[S.tab] || { n: 0, h: 0 }, cap = capOf(S.tab);
+    h += '<div class="cnt' + (fu[S.tab] ? ' ov' : '') + '">' + esc(tp(UI.busLive, { h: xb.h, n: xb.n, f: Math.max(0, cap - xb.h) })) + '</div>' +
       (bs.m ? '<div class="cnt" style="font-size:.92rem;font-weight:800;color:var(--ink-2)">' + esc(tp(UI.busMgr, { n: bs.m })) + '</div>' : '');
   }
-  var row = function (o) { return rowFull(o, cnt); };
-  h += L.length ? (q || !S.tab ? '<div class="list">' + L.map(row).join('') + '</div>' : groups(L, row)) : '<div class="msg">' + esc(UI.busEmpty) + '</div>';
+  var row = function (o) { return rowFull(o, cnt, fu); };
+  h += L.length ? '<div class="list">' + L.map(row).join('') + '</div>' : '<div class="msg">' + esc(UI.busEmpty) + '</div>';
   if (!q && S.tab) h += farHtml(S.tab);
+  h += mgHtml(cnt, m);
   $('app').innerHTML = h;
 }
 
@@ -490,6 +502,8 @@ function paintB() {
     }).join('') + '</div></div>' : '<div class="msg">' + esc(UI.busNoNames) + '</div>';
     return;
   }
+  /* הרב הועבר לאוטובוס אחר (בניהול) — המסך שלו עובר איתו. */
+  staffNames().forEach(function (x) { if (x.n === S.me.n && x.b !== S.me.b) { S.me = x; lset(ME_K, JSON.stringify(x)); } });
   var b = S.me.b, all = people(), L = all.filter(function (o) { return o.b === b; });
   var gone = all.filter(function (o) { return o.b !== b && o.mf === b; }).sort(byName);
   L.sort(function (a, c) { return (a.t === c.t ? 0 : a.t === 'r' ? -1 : 1) || byName(a, c); });
@@ -501,17 +515,17 @@ function paintB() {
   var na = L.filter(function (o) { return o.t === 's' && !o.h && o.ap !== 'y'; }).sort(byName);
   if (na.length) h += '<details class="noap"' + (S.naOpen ? ' open' : '') + ' id="noap"><summary>' + esc(tp(UI.busNoApN, { n: na.length })) + '</summary>' +
     na.map(function (o) { return '<div>' + esc(o.n) + ' · ' + esc(clsD(o.g, o.c)) + '</div>'; }).join('') + '</details>';
-  h += L.length ? groups(L, function (o) {
-    return '<div class="row' + (o.h ? ' h' : '') + '"><div class="top"><span class="t"><b>' + esc(o.n) + '</b><small>' + esc(sub(o)) + '</small></span>' +
-      flag(o) + hBtn(o) + '</div></div>';
-  }) : '<div class="msg">' + esc(UI.busEmpty) + '</div>';
+  h += L.length ? '<div class="list">' + L.map(function (o) {
+    return '<div class="row' + (o.h ? ' h' : '') + '"><div class="top"><span class="t">' + nmLine(o) + '</span></div>' +
+      '<div class="r2">' + flag(o) + hBtn(o) + '</div></div>';
+  }).join('') + '</div>' : '<div class="msg">' + esc(UI.busEmpty) + '</div>';
   /* מי שהמנהל העביר — נשאר למטה, אפור ובלי סימון, כדי שהרב יוכל לומר לו לאן ללכת. */
   if (gone.length) h += '<div class="list" style="margin-top:12px">' + gone.map(function (o) {
     return '<div class="row gone"><div class="top"><span class="t"><b>' + esc(o.n) + '</b><small>' + esc(tp(UI.busMovedTo, { b: o.b })) + '</small></span></div></div>';
   }).join('') + '</div>';
   h += farHtml(b);
   /* "מילאתי את האוטובוס" (בריף v5) — בתחתית, קבוע ובולט. מלא (סומן או הגיע לקיבולת) — נשאר בולט כמידע. */
-  var full = busF(b) || hh >= S.d.cap;
+  var full = busF(b) || hh >= capOf(b);
   h += '<div class="fbar"><button type="button" class="fullb' + (full ? ' on' : '') + '" data-full="' + b + '">' +
     esc(full ? UI.busFullOn : UI.busFullBtn) + '</button></div>';
   $('app').innerHTML = h;
@@ -570,10 +584,9 @@ $('app').addEventListener('click', function (ev) {
   }
   if ((a = t.getAttribute('data-mv')) != null) {
     var v = t.getAttribute('data-v'), o2 = people().filter(function (x) { return x.k === a; })[0];
-    if (!o2 || String(o2.b) === v) return;
-    var nb = (counts()[+v] || 0) + 1;
+    if (!o2 || String(o2.b) === v || t.disabled) return;
+    if (o2.t === 's' && isFull(+v)) return;
     setF(a, 'b', v);
-    if (nb > S.d.cap) say(tp(UI.busOverMove, { b: v, n: nb, cap: S.d.cap }));
     return;
   }
   if ((a = t.getAttribute('data-full')) != null) {
@@ -593,6 +606,7 @@ $('app').addEventListener('click', function (ev) {
     return;
   }
   if ((a = t.getAttribute('data-rst')) != null) { mOpen(+a); return; }
+  if ((a = t.getAttribute('data-bcfg')) != null) { bcfg(t, a, +t.getAttribute('data-bn') || 0); return; }
   if ((a = t.getAttribute('data-undo')) != null) {
     t.disabled = true;
     get('bus=undo&' + AUTH + '&bn=' + a + '&by=' + encodeURIComponent(S.me ? S.me.n : '')).then(function (d) {
@@ -603,6 +617,42 @@ $('app').addEventListener('click', function (ev) {
     }, function () { say(UI.busFail); t.disabled = false; });
   }
 });
+/* ---------- ניהול האוטובוסים (מנהל האירוע / ניהול): קיבולת לכל אוטובוס, הוספה והסרה. ---------- */
+S.capEd = {};
+function mgHtml(cnt, m) {
+  var B = (S.d && S.d.buses) || [], h = '<details class="card bmg" id="bmg"' + (S.mgOpen ? ' open' : '') + '><summary>' + esc(UI.busMgH) + '</summary>';
+  for (var b = 1; b <= cnt; b++) {
+    var o = B[b - 1] || {}, ed = S.capEd[b];
+    h += '<div class="br"><span>' + esc(tp(UI.busTab, { b: b })) + '</span>' + esc(UI.busMgCap) +
+      ' <input id="bcap' + b + '" data-cap="' + b + '" type="number" inputmode="numeric" min="1" max="199" value="' + esc(ed != null ? ed : capOf(b)) + '">' +
+      '<button type="button" data-bcfg="cap" data-bn="' + b + '">' + esc(UI.busAdmSave) + '</button></div>';
+  }
+  var adE = S.capEd.add != null ? S.capEd.add : '';
+  h += '<div class="br add"><span>' + esc(UI.busMgAdd) + '</span>' + esc(UI.busMgCap) +
+    ' <input id="bcapadd" data-cap="add" type="number" inputmode="numeric" min="1" max="199" value="' + esc(adE) + '">' +
+    '<button type="button" data-bcfg="add">' + esc(UI.busMgAddBtn) + '</button></div>';
+  if (cnt > 1) h += '<div class="br"><span></span><button type="button" class="del" data-bcfg="del" data-bn="' + cnt + '">' + esc(tp(UI.busMgDel, { b: cnt })) + '</button></div>';
+  return h + '</details>';
+}
+function bcfg(t, act, bn) {
+  var cap = act === 'cap' ? S.capEd[bn] != null ? S.capEd[bn] : capOf(bn) : act === 'add' ? S.capEd.add : '';
+  cap = Math.floor(+cap);
+  if (act !== 'del' && !(cap > 0 && cap < 200)) { say(UI.busMgBadCap); return; }
+  t.disabled = true;
+  get('bus=bcfg&' + AUTH + '&act=' + act + (bn ? '&bn=' + bn : '') + (cap ? '&cap=' + cap : '')).then(function (d) {
+    if (d && d.status === 'ok') {
+      if (act === 'add') { delete S.capEd.add; S.tab = d.cnt; } else delete S.capEd[bn];
+      if (act === 'del' && S.tab > d.cnt) S.tab = d.cnt;
+      say(UI.busAdmSaved, true);
+    } else say(d && d.status === 'used' ? UI.busMgUsed : d && d.status === 'last' ? UI.busMgLast : UI.busFail);
+    return load(true);
+  }, function () { say(UI.busFail); t.disabled = false; });
+}
+$('app').addEventListener('input', function (ev) {
+  var c = ev.target.getAttribute && ev.target.getAttribute('data-cap');
+  if (c != null) S.capEd[c] = ev.target.value;
+});
+
 /* חלון "אין אישור הורים" בדלת האוטובוס: "ההורים אישרו עכשיו" = אישור + הגעה; "לא עולה עדיין" = כלום. */
 var APK = '';
 function apOpen(o) {
@@ -626,7 +676,10 @@ $('tabs2').addEventListener('click', function (ev) {
   var t = ev.target.closest ? ev.target.closest('[data-mode]') : null;
   if (t) modeGo(t.getAttribute('data-mode'));
 });
-$('app').addEventListener('toggle', function (ev) { if (ev.target && ev.target.id === 'noap') S.naOpen = ev.target.open; }, true);
+$('app').addEventListener('toggle', function (ev) {
+  if (ev.target && ev.target.id === 'noap') S.naOpen = ev.target.open;
+  if (ev.target && ev.target.id === 'bmg') S.mgOpen = ev.target.open;
+}, true);
 /* חלון האיפוס — בתוך העמוד (לא confirm). "כן, אפס" נפתח רק אחרי הקלדת המילה. */
 var MB = 0;
 function mOpen(b) {
@@ -685,6 +738,8 @@ var STOP = 0;
 setInterval(function () {
   if (STOP || document.hidden || QBUSY) return;
   if ($('mdl').className.indexOf('on') >= 0 || $('apm').className.indexOf('on') >= 0) return;
+  var ae = document.activeElement;
+  if (ae && ae.getAttribute && ae.getAttribute('data-cap') != null) return;
   load();
 }, 5000);
 document.addEventListener('visibilitychange', function () { if (!document.hidden && !STOP) { load(); QFAIL = 0; qGo(0); } });
