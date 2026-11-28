@@ -156,6 +156,7 @@ body.hasbar{padding-bottom:calc(env(safe-area-inset-bottom) + 110px)}
 .mv button.fu,.mv button.fu[disabled]{background:#4A4A4A;border-color:#4A4A4A;color:#fff;opacity:1;cursor:not-allowed}
 .chips button.fu{background:#4A4A4A;border-color:#4A4A4A;color:#fff}
 .chips button.fu.on{outline:3px solid var(--green-d);outline-offset:2px}
+.newin{margin-bottom:12px;padding:12px;border-radius:14px;background:#1F4E8C;color:#fff;font-weight:900;font-size:1.05rem;text-align:center}
 .bmg summary{font-weight:900;font-size:1.02rem;cursor:pointer}
 .bmg .br{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--rule);font-weight:800}
 .bmg .br:first-of-type{border-top:0}
@@ -418,7 +419,8 @@ function rowFull(o, cnt, fu) {
     '<div class="r2">' + flag(o) + hBtn(o) + '</div><div class="mv">' + esc(UI.busMove);
   /* אוטובוס מלא — נעול ואפור כהה, אלא אם זה האוטובוס שלו. רבנים — לא ננעל (החלפת רבנים בין אוטובוסים מלאים). */
   for (var b = 1; b <= cnt; b++) {
-    var lk = o.b !== b && o.t === 's' && fu[b];
+    /* תלמיד שכבר עלה לאוטובוס שלו — לא זז (8.99.628). קודם מבטלים את סימון ההגעה. */
+    var lk = o.b !== b && o.t === 's' && (fu[b] || (o.h && o.b));
     h += '<button type="button" data-mv="' + esc(o.k) + '" data-v="' + b + '"' + (o.b === b ? ' class="on"' : lk ? ' class="fu" disabled' : '') + '>' + b + '</button>';
   }
   h += '</div>';
@@ -508,9 +510,19 @@ function paintB() {
   var gone = all.filter(function (o) { return o.b !== b && o.mf === b; }).sort(byName);
   L.sort(function (a, c) { return (a.t === c.t ? 0 : a.t === 'r' ? -1 : 1) || byName(a, c); });
   var hh = L.filter(function (o) { return o.h; }).length;
+  /* תלמידים שנוספו לאוטובוס מאז שהטלפון הזה ראה אותו — הודעה בראש, עד שכולם עלו (8.99.628).
+     הפעם הראשונה בטלפון = נקודת המוצא, בלי הודעה. */
+  var SK = 'df:busSeen:' + X + ':' + b, seen = jget(SK), chg = !seen, nw = 0;
+  seen = seen || {};
+  L.forEach(function (o) {
+    if (o.t !== 's' || seen[o.k]) return;
+    if (chg || o.h) { seen[o.k] = 1; chg = 1; } else nw++;
+  });
+  if (chg) lset(SK, JSON.stringify(seen));
   var h = '<div class="card"><div class="top"><span class="t"><b>' + esc(tp(UI.busTab, { b: b }) + ' · ' + S.me.n) + '</b></span>' +
     '<button class="lnk" type="button" data-chg="1">' + esc(UI.busChgName) + '</button></div>' +
     '<div class="cnt" style="margin:6px 0 0">' + esc(tp(UI.busCount, { h: hh, t: L.length })) + '</div></div>';
+  if (nw && UI.busNewIn) h = '<div class="newin">' + esc(UI.busNewIn) + '</div>' + h;
   /* מי שעוד לא עלה ואין לו אישור הורים — שורה בראש הרשימה, ולחיצה פותחת את השמות. */
   var na = L.filter(function (o) { return o.t === 's' && !o.h && o.ap !== 'y'; }).sort(byName);
   if (na.length) h += '<details class="noap"' + (S.naOpen ? ' open' : '') + ' id="noap"><summary>' + esc(tp(UI.busNoApN, { n: na.length })) + '</summary>' +
@@ -585,7 +597,7 @@ $('app').addEventListener('click', function (ev) {
   if ((a = t.getAttribute('data-mv')) != null) {
     var v = t.getAttribute('data-v'), o2 = people().filter(function (x) { return x.k === a; })[0];
     if (!o2 || String(o2.b) === v || t.disabled) return;
-    if (o2.t === 's' && isFull(+v)) return;
+    if (o2.t === 's' && (isFull(+v) || (o2.h && o2.b))) return;
     setF(a, 'b', v);
     return;
   }

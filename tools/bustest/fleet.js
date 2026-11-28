@@ -147,6 +147,28 @@ function oneLine(p) {
     ok(await oneLine(pb1), 'rav screen: one line');
     ok((await pb1.textContent('#app')).indexOf('עולה אחרון') < 0, 'rav: no "עולה אחרון"');
     if (SHOT) { await pb1.$eval('.list', function (e) { e.scrollIntoView(); }); await pb1.screenshot({ path: SHOT + '/rav.png' }); }
+    // 8.99.628: תלמיד שנוסף לאוטובוס → הודעה לרב, עד שעלה
+    ok(!(await pb1.$('.newin')), 'no banner on first look');
+    J(c, { bus: 'set', w: 'adm', key: 'k', k: K(4), f: 'ap', v: 'y' });
+    J(c, { bus: 'set', w: 'adm', key: 'k', k: K(4), f: 'b', v: '1' });
+    await pb1.waitForSelector('.newin', { timeout: 15000 });
+    ok((await pb1.textContent('.newin')) === 'נוספו עוד תלמידים לאוטובוס שלך', 'banner text');
+    if (SHOT) { await pb1.evaluate(function () { window.scrollTo(0, 0); }); await pb1.$eval('.newin', function (e) { e.scrollIntoView(); }); await pb1.screenshot({ path: SHOT + '/newin.png' }); }
+    await pb1.reload(); await pb1.waitForSelector('.newin', { timeout: 15000 });
+    ok(true, 'banner survives reload');
+    await pb1.click('[data-h="' + K(4) + '"]');
+    await pb1.waitForFunction(function () { return !document.querySelector('.newin'); }, null, { timeout: 15000 });
+    ok(true, 'banner gone after boarding');
+    await qEmpty(pb1);
+    // תלמיד שעלה — לא זז אצל המנהל, וגם השרת מסרב
+    await pa.fill('#q', '');
+    await pa.click('[data-tab="1"]');
+    await pa.waitForSelector('[data-mv="' + K(4) + '"][data-v="3"]', { timeout: 15000 });
+    await pa.waitForFunction(function (k) { var e = document.querySelector('[data-mv="' + k + '"][data-v="3"]'); return e && e.disabled; }, K(4), { timeout: 15000 });
+    ok(true, 'boarded student locked in manager screen');
+    ok(JSON.parse(c.doGet({ parameter: { bus: 'batch', w: 'adm', key: 'k', ops: JSON.stringify([[K(4), 'b', '3', 0, 0]]) } }).t).res[0] === 'denied', 'server refuses move of boarded');
+    J(c, { bus: 'set', w: 'adm', key: 'k', k: K(4), f: 'h', v: '0' });
+    ok(JSON.parse(c.doGet({ parameter: { bus: 'batch', w: 'adm', key: 'k', ops: JSON.stringify([[K(4), 'b', '3', 0, 0]]) } }).t).res[0] === 'ok', 'after unmark — move ok');
   } catch (e) { fails++; console.log('ERR', e.message); }
   await b.close(); s.close();
   console.log(fails ? fails + ' FAILED of ' + n : 'all ' + n + ' passed');
