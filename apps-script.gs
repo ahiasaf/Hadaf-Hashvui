@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 293;
+var SCRIPT_VERSION = 294;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -160,7 +160,7 @@ var PRIVATE_TABS = ['מאגר — לטיפול ידני', 'שיעור חי', 'ת
                     'פרסים',
                     /* מפת בית המדרש של לפיד (ahiasaf.github.io/lapid) — גרסה לכל שמירה.
                        פרויקט צדדי, נשען על התשתית. ראו lapidGet_ · lapidPut_. */
-                    'מפת בית המדרש',
+                    'מפת בית המדרש', 'מפת בית המדרש — שיבוץ',
                     /* הצהרת התלמיד ליגדיל תורה (hasaa.html) — שם, טלפון ומה שלמד. ראו hasaaPut_. */
                     'הצהרות',
                     /* יגדיל תורה — כמה פרסים מגיעים לכל תלמיד (אחיאסף ממלא). ראו hasaaInfo_. */
@@ -1144,7 +1144,7 @@ function doGetMain_(e) {
   if (e && e.parameter && e.parameter.lapid) {
     /* ספירת התלמידים לכל כיתה (מספרים בלבד) — ראו lapidCnt_. */
     if (e.parameter.lapid === 'cnt') return reply_(e, lapidCnt_(e.parameter.f === '1'));
-    return reply_(e, lapidGet_());
+    return reply_(e, lapidGet_(e.parameter.m));
   }
   /* הצהרת התלמיד — רק "נשמר / לא נשמר" לפי sid, בלי שום תוכן. ראו hasaaCheck_. */
   /* הזמנת חוברות חנוכה — ראו chnRoute_. */
@@ -20173,8 +20173,13 @@ var LAPID_TAB_ = 'מפת בית המדרש';
 var LAPID_COLS_ = ['זמן', 'גרסה', 'מבוססת על', 'מכשיר', 'מפה'];
 var LAPID_MAX_ = 48000;
 var LAPID_CK_ = 'lapid:cur';
-function lapidSheet_() {
-  var sh = sheet_(LAPID_TAB_);
+/* כמה מפות נפרדות (SCRIPT_VERSION 294): `m` ריק — המפה הקיימת, כמו תמיד;
+   `m=s` — לשונית "שיבוץ" שמתחילה מאפס. לכל אחת לשונית, גרסאות ומטמון משלה. */
+var LAPID_MAPS_ = { '': 'מפת בית המדרש', s: 'מפת בית המדרש — שיבוץ' };
+function lapidM_(m) { m = String(m || ''); return LAPID_MAPS_.hasOwnProperty(m) ? m : null; }
+function lapidCk_(m) { return m ? LAPID_CK_ + ':' + m : LAPID_CK_; }
+function lapidSheet_(m) {
+  var sh = sheet_(LAPID_MAPS_[m || '']);
   if (sh.getLastRow() < 1) {
     sh.getRange(1, 1, 1, LAPID_COLS_.length).setValues([LAPID_COLS_]);
     try { sh.setFrozenRows(1); } catch (x) {}
@@ -20182,23 +20187,28 @@ function lapidSheet_() {
   return sh;
 }
 /* הגרסה האחרונה מהגיליון (השורה האחרונה). */
-function lapidRead_() {
-  var sh = lapidSheet_(), n = sh.getLastRow();
+function lapidRead_(m) {
+  var sh = lapidSheet_(m), n = sh.getLastRow();
   if (n < 2) return { rev: '', at: '', map: '' };
   var r = sh.getRange(n, 1, 1, LAPID_COLS_.length).getValues()[0];
   var at = r[0] instanceof Date ? Utilities.formatDate(r[0], 'Asia/Jerusalem', 'yyyy-MM-dd HH:mm:ss') : String(r[0] || '');
   return { rev: String(r[1] || ''), at: at, map: String(r[4] || '') };
 }
-function lapidGet_() {
-  var rc = CacheService.getScriptCache(), c = null;
-  try { c = JSON.parse(rc.get(LAPID_CK_) || 'null'); } catch (x) { c = null; }
+function lapidGet_(m0) {
+  var m = lapidM_(m0);
+  if (m === null) return { status: 'error', message: 'אין מפה כזו' };
+  var rc = CacheService.getScriptCache(), c = null, ck = lapidCk_(m);
+  try { c = JSON.parse(rc.get(ck) || 'null'); } catch (x) { c = null; }
   if (!c) {
-    try { c = lapidRead_(); } catch (err) { return { status: 'error', message: String(err && err.message || err).slice(0, 160) }; }
-    try { if (c.map.length < 90000) rc.put(LAPID_CK_, JSON.stringify(c), 21600); } catch (x2) {}
+    try { c = lapidRead_(m); } catch (err) { return { status: 'error', message: String(err && err.message || err).slice(0, 160) }; }
+    try { if (c.map.length < 90000) rc.put(ck, JSON.stringify(c), 21600); } catch (x2) {}
   }
-  return { status: 'ok', rev: c.rev, at: c.at, map: c.map };
+  return { status: 'ok', rev: c.rev, at: c.at, map: c.map, m: m };
 }
 function lapidPut_(d) {
+  var m = lapidM_(d.m);
+  if (m === null) return { status: 'error', message: 'אין מפה כזו' };
+  var ck = lapidCk_(m);
   var map = String(d.map || ''), rev = String(d.rev || ''), base = String(d.base || '');
   var dev = String(d.dev || '').replace(/[^0-9A-Za-z_-]/g, '').slice(0, 40);
   if (!/^[0-9A-Za-z_-]{4,40}$/.test(rev)) return { status: 'error', message: 'חסר מזהה גרסה' };
@@ -20206,14 +20216,14 @@ function lapidPut_(d) {
   if (map.length > LAPID_MAX_) return { status: 'error', message: 'המפה גדולה מדי לשמירה' };
   var o;
   try { o = JSON.parse(map); } catch (x) { return { status: 'error', message: 'המפה אינה תקינה' }; }
-  if (!o || typeof o !== 'object' || !(o.items instanceof Array)) return { status: 'error', message: 'המפה אינה תקינה' };
+  if (!o || typeof o !== 'object' || !Array.isArray(o.items)) return { status: 'error', message: 'המפה אינה תקינה' };
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) return { status: 'busy', message: 'עומס — נסו שוב' };
   try {
-    var cur = lapidRead_();
+    var cur = lapidRead_(m);
     if (cur.rev && cur.rev === rev) return { status: 'ok', rev: rev, at: cur.at, dup: true };
     if (cur.rev && base !== cur.rev) return { status: 'conflict', rev: cur.rev, at: cur.at, map: cur.map };
-    var sh = lapidSheet_(), r = Math.max(sh.getLastRow(), 1) + 1;
+    var sh = lapidSheet_(m), r = Math.max(sh.getLastRow(), 1) + 1;
     var at = Utilities.formatDate(new Date(), 'Asia/Jerusalem', 'yyyy-MM-dd HH:mm:ss');
     var rg = sh.getRange(r, 1, 1, LAPID_COLS_.length);
     rg.setNumberFormat('@');
@@ -20221,10 +20231,10 @@ function lapidPut_(d) {
     SpreadsheetApp.flush();
     var back = sh.getRange(r, 1, 1, LAPID_COLS_.length).getValues()[0];
     if (String(back[1]) !== rev || String(back[4]) !== map) return { status: 'error', message: 'השמירה לא אומתה' };
-    try { CacheService.getScriptCache().put(LAPID_CK_, JSON.stringify({ rev: rev, at: at, map: map }), 21600); } catch (x2) {}
-    return { status: 'ok', rev: rev, at: at };
+    try { CacheService.getScriptCache().put(ck, JSON.stringify({ rev: rev, at: at, map: map }), 21600); } catch (x2) {}
+    return { status: 'ok', rev: rev, at: at, m: m };
   } catch (err) {
-    try { CacheService.getScriptCache().remove(LAPID_CK_); } catch (x3) {}
+    try { CacheService.getScriptCache().remove(ck); } catch (x3) {}
     return { status: 'error', message: 'השמירה נכשלה: ' + String(err && err.message || err).slice(0, 160) };
   } finally { lock.releaseLock(); }
 }
