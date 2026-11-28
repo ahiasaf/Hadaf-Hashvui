@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 292;
+var SCRIPT_VERSION = 293;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -1141,7 +1141,11 @@ function doGetMain_(e) {
   /* מאגר העלונים להורדה — ראו aldlRoute_. */
   if (e && e.parameter && e.parameter.alon) return reply_(e, aldlRoute_(e));
   /* מפת בית המדרש — הגרסה האחרונה. ראו lapidGet_ · lapidPut_. */
-  if (e && e.parameter && e.parameter.lapid) return reply_(e, lapidGet_());
+  if (e && e.parameter && e.parameter.lapid) {
+    /* ספירת התלמידים לכל כיתה (מספרים בלבד) — ראו lapidCnt_. */
+    if (e.parameter.lapid === 'cnt') return reply_(e, lapidCnt_(e.parameter.f === '1'));
+    return reply_(e, lapidGet_());
+  }
   /* הצהרת התלמיד — רק "נשמר / לא נשמר" לפי sid, בלי שום תוכן. ראו hasaaCheck_. */
   /* הזמנת חוברות חנוכה — ראו chnRoute_. */
   /* צמאה — אוטובוסים — ראו busRoute_. */
@@ -20223,6 +20227,49 @@ function lapidPut_(d) {
     try { CacheService.getScriptCache().remove(LAPID_CK_); } catch (x3) {}
     return { status: 'error', message: 'השמירה נכשלה: ' + String(err && err.message || err).slice(0, 160) };
   } finally { lock.releaseLock(); }
+}
+
+/* ספירת תלמידים לכל כיתה — לשיבוץ האוטומטי במפה (SCRIPT_VERSION 293).
+   קריאה בלבד מהגיליון "רשימה בית ספרית לפי שכבות" (LAPID_CNT_SS_), טאבים
+   "שכבה ז" ו"שכבה ח": שורת הכותרות (עד שורה 6) מכילה "מקבילה", הכיתה =
+   אות השכבה + המקבילה. **בתשובה רק מספרים** — שום שם לא יוצא מהשרת.
+   מטמון 5 דקות; `f=1` (כפתור הרענון במפה) — קריאה טרייה. */
+var LAPID_CNT_SS_ = '148ibFQigAFTc-Fm647lW-6MQQaEe0qOxzayrXEo9YD0';
+var LAPID_CNT_GR_ = ['ז', 'ח'];
+var LAPID_CNT_CK_ = 'lapid:cnt';
+function lapidCntNm_(s) { return String(s || '').replace(/["'״׳`\s\u200f\u200e-]/g, ''); }
+function lapidCnt_(force) {
+  var rc = CacheService.getScriptCache();
+  if (!force) {
+    try { var c0 = JSON.parse(rc.get(LAPID_CNT_CK_) || 'null'); if (c0) return c0; } catch (x) {}
+  }
+  var ss;
+  try { ss = SpreadsheetApp.openById(LAPID_CNT_SS_); }
+  catch (err) { return { status: 'error', message: 'הגיליון אינו זמין' }; }
+  var c = {}, miss = [], shs = ss.getSheets();
+  for (var g = 0; g < LAPID_CNT_GR_.length; g++) {
+    var gr = LAPID_CNT_GR_[g], want = lapidCntNm_('שכבה ' + gr), sh = null;
+    for (var i = 0; i < shs.length; i++) if (lapidCntNm_(shs[i].getName()) === want) { sh = shs[i]; break; }
+    if (!sh) { miss.push(gr); continue; }
+    var v = sh.getDataRange().getValues(), hr = -1, col = -1;
+    for (var r = 0; r < Math.min(6, v.length) && hr < 0; r++)
+      for (var k = 0; k < v[r].length; k++)
+        if (lapidCntNm_(v[r][k]) === 'מקבילה') { hr = r; col = k; break; }
+    if (hr < 0) { miss.push(gr); continue; }
+    for (var r2 = hr + 1; r2 < v.length; r2++) {
+      var n = parseInt(String(v[r2][col]).replace(/[^0-9]/g, ''), 10);
+      if (!(n >= 1 && n <= 20)) continue;
+      var any = false;
+      for (var k2 = 0; k2 < v[r2].length && !any; k2++) if (k2 !== col && String(v[r2][k2]).trim()) any = true;
+      if (!any) continue;
+      c[gr + n] = (c[gr + n] || 0) + 1;
+    }
+  }
+  if (miss.length === LAPID_CNT_GR_.length) return { status: 'error', message: 'לא נמצאו טאבי השכבות בגיליון' };
+  var out = { status: 'ok', c: c, miss: miss,
+              at: Utilities.formatDate(new Date(), 'Asia/Jerusalem', 'yyyy-MM-dd HH:mm') };
+  try { rc.put(LAPID_CNT_CK_, JSON.stringify(out), 300); } catch (x2) {}
+  return out;
 }
 
 /* ============================================================
