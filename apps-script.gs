@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 295;
+var SCRIPT_VERSION = 296;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -21615,7 +21615,8 @@ var BUS_COLS_ = ['אוטובוס', 'מנהל', 'רבנים נוספים', 'מל�
    כפתור המספר שלו נעול במסך המנהל. */
 /* "מלא" (בריף v5): הרב לחץ "מילאתי את האוטובוס" — מתי · מי. ריק = לא סומן. האיפוס לנסיעה חזרה מנקה, השחזור מחזיר. */
 var BUS_ST_TAB_ = 'צמאה — שיבוץ';
-var BUS_ST_COLS_ = ['מפתח', 'סוג', 'שכבה', 'כיתה'].concat(['שם'], ['אוטובוס', 'הגיע', 'אישור הורים', 'אישר', 'אישור ניהול', 'עודכן', 'עולה אחרון', 'הועבר מ']);
+var BUS_ST_COLS_ = ['מפתח', 'סוג', 'שכבה', 'כיתה'].concat(['שם'], ['אוטובוס', 'הגיע', 'אישור הורים', 'אישר', 'אישור ניהול', 'עודכן', 'עולה אחרון', 'הועבר מ', 'לא מגיע']);
+/* 8.99.630 (אחיאסף): "לא מגיע" — ה-✕ באישור ההורים (מתי · מי). ריק = מגיע. השורה נשארת, אפורה בכל הרשימות. */
 /* 8.99.613 (בריף v4): "עולה אחרון" — אחיאסף ממלא בגיליון; כל ערך = הקבוצה "רק אם נשאר מקום", ריק = בסיס.
    "הועבר מ" — האוטובוס המקורי של תלמיד שהמנהל העביר מרשימת "נשארו בלי מקום" (נשאר אפור אצל הרב המקורי). */
 var BUS_LOG_TAB_ = 'צמאה — איפוס';
@@ -21728,7 +21729,7 @@ function busSync_() {
   if (lk && add.length) {
     var now = chnNow_();
     sh.getRange(sh.getLastRow() + 1, 1, add.length, BUS_ST_COLS_.length).setValues(add.map(function (x) {
-      return [x.k, x.t, x.g, x.c, x.n, x.b, '', '', '', '', now, '', ''];
+      return [x.k, x.t, x.g, x.c, x.n, x.b, '', '', '', '', now, '', '', ''];
     }));
     try { sh.getRange(2, 3, sh.getLastRow() - 1, 2).setNumberFormat('@'); } catch (e2) {}
     SpreadsheetApp.flush();
@@ -21751,7 +21752,7 @@ function busState_() {
   var out = { cap: busCap_(), cnt: busCnt_(), buses: S.B, p: S.rows.map(function (o) {
     return [o['מפתח'], o['סוג'] === 'צוות' ? 'r' : 's', o['שכבה'], o['כיתה'], o['שם'], +o['אוטובוס'] || 0, o['הגיע'] ? 1 : 0, busAp_(o),
       o['אישור ניהול'] ? 1 : 0, o['אישור הורים'] === 'כן' ? 'y' : o['אישור הורים'] === 'לא' ? 'n' : '',
-      0, +o['הועבר מ'] || 0];
+      0, +o['הועבר מ'] || 0, o['לא מגיע'] ? 1 : 0];
   }) };
   try { rc.put('bus:st', JSON.stringify(out), 10); } catch (x) {}
   return out;
@@ -21761,7 +21762,7 @@ function busBust_() { try { CacheService.getScriptCache().remove('bus:st'); } ca
 function busView_(role, P) {
   var S = busState_();
   if (!S) return { status: 'busy' };
-  if (role === 'p' || (role === 'b' && String(P.v) === 'p')) return { status: 'ok', p: S.p.filter(function (x) { return x[1] === 's'; }).map(function (x) { return [x[0], x[2], x[3], x[4], x[7], x[8], x[9]]; }) };
+  if (role === 'p' || (role === 'b' && String(P.v) === 'p')) return { status: 'ok', p: S.p.filter(function (x) { return x[1] === 's'; }).map(function (x) { return [x[0], x[2], x[3], x[4], x[7], x[8], x[9], x[12] || 0]; }) };
   var p = S.p;
   /* הרב רואה גם מי שהועבר מהאוטובוס שלו (אפור, בלי סימון). */
   if (role === 'b' && +P.bn > 0) p = p.filter(function (x) { return x[5] === +P.bn || x[11] === +P.bn; });
@@ -21770,7 +21771,7 @@ function busView_(role, P) {
 /* כתיבה לשורה אחת לפי מפתח, וקריאה חוזרת. */
 function busSet_(role, P) {
   var f = String(P.f || ''), key = String(P.k || '');
-  var ok = { h: { a: 1, b: 1, adm: 1 }, ap: { p: 1, b: 1, adm: 1 }, b: { a: 1, adm: 1 } }[f];
+  var ok = { h: { a: 1, b: 1, adm: 1 }, ap: { p: 1, b: 1, adm: 1 }, b: { a: 1, adm: 1 }, x: { p: 1, a: 1, b: 1, adm: 1 } }[f];
   if (!ok || !ok[role] || !key) return { status: 'denied' };
   var lk = busLock_();
   if (!lk.tryLock(10000)) return { status: 'busy' };
@@ -21787,7 +21788,7 @@ function busSet_(role, P) {
 /* קריאה חוזרת של תא אחד שנכתב (busPut_). */
 function busBack_(sh, r) {
   var back = String(sh.getRange(r.row, r.col).getDisplayValue() || '').trim();
-  return r.f === 'h' ? (!!back === r.on) : back === r.val;
+  return r.f === 'h' || r.f === 'x' ? (!!back === r.on) : back === r.val;
 }
 /* שליחה מרוכזת מהמכשיר (8.99.617): כל התור בבקשה אחת — נעילה אחת, קריאה אחת, flush אחד, קריאה חוזרת אחת.
    ops = JSON [[מפתח, שדה, ערך, ov, אוטובוס], …]; שדה 'full' = "מילאתי את האוטובוס" (מפתח ריק).
@@ -21813,7 +21814,7 @@ function busBatch_(role, P) {
         done.push({ i: i, full: R, col: col, on: on });
         return;
       }
-      var ok = { h: { a: 1, b: 1, adm: 1 }, ap: { p: 1, b: 1, adm: 1 }, b: { a: 1, adm: 1 } }[Q.f];
+      var ok = { h: { a: 1, b: 1, adm: 1 }, ap: { p: 1, b: 1, adm: 1 }, b: { a: 1, adm: 1 }, x: { p: 1, a: 1, b: 1, adm: 1 } }[Q.f];
       if (!ok || !ok[role] || !Q.k) { res[i] = 'denied'; return; }
       var r = busPut_(role, Q, sh, at);
       if (r.status !== 'ok') { res[i] = r.status; return; }
@@ -21851,6 +21852,9 @@ function busPut_(role, P, sh, at) {
       /* העברה מ"נשארו בלי מקום" (ov=1) זוכרת את האוטובוס המקורי; העברה רגילה מנקה. */
       var from = String(P.ov) === '1' && +o['אוטובוס'] && +o['אוטובוס'] !== bn ? String(+o['אוטובוס']) : '';
       sh.getRange(o.r, BUS_ST_COLS_.indexOf('הועבר מ') + 1).setValue(from);
+    } else if (f === 'x') {
+      /* "לא מגיע" — מוחלט (1/0); כבר מסומן — לא דורסים את מתי/מי. */
+      col = 'לא מגיע'; val = v === '1' ? (o['לא מגיע'] || now + ' · ' + (tzmNm_(P.by) || (role === 'adm' ? 'ניהול' : '—'))) : '';
     } else {
       if (o['סוג'] === 'צוות') return { status: 'error' };
       val = v === 'y' ? 'כן' : v === 'n' ? 'לא' : '';
