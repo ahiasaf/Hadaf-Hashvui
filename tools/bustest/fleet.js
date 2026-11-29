@@ -152,8 +152,12 @@ function oneLine(p) {
     J(c, { bus: 'set', w: 'adm', key: 'k', k: K(4), f: 'ap', v: 'y' });
     J(c, { bus: 'set', w: 'adm', key: 'k', k: K(4), f: 'b', v: '1' });
     await pb1.waitForSelector('.newin', { timeout: 15000 });
-    ok((await pb1.textContent('.newin')) === 'נוספו עוד תלמידים לאוטובוס שלך', 'banner text');
-    if (SHOT) { await pb1.evaluate(function () { window.scrollTo(0, 0); }); await pb1.$eval('.newin', function (e) { e.scrollIntoView(); }); await pb1.screenshot({ path: SHOT + '/newin.png' }); }
+    ok((await pb1.textContent('.newin')).indexOf('נוספו עוד תלמידים לאוטובוס שלך') === 0, 'banner text');
+    ok(await pb1.$('.fbar .newin + .fullb') !== null, 'banner fixed above the full button (8.99.629)');
+    await pb1.evaluate(function () { window.scrollTo(0, 0); });
+    await pb1.click('.newin'); await pb1.waitForTimeout(900);
+    ok(await pb1.$eval('[data-h="' + K(4) + '"]', function (e) { var r = e.getBoundingClientRect(); return r.top > 0 && r.bottom < innerHeight - 150; }), 'tap jumps to the new student');
+    if (SHOT) { await pb1.screenshot({ path: SHOT + '/newin.png' }); }
     await pb1.reload(); await pb1.waitForSelector('.newin', { timeout: 15000 });
     ok(true, 'banner survives reload');
     await pb1.click('[data-h="' + K(4) + '"]');

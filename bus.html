@@ -156,7 +156,9 @@ body.hasbar{padding-bottom:calc(env(safe-area-inset-bottom) + 110px)}
 .mv button.fu,.mv button.fu[disabled]{background:#4A4A4A;border-color:#4A4A4A;color:#fff;opacity:1;cursor:not-allowed}
 .chips button.fu{background:#4A4A4A;border-color:#4A4A4A;color:#fff}
 .chips button.fu.on{outline:3px solid var(--green-d);outline-offset:2px}
-.newin{margin-bottom:12px;padding:12px;border-radius:14px;background:#1F4E8C;color:#fff;font-weight:900;font-size:1.05rem;text-align:center}
+.newin{display:block;width:100%;max-width:34rem;margin:0 auto 8px;border:0;border-radius:14px;background:#1F4E8C;color:#fff;font:inherit;font-weight:900;font-size:1.05rem;padding:12px;cursor:pointer;box-shadow:0 4px 12px rgba(31,78,140,.35)}
+.newin .ar{display:inline-block;margin-inline-start:8px;font-size:1.2rem;line-height:1}
+body.hasbar.hasnew{padding-bottom:calc(env(safe-area-inset-bottom) + 170px)}
 .bmg summary{font-weight:900;font-size:1.02rem;cursor:pointer}
 .bmg .br{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--rule);font-weight:800}
 .bmg .br:first-of-type{border-top:0}
@@ -372,7 +374,7 @@ function modeGo(m) {
   if (m === M) return;
   M = m; lset(TAB_K, m);
   S.d = null; say('');
-  document.body.classList.remove('hasbar');
+  document.body.classList.remove('hasbar', 'hasnew');
   $('app').innerHTML = '<div class="msg">' + esc(UI.busLoad) + '</div>';
   tabsPaint(); heroPaint();
   window.scrollTo(0, 0);
@@ -513,16 +515,16 @@ function paintB() {
   /* תלמידים שנוספו לאוטובוס מאז שהטלפון הזה ראה אותו — הודעה בראש, עד שכולם עלו (8.99.628).
      הפעם הראשונה בטלפון = נקודת המוצא, בלי הודעה. */
   var SK = 'df:busSeen:' + X + ':' + b, seen = jget(SK), chg = !seen, nw = 0;
+  S.nw = [];
   seen = seen || {};
   L.forEach(function (o) {
     if (o.t !== 's' || seen[o.k]) return;
-    if (chg || o.h) { seen[o.k] = 1; chg = 1; } else nw++;
+    if (chg || o.h) { seen[o.k] = 1; chg = 1; } else { nw++; S.nw.push(o.k); }
   });
   if (chg) lset(SK, JSON.stringify(seen));
   var h = '<div class="card"><div class="top"><span class="t"><b>' + esc(tp(UI.busTab, { b: b }) + ' · ' + S.me.n) + '</b></span>' +
     '<button class="lnk" type="button" data-chg="1">' + esc(UI.busChgName) + '</button></div>' +
     '<div class="cnt" style="margin:6px 0 0">' + esc(tp(UI.busCount, { h: hh, t: L.length })) + '</div></div>';
-  if (nw && UI.busNewIn) h = '<div class="newin">' + esc(UI.busNewIn) + '</div>' + h;
   /* מי שעוד לא עלה ואין לו אישור הורים — שורה בראש הרשימה, ולחיצה פותחת את השמות. */
   var na = L.filter(function (o) { return o.t === 's' && !o.h && o.ap !== 'y'; }).sort(byName);
   if (na.length) h += '<details class="noap"' + (S.naOpen ? ' open' : '') + ' id="noap"><summary>' + esc(tp(UI.busNoApN, { n: na.length })) + '</summary>' +
@@ -538,10 +540,27 @@ function paintB() {
   h += farHtml(b);
   /* "מילאתי את האוטובוס" (בריף v5) — בתחתית, קבוע ובולט. מלא (סומן או הגיע לקיבולת) — נשאר בולט כמידע. */
   var full = busF(b) || hh >= capOf(b);
-  h += '<div class="fbar"><button type="button" class="fullb' + (full ? ' on' : '') + '" data-full="' + b + '">' +
+  /* 8.99.629 (אחיאסף): "נוספו עוד תלמידים" — קבוע מעל "מילאתי", עד שכל החדשים עלו. לחיצה — לתלמיד החדש הבא. */
+  var nb = nw && UI.busNewIn;
+  h += '<div class="fbar">' + (nb ? '<button type="button" class="newin" data-nw="1">' + esc(UI.busNewIn) + '<span class="ar" aria-hidden="true">&#8595;</span></button>' : '') +
+    '<button type="button" class="fullb' + (full ? ' on' : '') + '" data-full="' + b + '">' +
     esc(full ? UI.busFullOn : UI.busFullBtn) + '</button></div>';
   $('app').innerHTML = h;
   document.body.classList.add('hasbar');
+  document.body.classList.toggle('hasnew', !!nb);
+}
+/* הקפיצה לתלמיד החדש הבא (מתחת למקום הנוכחי; בסוף — חזרה לראשון). */
+function nwJump() {
+  var R = (S.nw || []).map(function (k) {
+    var e = document.querySelector('[data-h="' + (window.CSS && CSS.escape ? CSS.escape(k) : k.replace(/"/g, '\\"')) + '"]');
+    return e && e.closest ? e.closest('.row') : null;
+  }).filter(function (e) { return e; });
+  if (!R.length) return;
+  var mid = window.innerHeight * 0.35, to = null;
+  R.sort(function (a, b) { return a.getBoundingClientRect().top - b.getBoundingClientRect().top; });
+  for (var i = 0; i < R.length && !to; i++) if (R[i].getBoundingClientRect().top > mid + 4) to = R[i];
+  to = to || R[0];
+  try { to.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { to.scrollIntoView(); }
 }
 /* האיפוס — רחוק מכפתורי הסימון, בצבע אחר, וחלון אישור עם הקלדה. */
 function farHtml(b) {
@@ -564,7 +583,7 @@ function paint() {
   if (!S.d) return;
   $('msg').hidden = true;
   if (U) tabsPaint();
-  if (U ? M === 'p' : W === 'p') { document.body.classList.remove('hasbar'); paintP(); } else if (U) paintB(); else paintA();
+  if (U ? M === 'p' : W === 'p') { document.body.classList.remove('hasbar', 'hasnew'); paintP(); } else if (U) paintB(); else paintA();
 }
 
 /* ---------- כתיבה ---------- */
@@ -601,6 +620,7 @@ $('app').addEventListener('click', function (ev) {
     setF(a, 'b', v);
     return;
   }
+  if (t.getAttribute('data-nw')) { nwJump(); return; }
   if ((a = t.getAttribute('data-full')) != null) {
     var fb = +a, nv = busF(fb) ? '0' : '1';
     qAdd({ k: '', f: 'full', v: nv, bn: fb, by: S.me ? S.me.n : '', t: Date.now() });
