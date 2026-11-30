@@ -14,6 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 API, KEY = os.environ['API'], os.environ['READ_KEY']
 SIZES = [int(x) for x in (sys.argv[1] if len(sys.argv) > 1 else '100,300,500').split(',')]
 SPREAD, TRIES = 4.0, 6
+LK = os.environ.get('LK', '')
 
 
 def get(q, timeout=90):
@@ -37,6 +38,8 @@ def run(n, k, tag):
         time.sleep(random.random() * SPREAD)
         q = {'hq': 'put', 'tst': '1', 'k': k, 'u': 'L%s%05d' % (tag, i), 'g': 'ט', 'cl': str(i % 9 + 1),
              'n': 'בדיקה %s %d' % (tag, i), 'a': json.dumps({'q1': i % 4, 'q2': 0})}
+        if LK != '':
+            q['lk'] = LK
         for a in range(TRIES):
             d, s, why = get(q)
             with lock:
