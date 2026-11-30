@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 301;
+var SCRIPT_VERSION = 302;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -176,7 +176,7 @@ var PRIVATE_TABS = ['מאגר — לטיפול ידני', 'שיעור חי', 'ת
                     /* חלוקת פרסים — מי מגיע ומי הגיע (prasim.html). ראו prsRoute_. */
                     'חלוקת פרסים',
                     /* חידון חנוכה — שמות, כיתות ותשובות. ראו hqRoute_. */
-                    'חידון חנוכה — תשובות', 'חידון חנוכה — שאלות', 'חידון חנוכה — בדיקה',
+                    'חידון חנוכה — תשובות', 'חידון חנוכה — שאלות', 'חידון חנוכה — בדיקה', 'חידון חנוכה — לפני הייבוא',
                     'חידון חנוכה — תמונה א', 'חידון חנוכה — תמונה ב',
                     /* בקשות למחיקת חשבון (mechika.html) — שם וטלפון. ראו mkPut_. */
                     'בקשות מחיקה',
@@ -22925,7 +22925,7 @@ function hqImp_(P) {
   if (!Q.length) return { status: 'error', message: 'אין שאלות' };
   var na = Math.max(0, hqAnsSheet_(false).getLastRow() - 1);
   if (na && String(P.force) !== '1') return { status: 'error', message: 'כבר יש ' + na + ' תשובות' };
-  var lk = hqLock_(15000);
+  var lk = hqLock_(15000), moved = 0;
   if (!lk) return { status: 'busy' };
   try {
     var sh = hqQSheet_(), now = hqNow_(), last = sh.getLastRow();
@@ -22935,11 +22935,27 @@ function hqImp_(P) {
     });
     sh.getRange(2, 1, out.length, HQ_QCOLS_.length).setValues(out);
     if (sh.getLastRow() > out.length + 1) sh.deleteRows(out.length + 2, sh.getLastRow() - out.length - 1);
+    /* clr=1 (רק עם force): התשובות שכבר נשלחו — בדיקות — עוברות ללשונית פרטית "לפני הייבוא" ונמחקות,
+       כדי שהשם שנבחר בבדיקה לא ייחסם ב"כבר ענית" ולא יופיע אצל הרבנים. */
+    if (na && String(P.clr) === '1') {
+      var A = hqAnsSheet_(false), V = A.getRange(2, 1, na, HQ_ACOLS_.length).getValues();
+      var bk = sheet_('חידון חנוכה — לפני הייבוא');
+      if (bk.getLastRow() < 1) bk.appendRow(HQ_ACOLS_.concat(['הועבר']));
+      bk.getRange(bk.getLastRow() + 1, 1, V.length, HQ_ACOLS_.length + 1).setValues(V.map(function (r) { return r.concat([now]); }));
+      SpreadsheetApp.flush();
+      A.deleteRows(2, na);
+      var rc = CacheService.getScriptCache();
+      try { rc.removeAll(V.map(function (r) { return 'hq:d:' + hqH_(String(r[2])); })); } catch (e) {}
+      moved = V.length;
+    }
     SpreadsheetApp.flush();
     hqBust_();
   } finally { lk.releaseLock(); }
+  if (moved) hqSnapBuild_('imp');
   var back = hqQs_(), ok = back.length === Q.length && back.every(function (q, j) {
     return q.q === Q[j][0] && q.k === +Q[j][5] - 1 && q.a.join('|') === Q[j].slice(1, 5).join('|') && q.pub;
   });
-  return ok ? { status: 'ok', n: back.length, pub: back.length } : { status: 'error', message: 'הקריאה החוזרת אינה זהה' };
+  var left = Math.max(0, hqAnsSheet_(false).getLastRow() - 1);
+  if (moved && left) ok = false;
+  return ok ? { status: 'ok', n: back.length, pub: back.length, moved: moved, left: left } : { status: 'error', message: 'הקריאה החוזרת אינה זהה' };
 }

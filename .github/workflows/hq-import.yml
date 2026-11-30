@@ -10,6 +10,10 @@ on:
       ss:
         description: 'מזהה הגיליון'
         required: true
+      clr:
+        description: 'יש תשובות בדיקה — להעביר ל"לפני הייבוא" ולהחליף (1)'
+        required: false
+        default: ''
 
 jobs:
   imp:
@@ -20,8 +24,9 @@ jobs:
         env:
           READ_KEY: ${{ secrets.READ_KEY }}
           SS: ${{ github.event.inputs.ss }}
+          CLR: ${{ github.event.inputs.clr }}
         run: |
           API=$(grep -oE "https://script.google.com/macros/s/[A-Za-z0-9_-]+/exec" data.js | head -1)
-          curl -sS -L --max-time 120 "$API?hq=imp&key=$READ_KEY&ss=$SS" -o imp.json
-          python3 -c 'import json;d=json.load(open("imp.json"));print("ייבוא:",d.get("status"),d.get("n",""),d.get("message",""))'
+          curl -sS -L --max-time 120 "$API?hq=imp&key=$READ_KEY&ss=$SS$( [ "$CLR" = 1 ] && echo '&force=1&clr=1' )" -o imp.json
+          python3 -c 'import json;d=json.load(open("imp.json"));print("ייבוא:",d.get("status"),d.get("n",""),"הועברו:",d.get("moved",""),"נשארו:",d.get("left",""),d.get("message",""))'
           curl -sS -L --max-time 60 "$API?hq=bdn" -o b.json; echo "מצב: $(cat b.json)"
