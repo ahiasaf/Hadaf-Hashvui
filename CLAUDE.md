@@ -2533,4 +2533,6 @@ node scratchpad/smoke.js     # כל המסכים, שתי רזולוציות
 * **SCRIPT_VERSION 301 — ייבוא השאלות** (`?hq=imp&key=&ss=`, hqImp_; workflow `hq-import.yml`): מגיליון פרטי בדרייב של
   אחיאסף (שאלה · א–ד · נכונה), **לא דרך הריפו** — מפתח התשובות. מחליף את כל השאלות ומסמן "פורסם" (לתלמיד — רק כשהחידון
   פתוח). יש כבר תשובות — מסרב. 30.11: 16 השאלות מחוברת חנוכה נטענו; החידון סגור.
-* בדיקה: `NODE_PATH=$(npm root -g) node tools/hqtest/run.js` (62). עומס: `.github/workflows/hq-load.yml` (tst=1, לשונית בדיקה, tclean).
+* **8.99.633 (אחיאסף: "לא אוהב לגלול"):** בניהול — שלוש לשוניות (`HQA.tab`, `hqaTab`): "פתיחה וקישורים" (`hqATabMain`) ·
+  "מי ענה" · "השאלות". בעריכת שאלה — נשארים בשאלות.
+* בדיקה: `NODE_PATH=$(npm root -g) node tools/hqtest/run.js` (63). עומס: `.github/workflows/hq-load.yml` (tst=1, לשונית בדיקה, tclean).

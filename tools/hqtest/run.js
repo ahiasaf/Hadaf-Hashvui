@@ -186,11 +186,14 @@ async function ctxOf(b, W, opt) {
     // ניהול
     await p3.goto('http://localhost:' + port + '/#admin');
     await p3.evaluate(function () { if (window.admGo) admGo('hq'); });
-    await p3.waitForSelector('#hqa .hq-q', { timeout: 15000 }).catch(function () {});
-    ok(await p3.$('#hqa .hq-q'), 'admin list');
-    await p3.waitForFunction(function () { return (document.getElementById('hqa').textContent || '').indexOf('מתוך 2 ענו') >= 0; }, null, { timeout: 15000 }).catch(function () {});
-    ok((await p3.textContent('#hqa')).indexOf('כיתה ט׳1 · 1 מתוך 2 ענו') >= 0, 'admin who answered');
+    await p3.waitForSelector('#hqa .hq-tabs', { timeout: 15000, state: 'attached' });
+    ok(!(await p3.$('#hqa .hq-q')), 'tab main: no questions');
     ok((await p3.inputValue('.hq-lnk >> nth=1')).indexOf('/chidon?v=' + adm.vk) >= 0, 'admin rabbi link');
+    await p3.evaluate(function () { hqaTab('r'); });
+    await p3.waitForFunction(function () { return (document.getElementById('hqa').textContent || '').indexOf('מתוך 2 ענו') >= 0; }, null, { timeout: 15000 }).catch(function () {});
+    ok((await p3.textContent('#hqa')).indexOf('כיתה ט׳1 · 1 מתוך 2 ענו') >= 0 && !(await p3.$('#hqa .hq-lnk')), 'tab who answered');
+    await p3.evaluate(function () { hqaTab('q'); });
+    ok((await p3.$$('#hqa .hq-q')).length === 4 && !(await p3.$('#hqa .hq-lnk')), 'tab questions');
   } finally { await b.close(); s.close(); }
   console.log(fails ? 'FAILED ' + fails + '/' + n : 'OK ' + n);
   process.exit(fails ? 1 : 0);

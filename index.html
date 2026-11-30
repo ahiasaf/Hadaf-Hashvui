@@ -2163,6 +2163,7 @@ footer i{display:block;width:34px;height:1px;background:var(--rule);margin:0 aut
   border-bottom:1px solid var(--rule)}
 .prow2 b{display:block;font-size:.93rem;font-weight:800;letter-spacing:-.02em}
 .prow2 span{display:block}
+.hq-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
 .hq-st{font-weight:800;margin-bottom:8px;color:#A5382D}
 .hq-st.on{color:#2F7A3A}
 .hq-lnk{display:block;width:100%;box-sizing:border-box;padding:8px;margin-bottom:6px;border:1px solid #ddd;border-radius:8px}
@@ -3216,7 +3217,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.632';
+var APP_VERSION = '8.99.633';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -18313,7 +18314,7 @@ function prsPaint() {
    השרת: ?hq=adm|open|qpub|qdel|qord|snap (hqRoute_, בסיסמה) ושמירת שאלה ב-POST
    `hqq` (no-cors) — "נשמר" רק מהקריאה החוזרת. שאלה חדשה נכנסת כטיוטה; לתלמידים
    יוצאת רק אחרי "פרסום". שינוי אחרי שכבר נשלחו תשובות — אזהרה בעורך. */
-var HQA = { d: null, busy: false, msg: '', ed: null, act: '', res: null, g: '' };
+var HQA = { d: null, busy: false, msg: '', ed: null, act: '', res: null, g: '', tab: 'm' };
 function admHq(body) {
   body.innerHTML = '<div id="hqa"></div>';
   hqaPaint();
@@ -18328,13 +18329,14 @@ function hqaRes() {
   }, function () {});
 }
 function hqaG(g) { HQA.g = g; hqaPaint(); }
+function hqaTab(t) { if (HQA.ed) return; HQA.tab = t; hqaPaint(); }
 function hqaResHtml() {
   var R = HQA.res;
-  if (!R || R.none || !(R.cls || []).length) return '';
+  if (!R || R.none || !(R.cls || []).length) return '<p class="h">' + esc(UI.hqRNone) + '</p>';
   var GO = ['ז', 'ח', 'ט', 'י', 'יא', 'יב'], have = {};
   R.cls.forEach(function (c) { have[c.g] = 1; });
   var gs = GO.filter(function (g) { return have[g]; }), g = gs.indexOf(HQA.g) >= 0 ? HQA.g : gs[0];
-  var h = '<h4 style="margin-top:18px">' + esc(UI.hqAResH) + '</h4><div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">' +
+  var h = '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">' +
     gs.map(function (x) { return '<button class="btn' + (x === g ? '' : ' g') + '" type="button" onclick="hqaG(\'' + esc(x) + '\')">' + esc(tzmGrD(x)) + '</button>'; }).join('') + '</div>';
   R.cls.forEach(function (c) {
     if (c.g !== g) return;
@@ -18458,29 +18460,38 @@ function hqaPaint() {
   var d = HQA.d, b = HQA.act ? ' disabled' : '', h = '<div class="adm-card"><h4>' + esc(UI.moreHq) + '</h4>' +
     (HQA.msg ? '<div class="cond" style="margin-bottom:10px">' + esc(HQA.msg) + '</div>' : '');
   if (!d) { el.innerHTML = h + (HQA.busy ? '<p class="h">' + esc(UI.prsLoad) + '</p>' : '') + '</div>'; return; }
-  h += '<p class="hq-st' + (d.open ? ' on' : '') + '">' + esc(d.open ? UI.hqAOpen : UI.hqAClosed) + '</p>' +
-    '<button class="btn' + (d.open ? ' g' : '') + '" type="button"' + b + ' onclick="hqaOpen(' + (d.open ? 0 : 1) + ')">' +
-    esc(d.open ? UI.hqACloseBtn : UI.hqAOpenBtn) + '</button>';
-  var link = function (t, url) {
-    return '<p class="h" style="margin-top:14px"><b>' + esc(t) + '</b></p><input readonly dir="ltr" class="hq-lnk" value="' + esc(url) +
-      '" onfocus="this.select()"><button class="btn g" type="button" onclick="copyText(\'' + esc(url) + '\', UI.hqACopied)">' + esc(UI.hqACopy) + '</button>';
-  };
-  h += link(UI.hqALinkS, location.origin + '/chidon?k=' + encodeURIComponent(d.k || '')) + link(UI.hqALinkR, location.origin + '/chidon?v=' + encodeURIComponent(d.vk || ''));
-  h += '<p class="h" style="margin-top:14px">' + esc(d.snap ? fill(UI.hqASnap, { at: hqaAt(d.snap.at), n: d.snap.na }) : UI.hqASnapNone) + ' · ' +
-    esc(fill(UI.hqARows, { n: d.rows })) + '</p><button class="btn g" type="button"' + b + ' onclick="hqaSnap()">' + esc(UI.hqASnapGo) + '</button>';
-  h += hqaResHtml();
-  h += '<h4 style="margin-top:18px">' + esc(UI.hqAQs) + '</h4>';
-  (d.qs || []).forEach(function (q, i) {
-    if (HQA.ed && HQA.ed.id === q.id) { h += hqaEdHtml(); return; }
-    h += '<div class="hq-q"><div class="hq-qt"><span class="hq-tag' + (q.pub ? ' on' : '') + '">' + esc(q.pub ? UI.hqAPub : UI.hqADraft) + '</span> ' +
-      (i + 1) + '. ' + esc(q.q) + '</div><ol class="hq-as">' + q.a.map(function (a, j) { return '<li' + (j === q.k ? ' class="on"' : '') + '>' + esc(a) + '</li>'; }).join('') +
-      '</ol><div class="hq-bt"><button class="btn g" type="button"' + b + ' onclick="hqaEdit(\'' + q.id + '\')">' + esc(UI.hqAEdit) + '</button>' +
-      '<button class="btn g" type="button"' + b + ' onclick="hqaPub(\'' + q.id + '\', ' + (q.pub ? 0 : 1) + ')">' + esc(q.pub ? UI.hqAUnpub : UI.hqAPubGo) + '</button>' +
-      '<button class="btn g" type="button"' + b + (i ? '' : ' disabled') + ' onclick="hqaMove(\'' + q.id + '\', -1)">↑</button>' +
-      '<button class="btn g" type="button"' + b + (i < d.qs.length - 1 ? '' : ' disabled') + ' onclick="hqaMove(\'' + q.id + '\', 1)">↓</button>' +
-      '<button class="btn g" type="button"' + b + ' onclick="hqaDel(\'' + q.id + '\')">' + esc(UI.hqADel) + '</button></div></div>';
-  });
-  h += HQA.ed && !HQA.ed.id ? hqaEdHtml() : '<button class="btn" type="button"' + b + ' onclick="hqaEdit(\'\')">' + esc(UI.hqAAdd) + '</button>';
+  /* שלוש לשוניות במקום עמוד אחד ארוך (אחיאסף): פתיחה וקישורים · מי ענה · השאלות. בעריכה — השאלות. */
+  if (HQA.ed) HQA.tab = 'q';
+  var T = [['m', UI.hqATabMain], ['r', UI.hqAResH], ['q', UI.hqAQs]];
+  h += '<div class="hq-tabs">' + T.map(function (t) {
+    return '<button class="btn' + (HQA.tab === t[0] ? '' : ' g') + '" type="button" onclick="hqaTab(\'' + t[0] + '\')">' + esc(t[1]) + '</button>';
+  }).join('') + '</div>';
+  if (HQA.tab === 'm') {
+    h += '<p class="hq-st' + (d.open ? ' on' : '') + '">' + esc(d.open ? UI.hqAOpen : UI.hqAClosed) + '</p>' +
+      '<button class="btn' + (d.open ? ' g' : '') + '" type="button"' + b + ' onclick="hqaOpen(' + (d.open ? 0 : 1) + ')">' +
+      esc(d.open ? UI.hqACloseBtn : UI.hqAOpenBtn) + '</button>';
+    var link = function (t, url) {
+      return '<p class="h" style="margin-top:14px"><b>' + esc(t) + '</b></p><input readonly dir="ltr" class="hq-lnk" value="' + esc(url) +
+        '" onfocus="this.select()"><button class="btn g" type="button" onclick="copyText(\'' + esc(url) + '\', UI.hqACopied)">' + esc(UI.hqACopy) + '</button>';
+    };
+    h += link(UI.hqALinkS, location.origin + '/chidon?k=' + encodeURIComponent(d.k || '')) + link(UI.hqALinkR, location.origin + '/chidon?v=' + encodeURIComponent(d.vk || ''));
+  } else if (HQA.tab === 'r') {
+    h += '<p class="h">' + esc(d.snap ? fill(UI.hqASnap, { at: hqaAt(d.snap.at), n: d.snap.na }) : UI.hqASnapNone) + ' · ' +
+      esc(fill(UI.hqARows, { n: d.rows })) + '</p><button class="btn g" type="button" style="margin-bottom:12px"' + b + ' onclick="hqaSnap()">' + esc(UI.hqASnapGo) + '</button>';
+    h += hqaResHtml();
+  } else {
+    (d.qs || []).forEach(function (q, i) {
+      if (HQA.ed && HQA.ed.id === q.id) { h += hqaEdHtml(); return; }
+      h += '<div class="hq-q"><div class="hq-qt"><span class="hq-tag' + (q.pub ? ' on' : '') + '">' + esc(q.pub ? UI.hqAPub : UI.hqADraft) + '</span> ' +
+        (i + 1) + '. ' + esc(q.q) + '</div><ol class="hq-as">' + q.a.map(function (a, j) { return '<li' + (j === q.k ? ' class="on"' : '') + '>' + esc(a) + '</li>'; }).join('') +
+        '</ol><div class="hq-bt"><button class="btn g" type="button"' + b + ' onclick="hqaEdit(\'' + q.id + '\')">' + esc(UI.hqAEdit) + '</button>' +
+        '<button class="btn g" type="button"' + b + ' onclick="hqaPub(\'' + q.id + '\', ' + (q.pub ? 0 : 1) + ')">' + esc(q.pub ? UI.hqAUnpub : UI.hqAPubGo) + '</button>' +
+        '<button class="btn g" type="button"' + b + (i ? '' : ' disabled') + ' onclick="hqaMove(\'' + q.id + '\', -1)">↑</button>' +
+        '<button class="btn g" type="button"' + b + (i < d.qs.length - 1 ? '' : ' disabled') + ' onclick="hqaMove(\'' + q.id + '\', 1)">↓</button>' +
+        '<button class="btn g" type="button"' + b + ' onclick="hqaDel(\'' + q.id + '\')">' + esc(UI.hqADel) + '</button></div></div>';
+    });
+    h += HQA.ed && !HQA.ed.id ? hqaEdHtml() : '<button class="btn" type="button"' + b + ' onclick="hqaEdit(\'\')">' + esc(UI.hqAAdd) + '</button>';
+  }
   el.innerHTML = h + '</div>';
 }
 /* שיעור חי (8.99.605) — המפגשים האחרונים, ולכל משתתף על כמה חידות ענה מתוך
