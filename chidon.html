@@ -90,6 +90,11 @@ header{padding:calc(env(safe-area-inset-top) + 4px) 0 0}
 .sok{text-align:center;font-weight:900;font-size:1.1rem;color:var(--ok);padding:18px 8px}
 .sok.pend{color:var(--gold-d)}
 .sok small{display:block;font-size:.95rem;margin-top:6px;color:var(--ink)}
+.wt{text-align:center;padding:16px 8px}
+.wt-n{font-size:3.2rem;font-weight:900;color:var(--gold-d);line-height:1.1;font-variant-numeric:tabular-nums}
+.wt-t{font-weight:900;font-size:1.1rem;margin-top:4px}
+.wt-s{font-size:.95rem;margin-top:8px;color:var(--ink)}
+.wt-me{font-size:.9rem;margin-top:10px;opacity:.8}
 .gok{position:fixed;inset:0;z-index:50;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;
   background:var(--navy);color:#fff;text-align:center;padding:24px}
 .gok.on{display:flex}
@@ -215,7 +220,7 @@ if (RAB) rabbis(); else student();
    התלמיד
    ============================================================ */
 function student() {
-  var D = null, S = { g: '', c: '', busy: '' }, CUR = null, LET = ['א', 'ב', 'ג', 'ד'], RT = 0, SENDING = false;
+  var D = null, S = { g: '', c: '', busy: '' }, CUR = null, LET = ['א', 'ב', 'ג', 'ד'], RT = 0, WT = 0, SENDING = false;
   var QK = 'df:hqQ' + (TST ? ':t' : ''), MK = 'df:hqMine' + (TST ? ':t' : '');
   /* שם אחד לטלפון: אחרי שליחה — רק כרטיס המצב. */
   var MINE = lj(MK);
@@ -323,7 +328,7 @@ function student() {
       var a = {};
       D.qs.forEach(function (x) { if (CUR.a[x.id] != null) a[x.id] = CUR.a[x.id]; });
       var m = CUR.me;
-      lset(QK, JSON.stringify({ u: 'h' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10), g: m.g, c: m.c, n: m.n, a: a, k: KEY, n0: 0 }));
+      lset(QK, JSON.stringify({ u: 'h' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10), g: m.g, c: m.c, n: m.n, a: a, k: KEY, n0: 0, dl: Date.now() + HQ_WAIT * 1000 }));
       MINE = m; lset(MK, JSON.stringify(m));
       lset('df:hqCur', null); CUR = null;
       minePaint('send');
@@ -333,9 +338,22 @@ function student() {
   /* כרטיס המצב — השם, ומה קרה עם התשובות. */
   function minePaint(st) {
     var m = MINE || lj(QK) || {};
+    if (st === 'pend' || st === 'send') return waitPaint();
+    clearInterval(WT); WT = 0;
     var t = st === 'saved' ? UI.hqSaved : st === 'done' ? UI.hqDone : st === 'pend' ? UI.hqPend : UI.hqSending;
     paint('<div class="card"><div class="sok' + (st === 'pend' || st === 'send' ? ' pend' : '') + '">' + (st === 'pend' || st === 'send' ? '' : '✓ ') + esc(t) +
       (m.n ? '<small>' + esc(m.n) + (m.g ? ' · ' + esc(clsD(m.g, m.c)) : '') + '</small>' : '') + '</div></div>');
+  }
+  /* ההמתנה: ספירה לאחור (HQ_WAIT) עד שהשרת מאשר. נגמרה הספירה בלי אישור — התשובות שמורות
+     בטלפון וממשיכים לנסות; אין קליטה — אומרים את זה. האישור עצמו — רק מתשובת השרת. */
+  function waitPaint() {
+    var Q = lj(QK) || {}, left = Math.ceil(((Q.dl || 0) - Date.now()) / 1000), off = navigator.onLine === false;
+    var me = Q.n ? '<div class="wt-me">' + esc(Q.n) + (Q.g ? ' · ' + esc(clsD(Q.g, Q.c)) : '') + '</div>' : '';
+    var h = off ? '<div class="wt-t">' + esc(UI.hqOff) + '</div>' :
+      left > 0 ? '<div class="wt-n">' + left + '</div><div class="wt-t">' + esc(UI.hqSending) + '</div><div class="wt-s">' + esc(UI.hqWaitS.replace('{s}', HQ_WAIT)) + '</div>' :
+      '<div class="wt-t">' + esc(UI.hqPend) + '</div>';
+    paint('<div class="card"><div class="wt">' + h + me + '</div></div>');
+    if (!WT) WT = setInterval(function () { if (lj(QK)) waitPaint(); else { clearInterval(WT); WT = 0; } }, 1000);
   }
   /* השליחה — עד שהשרת מאשר. המתנה שגדלה + פיזור, כדי שלא יישלחו כולם יחד. */
   function trySend() {
@@ -361,7 +379,8 @@ function student() {
     var ms = Math.min(60000, 3000 * Math.pow(2, Math.min(Q.n0, 5))) + Math.floor(Math.random() * 6000);
     RT = setTimeout(trySend, ms);
   }
-  window.addEventListener('online', function () { if (lj(QK)) trySend(); });
+  window.addEventListener('online', function () { if (lj(QK)) { waitPaint(); trySend(); } });
+  window.addEventListener('offline', function () { if (lj(QK)) waitPaint(); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden && lj(QK)) trySend(); });
   load();
 }

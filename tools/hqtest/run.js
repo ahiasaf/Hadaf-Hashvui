@@ -115,7 +115,7 @@ async function ctxOf(b, W, opt) {
   var s = await srv(), port = s.address().port, b = await pw.chromium.launch();
   try {
     // תלמיד: פרץ דני — השליחה הראשונה נכשלת, ממשיכים לנסות, ואז נשמר
-    var opt = { fail: 1 }, ctx = await ctxOf(b, W, opt), p = await ctx.newPage();
+    var opt = { fail: 99 }, ctx = await ctxOf(b, W, opt), p = await ctx.newPage();
     p.on('pageerror', function (e) { fails++; console.log('PAGEERR', e.message); });
     await p.goto('http://localhost:' + port + '/chidon?k=' + K);
     await p.waitForSelector('[data-g]');
@@ -141,9 +141,21 @@ async function ctxOf(b, W, opt) {
     await p.click('.opt >> nth=0');
     ok((await p.textContent('#go')) === 'שליחת התשובות', 'send label');
     await p.click('#go');
-    await p.waitForSelector('.sok.pend');
+    await p.waitForSelector('.wt-n');
+    var n1 = +(await p.textContent('.wt-n'));
+    ok(n1 >= 28 && n1 <= 30 && (await p.textContent('.wt')).indexOf('אנא המתן עד שהמבחן ייקלט') >= 0 && (await p.textContent('.wt')).indexOf('עד 30 שניות') >= 0, 'countdown shown', n1);
+    await p.waitForTimeout(2200);
+    ok(+(await p.textContent('.wt-n')) < n1, 'countdown ticks');
+    await ctx.setOffline(true);
+    await p.waitForFunction(function () { return (document.querySelector('.wt') || {}).textContent.indexOf('אין קליטה') >= 0; });
+    ok(true, 'no reception msg');
+    await ctx.setOffline(false);
+    await p.evaluate(function () { var q = JSON.parse(localStorage.getItem('df:hqQ')); q.dl = Date.now() - 1000; localStorage.setItem('df:hqQ', JSON.stringify(q)); });
+    await p.waitForFunction(function () { var e = document.querySelector('.wt'); return e && !document.querySelector('.wt-n') && e.textContent.indexOf('יותר זמן מהרגיל') >= 0; });
+    ok(true, 'countdown over, still trying');
     ok(ans.d.filter(function (r) { return r[6] === 'פרץ דני'; }).length === 0, 'not yet');
     // פתיחה מחדש — השליחה ממשיכה
+    opt.fail = 0;
     await p.goto('http://localhost:' + port + '/chidon?k=' + K);
     await p.waitForFunction(function () { var e = document.querySelector('.sok'); return e && e.textContent.indexOf('התשובות נשמרו') >= 0; });
     var row = ans.d.filter(function (r) { return r[6] === 'פרץ דני'; });
