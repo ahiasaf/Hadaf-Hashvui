@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 299;
+var SCRIPT_VERSION = 300;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -22563,8 +22563,8 @@ function liveAdm_() {
    **התמונה** (hqSnapBuild_) — כל ~5 דק' (טריגר hqTick, מותקן מהניהול,
    ובקריאה של הרבנים כשהיא ישנה): הניקוד מול המפתח הנוכחי, לפי כיתה ושם,
    "לא ענה" לכל מי שברשימה. שתי לשוניות מוסתרות לסירוגין + מצביע, כמו hsnap.
-   **הרבנים** (`?hq=res`) — מכשיר מאושר ב"גישה" ללפיד (accGate_), ר"ם — רק
-   הכיתה שלו (accLim_); או סיסמת הסקריפט. הדף מציג ואינו מחליט.
+   **הרבנים** (`?hq=res&v=`) — קישור עם מפתח נפרד (HQ_VKEY), כמו קישור הצפייה
+   של צמאה: כל תלמידי לפיד. או סיסמת הסקריפט. הדף מציג ואינו מחליט.
    **השאלות** — לשונית פרטית, "טיוטה" / "פורסם". לתלמיד יוצאות רק שאלות
    שפורסמו, בלי התשובה הנכונה. שאלות הדמה נזרעות כטיוטה.
    `tst=1` — לשונית בדיקה נפרדת (בדיקת העומס), `tclean` מוחק אותה.
@@ -22584,6 +22584,12 @@ function hqProp_(k, v) {
 function hqKeyOf_(make) {
   var k = hqProp_('HQ_KEY');
   if (!k && make) { k = Utilities.getUuid().replace(/-/g, '').slice(0, 20); hqProp_('HQ_KEY', k); }
+  return k;
+}
+/* קישור הרבנים (`chidon?v=`) — מפתח נפרד, כמו קישור הצפייה של צמאה (בקשת אחיאסף 30.11). */
+function hqVKeyOf_(make) {
+  var k = hqProp_('HQ_VKEY');
+  if (!k && make) { k = Utilities.getUuid().replace(/-/g, '').slice(0, 20); hqProp_('HQ_VKEY', k); }
   return k;
 }
 function hqOpen_() { return hqProp_('HQ_OPEN') === '1'; }
@@ -22840,20 +22846,12 @@ function hqTrig_() {
     return true;
   } catch (e) { return false; }
 }
-/* מה שהרבנים רואים — הישיבה שלהם, ור"ם — רק הכיתה שלו. */
-function hqRes_(P, adm) {
-  var lim = null;
-  if (!adm) {
-    var gt = accGate_(HQ_INST_, P.dev, false);
-    if (gt) return gt;
-    lim = accLim_(P.dev, HQ_INST_);
-    if (lim && lim.bad) return limDeny_(lim);
-  }
+/* מה שהרבנים רואים — כל תלמידי לפיד, מהתמונה. קישור עם מפתח (`v`) או סיסמה. */
+function hqRes_() {
   var S = hqSnapCur_();
   if (hqStale_(S)) { hqSnapBuild_('הרבנים'); S = hqSnapCur_() || S; }
   if (!S) return { status: 'ok', none: 1 };
-  var cls = S.cls.filter(function (c) { return !lim || (amdaNorm_(c.g) === lim.g && clsK_(c.c) === lim.c); });
-  return { status: 'ok', at: S.at, nq: S.nq, cls: cls };
+  return { status: 'ok', at: S.at, nq: S.nq, cls: S.cls };
 }
 function hqRoute_(P) {
   var op = String(P.hq || ''), adm = !!READ_KEY && String(P.key || '') === READ_KEY;
@@ -22865,13 +22863,16 @@ function hqRoute_(P) {
   }
   if (op === 'put') return stu ? hqPut_(P) : { status: 'denied' };
   if (op === 'me') return stu ? hqMe_(P) : { status: 'denied' };
-  if (op === 'res') return hqRes_(P, adm);
+  if (op === 'res') {
+    var vk = hqVKeyOf_(false);
+    return adm || (vk && String(P.v || '') === vk) ? hqRes_() : { status: 'denied' };
+  }
   /* בדיקה חיה בפריסה — מספרים בלבד. */
   if (op === 'bdn') return { status: 'ok', key: !!k, open: hqOpen_() ? 1 : 0, nq: hqQs_().length, np: hqPubQs_().length };
   if (!adm) return { status: 'denied' };
   if (op === 'adm') {
     var trig = hqTrig_(), S = hqSnapCur_();
-    return { status: 'ok', k: hqKeyOf_(true), open: hqOpen_() ? 1 : 0, trig: trig ? 1 : 0,
+    return { status: 'ok', k: hqKeyOf_(true), vk: hqVKeyOf_(true), open: hqOpen_() ? 1 : 0, trig: trig ? 1 : 0,
       qs: hqQs_().map(function (q) { return { id: q.id, q: q.q, a: q.a, k: q.k, img: q.img, pub: q.pub }; }),
       rows: Math.max(0, hqAnsSheet_(false).getLastRow() - 1), snap: S ? { at: S.at, na: S.na, dup: S.dup } : null,
       last: hqProp_('HQ_SNAP_LAST') };

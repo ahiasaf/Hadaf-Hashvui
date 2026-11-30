@@ -3216,7 +3216,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.631';
+var APP_VERSION = '8.99.632';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -18313,11 +18313,41 @@ function prsPaint() {
    השרת: ?hq=adm|open|qpub|qdel|qord|snap (hqRoute_, בסיסמה) ושמירת שאלה ב-POST
    `hqq` (no-cors) — "נשמר" רק מהקריאה החוזרת. שאלה חדשה נכנסת כטיוטה; לתלמידים
    יוצאת רק אחרי "פרסום". שינוי אחרי שכבר נשלחו תשובות — אזהרה בעורך. */
-var HQA = { d: null, busy: false, msg: '', ed: null, act: '' };
+var HQA = { d: null, busy: false, msg: '', ed: null, act: '', res: null, g: '' };
 function admHq(body) {
   body.innerHTML = '<div id="hqa"></div>';
   hqaPaint();
   hqaLoad();
+  hqaRes();
+}
+/* "מי ענה" — כמו "מי רשום" של צמאה: שכבה, ולכל כיתה ענו N מתוך M, ✓ ירוק למי שענה. */
+function hqaRes() {
+  if (!hqaKey()) return;
+  scriptGet({ hq: 'res', key: hqaKey() }).then(function (d) {
+    if (d && d.status === 'ok') { HQA.res = d; hqaPaint(); }
+  }, function () {});
+}
+function hqaG(g) { HQA.g = g; hqaPaint(); }
+function hqaResHtml() {
+  var R = HQA.res;
+  if (!R || R.none || !(R.cls || []).length) return '';
+  var GO = ['ז', 'ח', 'ט', 'י', 'יא', 'יב'], have = {};
+  R.cls.forEach(function (c) { have[c.g] = 1; });
+  var gs = GO.filter(function (g) { return have[g]; }), g = gs.indexOf(HQA.g) >= 0 ? HQA.g : gs[0];
+  var h = '<h4 style="margin-top:18px">' + esc(UI.hqAResH) + '</h4><div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">' +
+    gs.map(function (x) { return '<button class="btn' + (x === g ? '' : ' g') + '" type="button" onclick="hqaG(\'' + esc(x) + '\')">' + esc(tzmGrD(x)) + '</button>'; }).join('') + '</div>';
+  R.cls.forEach(function (c) {
+    if (c.g !== g) return;
+    h += '<div style="margin:14px 0 4px;padding:8px 12px;border-radius:10px;background:#EEF2F8;font-weight:900;font-size:1.05rem">' +
+      esc(fill(UI.hqRCls, { gc: tzmCls(c.g, c.c), n: c.n, t: c.tot })) + '</div>' +
+      c.st.map(function (s) {
+        var on = s.m != null, mk = '';
+        if (on) for (var i = 0; i < s.m.length; i++) mk += s.m.charAt(i) === '1' ? '✓' : s.m.charAt(i) === '0' ? '✗' : '–';
+        return '<div style="padding:7px 12px;margin:3px 0;border-radius:9px;' + (on ? 'background:#E3F4D8;color:#1F4D0A;font-weight:800' : 'background:#F6F6F6;color:#777') + '">' +
+          (on ? '✓ ' + esc(s.n) + ' · ' + s.s + '/' + R.nq + ' · <span dir="ltr">' + mk + '</span>' + (s.t ? ' · ' + esc(s.t) : '') : esc(s.n) + ' · ' + esc(UI.hqRNo)) + '</div>';
+      }).join('');
+  });
+  return h;
 }
 function hqaAt(iso) {
   var t = new Date(iso), p = function (n) { return (n < 10 ? '0' : '') + n; };
@@ -18347,7 +18377,7 @@ function hqaDo(q) {
 function hqaOpen(v) { if (!SureLater(hqaOpen, this, arguments)) return; hqaDo({ hq: 'open', v: v }); }
 function hqaPub(id, v) { if (!SureLater(hqaPub, this, arguments)) return; hqaDo({ hq: 'qpub', id: id, v: v }); }
 function hqaDel(id) { if (!SureLater(hqaDel, this, arguments)) return; hqaDo({ hq: 'qdel', id: id }); }
-function hqaSnap() { hqaDo({ hq: 'snap' }); }
+function hqaSnap() { hqaDo({ hq: 'snap' }); setTimeout(hqaRes, 4000); }
 function hqaMove(id, dir) {
   var L = (HQA.d && HQA.d.qs || []).map(function (q) { return q.id; }), i = L.indexOf(id), j = i + dir;
   if (i < 0 || j < 0 || j >= L.length) return;
@@ -18435,9 +18465,10 @@ function hqaPaint() {
     return '<p class="h" style="margin-top:14px"><b>' + esc(t) + '</b></p><input readonly dir="ltr" class="hq-lnk" value="' + esc(url) +
       '" onfocus="this.select()"><button class="btn g" type="button" onclick="copyText(\'' + esc(url) + '\', UI.hqACopied)">' + esc(UI.hqACopy) + '</button>';
   };
-  h += link(UI.hqALinkS, location.origin + '/chidon?k=' + encodeURIComponent(d.k || '')) + link(UI.hqALinkR, location.origin + '/chidon?r=1');
+  h += link(UI.hqALinkS, location.origin + '/chidon?k=' + encodeURIComponent(d.k || '')) + link(UI.hqALinkR, location.origin + '/chidon?v=' + encodeURIComponent(d.vk || ''));
   h += '<p class="h" style="margin-top:14px">' + esc(d.snap ? fill(UI.hqASnap, { at: hqaAt(d.snap.at), n: d.snap.na }) : UI.hqASnapNone) + ' · ' +
     esc(fill(UI.hqARows, { n: d.rows })) + '</p><button class="btn g" type="button"' + b + ' onclick="hqaSnap()">' + esc(UI.hqASnapGo) + '</button>';
+  h += hqaResHtml();
   h += '<h4 style="margin-top:18px">' + esc(UI.hqAQs) + '</h4>';
   (d.qs || []).forEach(function (q, i) {
     if (HQA.ed && HQA.ed.id === q.id) { h += hqaEdHtml(); return; }

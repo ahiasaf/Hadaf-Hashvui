@@ -9,85 +9,93 @@
 <meta name="theme-color" content="#0B1D3F">
 <meta name="robots" content="noindex">
 <!-- ============================================================
-     חידון חנוכה (8.99.631) — טופס משלנו במקום גוגל פורמס.
+     חידון חנוכה (8.99.631 · עיצוב צמאה 8.99.632) — טופס משלנו במקום גוגל פורמס.
      ============================================================
-     תלמיד — `?k=<HQ_KEY>` (קישור משותף, נשלח בידי אחיאסף). רק לפיד:
-     שכבה ← כיתה ← השם מהרשימה, בלי אימות ובלי הקלדה. שאלה אחת למסך,
-     ארבע תשובות בסדר מעורבב לכל מכשיר. השליחה — ?hq=put עם מזהה שליחה
-     מהטלפון; "התשובות נשמרו" רק מתשובת השרת. אין תשובה — נשאר בטלפון
-     (df:hqQ) ויוצא שוב ברקע, בהמתנה שגדלה ובפיזור אקראי, גם אחרי פתיחה מחדש.
-     רבנים — `?r=1`: מכשיר צוות מאושר של לפיד (df:ram/df:head), או סיסמת
-     הסקריפט במכשיר. ר"ם — רק הכיתה שלו (בשרת). מהתמונה בלבד (~5 דק').
-     השרת: hqRoute_ ב-apps-script.gs.
+     תלמיד — `?k=<HQ_KEY>`. רק לפיד, כמו קישור התלמידים של צמאה: שכבה ← כיתה ←
+     לחיצה על השם, באותו מסך. אחר כך שאלה אחת למסך, ארבע תשובות בסדר מעורבב
+     לכל מכשיר (נשמר עם ההתקדמות, df:hqCur). השליחה — ?hq=put עם מזהה שליחה
+     מהטלפון; "התשובות נשמרו" (המסך הזהב) רק מתשובת השרת. אין תשובה — נשאר
+     בטלפון (df:hqQ) ויוצא שוב ברקע, בהמתנה שגדלה ובפיזור, גם אחרי פתיחה מחדש.
+     שם אחד לטלפון: אחרי שליחה — רק כרטיס המצב.
+     רבנים — `?v=<HQ_VKEY>` (כמו קישור הצפייה של צמאה), או סיסמת הסקריפט במכשיר
+     (`?v=` ריק): כל הכיתות, מי ענה ומה קיבל. מהתמונה (~5 דק'). השרת: hqRoute_.
      ============================================================ -->
 <style>
 html,body{touch-action:manipulation;overflow-x:clip}
 :root{
-  --night:#0B1D3F; --night-2:#14305F; --gold:#E3B04B; --gold-l:#F6DC97; --gold-d:#9A6E14;
-  --paper:#FFFDF8; --ink:#1B2A45; --ink-2:#5A6780; --rule:#E5DAC3; --ok:#2F7A3A; --stop:#A5382D;
+  --navy:#0B1D3F; --navy-2:#17346B; --gold:#D9A53A; --gold-d:#8A6512; --gold-l:#FBF1D6;
+  --ink:#1F2433; --ink-2:#646A7A; --paper:#F6F3EC; --card:#FFFFFE; --rule:#E4DFD2; --stop:#A5382D; --ok:#2F7A3A;
 }
 *{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 img:not([src]){visibility:hidden}
-body{background:radial-gradient(120% 70% at 50% 0%,var(--night-2),var(--night) 70%) fixed;color:var(--ink);line-height:1.55;
-  min-height:100vh;padding-bottom:calc(env(safe-area-inset-bottom) + 28px)}
+body{background:var(--paper);color:var(--ink);line-height:1.5;padding-bottom:calc(env(safe-area-inset-bottom) + 96px)}
 header{padding:calc(env(safe-area-inset-top) + 4px) 0 0}
 .masthead{display:flex;align-items:center;gap:13px;padding:14px 16px 6px;max-width:32rem;margin:0 auto}
 .masthead .m{width:54px;height:54px;border-radius:50%;background:#fff;flex:none;display:flex;align-items:center;justify-content:center;
-  box-shadow:0 4px 16px rgba(0,0,0,.25)}
+  box-shadow:0 2px 5px rgba(37,29,12,.07),0 8px 22px rgba(37,29,12,.09)}
 .masthead .m img{width:36px;height:36px;display:block;object-fit:contain}
-.masthead h1{font-size:1.18rem;font-weight:800;letter-spacing:-.03em;line-height:1.2;color:#fff}
-.masthead .yr{font-size:.76rem;font-weight:800;color:var(--gold);letter-spacing:.05em;margin-top:3px}
+.masthead h1{font-size:1.18rem;font-weight:800;letter-spacing:-.03em;line-height:1.2;color:var(--navy)}
+.masthead .yr{font-size:.76rem;font-weight:800;color:var(--gold-d);letter-spacing:.05em;margin-top:3px}
 .wrap{max-width:32rem;margin:0 auto;padding:0 16px}
-.hero{text-align:center;padding:4px 0 14px;color:#fff}
-.hero svg{display:block;margin:0 auto;width:190px;height:auto}
-.hero h2{font-size:1.75rem;font-weight:800;color:var(--gold-l);letter-spacing:-.02em;margin-top:2px}
-.hero p{font-size:1rem;font-weight:700;opacity:.85}
-.fl{animation:fl 1.6s ease-in-out infinite alternate;transform-origin:50% 100%;transform-box:fill-box}
-.fl:nth-child(2n){animation-delay:.4s}.fl:nth-child(3n){animation-delay:.8s}
-@keyframes fl{from{transform:scaleY(.86)}to{transform:scaleY(1.08)}}
-@media (prefers-reduced-motion:reduce){.fl{animation:none}}
-.card{background:var(--paper);border-radius:22px;padding:18px 16px;margin-bottom:12px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
-.card h3{font-size:1.15rem;font-weight:800;color:var(--night);margin-bottom:12px;text-align:center}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.grid button,.big,.opt{border:2px solid var(--rule);border-radius:16px;background:#fff;color:var(--night);font:inherit;font-weight:800;cursor:pointer}
-.grid button{font-size:1.25rem;padding:16px 4px}
-.names{display:flex;flex-direction:column;gap:8px}
-.names button{border:2px solid var(--rule);border-radius:14px;background:#fff;color:var(--ink);font:inherit;font-weight:700;font-size:1.08rem;
-  padding:13px 14px;text-align:right;cursor:pointer}
-.big{display:block;width:100%;font-size:1.2rem;padding:17px;margin-top:10px;background:linear-gradient(180deg,var(--gold-l),var(--gold));
-  border-color:var(--gold-d);color:var(--night)}
-.big[disabled]{opacity:.45;cursor:default}
-.lnk{display:block;margin:12px auto 0;border:0;background:none;color:var(--ink-2);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
-.who{text-align:center;font-size:1.35rem;font-weight:800;color:var(--night)}
-.who span{display:block;font-size:1rem;color:var(--ink-2);font-weight:700}
-.prog{height:10px;border-radius:6px;background:rgba(255,255,255,.18);overflow:hidden;margin:2px 0 8px}
-.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--gold-l));border-radius:6px;transition:width .3s}
-.pn{color:var(--gold-l);font-weight:800;text-align:center;margin-bottom:10px}
-.qt{font-size:1.22rem;font-weight:800;color:var(--night);line-height:1.45;margin-bottom:12px}
+.hero{display:flex;align-items:center;gap:14px;margin:8px 0 16px;padding:14px;border-radius:20px;
+  background:linear-gradient(160deg,var(--navy),var(--navy-2));color:#fff;box-shadow:0 10px 26px rgba(11,29,63,.28)}
+.hero svg{flex:none;width:86px;height:auto}
+.hero h2{font-size:1.4rem;font-weight:900;line-height:1.15;color:var(--gold-l)}
+.hero p{font-size:.92rem;font-weight:600;margin-top:6px;opacity:.95}
+.card{background:var(--card);border:1px solid var(--rule);border-radius:18px;padding:16px;margin-bottom:12px;box-shadow:0 2px 6px rgba(0,0,0,.04)}
+.card h3{font-size:1.08rem;font-weight:800;margin-bottom:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-width:52px;border:1.5px solid var(--rule);border-radius:999px;background:#fff;color:var(--ink);
+  font:inherit;font-weight:800;font-size:1.08rem;padding:9px 14px;cursor:pointer}
+.chips button.on{border-color:var(--navy);background:var(--navy);color:#fff}
+.chips button .n{font-size:.78rem;font-weight:700;opacity:.8;margin-right:4px}
+.list{border:1px solid var(--rule);border-radius:14px;overflow:hidden;background:#fff}
+.row{display:flex;align-items:center;gap:12px;padding:13px 14px;border-top:1px solid var(--rule);cursor:pointer}
+.row:first-child{border-top:0}
+.row .t{flex:1;min-width:0}
+.row .t b{display:block;font-weight:700;font-size:1.02rem}
+.row .t small{display:block;font-size:.8rem;color:var(--ink-2)}
+.row.me{background:var(--gold-l);outline:2px solid var(--gold)}
+.row.ch{background:#EAF4E4;cursor:default}
+.row.no{cursor:default;color:var(--ink-2)}
+.row .sc{flex:none;font-weight:900;font-size:1.05rem;color:var(--navy)}
+.mk{direction:ltr;text-align:right;letter-spacing:1px}
+.mk i{font-style:normal;color:var(--ok)}
+.mk u{text-decoration:none;color:var(--stop)}
+.note{font-size:.88rem;font-weight:700;color:var(--ink-2);margin-bottom:10px}
+.who{display:flex;align-items:center;gap:10px}
+.who b{flex:1;font-weight:800}
+.who button{border:0;background:none;color:var(--ink-2);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
+.prog{height:8px;border-radius:6px;background:var(--rule);overflow:hidden;margin-bottom:8px}
+.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--gold-d));border-radius:6px;transition:width .3s}
+.pn{font-weight:800;color:var(--gold-d);font-size:.92rem;margin-bottom:6px}
+.qt{font-size:1.18rem;font-weight:800;line-height:1.45;margin-bottom:12px}
 .qimg{display:block;max-width:100%;max-height:240px;margin:0 auto 12px;border-radius:12px}
-.opts{display:flex;flex-direction:column;gap:10px}
-.opt{display:flex;align-items:center;gap:12px;padding:14px 12px;font-size:1.08rem;text-align:right;width:100%}
-.opt b{flex:none;width:34px;height:34px;border-radius:50%;border:2px solid var(--rule);display:flex;align-items:center;justify-content:center;
-  font-size:1rem;color:var(--ink-2)}
-.opt.on{border-color:var(--gold-d);background:#FFF5D8;box-shadow:0 0 0 3px var(--gold)}
-.opt.on b{background:var(--night);border-color:var(--night);color:var(--gold-l)}
-.end{text-align:center;padding:26px 10px}
-.end .ic{font-size:3rem;line-height:1}
-.end p{font-size:1.35rem;font-weight:800;color:var(--night);margin-top:8px}
-.end.pend p{color:var(--gold-d)}
-.msg{text-align:center;font-size:1.08rem;font-weight:800;color:#fff;padding:24px 8px}
-.err{margin-top:10px;font-weight:800;color:var(--stop);text-align:center}
-/* דף הרבנים */
-.up{color:var(--gold-l);font-weight:700;text-align:center;margin:-4px 0 12px}
-.rc h3{text-align:right}
-.rt{width:100%;border-collapse:collapse;font-size:.95rem}
-.rt th{font-size:.8rem;color:var(--ink-2);text-align:right;padding:4px;border-bottom:1px solid var(--rule)}
-.rt td{padding:7px 4px;border-bottom:1px solid #F0E9DA;vertical-align:top}
-.rt .mk{letter-spacing:1px;font-size:.9rem;direction:ltr;text-align:right;word-break:break-all}
-.rt .mk i{font-style:normal;color:var(--ok)}
-.rt .mk u{text-decoration:none;color:var(--stop)}
-.rt .no td{color:var(--ink-2)}
-.rt .sc{font-weight:800;white-space:nowrap}
+.opt .l{flex:none;width:32px;height:32px;border-radius:50%;border:2px solid var(--rule);display:flex;align-items:center;justify-content:center;
+  font-weight:800;color:var(--ink-2)}
+.opt.on{background:var(--gold-l);outline:2px solid var(--gold)}
+.opt.on .l{background:var(--navy);border-color:var(--navy);color:var(--gold-l)}
+.grp{margin:14px 0 6px;padding:8px 12px;border-radius:10px;background:#EEF1F7;font-weight:900;font-size:1.02rem}
+.up{font-size:.88rem;font-weight:700;color:var(--ink-2);margin:-6px 0 12px;text-align:center}
+.msg{text-align:center;font-size:1.1rem;font-weight:800;padding:28px 8px}
+.st{text-align:center;margin-top:12px}
+.st p{font-weight:800;color:var(--stop);margin-bottom:8px}
+.btn{border:0;border-radius:12px;background:var(--navy);color:#fff;font:inherit;font-weight:800;padding:10px 16px;cursor:pointer}
+.bar{position:fixed;left:0;right:0;bottom:0;padding:10px 16px calc(env(safe-area-inset-bottom) + 10px);
+  background:rgba(246,243,236,.96);border-top:1px solid var(--rule)}
+.bar .in{max-width:32rem;margin:0 auto}
+.bar .go{display:block;width:100%;border:0;border-radius:14px;background:var(--navy);color:#fff;
+  font:inherit;font-weight:900;font-size:1.1rem;padding:14px;cursor:pointer}
+.bar .go[disabled]{opacity:.45}
+.sok{text-align:center;font-weight:900;font-size:1.1rem;color:var(--ok);padding:18px 8px}
+.sok.pend{color:var(--gold-d)}
+.sok small{display:block;font-size:.95rem;margin-top:6px;color:var(--ink)}
+.gok{position:fixed;inset:0;z-index:50;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+  background:var(--navy);color:#fff;text-align:center;padding:24px}
+.gok.on{display:flex}
+.gok i{width:120px;height:120px;border-radius:50%;background:var(--gold);color:var(--navy);font-style:normal;font-size:4.4rem;font-weight:800;line-height:120px}
+.gok b{font-size:1.5rem;font-weight:800}
+.gok p{margin:0;max-width:22rem;font-size:1.15rem;font-weight:800;color:var(--gold-l)}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -99,27 +107,29 @@ header{padding:calc(env(safe-area-inset-top) + 4px) 0 0}
   </div>
 </header>
 <main class="wrap">
-  <div class="hero">
+  <div class="hero" id="hero">
     <svg viewBox="0 0 200 120" aria-hidden="true">
-      <g fill="#F6DC97">
-        <path class="fl" d="M18 30c-4-5-3-10 0-15 3 5 4 10 0 15z"/><path class="fl" d="M38 30c-4-5-3-10 0-15 3 5 4 10 0 15z"/>
-        <path class="fl" d="M58 30c-4-5-3-10 0-15 3 5 4 10 0 15z"/><path class="fl" d="M78 30c-4-5-3-10 0-15 3 5 4 10 0 15z"/>
-        <path class="fl" d="M100 18c-4-5-3-10 0-15 3 5 4 10 0 15z"/>
-        <path class="fl" d="M122 30c-4-5-3-10 0-15 3 5 4 10 0 15z"/><path class="fl" d="M142 30c-4-5-3-10 0-15 3 5 4 10 0 15z"/>
-        <path class="fl" d="M162 30c-4-5-3-10 0-15 3 5 4 10 0 15z"/><path class="fl" d="M182 30c-4-5-3-10 0-15 3 5 4 10 0 15z"/>
+      <g fill="#FBF1D6">
+        <path d="M18 30c-4-5-3-10 0-15 3 5 4 10 0 15z"/><path d="M38 30c-4-5-3-10 0-15 3 5 4 10 0 15z"/>
+        <path d="M58 30c-4-5-3-10 0-15 3 5 4 10 0 15z"/><path d="M78 30c-4-5-3-10 0-15 3 5 4 10 0 15z"/>
+        <path d="M100 18c-4-5-3-10 0-15 3 5 4 10 0 15z"/>
+        <path d="M122 30c-4-5-3-10 0-15 3 5 4 10 0 15z"/><path d="M142 30c-4-5-3-10 0-15 3 5 4 10 0 15z"/>
+        <path d="M162 30c-4-5-3-10 0-15 3 5 4 10 0 15z"/><path d="M182 30c-4-5-3-10 0-15 3 5 4 10 0 15z"/>
       </g>
-      <g fill="none" stroke="#E3B04B" stroke-width="5" stroke-linecap="round">
+      <g fill="none" stroke="#D9A53A" stroke-width="6" stroke-linecap="round">
         <path d="M18 34v8c0 22 36 38 82 38s82-16 82-38v-8"/><path d="M38 34v8c0 16 28 28 62 28s62-12 62-28v-8"/>
         <path d="M58 34v8c0 10 19 18 42 18s42-8 42-18v-8"/><path d="M78 34v8c0 5 10 9 22 9s22-4 22-9v-8"/>
         <path d="M100 22v80"/><path d="M76 112h48"/>
       </g>
     </svg>
-    <h2 id="ttl"></h2><p id="sub"></p>
+    <div><h2 id="ttl"></h2><p id="sub"></p></div>
   </div>
   <div class="msg" id="msg" hidden></div>
-  <div id="lerr" hidden><p class="msg" id="lerrT"></p><button class="big" id="lre" type="button"></button></div>
+  <div class="st" id="lerr" hidden><p id="lerrT"></p><button class="btn" id="lre" type="button"></button></div>
   <div id="scr" hidden></div>
 </main>
+<div class="gok" id="gok"><i>✓</i><b id="gokN"></b><p id="gokS"></p></div>
+<div class="bar" id="bar" hidden><div class="in"><button class="go" id="go" type="button"></button></div></div>
 <script src="data.js"></script>
 <script src="logo.js"></script>
 <script>
@@ -133,6 +143,7 @@ function tp(t, v) { return String(t || '').replace(/\{(\w+)\}/g, function (m, k)
 function ls(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
 function lset(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
 function lj(k) { try { return JSON.parse(ls(k) || 'null'); } catch (e) { return null; } }
+function each(sel, fn) { var L = document.querySelectorAll(sel); for (var i = 0; i < L.length; i++) fn(L[i]); }
 /* המלל שנערך בניהול. נוסח שהוחלף בקוד (TEXT_RETIRED) — אינו גובר. */
 function take(map) {
   for (var k in (map || {})) {
@@ -147,13 +158,14 @@ try { take(lj('df:textCache')); take((lj('df:cfg') || {}).texts); } catch (e) {}
 
 var QS = {};
 try { new URLSearchParams(location.search).forEach(function (v, k) { QS[k] = v; }); } catch (e) {}
-var KEY = QS.k || '', RAB = QS.r === '1', TST = QS.tst === '1';
+var KEY = QS.k || '', VKEY = QS.v || '', RAB = QS.v != null, TST = QS.tst === '1';
+var GRADES = ['ז', 'ח', 'ט', 'י', 'יא', 'יב'];
 $('hdr-mark').src = window.LOGO_MARK || '';
 $('brand').innerHTML = esc(PROGRAM.short) + '<br>' + esc(PROGRAM.name.slice(PROGRAM.short.length).trim());
 $('yr').textContent = tp(UI.rstYear, { y: PROGRAM.year });
 $('ttl').textContent = RAB ? UI.hqRTitle : UI.hqTitle;
 $('sub').textContent = RAB ? '' : UI.hqSub;
-$('sub').hidden = RAB;
+$('sub').hidden = RAB || !UI.hqSub;
 document.title = RAB ? UI.hqRTitle : UI.hqTitle;
 $('lre').textContent = UI.hqRetry;
 
@@ -181,14 +193,21 @@ function enc(o) {
 }
 
 /* ---------- מסכים ---------- */
-function show(id) { ['msg', 'lerr', 'scr'].forEach(function (x) { $(x).hidden = x !== id; }); }
-function say(t) { $('msg').textContent = t; document.querySelector('.hero').hidden = false; show('msg'); }
-/* בשאלות — בלי החנוכייה הגדולה, שכל ארבע התשובות ייכנסו למסך. */
-function paint(h, q) { $('scr').innerHTML = h; document.querySelector('.hero').hidden = !!q; show('scr'); window.scrollTo(0, 0); }
+function show(id) { ['msg', 'lerr', 'scr'].forEach(function (x) { $(x).hidden = x !== id; }); if (id !== 'scr') $('bar').hidden = true; }
+function say(t) { $('msg').textContent = t; show('msg'); }
+function paint(h) { $('scr').innerHTML = h; show('scr'); }
 function fail(t, fn) { $('lerrT').textContent = t; $('lre').onclick = fn; show('lerr'); }
-function gL(g) { g = String(g || ''); return g.length > 1 ? g.charAt(0) + '״' + g.slice(1) : g + '׳'; }
-function gcL(g, c) { return gL(g) + (String(g).length > 1 ? ' ' : '') + c; }
+function grD(g) { return g.length > 1 ? g.charAt(0) + '״' + g.charAt(1) : g + '׳'; }
+function clsD(g, c) { return g.length > 1 ? grD(g) + ' ' + c : grD(g) + c; }
 function sidOf(m) { return m ? m.g + '|' + m.c + '|' + m.n : ''; }
+/* המסך הזהב — אחרי שהשרת אישר. נשאר 4 שניות, לחיצה סוגרת. */
+function gok(n, sub) {
+  var el = $('gok');
+  $('gokN').textContent = n; $('gokS').textContent = sub || '';
+  el.className = 'gok on';
+  var t = setTimeout(function () { el.className = 'gok'; }, 4000);
+  el.onclick = function () { clearTimeout(t); el.className = 'gok'; };
+}
 
 if (RAB) rabbis(); else student();
 
@@ -196,123 +215,127 @@ if (RAB) rabbis(); else student();
    התלמיד
    ============================================================ */
 function student() {
-  var D = null, ME = lj('df:hqMe'), CUR = null, LETTERS = ['א', 'ב', 'ג', 'ד'], RT = 0, SENDING = false;
-  var QK = 'df:hqQ' + (TST ? ':t' : '');
-  function doneK(m) { return 'df:hqDone' + (TST ? ':t:' : ':') + sidOf(m); }
+  var D = null, S = { g: '', c: '', busy: '' }, CUR = null, LET = ['א', 'ב', 'ג', 'ד'], RT = 0, SENDING = false;
+  var QK = 'df:hqQ' + (TST ? ':t' : ''), MK = 'df:hqMine' + (TST ? ':t' : '');
+  /* שם אחד לטלפון: אחרי שליחה — רק כרטיס המצב. */
+  var MINE = lj(MK);
 
   function load() {
     var Q = lj(QK);
-    /* יש שליחה שממתינה — היא קודמת לכל דבר, גם כשהחידון נסגר בינתיים. */
-    if (Q && Q.u) { endPaint('pend'); trySend(); return; }
+    /* שליחה שממתינה — קודמת לכל דבר, גם כשהחידון נסגר בינתיים. */
+    if (Q && Q.u) { minePaint('pend'); trySend(); return; }
+    if (MINE && MINE.n) return minePaint('done');
     if (!KEY) return say(UI.hqDenied);
     say(UI.hqLoad);
     get('hq=qs&k=' + encodeURIComponent(KEY)).then(function (d) {
       if (d && d.status === 'denied') return say(UI.hqDenied);
       if (!d || d.status !== 'ok') throw new Error('bad');
       D = d;
-      if (ME && ls(doneK(ME))) return endPaint('done');
       if (!d.open || !(d.qs || []).length) return say(UI.hqClosed);
-      if (ME && D.cls[ME.g + '|' + ME.c] && D.cls[ME.g + '|' + ME.c].indexOf(ME.n) >= 0) return checkMe();
-      grPaint();
+      CUR = lj('df:hqCur');
+      if (CUR && CUR.me && D.cls[CUR.me.g + '|' + CUR.me.c]) return begin(CUR.me);
+      pickPaint();
     })['catch'](function () { fail(UI.hqLoadErr, load); });
   }
-  function grades() {
-    var G = {}, ord = ['ז', 'ח', 'ט', 'י', 'יא', 'יב'];
-    for (var k in D.cls) G[k.split('|')[0]] = 1;
-    return ord.filter(function (g) { return G[g]; });
-  }
-  function grPaint() {
-    var h = '<div class="card"><h3>' + esc(UI.hqGr) + '</h3><div class="grid">';
-    grades().forEach(function (g) { h += '<button type="button" data-g="' + esc(g) + '">' + esc(gL(g)) + '</button>'; });
-    paint(h + '</div></div>');
-    each('[data-g]', function (b) { b.onclick = function () { clsPaint(b.getAttribute('data-g')); }; });
-  }
-  function clsPaint(g) {
+  function clsOf(g) {
     var C = [];
     for (var k in D.cls) { var p = k.split('|'); if (p[0] === g) C.push(p[1]); }
-    C.sort(function (a, b) { return (+a || 0) - (+b || 0) || (a < b ? -1 : 1); });
-    var h = '<div class="card"><h3>' + esc(UI.hqCls) + '</h3><div class="grid">';
-    C.forEach(function (c) { h += '<button type="button" data-c="' + esc(c) + '">' + esc(gcL(g, c)) + '</button>'; });
-    paint(h + '</div><button class="lnk" type="button" id="bk">' + esc(UI.hqBack) + '</button></div>');
-    each('[data-c]', function (b) { b.onclick = function () { nmPaint(g, b.getAttribute('data-c')); }; });
-    $('bk').onclick = grPaint;
+    return C.sort(function (a, b) { return (+a || 99) - (+b || 99) || (a < b ? -1 : 1); });
   }
-  function nmPaint(g, c) {
-    var L = D.cls[g + '|' + c] || [];
-    var h = '<div class="card"><h3>' + esc(UI.hqName) + '</h3><div class="names">';
-    L.forEach(function (n, i) { h += '<button type="button" data-i="' + i + '">' + esc(n) + '</button>'; });
-    paint(h + '</div><button class="lnk" type="button" id="bk">' + esc(UI.hqBack) + '</button></div>');
-    each('[data-i]', function (b) {
+  /* שכבה ← כיתה ← השם, באותו מסך — כמו קישור התלמידים של צמאה. */
+  function pickPaint() {
+    var have = {};
+    for (var k in D.cls) have[k.split('|')[0]] = 1;
+    var h = '<div class="card"><h3>' + esc(UI.hqGr) + '</h3><div class="chips">' +
+      GRADES.filter(function (g) { return have[g]; }).map(function (g) {
+        return '<button type="button" data-g="' + g + '"' + (S.g === g ? ' class="on"' : '') + '>' + grD(g) + '</button>';
+      }).join('') + '</div>';
+    if (S.g) h += '<h3 style="margin-top:16px">' + esc(UI.hqCls) + '</h3><div class="chips">' + clsOf(S.g).map(function (c) {
+      return '<button type="button" data-c="' + esc(c) + '"' + (S.c === c ? ' class="on"' : '') + '>' + esc(clsD(S.g, c)) + '</button>';
+    }).join('') + '</div>';
+    h += '</div>';
+    if (S.g && S.c) {
+      var L = D.cls[S.g + '|' + S.c] || [];
+      h += '<div class="card" id="nmCard"><h3>' + esc(UI.hqName) + '</h3><div class="list">' + L.map(function (n, i) {
+        var on = S.busy === n;
+        return '<div class="row' + (on ? ' me' : '') + '" data-i="' + i + '"><span class="t"><b>' + esc(n) + '</b>' +
+          (on ? '<small>' + esc(UI.hqLoad) + '</small>' : '') + '</span></div>';
+      }).join('') + '</div></div>';
+    }
+    paint(h);
+    each('[data-g]', function (b) { b.onclick = function () { var g = b.getAttribute('data-g'); if (S.g !== g) { S.g = g; S.c = ''; } pickPaint(); }; });
+    each('[data-c]', function (b) {
       b.onclick = function () {
-        ME = { g: g, c: c, n: L[+b.getAttribute('data-i')] };
-        lset('df:hqMe', JSON.stringify(ME));
-        checkMe();
+        S.c = b.getAttribute('data-c'); pickPaint();
+        var nc = $('nmCard'); if (nc && nc.scrollIntoView) nc.scrollIntoView({ block: 'start', behavior: 'smooth' });
       };
     });
-    $('bk').onclick = function () { clsPaint(g); };
+    each('[data-i]', function (b) {
+      b.onclick = function () {
+        if (S.busy) return;
+        var n = (D.cls[S.g + '|' + S.c] || [])[+b.getAttribute('data-i')];
+        if (n) pickMe({ g: S.g, c: S.c, n: n });
+      };
+    });
   }
-  /* כבר ענה — מהטלפון, ואחרי זה מהשרת (מטמון/תמונה). */
-  function checkMe() {
-    if (ls(doneK(ME))) return endPaint('done');
-    say(UI.hqLoad);
-    var mine = sidOf(ME);
-    get('hq=me&' + enc({ k: KEY, g: ME.g, cl: ME.c, n: ME.n }), 15000).then(function (d) {
-      if (sidOf(ME) !== mine) return;
-      if (d && d.status === 'ok' && d.done) { lset(doneK(ME), '1'); return endPaint('done'); }
-      mePaint();
-    }, function () { if (sidOf(ME) === mine) mePaint(); });
+  /* לחיצה על השם — בודקים שלא ענה כבר (מטמון/תמונה בשרת), ומתחילים. */
+  function pickMe(m) {
+    S.busy = m.n; pickPaint();
+    get('hq=me&' + enc({ k: KEY, g: m.g, cl: m.c, n: m.n }), 15000).then(function (d) {
+      S.busy = '';
+      if (d && d.status === 'ok' && d.done) { MINE = m; lset(MK, JSON.stringify(m)); return minePaint('done'); }
+      begin(m);
+    }, function () { S.busy = ''; begin(m); });
   }
-  function mePaint() {
-    paint('<div class="card"><h3>' + esc(UI.hqIsMe) + '</h3><div class="who">' + esc(ME.n) + '<span>' + esc(gcL(ME.g, ME.c)) + '</span></div>' +
-      '<button class="big" type="button" id="go">' + esc(UI.hqStart) + '</button>' +
-      '<button class="lnk" type="button" id="nm">' + esc(UI.hqNotMe) + '</button></div>');
-    $('go').onclick = begin;
-    $('nm').onclick = function () { ME = null; lset('df:hqMe', null); grPaint(); };
-  }
-  /* סדר התשובות — מעורבב, קבוע לכל מכשיר (נשמר עם ההתקדמות). */
   function shuf(n) {
     var a = [], i, j, t;
     for (i = 0; i < n; i++) a.push(i);
     for (i = n - 1; i > 0; i--) { j = Math.floor(Math.random() * (i + 1)); t = a[i]; a[i] = a[j]; a[j] = t; }
     return a;
   }
-  function begin() {
-    CUR = lj('df:hqCur');
-    if (!CUR || CUR.sid !== sidOf(ME)) CUR = { sid: sidOf(ME), i: 0, a: {}, ord: {} };
+  function begin(m) {
+    if (!CUR || sidOf(CUR.me) !== sidOf(m)) CUR = { me: m, i: 0, a: {}, ord: {} };
     D.qs.forEach(function (q) { if (!CUR.ord[q.id]) CUR.ord[q.id] = shuf(4); });
     if (CUR.i >= D.qs.length) CUR.i = D.qs.length - 1;
-    save(); qPaint();
+    save(); window.scrollTo(0, 0); qPaint();
   }
   function save() { lset('df:hqCur', JSON.stringify(CUR)); }
   function qPaint() {
     var n = D.qs.length, q = D.qs[CUR.i], last = CUR.i === n - 1, pick = CUR.a[q.id];
-    var h = '<div class="prog"><i style="width:' + Math.round(100 * (CUR.i + 1) / n) + '%"></i></div>' +
-      '<div class="pn">' + esc(tp(UI.hqQn, { i: CUR.i + 1, n: n })) + '</div><div class="card">' +
+    var h = '<div class="card who"><b>' + esc(CUR.me.n) + ' · ' + esc(clsD(CUR.me.g, CUR.me.c)) + '</b>' +
+      '<button type="button" id="notme">' + esc(UI.hqNotMe) + '</button></div>' +
+      '<div class="card"><div class="prog"><i style="width:' + Math.round(100 * (CUR.i + 1) / n) + '%"></i></div>' +
+      '<div class="pn">' + esc(tp(UI.hqQn, { i: CUR.i + 1, n: n })) + '</div>' +
       (q.img ? '<img class="qimg" alt="" src="' + esc(q.img) + '">' : '') +
-      '<div class="qt">' + esc(q.q) + '</div><div class="opts">';
+      '<div class="qt">' + esc(q.q) + '</div><div class="list">';
     CUR.ord[q.id].forEach(function (o, pos) {
-      h += '<button type="button" class="opt' + (pick === o ? ' on' : '') + '" data-o="' + o + '"><b>' + LETTERS[pos] + '</b><span>' + esc(q.a[o]) + '</span></button>';
+      h += '<div class="row opt' + (pick === o ? ' on' : '') + '" data-o="' + o + '"><span class="l">' + LET[pos] + '</span><span class="t"><b>' + esc(q.a[o]) + '</b></span></div>';
     });
-    h += '</div><button class="big" type="button" id="nx"' + (pick == null ? ' disabled' : '') + '>' + esc(last ? UI.hqSend : UI.hqNext) + '</button></div>';
-    paint(h, 1);
-    each('[data-o]', function (b) {
-      b.onclick = function () { CUR.a[q.id] = +b.getAttribute('data-o'); save(); qPaint(); };
-    });
-    $('nx').onclick = function () {
+    paint(h + '</div></div>');
+    $('go').textContent = last ? UI.hqSend : UI.hqNext;
+    $('go').disabled = pick == null;
+    $('bar').hidden = false;
+    each('[data-o]', function (b) { b.onclick = function () { CUR.a[q.id] = +b.getAttribute('data-o'); save(); qPaint(); }; });
+    $('notme').onclick = function () { CUR = null; lset('df:hqCur', null); S = { g: '', c: '', busy: '' }; pickPaint(); };
+    $('go').onclick = function () {
       if (CUR.a[q.id] == null) return;
-      if (!last) { CUR.i++; save(); qPaint(); return; }
+      if (!last) { CUR.i++; save(); window.scrollTo(0, 0); qPaint(); return; }
       var a = {};
       D.qs.forEach(function (x) { if (CUR.a[x.id] != null) a[x.id] = CUR.a[x.id]; });
-      lset(QK, JSON.stringify({ u: 'h' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10), g: ME.g, c: ME.c, n: ME.n, a: a, k: KEY, n0: 0 }));
-      lset('df:hqCur', null);
-      endPaint('send');
+      var m = CUR.me;
+      lset(QK, JSON.stringify({ u: 'h' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10), g: m.g, c: m.c, n: m.n, a: a, k: KEY, n0: 0 }));
+      MINE = m; lset(MK, JSON.stringify(m));
+      lset('df:hqCur', null); CUR = null;
+      minePaint('send');
       trySend();
     };
   }
-  function endPaint(st) {
-    var ic = st === 'saved' || st === 'done' ? '✓' : st === 'pend' ? '⏳' : '🕎';
+  /* כרטיס המצב — השם, ומה קרה עם התשובות. */
+  function minePaint(st) {
+    var m = MINE || lj(QK) || {};
     var t = st === 'saved' ? UI.hqSaved : st === 'done' ? UI.hqDone : st === 'pend' ? UI.hqPend : UI.hqSending;
-    paint('<div class="card"><div class="end' + (st === 'pend' ? ' pend' : '') + '"><div class="ic">' + ic + '</div><p>' + esc(t) + '</p></div></div>');
+    paint('<div class="card"><div class="sok' + (st === 'pend' || st === 'send' ? ' pend' : '') + '">' + (st === 'pend' || st === 'send' ? '' : '✓ ') + esc(t) +
+      (m.n ? '<small>' + esc(m.n) + (m.g ? ' · ' + esc(clsD(m.g, m.c)) : '') + '</small>' : '') + '</div></div>');
   }
   /* השליחה — עד שהשרת מאשר. המתנה שגדלה + פיזור, כדי שלא יישלחו כולם יחד. */
   function trySend() {
@@ -322,9 +345,11 @@ function student() {
     get('hq=put&' + enc({ k: Q.k || KEY, u: Q.u, g: Q.g, cl: Q.c, n: Q.n, a: JSON.stringify(Q.a), tst: TST ? '1' : '' }), 25000).then(function (d) {
       SENDING = false;
       if (d && d.status === 'ok') {
-        var m = { g: Q.g, c: Q.c, n: Q.n };
-        lset(QK, null); lset(doneK(m), '1');
-        return endPaint(d.dup ? 'done' : 'saved');
+        lset(QK, null);
+        MINE = { g: Q.g, c: Q.c, n: Q.n }; lset(MK, JSON.stringify(MINE));
+        minePaint(d.dup ? 'done' : 'saved');
+        if (!d.dup) gok(Q.n, UI.hqSaved);
+        return;
       }
       later(Q);
     }, function () { SENDING = false; later(Q); });
@@ -332,7 +357,7 @@ function student() {
   function later(Q) {
     Q.n0 = (Q.n0 || 0) + 1;
     lset(QK, JSON.stringify(Q));
-    endPaint('pend');
+    minePaint('pend');
     var ms = Math.min(60000, 3000 * Math.pow(2, Math.min(Q.n0, 5))) + Math.floor(Math.random() * 6000);
     RT = setTimeout(trySend, ms);
   }
@@ -340,42 +365,44 @@ function student() {
   document.addEventListener('visibilitychange', function () { if (!document.hidden && lj(QK)) trySend(); });
   load();
 }
-function each(sel, fn) { var L = document.querySelectorAll(sel); for (var i = 0; i < L.length; i++) fn(L[i]); }
 
 /* ============================================================
-   הרבנים — הישיבה שלהם (ר"ם — הכיתה שלו), מהתמונה.
+   הרבנים — כמו "מי רשום" של צמאה: שכבה, ולכל כיתה מי ענה ומה קיבל.
    ============================================================ */
 function rabbis() {
-  var key = String((lj('df:cfg') || {}).readKey || '').trim(), dev = '', R = null;
-  ['df:ram', 'df:head'].forEach(function (k) { var m = lj(k); if (!dev && m && m.id && m.inst === 'lapid') dev = m.id; });
+  var key = String((lj('df:cfg') || {}).readKey || '').trim(), R = null, G = ls('df:hqRg') || '';
   function load() {
-    if (!key && !dev) return say(UI.hqRNoDev);
+    if (!VKEY && !key) return say(UI.hqDenied);
     if (!R) say(UI.hqLoad);
-    get('hq=res&' + (key ? 'key=' + encodeURIComponent(key) : 'dev=' + encodeURIComponent(dev)), 40000).then(function (d) {
-      if (!d) throw new Error('bad');
-      if (d.status !== 'ok') return say(d.message || UI.hqRNoDev);
+    get('hq=res&' + (VKEY ? 'v=' + encodeURIComponent(VKEY) : 'key=' + encodeURIComponent(key)), 40000).then(function (d) {
+      if (d && d.status === 'denied') return say(UI.hqDenied);
+      if (!d || d.status !== 'ok') throw new Error('bad');
       R = d; draw();
     })['catch'](function () { if (!R) fail(UI.hqLoadErr, load); });
   }
   function draw() {
     if (!R || R.none || !(R.cls || []).length) return say(UI.hqRNone);
+    var have = {};
+    R.cls.forEach(function (c) { have[c.g] = 1; });
+    var gs = GRADES.filter(function (g) { return have[g]; });
+    if (gs.indexOf(G) < 0) G = gs[0];
     var m = Math.floor((Date.now() - Date.parse(R.at)) / 60000);
-    var h = '<p class="up">' + esc(m < 1 ? UI.hqRUpNow : tp(UI.hqRUp, { m: m })) + '</p>';
+    var h = '<p class="up">' + esc(m < 1 ? UI.hqRUpNow : tp(UI.hqRUp, { m: m })) + '</p><div class="card"><div class="chips">' +
+      gs.map(function (g) { return '<button type="button" data-g="' + g + '"' + (g === G ? ' class="on"' : '') + '>' + grD(g) + '</button>'; }).join('') + '</div></div>';
     R.cls.forEach(function (c) {
-      h += '<div class="card rc"><h3>' + esc(tp(UI.hqRCls, { gc: gcL(c.g, c.c), n: c.n, t: c.tot })) + '</h3><table class="rt"><thead><tr><th>' +
-        esc(UI.hqRName) + '</th><th>' + esc(UI.hqRScore) + '</th><th>' + esc(UI.hqRQs) + '</th><th>' + esc(UI.hqRSent) + '</th></tr></thead><tbody>';
+      if (c.g !== G) return;
+      h += '<div class="grp">' + esc(tp(UI.hqRCls, { gc: clsD(c.g, c.c), n: c.n, t: c.tot })) + '</div><div class="list">';
       c.st.forEach(function (s) {
-        if (s.m == null) { h += '<tr class="no"><td>' + esc(s.n) + '</td><td colspan="3">' + esc(UI.hqRNo) + '</td></tr>'; return; }
+        if (s.m == null) { h += '<div class="row no"><span class="t"><b>' + esc(s.n) + '</b><small>' + esc(UI.hqRNo) + '</small></span></div>'; return; }
         var mk = '';
-        for (var i = 0; i < s.m.length; i++) {
-          var x = s.m.charAt(i);
-          mk += x === '1' ? '<i>✓</i>' : x === '0' ? '<u>✗</u>' : '–';
-        }
-        h += '<tr><td>' + esc(s.n) + '</td><td class="sc">' + s.s + '/' + R.nq + '</td><td class="mk">' + mk + '</td><td>' + esc(s.t || '') + '</td></tr>';
+        for (var i = 0; i < s.m.length; i++) { var x = s.m.charAt(i); mk += x === '1' ? '<i>✓</i>' : x === '0' ? '<u>✗</u>' : '–'; }
+        h += '<div class="row ch"><span class="t"><b>✓ ' + esc(s.n) + '</b><small><span class="mk">' + mk + '</span>' +
+          (s.t ? ' · ' + esc(s.t) : '') + '</small></span><span class="sc">' + s.s + '/' + R.nq + '</span></div>';
       });
-      h += '</tbody></table></div>';
+      h += '</div>';
     });
     paint(h);
+    each('[data-g]', function (b) { b.onclick = function () { G = b.getAttribute('data-g'); lset('df:hqRg', G); draw(); }; });
   }
   setInterval(function () { if (!document.hidden && R) load(); }, 60000);
   setInterval(function () { if (!document.hidden && R) draw(); }, 30000);

@@ -89,7 +89,8 @@ async function ctxOf(b, W, opt) {
   ok(t92 && t92.n === 1 && t92.st[0].s === 1 && t92.st[0].m === '1-', 'dup u once, missing answer', t92);
   ok(r.cls.map(function (x) { return x.g + x.c; }).join(',') === 'ט1,ט2,יא3', 'sorted', r.cls.map(function (x) { return x.g + x.c; }));
   ok(G(W, { hq: 'res' }).status !== 'ok', 'res needs access');
-  ok(G(W, { hq: 'res', dev: 'Dnobody' }).status !== 'ok', 'unknown dev');
+  ok(G(W, { hq: 'res', v: 'bad' }).status === 'denied', 'bad view key');
+  ok(G(W, { hq: 'res', v: adm.vk }).status === 'ok', 'view key ok');
   // שינוי מפתח → הניקוד הבא מחושב מחדש
   P(W, { action: 'hqq', key: 'k', q: { id: ids[3], q: 'מה מדליקים?', a: ['נר', 'אש', 'מים', 'רוח'], k: 1 } });
   W.cache.m = {}; W.props.HQ_SNAP = (W.props.HQ_SNAP || '').replace(/\|[^|]*$/, '|2000-01-01T00:00:00Z');
@@ -122,66 +123,74 @@ async function ctxOf(b, W, opt) {
     ok(gr.join(',') === 'ט׳,י״א', 'grades', gr);
     await p.click('[data-g="יא"]'); await p.click('[data-c="3"]');
     await p.click('[data-i="0"]');
-    await p.waitForSelector('#go');
-    ok((await p.textContent('.who')).indexOf('פרץ דני') >= 0, 'confirm name');
-    await p.click('#go');
-    ok(await p.$eval('#nx', function (e) { return e.disabled; }), 'next disabled until pick');
-    var opts = await p.$$eval('.opt span', function (x) { return x.map(function (e) { return e.textContent; }); });
+    await p.waitForSelector('.opt');
+    ok((await p.textContent('.who')).indexOf('פרץ דני') >= 0, 'name on quiz');
+    ok(await p.$eval('#go', function (e) { return e.disabled; }), 'next disabled until pick');
+    var opts = await p.$$eval('.opt .t b', function (x) { return x.map(function (e) { return e.textContent; }); });
     ok(opts.length === 4 && opts.slice().sort().join() === ['נר', 'אש', 'מים', 'רוח'].sort().join(), '4 answers', opts);
     // בוחרים "אש" (מקור 1) — לא משנה איפה הוא על המסך
     var ix = opts.indexOf('אש');
     await p.click('.opt >> nth=' + ix);
-    ok(await p.$eval('.opt.on span', function (e) { return e.textContent; }) === 'אש', 'highlight');
-    await p.reload(); await p.waitForSelector('#go'); await p.click('#go');
-    ok(await p.$eval('.opt.on span', function (e) { return e.textContent; }) === 'אש', 'progress kept after reload');
-    var opts2 = await p.$$eval('.opt span', function (x) { return x.map(function (e) { return e.textContent; }); });
+    ok(await p.$eval('.opt.on .t b', function (e) { return e.textContent; }) === 'אש', 'highlight');
+    await p.reload(); await p.waitForSelector('.opt');
+    ok(await p.$eval('.opt.on .t b', function (e) { return e.textContent; }) === 'אש', 'progress kept after reload');
+    var opts2 = await p.$$eval('.opt .t b', function (x) { return x.map(function (e) { return e.textContent; }); });
     ok(opts2.join() === opts.join(), 'same order after reload');
-    await p.click('#nx');
+    await p.click('#go');
     ok((await p.textContent('.pn')).indexOf('2') >= 0, 'q2');
     await p.click('.opt >> nth=0');
-    ok((await p.textContent('#nx')) === 'שליחת התשובות', 'send label');
-    await p.click('#nx');
-    await p.waitForSelector('.end.pend');
+    ok((await p.textContent('#go')) === 'שליחת התשובות', 'send label');
+    await p.click('#go');
+    await p.waitForSelector('.sok.pend');
     ok(ans.d.filter(function (r) { return r[6] === 'פרץ דני'; }).length === 0, 'not yet');
     // פתיחה מחדש — השליחה ממשיכה
     await p.goto('http://localhost:' + port + '/chidon?k=' + K);
-    await p.waitForFunction(function () { var e = document.querySelector('.end p'); return e && e.textContent === 'התשובות נשמרו'; });
+    await p.waitForFunction(function () { var e = document.querySelector('.sok'); return e && e.textContent.indexOf('התשובות נשמרו') >= 0; });
     var row = ans.d.filter(function (r) { return r[6] === 'פרץ דני'; });
     ok(row.length === 1 && JSON.parse(row[0][7])[ids[3]] === 1, 'saved raw original index', row);
     await p.goto('http://localhost:' + port + '/chidon?k=' + K);
-    await p.waitForFunction(function () { var e = document.querySelector('.end p'); return e && e.textContent === 'כבר ענית'; });
+    await p.waitForFunction(function () { var e = document.querySelector('.sok'); return e && e.textContent.indexOf('כבר ענית') >= 0; });
     ok(true, 'already answered');
     // טלפון אחר, אותו שם — "כבר ענית" מהשרת
     var ctx2 = await ctxOf(b, W), p2 = await ctx2.newPage();
     await p2.goto('http://localhost:' + port + '/chidon?k=' + K);
     await p2.click('[data-g="יא"]'); await p2.click('[data-c="3"]'); await p2.click('[data-i="0"]');
-    await p2.waitForFunction(function () { var e = document.querySelector('.end p'); return e && e.textContent === 'כבר ענית'; });
+    await p2.waitForFunction(function () { var e = document.querySelector('.sok'); return e && e.textContent.indexOf('כבר ענית') >= 0; });
     ok(true, 'other phone already answered');
     // קישור בלי מפתח
-    await p2.goto('http://localhost:' + port + '/chidon');
-    ok((await p2.textContent('#msg')).indexOf('אינו פעיל') >= 0, 'no key msg');
+    var ctx5 = await ctxOf(b, W), p5 = await ctx5.newPage();
+    await p5.goto('http://localhost:' + port + '/chidon');
+    ok((await p5.textContent('#msg')).indexOf('אינו פעיל') >= 0, 'no key msg');
     // סגור
     G(W, { hq: 'open', key: 'k', v: '0' });
     var ctx3 = await ctxOf(b, W), p3 = await ctx3.newPage();
     await p3.goto('http://localhost:' + port + '/chidon?k=' + K);
     await p3.waitForFunction(function () { var e = document.getElementById('msg'); return e && !e.hidden && e.textContent === 'החידון עוד לא פתוח'; });
     ok(true, 'closed');
-    // רבנים — סיסמה במכשיר
-    await p3.evaluate(function () { localStorage.setItem('df:cfg', JSON.stringify({ readKey: 'k' })); });
-    await p3.goto('http://localhost:' + port + '/chidon?r=1');
-    await p3.waitForSelector('.rc');
-    var hs = await p3.$$eval('.rc h3', function (x) { return x.map(function (e) { return e.textContent; }); });
-    ok(hs.length === 3 && hs[0] === 'כיתה ט׳1 · 1 מתוך 2 ענו', 'rabbi classes', hs);
-    ok((await p3.textContent('.rt .no')).indexOf('לא ענה') >= 0, 'rabbi not answered');
-    ok((await p3.textContent('.up')).indexOf('עודכן') >= 0, 'updated label');
+    // רבנים — קישור עם מפתח, בלי שום הרשמה
     var ctx4 = await ctxOf(b, W), p4 = await ctx4.newPage();
-    await p4.goto('http://localhost:' + port + '/chidon?r=1');
-    ok((await p4.textContent('#msg')).indexOf('אנשי הצוות') >= 0, 'rabbi needs device');
+    p4.on('pageerror', function (e) { fails++; console.log('PAGEERR4', e.message); });
+    await p4.goto('http://localhost:' + port + '/chidon?v=' + adm.vk);
+    await p4.waitForSelector('.grp');
+    var hs = await p4.$$eval('.grp', function (x) { return x.map(function (e) { return e.textContent; }); });
+    ok(hs.length === 2 && hs[0] === 'כיתה ט׳1 · 1 מתוך 2 ענו', 'rabbi classes (grade ט)', hs);
+    ok((await p4.textContent('.row.no')).indexOf('לא ענה') >= 0, 'rabbi not answered');
+    ok((await p4.textContent('.up')).indexOf('עודכן') >= 0, 'updated label');
+    await p4.click('[data-g="יא"]');
+    var hs2 = await p4.$$eval('.grp', function (x) { return x.map(function (e) { return e.textContent; }); });
+    ok(hs2.length === 1 && hs2[0].indexOf('י״א 3') >= 0, 'grade switch', hs2);
+    await p4.goto('http://localhost:' + port + '/chidon?v=bad');
+    await p4.waitForFunction(function () { var e = document.getElementById('msg'); return e && !e.hidden && e.textContent.indexOf('אינו פעיל') >= 0; });
+    ok(true, 'bad view key');
+    await p3.evaluate(function () { localStorage.setItem('df:cfg', JSON.stringify({ readKey: 'k' })); });
     // ניהול
     await p3.goto('http://localhost:' + port + '/#admin');
     await p3.evaluate(function () { if (window.admGo) admGo('hq'); });
     await p3.waitForSelector('#hqa .hq-q', { timeout: 15000 }).catch(function () {});
     ok(await p3.$('#hqa .hq-q'), 'admin list');
+    await p3.waitForFunction(function () { return (document.getElementById('hqa').textContent || '').indexOf('מתוך 2 ענו') >= 0; }, null, { timeout: 15000 }).catch(function () {});
+    ok((await p3.textContent('#hqa')).indexOf('כיתה ט׳1 · 1 מתוך 2 ענו') >= 0, 'admin who answered');
+    ok((await p3.inputValue('.hq-lnk >> nth=1')).indexOf('/chidon?v=' + adm.vk) >= 0, 'admin rabbi link');
   } finally { await b.close(); s.close(); }
   console.log(fails ? 'FAILED ' + fails + '/' + n : 'OK ' + n);
   process.exit(fails ? 1 : 0);
