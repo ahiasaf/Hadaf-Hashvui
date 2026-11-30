@@ -397,7 +397,7 @@ function rabbis() {
         var mk = '';
         for (var i = 0; i < s.m.length; i++) { var x = s.m.charAt(i); mk += x === '1' ? '<i>✓</i>' : x === '0' ? '<u>✗</u>' : '–'; }
         h += '<div class="row ch"><span class="t"><b>✓ ' + esc(s.n) + '</b><small><span class="mk">' + mk + '</span>' +
-          (s.t ? ' · ' + esc(s.t) : '') + '</small></span><span class="sc">' + s.s + '/' + R.nq + '</span></div>';
+          (s.t ? ' · ' + esc(s.t) : '') + '</small></span><span class="sc">' + (s.s * HQ_PTS) + '/' + (R.nq * HQ_PTS) + '</span></div>';
       });
       h += '</div>';
     });

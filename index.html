@@ -3217,7 +3217,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.633';
+var APP_VERSION = '8.99.634';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -18346,7 +18346,7 @@ function hqaResHtml() {
         var on = s.m != null, mk = '';
         if (on) for (var i = 0; i < s.m.length; i++) mk += s.m.charAt(i) === '1' ? '✓' : s.m.charAt(i) === '0' ? '✗' : '–';
         return '<div style="padding:7px 12px;margin:3px 0;border-radius:9px;' + (on ? 'background:#E3F4D8;color:#1F4D0A;font-weight:800' : 'background:#F6F6F6;color:#777') + '">' +
-          (on ? '✓ ' + esc(s.n) + ' · ' + s.s + '/' + R.nq + ' · <span dir="ltr">' + mk + '</span>' + (s.t ? ' · ' + esc(s.t) : '') : esc(s.n) + ' · ' + esc(UI.hqRNo)) + '</div>';
+          (on ? '✓ ' + esc(s.n) + ' · ' + (s.s * HQ_PTS) + '/' + (R.nq * HQ_PTS) + ' · <span dir="ltr">' + mk + '</span>' + (s.t ? ' · ' + esc(s.t) : '') : esc(s.n) + ' · ' + esc(UI.hqRNo)) + '</div>';
       }).join('');
   });
   return h;

@@ -175,6 +175,7 @@ async function ctxOf(b, W, opt) {
     var hs = await p4.$$eval('.grp', function (x) { return x.map(function (e) { return e.textContent; }); });
     ok(hs.length === 2 && hs[0] === 'כיתה ט׳1 · 1 מתוך 2 ענו', 'rabbi classes (grade ט)', hs);
     ok((await p4.textContent('.row.no')).indexOf('לא ענה') >= 0, 'rabbi not answered');
+    ok(/^\d+\/(\d+)$/.test(await p4.textContent('.row.ch .sc')) && +(await p4.textContent('.row.ch .sc')).split('/')[1] % 5 === 0, 'rabbi score in points (x5)', await p4.textContent('.row.ch .sc'));
     ok((await p4.textContent('.up')).indexOf('עודכן') >= 0, 'updated label');
     await p4.click('[data-g="יא"]');
     var hs2 = await p4.$$eval('.grp', function (x) { return x.map(function (e) { return e.textContent; }); });
