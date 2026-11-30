@@ -2163,6 +2163,21 @@ footer i{display:block;width:34px;height:1px;background:var(--rule);margin:0 aut
   border-bottom:1px solid var(--rule)}
 .prow2 b{display:block;font-size:.93rem;font-weight:800;letter-spacing:-.02em}
 .prow2 span{display:block}
+.hq-st{font-weight:800;margin-bottom:8px;color:#A5382D}
+.hq-st.on{color:#2F7A3A}
+.hq-lnk{display:block;width:100%;box-sizing:border-box;padding:8px;margin-bottom:6px;border:1px solid #ddd;border-radius:8px}
+.hq-q{border-top:1px solid #eee;padding:10px 0}
+.hq-qt{font-weight:700}
+.hq-tag{display:inline-block;font-size:.75rem;font-weight:800;padding:1px 8px;border-radius:10px;background:#EEE;color:#555}
+.hq-tag.on{background:#E3F1E1;color:#2F7A3A}
+.hq-as{margin:6px 22px 8px 0;font-size:.92rem}
+.hq-as li.on{font-weight:800;color:#2F7A3A}
+.hq-bt{display:flex;flex-wrap:wrap;gap:6px}
+.hq-ed{border:1px solid #E5DAC3;border-radius:12px;padding:12px;margin:10px 0}
+.hq-ed textarea,.hq-an input[type=text]{display:block;width:100%;box-sizing:border-box;padding:8px;border:1px solid #ddd;border-radius:8px;font:inherit;margin-bottom:6px}
+.hq-an{margin-bottom:6px}
+.hq-an label{font-size:.88rem}
+.hq-img{display:block;max-width:220px;border-radius:8px;margin:6px 0}
 .prs-sum{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:14px}
 .prs-sum div{text-align:center;padding:10px 6px;border-radius:14px;background:#F4F6FA}
 .prs-sum b{display:block;font-size:1.9rem;font-weight:900;line-height:1.1}
@@ -3201,7 +3216,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.630';
+var APP_VERSION = '8.99.631';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -12859,7 +12874,7 @@ var SUB = { daf: [['daf', 'moreDaf'], ['qbank', 'moreQBank'], ['alonim', 'moreAl
    אחת הם רצועה שנגררת בטלפון. */
 var MORE = [
   /* עמדת הלימוד עצמה — בכפתור הקבוע למעלה. כאן רק מה שאין שם. */
-  { g:'moreGSet', items:[['links','moreLinks'], ['amdawa','moreAmdaWa'], ['net','moreNet'], ['lottery','moreLottery'], ['ltime','moreLtime'], ['amdaneed','moreAmdaNeed'], ['tzm','moreTzm'], ['prs','morePrs'], ['live','moreLive'], ['chn','moreChn'],
+  { g:'moreGSet', items:[['links','moreLinks'], ['amdawa','moreAmdaWa'], ['net','moreNet'], ['lottery','moreLottery'], ['ltime','moreLtime'], ['amdaneed','moreAmdaNeed'], ['tzm','moreTzm'], ['prs','morePrs'], ['hq','moreHq'], ['live','moreLive'], ['chn','moreChn'],
                          ['prz','morePrz'], ['chal','moreChal'], ['quad','moreQuad'], ['hash','moreHash'],
                          ['test','moreTest']] },
   /* מה שנסגר לשנה הזו — במגירה, ולא נמחק: בלי המלל והמערכת אין
@@ -13530,6 +13545,7 @@ function admPane() {
   if (sub === 'ltime')   return admLtime(body);
   if (sub === 'tzm')     return admTzm(body);
   if (sub === 'prs')     return admPrs(body);
+  if (sub === 'hq')      return admHq(body);
   if (sub === 'live')    return admLvSess(body);
   if (sub === 'chn')     return admChn(body);
   if (sub === 'amdaneed') return admAmdaNeed(body);
@@ -18290,6 +18306,151 @@ function prsPaint() {
   el.innerHTML = h;
   prsListPaint();
   if (keep) { var qi = el.querySelector('.prs-q'); if (qi) { qi.focus(); try { qi.setSelectionRange(qi.value.length, qi.value.length); } catch (x) {} } }
+}
+/* ============================================================
+   חידון חנוכה (8.99.631) — פתוח/סגור, הקישורים, התוצאות והשאלות.
+   ============================================================
+   השרת: ?hq=adm|open|qpub|qdel|qord|snap (hqRoute_, בסיסמה) ושמירת שאלה ב-POST
+   `hqq` (no-cors) — "נשמר" רק מהקריאה החוזרת. שאלה חדשה נכנסת כטיוטה; לתלמידים
+   יוצאת רק אחרי "פרסום". שינוי אחרי שכבר נשלחו תשובות — אזהרה בעורך. */
+var HQA = { d: null, busy: false, msg: '', ed: null, act: '' };
+function admHq(body) {
+  body.innerHTML = '<div id="hqa"></div>';
+  hqaPaint();
+  hqaLoad();
+}
+function hqaAt(iso) {
+  var t = new Date(iso), p = function (n) { return (n < 10 ? '0' : '') + n; };
+  return isNaN(t) ? '' : p(t.getHours()) + ':' + p(t.getMinutes()) + ' · ' + t.getDate() + '.' + (t.getMonth() + 1);
+}
+function hqaKey() { return (CFG.readKey || '').trim(); }
+function hqaLoad(done) {
+  if (!hqaKey()) { HQA.msg = UI.przNoKey; hqaPaint(); return; }
+  HQA.busy = true; hqaPaint();
+  scriptGet({ hq: 'adm', key: hqaKey() }).then(function (d) {
+    HQA.busy = false;
+    if (d && d.status === 'ok') { HQA.d = d; if (!done) HQA.msg = ''; } else HQA.msg = UI.hqAFail;
+    if (done) done(d && d.status === 'ok' ? d : null);
+    hqaPaint();
+  }, function () { HQA.busy = false; HQA.msg = UI.hqAFail; if (done) done(null); hqaPaint(); });
+}
+function hqaDo(q) {
+  if (!hqaKey() || HQA.act) return;
+  HQA.act = '1'; HQA.msg = ''; hqaPaint();
+  q.key = hqaKey();
+  scriptGet(q).then(function (d) {
+    HQA.act = '';
+    if (!(d && d.status === 'ok')) HQA.msg = UI.hqAErr;
+    hqaLoad(function () {});
+  }, function () { HQA.act = ''; HQA.msg = UI.hqAErr; hqaPaint(); });
+}
+function hqaOpen(v) { if (!SureLater(hqaOpen, this, arguments)) return; hqaDo({ hq: 'open', v: v }); }
+function hqaPub(id, v) { if (!SureLater(hqaPub, this, arguments)) return; hqaDo({ hq: 'qpub', id: id, v: v }); }
+function hqaDel(id) { if (!SureLater(hqaDel, this, arguments)) return; hqaDo({ hq: 'qdel', id: id }); }
+function hqaSnap() { hqaDo({ hq: 'snap' }); }
+function hqaMove(id, dir) {
+  var L = (HQA.d && HQA.d.qs || []).map(function (q) { return q.id; }), i = L.indexOf(id), j = i + dir;
+  if (i < 0 || j < 0 || j >= L.length) return;
+  L[i] = L[j]; L[j] = id;
+  hqaDo({ hq: 'qord', ids: L.join(',') });
+}
+function hqaEdit(id) {
+  var q = null;
+  (HQA.d && HQA.d.qs || []).forEach(function (x) { if (x.id === id) q = x; });
+  HQA.ed = q ? { id: q.id, q: q.q, a: q.a.slice(), k: q.k, img: q.img, pub: q.pub } : { id: '', q: '', a: ['', '', '', ''], k: -1, img: '', pub: 0 };
+  HQA.msg = ''; hqaPaint();
+}
+function hqaF(f, v) {
+  if (!HQA.ed) return;
+  if (f === 'q') HQA.ed.q = v; else if (f === 'k') { HQA.ed.k = +v; hqaPaint(); } else HQA.ed.a[+f] = v;
+}
+function hqaImg(inp) {
+  var f = inp.files && inp.files[0];
+  if (!f || !HQA.ed) return;
+  var rd = new FileReader();
+  rd.onload = function () {
+    var im = new Image();
+    im.onload = function () {
+      var out = '', W = [480, 360, 280], Qy = [0.72, 0.6, 0.5];
+      for (var i = 0; i < W.length && (!out || out.length > 45000); i++) {
+        var w = Math.min(W[i], im.width), h = Math.round(im.height * w / im.width), c = document.createElement('canvas');
+        c.width = w; c.height = h; c.getContext('2d').drawImage(im, 0, 0, w, h);
+        out = c.toDataURL('image/jpeg', Qy[i]);
+      }
+      if (out.length > 45000) { HQA.msg = UI.hqAImgBig; hqaPaint(); return; }
+      HQA.ed.img = out; hqaPaint();
+    };
+    im.src = rd.result;
+  };
+  rd.readAsDataURL(f);
+}
+function hqaImgDel() { if (HQA.ed) { HQA.ed.img = ''; hqaPaint(); } }
+function hqaSave() {
+  var e = HQA.ed, api = (CFG.api || API || '').trim();
+  if (!e || HQA.act) return;
+  if (!String(e.q).trim() || e.a.some(function (x) { return !String(x).trim(); }) || !(e.k >= 0)) { HQA.msg = UI.hqANeed; hqaPaint(); return; }
+  if (!SureLater(hqaSave, this, arguments)) return;
+  var before = {}, want = { q: String(e.q).trim(), a: e.a.map(function (x) { return String(x).trim(); }), k: e.k, img: e.img };
+  (HQA.d && HQA.d.qs || []).forEach(function (q) { before[q.id] = 1; });
+  HQA.act = '1'; HQA.msg = ''; hqaPaint();
+  var same = function (q) { return q.q === want.q && q.k === want.k && q.a.join('\n') === want.a.join('\n') && (q.img || '') === (want.img || ''); };
+  var tries = 0, look = function () {
+    tries++;
+    hqaLoad(function (d) {
+      var hit = d && d.qs.filter(function (q) { return (e.id ? q.id === e.id : !before[q.id]) && same(q); }).length;
+      if (hit) { HQA.act = ''; HQA.ed = null; HQA.msg = ''; hqaPaint(); return; }
+      if (tries < 6) { setTimeout(look, 2500); return; }
+      HQA.act = ''; HQA.msg = UI.hqAErr; hqaPaint();
+    });
+  };
+  fetch(api, { method: 'POST', mode: 'no-cors', body: JSON.stringify({ action: 'hqq', key: hqaKey(), q: { id: e.id, q: want.q, a: want.a, k: want.k, img: want.img } }) })
+    .then(function () { setTimeout(look, 1500); })['catch'](function () { setTimeout(look, 3000); });
+}
+function hqaEdHtml() {
+  var e = HQA.ed, d = HQA.d, b = HQA.act ? ' disabled' : '';
+  var h = '<div class="hq-ed"><label class="h"><b>' + esc(UI.hqAQ) + '</b></label>' +
+    '<textarea id="hq-eq" rows="3" oninput="hqaF(\'q\', this.value)">' + esc(e.q) + '</textarea>';
+  for (var i = 0; i < 4; i++) {
+    h += '<div class="hq-an"><input id="hq-e' + i + '" type="text" placeholder="' + esc(fill(UI.hqAAns, { i: i + 1 })) + '" value="' + esc(e.a[i]) +
+      '" oninput="hqaF(\'' + i + '\', this.value)"><label><input type="radio" name="hq-ek"' + (e.k === i ? ' checked' : '') +
+      ' onchange="hqaF(\'k\', ' + i + ')"> ' + esc(UI.hqARight) + '</label></div>';
+  }
+  h += '<p class="h"><b>' + esc(UI.hqAImg) + '</b></p>' + (e.img ? '<img class="hq-img" alt="" src="' + esc(e.img) + '"><button class="btn g" type="button" onclick="hqaImgDel()">' + esc(UI.hqAImgDel) + '</button>' : '') +
+    '<input id="hq-ei" type="file" accept="image/*" onchange="hqaImg(this)">';
+  if (d && d.rows > 0) h += '<div class="cond" style="margin:10px 0">' + esc(fill(UI.hqAWarn, { n: d.rows })) + '</div>';
+  h += '<div class="hq-bt"><button class="btn" id="hq-sv" type="button"' + b + ' onclick="hqaSave()">' + esc(UI.hqASave) + '</button>' +
+    '<button class="btn g" type="button"' + b + ' onclick="HQA.ed=null;hqaPaint()">' + esc(UI.hqACancel) + '</button></div></div>';
+  return h;
+}
+function hqaPaint() {
+  var el = document.getElementById('hqa');
+  if (!el) return;
+  var d = HQA.d, b = HQA.act ? ' disabled' : '', h = '<div class="adm-card"><h4>' + esc(UI.moreHq) + '</h4>' +
+    (HQA.msg ? '<div class="cond" style="margin-bottom:10px">' + esc(HQA.msg) + '</div>' : '');
+  if (!d) { el.innerHTML = h + (HQA.busy ? '<p class="h">' + esc(UI.prsLoad) + '</p>' : '') + '</div>'; return; }
+  h += '<p class="hq-st' + (d.open ? ' on' : '') + '">' + esc(d.open ? UI.hqAOpen : UI.hqAClosed) + '</p>' +
+    '<button class="btn' + (d.open ? ' g' : '') + '" type="button"' + b + ' onclick="hqaOpen(' + (d.open ? 0 : 1) + ')">' +
+    esc(d.open ? UI.hqACloseBtn : UI.hqAOpenBtn) + '</button>';
+  var link = function (t, url) {
+    return '<p class="h" style="margin-top:14px"><b>' + esc(t) + '</b></p><input readonly dir="ltr" class="hq-lnk" value="' + esc(url) +
+      '" onfocus="this.select()"><button class="btn g" type="button" onclick="copyText(\'' + esc(url) + '\', UI.hqACopied)">' + esc(UI.hqACopy) + '</button>';
+  };
+  h += link(UI.hqALinkS, location.origin + '/chidon?k=' + encodeURIComponent(d.k || '')) + link(UI.hqALinkR, location.origin + '/chidon?r=1');
+  h += '<p class="h" style="margin-top:14px">' + esc(d.snap ? fill(UI.hqASnap, { at: hqaAt(d.snap.at), n: d.snap.na }) : UI.hqASnapNone) + ' · ' +
+    esc(fill(UI.hqARows, { n: d.rows })) + '</p><button class="btn g" type="button"' + b + ' onclick="hqaSnap()">' + esc(UI.hqASnapGo) + '</button>';
+  h += '<h4 style="margin-top:18px">' + esc(UI.hqAQs) + '</h4>';
+  (d.qs || []).forEach(function (q, i) {
+    if (HQA.ed && HQA.ed.id === q.id) { h += hqaEdHtml(); return; }
+    h += '<div class="hq-q"><div class="hq-qt"><span class="hq-tag' + (q.pub ? ' on' : '') + '">' + esc(q.pub ? UI.hqAPub : UI.hqADraft) + '</span> ' +
+      (i + 1) + '. ' + esc(q.q) + '</div><ol class="hq-as">' + q.a.map(function (a, j) { return '<li' + (j === q.k ? ' class="on"' : '') + '>' + esc(a) + '</li>'; }).join('') +
+      '</ol><div class="hq-bt"><button class="btn g" type="button"' + b + ' onclick="hqaEdit(\'' + q.id + '\')">' + esc(UI.hqAEdit) + '</button>' +
+      '<button class="btn g" type="button"' + b + ' onclick="hqaPub(\'' + q.id + '\', ' + (q.pub ? 0 : 1) + ')">' + esc(q.pub ? UI.hqAUnpub : UI.hqAPubGo) + '</button>' +
+      '<button class="btn g" type="button"' + b + (i ? '' : ' disabled') + ' onclick="hqaMove(\'' + q.id + '\', -1)">↑</button>' +
+      '<button class="btn g" type="button"' + b + (i < d.qs.length - 1 ? '' : ' disabled') + ' onclick="hqaMove(\'' + q.id + '\', 1)">↓</button>' +
+      '<button class="btn g" type="button"' + b + ' onclick="hqaDel(\'' + q.id + '\')">' + esc(UI.hqADel) + '</button></div></div>';
+  });
+  h += HQA.ed && !HQA.ed.id ? hqaEdHtml() : '<button class="btn" type="button"' + b + ' onclick="hqaEdit(\'\')">' + esc(UI.hqAAdd) + '</button>';
+  el.innerHTML = h + '</div>';
 }
 /* שיעור חי (8.99.605) — המפגשים האחרונים, ולכל משתתף על כמה חידות ענה מתוך
    כמה שהופעלו. קריאה בלבד (?live=adm). ראו liveRoute_. */

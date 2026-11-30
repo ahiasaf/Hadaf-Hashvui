@@ -1,0 +1,26 @@
+# ============================================================
+# חידון חנוכה — בדיקת עומס מול השרת החי, ללשונית הבדיקה בלבד.
+# 100 → 300 → 500 שליחות כמעט בו זמנית; בסוף ספירה ומחיקת הלשונית.
+# הרצה: Actions → "חידון חנוכה — בדיקת עומס" → Run workflow.
+# ============================================================
+name: חידון חנוכה — בדיקת עומס
+
+on:
+  workflow_dispatch:
+    inputs:
+      sizes:
+        description: 'כמה שליחות בכל סבב'
+        default: '100,300,500'
+
+jobs:
+  load:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: בדיקת עומס
+        env:
+          READ_KEY: ${{ secrets.READ_KEY }}
+        run: |
+          export API=$(grep -oE "https://script.google.com/macros/s/[A-Za-z0-9_-]+/exec" data.js | head -1)
+          python3 tools/hqtest/load.py "${{ github.event.inputs.sizes || '100,300,500' }}"

@@ -1,0 +1,188 @@
+// חידון חנוכה (8.99.631) — השרת (hqRoute_ ב-vm), עמוד התלמיד, דף הרבנים ומסך הניהול מול אותו שרת.
+// NODE_PATH=$(npm root -g) node tools/hqtest/run.js → קוד 1 אם בדיקה נכשלה. שמות מומצאים.
+var M = require('../snaptest/mock.js'), http = require('http'), fs = require('fs'), path = require('path');
+var pw = require('playwright');
+var ROOT = path.join(__dirname, '..', '..'), n = 0, fails = 0;
+function ok(cond, label, x) { n++; if (!cond) { fails++; console.log('FAIL', label, x === undefined ? '' : JSON.stringify(x)); } }
+function G(W, P) { return JSON.parse(W.ctx.doGet({ parameter: P }).t); }
+function P(W, o) { return JSON.parse(W.ctx.doPost({ postData: { contents: JSON.stringify(o) } }).t); }
+function srv() {
+  return new Promise(function (res) {
+    var s = http.createServer(function (q, r) {
+      var p = decodeURIComponent(q.url.split('?')[0]); if (p === '/') p = '/index.html';
+      var f = path.join(ROOT, p);
+      if (!fs.existsSync(f) && fs.existsSync(f + '.html')) f += '.html';
+      if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.statusCode = 404; return r.end(); }
+      r.setHeader('content-type', /\.html$/.test(f) ? 'text/html; charset=utf-8' : /\.js$/.test(f) ? 'application/javascript' :
+        /\.png$/.test(f) ? 'image/png' : 'application/octet-stream');
+      r.end(fs.readFileSync(f));
+    }).listen(0, function () { res(s); });
+  });
+}
+async function ctxOf(b, W, opt) {
+  opt = opt || {};
+  var ctx = await b.newContext(Object.assign({ serviceWorkers: 'block' }, pw.devices['iPhone 13']));
+  await ctx.route(/script\.google\.com/, async function (rt) {
+    var u = new URL(rt.request().url()), Q = {};
+    u.searchParams.forEach(function (v, k) { Q[k] = v; });
+    if (Q.c != null || Q.sid != null) return rt.fulfill({ status: 200, contentType: 'text/html', body: '<html>err</html>' });
+    if (opt.fail && Q.hq === 'put') { opt.fail--; return rt.abort(); }
+    var out = W.ctx.doGet({ parameter: Q }).t;
+    rt.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: out });
+  });
+  await ctx.route(/\/api\/gs/, function (rt) { rt.abort(); });
+  return ctx;
+}
+(async function () {
+  var W = M.makeWorld(), c = W.ctx;
+  var net = c.sheet_('תלמידי הרשת');
+  net.getRange(1, 1, 6, 6).setValues([['קוד ישיבה', 'שכבה', 'כיתה', 'משפחה', 'פרטי', 'טלפון'],
+    ['lapid', 'ט', '1', 'כהן', 'אבי', ''], ['lapid', 'ט', '1', 'לוי', 'בני', ''], ['lapid', 'ט', '2', 'מזרחי', 'גדי', ''],
+    ['lapid', 'יא', '3', 'פרץ', 'דני', ''], ['other', 'ט', '1', 'זר', 'זאב', '']]);
+  ok(G(W, { hq: 'qs' }).status === 'denied', 'no key');
+  var adm = G(W, { hq: 'adm', key: 'k' });
+  ok(adm.status === 'ok' && adm.k && adm.qs.length === 3 && adm.qs.every(function (q) { return !q.pub; }), 'seed drafts', adm);
+  ok(!W.pub.getSheetByName('חידון חנוכה — שאלות'), 'questions private');
+  var K = adm.k;
+  var q0 = G(W, { hq: 'qs', k: K });
+  ok(q0.status === 'ok' && !q0.open && !q0.qs.length && !Object.keys(q0.cls).length, 'closed: no names, no drafts', q0);
+  // שאלה חדשה (POST) + פרסום
+  var sv = P(W, { action: 'hqq', key: 'k', q: { q: 'מה מדליקים?', a: ['נר', 'אש', 'מים', 'רוח'], k: 0 } });
+  ok(sv.status === 'ok', 'save new', sv);
+  ok(P(W, { action: 'hqq', key: 'x', q: { q: 'z', a: ['1', '2', '3', '4'], k: 0 } }).status === 'denied', 'save needs key');
+  adm = G(W, { hq: 'adm', key: 'k' });
+  var ids = adm.qs.map(function (q) { return q.id; });
+  ok(ids.length === 4 && adm.qs[3].q === 'מה מדליקים?' && adm.qs[3].k === 0, 'saved row', adm.qs[3]);
+  ok(G(W, { hq: 'qpub', key: 'k', id: ids[3], v: '1' }).status === 'ok', 'pub');
+  ok(G(W, { hq: 'qpub', key: 'k', id: ids[0], v: '1' }).status === 'ok', 'pub2');
+  ok(G(W, { hq: 'qpub', k: K, id: ids[1], v: '1' }).status === 'denied', 'student cannot pub');
+  ok(G(W, { hq: 'qord', key: 'k', ids: [ids[3], ids[0], ids[1], ids[2]].join(',') }).status === 'ok', 'order');
+  ok(G(W, { hq: 'open', key: 'k', v: '1' }).open === 1, 'open');
+  var q1 = G(W, { hq: 'qs', k: K });
+  ok(q1.open === 1 && q1.qs.length === 2 && q1.qs[0].id === ids[3] && q1.qs[0].k === undefined, 'published only, no key, ordered', q1.qs);
+  ok(q1.cls['ט|1'] && q1.cls['ט|1'].length === 2 && q1.cls['יא|3'] && !JSON.stringify(q1.cls).match(/זאב/), 'roster lapid only', q1.cls);
+  // תשובות
+  var A = function (o) { return JSON.stringify(o); };
+  var p1 = G(W, { hq: 'put', k: K, u: 'uAAAAAAAA1', g: 'ט', cl: '1', n: 'כהן אבי', a: A(Object.fromEntries([[ids[3], 0], [ids[0], 2]])) });
+  ok(p1.status === 'ok' && !p1.dup, 'put', p1);
+  ok(G(W, { hq: 'put', k: K, u: 'uAAAAAAAA1', g: 'ט', cl: '1', n: 'כהן אבי', a: A({}) }).status === 'ok', 'resend same u ok');
+  ok(G(W, { hq: 'put', k: K, u: 'uBBBBBBBB1', g: 'ט', cl: '1', n: 'כהן אבי', a: A({}) }).dup === 1, 'second submission dup');
+  ok(G(W, { hq: 'put', k: 'bad', u: 'uCCCCCCCC1', g: 'ט', cl: '1', n: 'לוי בני', a: A({}) }).status === 'denied', 'put bad key');
+  ok(G(W, { hq: 'put', k: K, u: 'x', g: 'ט', cl: '1', n: 'לוי בני', a: A({}) }).status === 'error', 'put bad u');
+  var ans = W.priv.getSheetByName('חידון חנוכה — תשובות');
+  ok(ans && ans.d.length === 2, 'one row', ans && ans.d.length);
+  ok(G(W, { hq: 'me', k: K, g: 'ט', cl: '1', n: 'כהן אבי' }).done === 1, 'me done');
+  ok(G(W, { hq: 'me', k: K, g: 'ט', cl: '1', n: 'לוי בני' }).done === 0, 'me not done');
+  // כפילות שנכנסה לגיליון (מטמון אבד) — רק הראשונה נספרת
+  ans.appendRow(['2026-12-03 10:50:00', 'uDDDDDDDD1', 'ט|1|כהן אבי', 'lapid', 'ט', '1', 'כהן אבי', A(Object.fromEntries([[ids[3], 1], [ids[0], 1]]))]);
+  ans.appendRow(['2026-12-03 10:51:00', 'uEEEEEEEE1', 'ט|2|מזרחי גדי', 'lapid', 'ט', '2', 'מזרחי גדי', A(Object.fromEntries([[ids[3], 0]]))]);
+  ans.appendRow(['2026-12-03 10:52:00', 'uEEEEEEEE1', 'ט|2|מזרחי גדי', 'lapid', 'ט', '2', 'מזרחי גדי', A(Object.fromEntries([[ids[3], 0]]))]);
+  var r = G(W, { hq: 'res', key: 'k' });
+  ok(r.status === 'ok' && r.nq === 2, 'res', r);
+  var t91 = r.cls.filter(function (x) { return x.g === 'ט' && x.c === '1'; })[0];
+  ok(t91 && t91.n === 1 && t91.tot === 2, 'class counts', t91);
+  var avi = t91 && t91.st.filter(function (s) { return s.n === 'כהן אבי'; })[0];
+  ok(avi && avi.s === 1 && avi.m === '10', 'score first submission (q order)', avi);
+  var beni = t91 && t91.st.filter(function (s) { return s.n === 'לוי בני'; })[0];
+  ok(beni && beni.m == null, 'not answered', beni);
+  var t92 = r.cls.filter(function (x) { return x.g === 'ט' && x.c === '2'; })[0];
+  ok(t92 && t92.n === 1 && t92.st[0].s === 1 && t92.st[0].m === '1-', 'dup u once, missing answer', t92);
+  ok(r.cls.map(function (x) { return x.g + x.c; }).join(',') === 'ט1,ט2,יא3', 'sorted', r.cls.map(function (x) { return x.g + x.c; }));
+  ok(G(W, { hq: 'res' }).status !== 'ok', 'res needs access');
+  ok(G(W, { hq: 'res', dev: 'Dnobody' }).status !== 'ok', 'unknown dev');
+  // שינוי מפתח → הניקוד הבא מחושב מחדש
+  P(W, { action: 'hqq', key: 'k', q: { id: ids[3], q: 'מה מדליקים?', a: ['נר', 'אש', 'מים', 'רוח'], k: 1 } });
+  W.cache.m = {}; W.props.HQ_SNAP = (W.props.HQ_SNAP || '').replace(/\|[^|]*$/, '|2000-01-01T00:00:00Z');
+  var snapAt = W.props.HQ_SNAP;
+  var r2 = G(W, { hq: 'snap', key: 'k' });
+  r = G(W, { hq: 'res', key: 'k' });
+  avi = r.cls[0].st.filter(function (s) { return s.n === 'כהן אבי'; })[0];
+  ok(avi.s === 0 && avi.m === '00', 'rescored', avi);
+  ok(G(W, { hq: 'me', k: K, g: 'ט', cl: '1', n: 'כהן אבי' }).done === 1, 'me from snapshot');
+  // מצב בדיקה + ניקוי
+  ok(G(W, { hq: 'put', k: K, tst: '1', u: 'tTTTTTTTT1', g: 'ט', cl: '1', n: 'כהן אבי', a: A({}) }).status === 'ok', 'test put');
+  ok(ans.d.length === 5, 'test not in real tab');
+  var tc = G(W, { hq: 'tchk', key: 'k' });
+  ok(tc.rows === 1 && tc.dupU === 0, 'tchk', tc);
+  ok(G(W, { hq: 'tclean', key: 'k' }).gone === 1 && !W.priv.getSheetByName('חידון חנוכה — בדיקה'), 'tclean');
+  ok(G(W, { hq: 'bdn' }).np === 2, 'bdn');
+  // נעילה תפוסה → busy, הלקוח ינסה שוב
+  W.busy = { doc: 1, user: 1 };
+  ok(G(W, { hq: 'put', k: K, u: 'uFFFFFFFF1', g: 'יא', cl: '3', n: 'פרץ דני', a: A({}) }).status === 'busy', 'busy');
+  W.busy = null;
+
+  var s = await srv(), port = s.address().port, b = await pw.chromium.launch();
+  try {
+    // תלמיד: פרץ דני — השליחה הראשונה נכשלת, ממשיכים לנסות, ואז נשמר
+    var opt = { fail: 1 }, ctx = await ctxOf(b, W, opt), p = await ctx.newPage();
+    p.on('pageerror', function (e) { fails++; console.log('PAGEERR', e.message); });
+    await p.goto('http://localhost:' + port + '/chidon?k=' + K);
+    await p.waitForSelector('[data-g]');
+    var gr = await p.$$eval('[data-g]', function (x) { return x.map(function (e) { return e.textContent; }); });
+    ok(gr.join(',') === 'ט׳,י״א', 'grades', gr);
+    await p.click('[data-g="יא"]'); await p.click('[data-c="3"]');
+    await p.click('[data-i="0"]');
+    await p.waitForSelector('#go');
+    ok((await p.textContent('.who')).indexOf('פרץ דני') >= 0, 'confirm name');
+    await p.click('#go');
+    ok(await p.$eval('#nx', function (e) { return e.disabled; }), 'next disabled until pick');
+    var opts = await p.$$eval('.opt span', function (x) { return x.map(function (e) { return e.textContent; }); });
+    ok(opts.length === 4 && opts.slice().sort().join() === ['נר', 'אש', 'מים', 'רוח'].sort().join(), '4 answers', opts);
+    // בוחרים "אש" (מקור 1) — לא משנה איפה הוא על המסך
+    var ix = opts.indexOf('אש');
+    await p.click('.opt >> nth=' + ix);
+    ok(await p.$eval('.opt.on span', function (e) { return e.textContent; }) === 'אש', 'highlight');
+    await p.reload(); await p.waitForSelector('#go'); await p.click('#go');
+    ok(await p.$eval('.opt.on span', function (e) { return e.textContent; }) === 'אש', 'progress kept after reload');
+    var opts2 = await p.$$eval('.opt span', function (x) { return x.map(function (e) { return e.textContent; }); });
+    ok(opts2.join() === opts.join(), 'same order after reload');
+    await p.click('#nx');
+    ok((await p.textContent('.pn')).indexOf('2') >= 0, 'q2');
+    await p.click('.opt >> nth=0');
+    ok((await p.textContent('#nx')) === 'שליחת התשובות', 'send label');
+    await p.click('#nx');
+    await p.waitForSelector('.end.pend');
+    ok(ans.d.filter(function (r) { return r[6] === 'פרץ דני'; }).length === 0, 'not yet');
+    // פתיחה מחדש — השליחה ממשיכה
+    await p.goto('http://localhost:' + port + '/chidon?k=' + K);
+    await p.waitForFunction(function () { var e = document.querySelector('.end p'); return e && e.textContent === 'התשובות נשמרו'; });
+    var row = ans.d.filter(function (r) { return r[6] === 'פרץ דני'; });
+    ok(row.length === 1 && JSON.parse(row[0][7])[ids[3]] === 1, 'saved raw original index', row);
+    await p.goto('http://localhost:' + port + '/chidon?k=' + K);
+    await p.waitForFunction(function () { var e = document.querySelector('.end p'); return e && e.textContent === 'כבר ענית'; });
+    ok(true, 'already answered');
+    // טלפון אחר, אותו שם — "כבר ענית" מהשרת
+    var ctx2 = await ctxOf(b, W), p2 = await ctx2.newPage();
+    await p2.goto('http://localhost:' + port + '/chidon?k=' + K);
+    await p2.click('[data-g="יא"]'); await p2.click('[data-c="3"]'); await p2.click('[data-i="0"]');
+    await p2.waitForFunction(function () { var e = document.querySelector('.end p'); return e && e.textContent === 'כבר ענית'; });
+    ok(true, 'other phone already answered');
+    // קישור בלי מפתח
+    await p2.goto('http://localhost:' + port + '/chidon');
+    ok((await p2.textContent('#msg')).indexOf('אינו פעיל') >= 0, 'no key msg');
+    // סגור
+    G(W, { hq: 'open', key: 'k', v: '0' });
+    var ctx3 = await ctxOf(b, W), p3 = await ctx3.newPage();
+    await p3.goto('http://localhost:' + port + '/chidon?k=' + K);
+    await p3.waitForFunction(function () { var e = document.getElementById('msg'); return e && !e.hidden && e.textContent === 'החידון עוד לא פתוח'; });
+    ok(true, 'closed');
+    // רבנים — סיסמה במכשיר
+    await p3.evaluate(function () { localStorage.setItem('df:cfg', JSON.stringify({ readKey: 'k' })); });
+    await p3.goto('http://localhost:' + port + '/chidon?r=1');
+    await p3.waitForSelector('.rc');
+    var hs = await p3.$$eval('.rc h3', function (x) { return x.map(function (e) { return e.textContent; }); });
+    ok(hs.length === 3 && hs[0] === 'כיתה ט׳1 · 1 מתוך 2 ענו', 'rabbi classes', hs);
+    ok((await p3.textContent('.rt .no')).indexOf('לא ענה') >= 0, 'rabbi not answered');
+    ok((await p3.textContent('.up')).indexOf('עודכן') >= 0, 'updated label');
+    var ctx4 = await ctxOf(b, W), p4 = await ctx4.newPage();
+    await p4.goto('http://localhost:' + port + '/chidon?r=1');
+    ok((await p4.textContent('#msg')).indexOf('אנשי הצוות') >= 0, 'rabbi needs device');
+    // ניהול
+    await p3.goto('http://localhost:' + port + '/#admin');
+    await p3.evaluate(function () { if (window.admGo) admGo('hq'); });
+    await p3.waitForSelector('#hqa .hq-q', { timeout: 15000 }).catch(function () {});
+    ok(await p3.$('#hqa .hq-q'), 'admin list');
+  } finally { await b.close(); s.close(); }
+  console.log(fails ? 'FAILED ' + fails + '/' + n : 'OK ' + n);
+  process.exit(fails ? 1 : 0);
+})().catch(function (e) { console.log('ERR', e); process.exit(1); });

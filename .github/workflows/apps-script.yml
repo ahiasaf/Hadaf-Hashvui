@@ -300,6 +300,12 @@ jobs:
             curl -sL -m 60 -o prb.txt "$U?prs=bdn&key=$READ_KEY&t=$(date +%s)" || true
             echo "חלוקת פרסים: $(head -c 300 prb.txt)"
           fi
+          # חידון חנוכה (8.99.631): בלי מפתח — נדחה; bdn — מספרים בלבד.
+          for q in "hq=qs" "hq=put&u=xxxxxxxxxx&g=x&cl=1&n=x&a=%7B%7D" "hq=adm" "hq=res"; do
+            C=$(ask "$q"); echo "$q → $(head -c 120 out.txt)"
+            grep -q '"status":"ok"' out.txt && { echo "::error::$q בלי מפתח לא נדחה"; FAIL=1; }
+          done
+          C=$(ask "hq=bdn"); echo "חידון חנוכה: $(head -c 200 out.txt)"
           C=$(ask "raffle=autost"); echo "autost בלי סיסמה → $(head -c 80 out.txt)"
           grep -q '"status":"denied"' out.txt || { echo "::error::autost בלי סיסמה לא נדחה"; FAIL=1; }
           # המאגר הציבורי (8.99.465): רשימה בלי זיהוי, וכתיבה בלי סיסמה נדחית.

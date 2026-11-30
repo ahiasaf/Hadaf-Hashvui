@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="color-scheme" content="only light">
+<title>הדף השבועי של בני עקיבא</title>
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#0B1D3F">
+<meta name="robots" content="noindex">
+<!-- ============================================================
+     חידון חנוכה (8.99.631) — טופס משלנו במקום גוגל פורמס.
+     ============================================================
+     תלמיד — `?k=<HQ_KEY>` (קישור משותף, נשלח בידי אחיאסף). רק לפיד:
+     שכבה ← כיתה ← השם מהרשימה, בלי אימות ובלי הקלדה. שאלה אחת למסך,
+     ארבע תשובות בסדר מעורבב לכל מכשיר. השליחה — ?hq=put עם מזהה שליחה
+     מהטלפון; "התשובות נשמרו" רק מתשובת השרת. אין תשובה — נשאר בטלפון
+     (df:hqQ) ויוצא שוב ברקע, בהמתנה שגדלה ובפיזור אקראי, גם אחרי פתיחה מחדש.
+     רבנים — `?r=1`: מכשיר צוות מאושר של לפיד (df:ram/df:head), או סיסמת
+     הסקריפט במכשיר. ר"ם — רק הכיתה שלו (בשרת). מהתמונה בלבד (~5 דק').
+     השרת: hqRoute_ ב-apps-script.gs.
+     ============================================================ -->
+<style>
+html,body{touch-action:manipulation;overflow-x:clip}
+:root{
+  --night:#0B1D3F; --night-2:#14305F; --gold:#E3B04B; --gold-l:#F6DC97; --gold-d:#9A6E14;
+  --paper:#FFFDF8; --ink:#1B2A45; --ink-2:#5A6780; --rule:#E5DAC3; --ok:#2F7A3A; --stop:#A5382D;
+}
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+img:not([src]){visibility:hidden}
+body{background:radial-gradient(120% 70% at 50% 0%,var(--night-2),var(--night) 70%) fixed;color:var(--ink);line-height:1.55;
+  min-height:100vh;padding-bottom:calc(env(safe-area-inset-bottom) + 28px)}
+header{padding:calc(env(safe-area-inset-top) + 4px) 0 0}
+.masthead{display:flex;align-items:center;gap:13px;padding:14px 16px 6px;max-width:32rem;margin:0 auto}
+.masthead .m{width:54px;height:54px;border-radius:50%;background:#fff;flex:none;display:flex;align-items:center;justify-content:center;
+  box-shadow:0 4px 16px rgba(0,0,0,.25)}
+.masthead .m img{width:36px;height:36px;display:block;object-fit:contain}
+.masthead h1{font-size:1.18rem;font-weight:800;letter-spacing:-.03em;line-height:1.2;color:#fff}
+.masthead .yr{font-size:.76rem;font-weight:800;color:var(--gold);letter-spacing:.05em;margin-top:3px}
+.wrap{max-width:32rem;margin:0 auto;padding:0 16px}
+.hero{text-align:center;padding:4px 0 14px;color:#fff}
+.hero svg{display:block;margin:0 auto;width:190px;height:auto}
+.hero h2{font-size:1.75rem;font-weight:800;color:var(--gold-l);letter-spacing:-.02em;margin-top:2px}
+.hero p{font-size:1rem;font-weight:700;opacity:.85}
+.fl{animation:fl 1.6s ease-in-out infinite alternate;transform-origin:50% 100%;transform-box:fill-box}
+.fl:nth-child(2n){animation-delay:.4s}.fl:nth-child(3n){animation-delay:.8s}
+@keyframes fl{from{transform:scaleY(.86)}to{transform:scaleY(1.08)}}
+@media (prefers-reduced-motion:reduce){.fl{animation:none}}
+.card{background:var(--paper);border-radius:22px;padding:18px 16px;margin-bottom:12px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.card h3{font-size:1.15rem;font-weight:800;color:var(--night);margin-bottom:12px;text-align:center}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.grid button,.big,.opt{border:2px solid var(--rule);border-radius:16px;background:#fff;color:var(--night);font:inherit;font-weight:800;cursor:pointer}
+.grid button{font-size:1.25rem;padding:16px 4px}
+.names{display:flex;flex-direction:column;gap:8px}
+.names button{border:2px solid var(--rule);border-radius:14px;background:#fff;color:var(--ink);font:inherit;font-weight:700;font-size:1.08rem;
+  padding:13px 14px;text-align:right;cursor:pointer}
+.big{display:block;width:100%;font-size:1.2rem;padding:17px;margin-top:10px;background:linear-gradient(180deg,var(--gold-l),var(--gold));
+  border-color:var(--gold-d);color:var(--night)}
+.big[disabled]{opacity:.45;cursor:default}
+.lnk{display:block;margin:12px auto 0;border:0;background:none;color:var(--ink-2);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
+.who{text-align:center;font-size:1.35rem;font-weight:800;color:var(--night)}
+.who span{display:block;font-size:1rem;color:var(--ink-2);font-weight:700}
+.prog{height:10px;border-radius:6px;background:rgba(255,255,255,.18);overflow:hidden;margin:2px 0 8px}
+.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--gold-l));border-radius:6px;transition:width .3s}
+.pn{color:var(--gold-l);font-weight:800;text-align:center;margin-bottom:10px}
+.qt{font-size:1.22rem;font-weight:800;color:var(--night);line-height:1.45;margin-bottom:12px}
+.qimg{display:block;max-width:100%;max-height:240px;margin:0 auto 12px;border-radius:12px}
+.opts{display:flex;flex-direction:column;gap:10px}
+.opt{display:flex;align-items:center;gap:12px;padding:14px 12px;font-size:1.08rem;text-align:right;width:100%}
+.opt b{flex:none;width:34px;height:34px;border-radius:50%;border:2px solid var(--rule);display:flex;align-items:center;justify-content:center;
+  font-size:1rem;color:var(--ink-2)}
+.opt.on{border-color:var(--gold-d);background:#FFF5D8;box-shadow:0 0 0 3px var(--gold)}
+.opt.on b{background:var(--night);border-color:var(--night);color:var(--gold-l)}
+.end{text-align:center;padding:26px 10px}
+.end .ic{font-size:3rem;line-height:1}
+.end p{font-size:1.35rem;font-weight:800;color:var(--night);margin-top:8px}
+.end.pend p{color:var(--gold-d)}
+.msg{text-align:center;font-size:1.08rem;font-weight:800;color:#fff;padding:24px 8px}
+.err{margin-top:10px;font-weight:800;color:var(--stop);text-align:center}
+/* דף הרבנים */
+.up{color:var(--gold-l);font-weight:700;text-align:center;margin:-4px 0 12px}
+.rc h3{text-align:right}
+.rt{width:100%;border-collapse:collapse;font-size:.95rem}
+.rt th{font-size:.8rem;color:var(--ink-2);text-align:right;padding:4px;border-bottom:1px solid var(--rule)}
+.rt td{padding:7px 4px;border-bottom:1px solid #F0E9DA;vertical-align:top}
+.rt .mk{letter-spacing:1px;font-size:.9rem;direction:ltr;text-align:right;word-break:break-all}
+.rt .mk i{font-style:normal;color:var(--ok)}
+.rt .mk u{text-decoration:none;color:var(--stop)}
+.rt .no td{color:var(--ink-2)}
+.rt .sc{font-weight:800;white-space:nowrap}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <div class="masthead">
+    <span class="m"><img id="hdr-mark" alt=""></span>
+    <div><h1 id="brand"></h1><div class="yr" id="yr"></div></div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="hero">
+    <svg viewBox="0 0 200 120" aria-hidden="true">
+      <g fill="#F6DC97">
+        <path class="fl" d="M18 30c-4-5-3-10 0-15 3 5 4 10 0 15z"/><path class="fl" d="M38 30c-4-5-3-10 0-15 3 5 4 10 0 15z"/>
+        <path class="fl" d="M58 30c-4-5-3-10 0-15 3 5 4 10 0 15z"/><path class="fl" d="M78 30c-4-5-3-10 0-15 3 5 4 10 0 15z"/>
+        <path class="fl" d="M100 18c-4-5-3-10 0-15 3 5 4 10 0 15z"/>
+        <path class="fl" d="M122 30c-4-5-3-10 0-15 3 5 4 10 0 15z"/><path class="fl" d="M142 30c-4-5-3-10 0-15 3 5 4 10 0 15z"/>
+        <path class="fl" d="M162 30c-4-5-3-10 0-15 3 5 4 10 0 15z"/><path class="fl" d="M182 30c-4-5-3-10 0-15 3 5 4 10 0 15z"/>
+      </g>
+      <g fill="none" stroke="#E3B04B" stroke-width="5" stroke-linecap="round">
+        <path d="M18 34v8c0 22 36 38 82 38s82-16 82-38v-8"/><path d="M38 34v8c0 16 28 28 62 28s62-12 62-28v-8"/>
+        <path d="M58 34v8c0 10 19 18 42 18s42-8 42-18v-8"/><path d="M78 34v8c0 5 10 9 22 9s22-4 22-9v-8"/>
+        <path d="M100 22v80"/><path d="M76 112h48"/>
+      </g>
+    </svg>
+    <h2 id="ttl"></h2><p id="sub"></p>
+  </div>
+  <div class="msg" id="msg" hidden></div>
+  <div id="lerr" hidden><p class="msg" id="lerrT"></p><button class="big" id="lre" type="button"></button></div>
+  <div id="scr" hidden></div>
+</main>
+<script src="data.js"></script>
+<script src="logo.js"></script>
+<script>
+function $(id) { return document.getElementById(id); }
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+function tp(t, v) { return String(t || '').replace(/\{(\w+)\}/g, function (m, k) { return v[k] != null ? v[k] : m; }); }
+function ls(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function lset(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
+function lj(k) { try { return JSON.parse(ls(k) || 'null'); } catch (e) { return null; } }
+/* המלל שנערך בניהול. נוסח שהוחלף בקוד (TEXT_RETIRED) — אינו גובר. */
+function take(map) {
+  for (var k in (map || {})) {
+    var p = k.split('.'), v = map[k];
+    if (p.length !== 2 || p[0] !== 'ui' || typeof v !== 'string' || !v) continue;
+    var old = (typeof TEXT_RETIRED !== 'undefined' && TEXT_RETIRED[k]) || [];
+    if ([].concat(old).indexOf(v) >= 0) continue;
+    UI[p[1]] = v;
+  }
+}
+try { take(lj('df:textCache')); take((lj('df:cfg') || {}).texts); } catch (e) {}
+
+var QS = {};
+try { new URLSearchParams(location.search).forEach(function (v, k) { QS[k] = v; }); } catch (e) {}
+var KEY = QS.k || '', RAB = QS.r === '1', TST = QS.tst === '1';
+$('hdr-mark').src = window.LOGO_MARK || '';
+$('brand').innerHTML = esc(PROGRAM.short) + '<br>' + esc(PROGRAM.name.slice(PROGRAM.short.length).trim());
+$('yr').textContent = tp(UI.rstYear, { y: PROGRAM.year });
+$('ttl').textContent = RAB ? UI.hqRTitle : UI.hqTitle;
+$('sub').textContent = RAB ? '' : UI.hqSub;
+$('sub').hidden = RAB;
+document.title = RAB ? UI.hqRTitle : UI.hqTitle;
+$('lre').textContent = UI.hqRetry;
+
+/* ---------- רשת ---------- */
+function api() { return String(ls('dfApi') || (typeof APPS_SCRIPT_URL !== 'undefined' ? APPS_SCRIPT_URL : '') || '').trim(); }
+function viaOk() { return typeof APPS_SCRIPT_URL !== 'undefined' && api() === APPS_SCRIPT_URL; }
+function tmo(p, ms) {
+  return new Promise(function (ok, no) {
+    var t = setTimeout(function () { no(new Error('timeout')); }, ms);
+    p.then(function (v) { clearTimeout(t); ok(v); }, function (e) { clearTimeout(t); no(e); });
+  });
+}
+function get(q, ms) {
+  var u = api();
+  var j = function (r) { if (!r.ok) throw new Error('http'); return r.json(); };
+  return tmo(fetch(u + (u.indexOf('?') < 0 ? '?' : '&') + q + '&t=' + Date.now()).then(j), ms || 25000)['catch'](function () {
+    if (!viaOk()) throw new Error('net');
+    return tmo(fetch('/api/gs?' + q + '&t=' + Date.now()).then(j), ms || 25000);
+  });
+}
+function enc(o) {
+  var a = [];
+  for (var k in o) a.push(encodeURIComponent(k) + '=' + encodeURIComponent(o[k]));
+  return a.join('&');
+}
+
+/* ---------- מסכים ---------- */
+function show(id) { ['msg', 'lerr', 'scr'].forEach(function (x) { $(x).hidden = x !== id; }); }
+function say(t) { $('msg').textContent = t; document.querySelector('.hero').hidden = false; show('msg'); }
+/* בשאלות — בלי החנוכייה הגדולה, שכל ארבע התשובות ייכנסו למסך. */
+function paint(h, q) { $('scr').innerHTML = h; document.querySelector('.hero').hidden = !!q; show('scr'); window.scrollTo(0, 0); }
+function fail(t, fn) { $('lerrT').textContent = t; $('lre').onclick = fn; show('lerr'); }
+function gL(g) { g = String(g || ''); return g.length > 1 ? g.charAt(0) + '״' + g.slice(1) : g + '׳'; }
+function gcL(g, c) { return gL(g) + (String(g).length > 1 ? ' ' : '') + c; }
+function sidOf(m) { return m ? m.g + '|' + m.c + '|' + m.n : ''; }
+
+if (RAB) rabbis(); else student();
+
+/* ============================================================
+   התלמיד
+   ============================================================ */
+function student() {
+  var D = null, ME = lj('df:hqMe'), CUR = null, LETTERS = ['א', 'ב', 'ג', 'ד'], RT = 0, SENDING = false;
+  var QK = 'df:hqQ' + (TST ? ':t' : '');
+  function doneK(m) { return 'df:hqDone' + (TST ? ':t:' : ':') + sidOf(m); }
+
+  function load() {
+    var Q = lj(QK);
+    /* יש שליחה שממתינה — היא קודמת לכל דבר, גם כשהחידון נסגר בינתיים. */
+    if (Q && Q.u) { endPaint('pend'); trySend(); return; }
+    if (!KEY) return say(UI.hqDenied);
+    say(UI.hqLoad);
+    get('hq=qs&k=' + encodeURIComponent(KEY)).then(function (d) {
+      if (d && d.status === 'denied') return say(UI.hqDenied);
+      if (!d || d.status !== 'ok') throw new Error('bad');
+      D = d;
+      if (ME && ls(doneK(ME))) return endPaint('done');
+      if (!d.open || !(d.qs || []).length) return say(UI.hqClosed);
+      if (ME && D.cls[ME.g + '|' + ME.c] && D.cls[ME.g + '|' + ME.c].indexOf(ME.n) >= 0) return checkMe();
+      grPaint();
+    })['catch'](function () { fail(UI.hqLoadErr, load); });
+  }
+  function grades() {
+    var G = {}, ord = ['ז', 'ח', 'ט', 'י', 'יא', 'יב'];
+    for (var k in D.cls) G[k.split('|')[0]] = 1;
+    return ord.filter(function (g) { return G[g]; });
+  }
+  function grPaint() {
+    var h = '<div class="card"><h3>' + esc(UI.hqGr) + '</h3><div class="grid">';
+    grades().forEach(function (g) { h += '<button type="button" data-g="' + esc(g) + '">' + esc(gL(g)) + '</button>'; });
+    paint(h + '</div></div>');
+    each('[data-g]', function (b) { b.onclick = function () { clsPaint(b.getAttribute('data-g')); }; });
+  }
+  function clsPaint(g) {
+    var C = [];
+    for (var k in D.cls) { var p = k.split('|'); if (p[0] === g) C.push(p[1]); }
+    C.sort(function (a, b) { return (+a || 0) - (+b || 0) || (a < b ? -1 : 1); });
+    var h = '<div class="card"><h3>' + esc(UI.hqCls) + '</h3><div class="grid">';
+    C.forEach(function (c) { h += '<button type="button" data-c="' + esc(c) + '">' + esc(gcL(g, c)) + '</button>'; });
+    paint(h + '</div><button class="lnk" type="button" id="bk">' + esc(UI.hqBack) + '</button></div>');
+    each('[data-c]', function (b) { b.onclick = function () { nmPaint(g, b.getAttribute('data-c')); }; });
+    $('bk').onclick = grPaint;
+  }
+  function nmPaint(g, c) {
+    var L = D.cls[g + '|' + c] || [];
+    var h = '<div class="card"><h3>' + esc(UI.hqName) + '</h3><div class="names">';
+    L.forEach(function (n, i) { h += '<button type="button" data-i="' + i + '">' + esc(n) + '</button>'; });
+    paint(h + '</div><button class="lnk" type="button" id="bk">' + esc(UI.hqBack) + '</button></div>');
+    each('[data-i]', function (b) {
+      b.onclick = function () {
+        ME = { g: g, c: c, n: L[+b.getAttribute('data-i')] };
+        lset('df:hqMe', JSON.stringify(ME));
+        checkMe();
+      };
+    });
+    $('bk').onclick = function () { clsPaint(g); };
+  }
+  /* כבר ענה — מהטלפון, ואחרי זה מהשרת (מטמון/תמונה). */
+  function checkMe() {
+    if (ls(doneK(ME))) return endPaint('done');
+    say(UI.hqLoad);
+    var mine = sidOf(ME);
+    get('hq=me&' + enc({ k: KEY, g: ME.g, cl: ME.c, n: ME.n }), 15000).then(function (d) {
+      if (sidOf(ME) !== mine) return;
+      if (d && d.status === 'ok' && d.done) { lset(doneK(ME), '1'); return endPaint('done'); }
+      mePaint();
+    }, function () { if (sidOf(ME) === mine) mePaint(); });
+  }
+  function mePaint() {
+    paint('<div class="card"><h3>' + esc(UI.hqIsMe) + '</h3><div class="who">' + esc(ME.n) + '<span>' + esc(gcL(ME.g, ME.c)) + '</span></div>' +
+      '<button class="big" type="button" id="go">' + esc(UI.hqStart) + '</button>' +
+      '<button class="lnk" type="button" id="nm">' + esc(UI.hqNotMe) + '</button></div>');
+    $('go').onclick = begin;
+    $('nm').onclick = function () { ME = null; lset('df:hqMe', null); grPaint(); };
+  }
+  /* סדר התשובות — מעורבב, קבוע לכל מכשיר (נשמר עם ההתקדמות). */
+  function shuf(n) {
+    var a = [], i, j, t;
+    for (i = 0; i < n; i++) a.push(i);
+    for (i = n - 1; i > 0; i--) { j = Math.floor(Math.random() * (i + 1)); t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+  function begin() {
+    CUR = lj('df:hqCur');
+    if (!CUR || CUR.sid !== sidOf(ME)) CUR = { sid: sidOf(ME), i: 0, a: {}, ord: {} };
+    D.qs.forEach(function (q) { if (!CUR.ord[q.id]) CUR.ord[q.id] = shuf(4); });
+    if (CUR.i >= D.qs.length) CUR.i = D.qs.length - 1;
+    save(); qPaint();
+  }
+  function save() { lset('df:hqCur', JSON.stringify(CUR)); }
+  function qPaint() {
+    var n = D.qs.length, q = D.qs[CUR.i], last = CUR.i === n - 1, pick = CUR.a[q.id];
+    var h = '<div class="prog"><i style="width:' + Math.round(100 * (CUR.i + 1) / n) + '%"></i></div>' +
+      '<div class="pn">' + esc(tp(UI.hqQn, { i: CUR.i + 1, n: n })) + '</div><div class="card">' +
+      (q.img ? '<img class="qimg" alt="" src="' + esc(q.img) + '">' : '') +
+      '<div class="qt">' + esc(q.q) + '</div><div class="opts">';
+    CUR.ord[q.id].forEach(function (o, pos) {
+      h += '<button type="button" class="opt' + (pick === o ? ' on' : '') + '" data-o="' + o + '"><b>' + LETTERS[pos] + '</b><span>' + esc(q.a[o]) + '</span></button>';
+    });
+    h += '</div><button class="big" type="button" id="nx"' + (pick == null ? ' disabled' : '') + '>' + esc(last ? UI.hqSend : UI.hqNext) + '</button></div>';
+    paint(h, 1);
+    each('[data-o]', function (b) {
+      b.onclick = function () { CUR.a[q.id] = +b.getAttribute('data-o'); save(); qPaint(); };
+    });
+    $('nx').onclick = function () {
+      if (CUR.a[q.id] == null) return;
+      if (!last) { CUR.i++; save(); qPaint(); return; }
+      var a = {};
+      D.qs.forEach(function (x) { if (CUR.a[x.id] != null) a[x.id] = CUR.a[x.id]; });
+      lset(QK, JSON.stringify({ u: 'h' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10), g: ME.g, c: ME.c, n: ME.n, a: a, k: KEY, n0: 0 }));
+      lset('df:hqCur', null);
+      endPaint('send');
+      trySend();
+    };
+  }
+  function endPaint(st) {
+    var ic = st === 'saved' || st === 'done' ? '✓' : st === 'pend' ? '⏳' : '🕎';
+    var t = st === 'saved' ? UI.hqSaved : st === 'done' ? UI.hqDone : st === 'pend' ? UI.hqPend : UI.hqSending;
+    paint('<div class="card"><div class="end' + (st === 'pend' ? ' pend' : '') + '"><div class="ic">' + ic + '</div><p>' + esc(t) + '</p></div></div>');
+  }
+  /* השליחה — עד שהשרת מאשר. המתנה שגדלה + פיזור, כדי שלא יישלחו כולם יחד. */
+  function trySend() {
+    var Q = lj(QK);
+    if (!Q || !Q.u || SENDING) return;
+    clearTimeout(RT); SENDING = true;
+    get('hq=put&' + enc({ k: Q.k || KEY, u: Q.u, g: Q.g, cl: Q.c, n: Q.n, a: JSON.stringify(Q.a), tst: TST ? '1' : '' }), 25000).then(function (d) {
+      SENDING = false;
+      if (d && d.status === 'ok') {
+        var m = { g: Q.g, c: Q.c, n: Q.n };
+        lset(QK, null); lset(doneK(m), '1');
+        return endPaint(d.dup ? 'done' : 'saved');
+      }
+      later(Q);
+    }, function () { SENDING = false; later(Q); });
+  }
+  function later(Q) {
+    Q.n0 = (Q.n0 || 0) + 1;
+    lset(QK, JSON.stringify(Q));
+    endPaint('pend');
+    var ms = Math.min(60000, 3000 * Math.pow(2, Math.min(Q.n0, 5))) + Math.floor(Math.random() * 6000);
+    RT = setTimeout(trySend, ms);
+  }
+  window.addEventListener('online', function () { if (lj(QK)) trySend(); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && lj(QK)) trySend(); });
+  load();
+}
+function each(sel, fn) { var L = document.querySelectorAll(sel); for (var i = 0; i < L.length; i++) fn(L[i]); }
+
+/* ============================================================
+   הרבנים — הישיבה שלהם (ר"ם — הכיתה שלו), מהתמונה.
+   ============================================================ */
+function rabbis() {
+  var key = String((lj('df:cfg') || {}).readKey || '').trim(), dev = '', R = null;
+  ['df:ram', 'df:head'].forEach(function (k) { var m = lj(k); if (!dev && m && m.id && m.inst === 'lapid') dev = m.id; });
+  function load() {
+    if (!key && !dev) return say(UI.hqRNoDev);
+    if (!R) say(UI.hqLoad);
+    get('hq=res&' + (key ? 'key=' + encodeURIComponent(key) : 'dev=' + encodeURIComponent(dev)), 40000).then(function (d) {
+      if (!d) throw new Error('bad');
+      if (d.status !== 'ok') return say(d.message || UI.hqRNoDev);
+      R = d; draw();
+    })['catch'](function () { if (!R) fail(UI.hqLoadErr, load); });
+  }
+  function draw() {
+    if (!R || R.none || !(R.cls || []).length) return say(UI.hqRNone);
+    var m = Math.floor((Date.now() - Date.parse(R.at)) / 60000);
+    var h = '<p class="up">' + esc(m < 1 ? UI.hqRUpNow : tp(UI.hqRUp, { m: m })) + '</p>';
+    R.cls.forEach(function (c) {
+      h += '<div class="card rc"><h3>' + esc(tp(UI.hqRCls, { gc: gcL(c.g, c.c), n: c.n, t: c.tot })) + '</h3><table class="rt"><thead><tr><th>' +
+        esc(UI.hqRName) + '</th><th>' + esc(UI.hqRScore) + '</th><th>' + esc(UI.hqRQs) + '</th><th>' + esc(UI.hqRSent) + '</th></tr></thead><tbody>';
+      c.st.forEach(function (s) {
+        if (s.m == null) { h += '<tr class="no"><td>' + esc(s.n) + '</td><td colspan="3">' + esc(UI.hqRNo) + '</td></tr>'; return; }
+        var mk = '';
+        for (var i = 0; i < s.m.length; i++) {
+          var x = s.m.charAt(i);
+          mk += x === '1' ? '<i>✓</i>' : x === '0' ? '<u>✗</u>' : '–';
+        }
+        h += '<tr><td>' + esc(s.n) + '</td><td class="sc">' + s.s + '/' + R.nq + '</td><td class="mk">' + mk + '</td><td>' + esc(s.t || '') + '</td></tr>';
+      });
+      h += '</tbody></table></div>';
+    });
+    paint(h);
+  }
+  setInterval(function () { if (!document.hidden && R) load(); }, 60000);
+  setInterval(function () { if (!document.hidden && R) draw(); }, 30000);
+  load();
+}
+</script>
+</body>
+</html>
