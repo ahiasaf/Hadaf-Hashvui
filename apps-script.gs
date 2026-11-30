@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 300;
+var SCRIPT_VERSION = 301;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -22887,6 +22887,7 @@ function hqRoute_(P) {
     return r;
   }
   if (op === 'snap') return { status: 'ok', msg: hqSnapBuild_('ידני') };
+  if (op === 'imp') { var ri = hqImp_(P); if (ri.status === 'ok') hqProp_('HQ_QV', Date.now().toString(36)); return ri; }
   /* בדיקת העומס — ספירה ומחיקה של לשונית הבדיקה בלבד. */
   if (op === 'tchk') {
     var ts = sheet_(HQ_TST_), tn = ts.getLastRow(), U = {}, rows = 0, dupU = 0, S2 = {};
@@ -22904,4 +22905,41 @@ function hqRoute_(P) {
     return { status: 'ok', gone: ss.getSheetByName(HQ_TST_) ? 0 : 1 };
   }
   return { status: 'error' };
+}
+
+/* ייבוא השאלות מגיליון פרטי בדרייב של הבעלים (`?hq=imp&key=&ss=<מזהה>`) — כדי שמפתח התשובות
+   לא יעבור דרך הריפו הציבורי. הגיליון: שאלה · א · ב · ג · ד · נכונה (1–4), שורת כותרת.
+   מחליף את כל השאלות (גם הדמה), ומסמן אותן "פורסם" — לתלמיד הן יוצאות רק כשהחידון פתוח.
+   יש כבר תשובות אמיתיות — מסרב (בלי force). קריאה חוזרת ומספרים בלבד בתשובה. */
+function hqImp_(P) {
+  var id = String(P.ss || '').trim();
+  if (!/^[\w-]{20,80}$/.test(id)) return { status: 'error', message: 'מזהה גיליון' };
+  var rows = SpreadsheetApp.openById(id).getSheets()[0].getDataRange().getDisplayValues(), Q = [];
+  for (var i = 1; i < rows.length; i++) {
+    var r = rows[i].map(function (x) { return String(x == null ? '' : x).trim(); });
+    if (!r[0]) continue;
+    var k = +r[5];
+    if (!r[1] || !r[2] || !r[3] || !r[4] || !(k >= 1 && k <= 4)) return { status: 'error', message: 'שורה ' + (i + 1) };
+    Q.push(r);
+  }
+  if (!Q.length) return { status: 'error', message: 'אין שאלות' };
+  var na = Math.max(0, hqAnsSheet_(false).getLastRow() - 1);
+  if (na && String(P.force) !== '1') return { status: 'error', message: 'כבר יש ' + na + ' תשובות' };
+  var lk = hqLock_(15000);
+  if (!lk) return { status: 'busy' };
+  try {
+    var sh = hqQSheet_(), now = hqNow_(), last = sh.getLastRow();
+    if (last > 1) sh.getRange(2, 1, last - 1, HQ_QCOLS_.length).clearContent();
+    var out = Q.map(function (r, j) {
+      return ['q' + Utilities.getUuid().replace(/-/g, '').slice(0, 8), j + 1, r[0], r[1], r[2], r[3], r[4], +r[5], '', 'פורסם', now];
+    });
+    sh.getRange(2, 1, out.length, HQ_QCOLS_.length).setValues(out);
+    if (sh.getLastRow() > out.length + 1) sh.deleteRows(out.length + 2, sh.getLastRow() - out.length - 1);
+    SpreadsheetApp.flush();
+    hqBust_();
+  } finally { lk.releaseLock(); }
+  var back = hqQs_(), ok = back.length === Q.length && back.every(function (q, j) {
+    return q.q === Q[j][0] && q.k === +Q[j][5] - 1 && q.a.join('|') === Q[j].slice(1, 5).join('|') && q.pub;
+  });
+  return ok ? { status: 'ok', n: back.length, pub: back.length } : { status: 'error', message: 'הקריאה החוזרת אינה זהה' };
 }

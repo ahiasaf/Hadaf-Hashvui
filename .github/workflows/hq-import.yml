@@ -1,0 +1,27 @@
+# ============================================================
+# חידון חנוכה — ייבוא השאלות מגיליון פרטי בדרייב של אחיאסף.
+# מפתח התשובות לא עובר דרך הריפו; בלוג — מספרים בלבד.
+# ============================================================
+name: חידון חנוכה — ייבוא שאלות
+
+on:
+  workflow_dispatch:
+    inputs:
+      ss:
+        description: 'מזהה הגיליון'
+        required: true
+
+jobs:
+  imp:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: ייבוא
+        env:
+          READ_KEY: ${{ secrets.READ_KEY }}
+          SS: ${{ github.event.inputs.ss }}
+        run: |
+          API=$(grep -oE "https://script.google.com/macros/s/[A-Za-z0-9_-]+/exec" data.js | head -1)
+          curl -sS -L --max-time 120 "$API?hq=imp&key=$READ_KEY&ss=$SS" -o imp.json
+          python3 -c 'import json;d=json.load(open("imp.json"));print("ייבוא:",d.get("status"),d.get("n",""),d.get("message",""))'
+          curl -sS -L --max-time 60 "$API?hq=bdn" -o b.json; echo "מצב: $(cat b.json)"
