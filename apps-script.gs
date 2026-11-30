@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 298;
+var SCRIPT_VERSION = 299;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -22700,12 +22700,16 @@ function hqPut_(P) {
   /* כבר ענה בשליחה אחרת — לא כותבים שוב (התמונה הייתה מתעלמת ממנה ממילא). */
   if (was && was !== u) return { status: 'ok', dup: 1 };
   if (was === u) return { status: 'ok' };
-  /* בבדיקת העומס בלבד: `lk` = כמה מ"ש לחכות לנעילה (0 = בלי נעילה) — להשוואה. */
-  var lms = tst && P.lk != null && P.lk !== '' ? Math.max(0, Math.min(25000, +P.lk || 0)) : 10000;
+  /* **הנעילה הכרחית:** בבדיקת העומס (30.11) 500 שליחות בלי נעילה — כולן "ok", ובגיליון
+     נשארו 31 שורות. appendRow במקביל דורס. לכן: פתיחת הגיליון לפני הנעילה, ובתוכה רק
+     appendRow; המתנה קצרה (5 שנ') — מי שלא נכנס מקבל busy ומנסה שוב מהטלפון, במקום
+     להחזיק ריצה מתוך 30 ולחסום אחרים. `lk` — בבדיקה בלבד, להשוואה. */
+  var sh = hqAnsSheet_(tst);
+  var lms = tst && P.lk != null && P.lk !== '' ? Math.max(0, Math.min(25000, +P.lk || 0)) : 5000;
   var lk = lms ? hqLock_(lms) : null;
   if (lms && !lk) return { status: 'busy' };
   try {
-    hqAnsSheet_(tst).appendRow([hqNow_(), u, sid, HQ_INST_, g, cl, n, a]);
+    sh.appendRow([hqNow_(), u, sid, HQ_INST_, g, cl, n, a]);
   } finally { if (lk) lk.releaseLock(); }
   try { rc.put(dk, u, 21600); } catch (e) {}
   return { status: 'ok' };
