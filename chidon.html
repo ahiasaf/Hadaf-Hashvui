@@ -359,7 +359,8 @@ function student() {
     Q.n0 = (Q.n0 || 0) + 1;
     lset(QK, JSON.stringify(Q));
     minePaint('pend');
-    var ms = Math.min(60000, 3000 * Math.pow(2, Math.min(Q.n0, 5))) + Math.floor(Math.random() * 6000);
+    /* עד 15 שנ' בין ניסיונות — התלמיד מחכה מול המסך. */
+    var ms = Math.min(15000, 3000 * Math.pow(2, Math.min(Q.n0, 5))) + Math.floor(Math.random() * 6000);
     RT = setTimeout(trySend, ms);
   }
   window.addEventListener('online', function () { if (lj(QK)) { waitPaint(); trySend(); } });

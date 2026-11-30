@@ -151,7 +151,7 @@ async function ctxOf(b, W, opt) {
     ok(true, 'no reception msg');
     await ctx.setOffline(false);
     await p.evaluate(function () { var q = JSON.parse(localStorage.getItem('df:hqQ')); q.dl = Date.now() - 1000; localStorage.setItem('df:hqQ', JSON.stringify(q)); });
-    await p.waitForFunction(function () { var e = document.querySelector('.wt'); return e && !document.querySelector('.wt-n') && e.textContent.indexOf('יותר זמן מהרגיל') >= 0; });
+    await p.waitForFunction(function () { var e = document.querySelector('.wt'); return e && !document.querySelector('.wt-n') && e.textContent.indexOf('עדיין לא נקלטה') >= 0; });
     ok(true, 'countdown over, still trying');
     ok(ans.d.filter(function (r) { return r[6] === 'פרץ דני'; }).length === 0, 'not yet');
     // פתיחה מחדש — השליחה ממשיכה
