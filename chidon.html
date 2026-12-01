@@ -317,7 +317,7 @@ function student() {
     minePaint('send');
     trySend();
   }
-  /* התזכורת: על אילו שאלות לא ענה. לחיצה על מספר — לשאלה; משם "הבא" מוביל לשאלה הבאה שחסרה. */
+  /* התזכורת: על אילו שאלות לא ענה. לחיצה על מספר — לשאלה; משם התנועה חופשית כרגיל (אחיאסף). */
   function missPaint() {
     var m = missOf();
     var h = '<div class="card miss"><h3>' + esc(tp(m.length === 1 ? UI.hqMiss1 : UI.hqMissN, { n: m.length })) + '</h3>' +
@@ -326,16 +326,12 @@ function student() {
     h += '</div><button type="button" class="anyway" id="anyway">' + esc(UI.hqMissGo) + '</button></div>';
     paint(h);
     $('bar').hidden = true;
-    each('[data-qi]', function (b) { b.onclick = function () { CUR.i = +b.getAttribute('data-qi'); CUR.rv = 1; save(); window.scrollTo(0, 0); qPaint(); }; });
+    each('[data-qi]', function (b) { b.onclick = function () { CUR.i = +b.getAttribute('data-qi'); save(); window.scrollTo(0, 0); qPaint(); }; });
     $('anyway').onclick = function () { sendGo(true); };
   }
   function qPaint() {
     var n = D.qs.length, q = D.qs[CUR.i], pick = CUR.a[q.id];
-    /* במעבר על השאלות שחסרו (`rv`): "הבא" — לשאלה הבאה שחסרה; לא נשאר — שליחה. */
-    var nx = -1, mm = CUR.rv ? missOf() : [];
-    mm.forEach(function (i) { if (nx < 0 && i > CUR.i) nx = i; });
-    if (nx < 0) mm.forEach(function (i) { if (nx < 0 && i !== CUR.i) nx = i; });
-    var last = CUR.rv ? nx < 0 : CUR.i === n - 1;
+    var last = CUR.i === n - 1;
     var h = '<div class="card who"><b>' + esc(CUR.me.n) + ' · ' + esc(clsD(CUR.me.g, CUR.me.c)) + '</b>' +
       '<button type="button" id="notme">' + esc(UI.hqNotMe) + '</button></div>' +
       '<div class="card"><div class="prog"><i style="width:' + Math.round(100 * (CUR.i + 1) / n) + '%"></i></div>' +
@@ -354,12 +350,12 @@ function student() {
     each('[data-o]', function (b) { b.onclick = function () { CUR.a[q.id] = +b.getAttribute('data-o'); save(); qPaint(); }; });
     $('notme').onclick = function () { CUR = null; lset('df:hqCur', null); S = { g: '', c: '', busy: '' }; pickPaint(); };
     $('go').onclick = function () {
-      if (!last) { CUR.i = CUR.rv ? nx : CUR.i + 1; save(); window.scrollTo(0, 0); qPaint(); return; }
+      if (!last) { CUR.i++; save(); window.scrollTo(0, 0); qPaint(); return; }
       sendGo(false);
     };
     $('bk').onclick = function () {
       if (CUR.i < 1) return;
-      CUR.i--; CUR.rv = 0; save(); window.scrollTo(0, 0); qPaint();
+      CUR.i--; save(); window.scrollTo(0, 0); qPaint();
     };
   }
   /* כרטיס המצב — השם, ומה קרה עם התשובות. */
