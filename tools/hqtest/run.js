@@ -125,7 +125,20 @@ async function ctxOf(b, W, opt) {
     await p.click('[data-i="0"]');
     await p.waitForSelector('.opt');
     ok((await p.textContent('.who')).indexOf('פרץ דני') >= 0, 'name on quiz');
-    ok(await p.$eval('#go', function (e) { return e.disabled; }), 'next disabled until pick');
+    ok(!(await p.$eval('#go', function (e) { return e.disabled; })) && await p.$eval('#bk', function (e) { return e.hidden; }), 'next open, no back on q1');
+    // דילוג: "הבא" בלי תשובה → שאלה 2; "הקודם" → חזרה לשאלה 1
+    await p.click('#go');
+    ok((await p.textContent('.pn')).indexOf('2') >= 0 && !(await p.$('.opt.on')) && (await p.textContent('#go')) === 'שליחת התשובות', 'skip to q2');
+    // שליחה כששתי השאלות פתוחות → תזכורת עם המספרים 1 ו-2
+    await p.click('#go');
+    await p.waitForSelector('.miss');
+    var nums = await p.$$eval('[data-qi]', function (x) { return x.map(function (e) { return e.textContent; }); });
+    ok(nums.join() === '1,2' && (await p.textContent('.miss h3')) === 'לא ענית על 2 שאלות' && await p.$eval('#bar', function (e) { return e.hidden; }), 'missing reminder', nums);
+    ok(!ans.d.some(function (r) { return r[6] === 'פרץ דני'; }), 'reminder did not send');
+    await p.click('[data-qi="1"]');
+    ok((await p.textContent('.pn')).indexOf('2') >= 0, 'jump to q2');
+    await p.click('#bk');
+    ok((await p.textContent('.pn')).indexOf('1') >= 0 && !(await p.$eval('#bk', function (e) { return e.hidden; })) === false, 'back to q1');
     var opts = await p.$$eval('.opt .t b', function (x) { return x.map(function (e) { return e.textContent; }); });
     ok(opts.length === 4 && opts.slice().sort().join() === ['נר', 'אש', 'מים', 'רוח'].sort().join(), '4 answers', opts);
     // בוחרים "אש" (מקור 1) — לא משנה איפה הוא על המסך

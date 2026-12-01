@@ -79,6 +79,17 @@ body{background:var(--paper);color:var(--ink);line-height:1.5;padding-bottom:cal
 .bar .go{display:block;width:100%;border:0;border-radius:14px;background:var(--navy);color:#fff;
   font:inherit;font-weight:900;font-size:1.1rem;padding:14px;cursor:pointer}
 .bar .go[disabled]{opacity:.45}
+.bar .in2{display:flex;gap:8px}
+.bar .in2 .go{flex:1}
+.bar .bk{flex:none;border:2px solid var(--navy);border-radius:14px;background:#fff;color:var(--navy);
+  font:inherit;font-weight:800;font-size:1rem;padding:12px 16px;cursor:pointer}
+.miss{text-align:center;padding:6px 4px}
+.miss h3{font-size:1.15rem;font-weight:900;color:var(--navy)}
+.miss p{margin-top:6px;font-weight:600}
+.miss .nums{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:14px 0}
+.miss .nums button{min-width:46px;border:2px solid var(--gold-d);border-radius:12px;background:#fff;color:var(--navy);
+  font:inherit;font-weight:900;font-size:1.05rem;padding:9px 10px;cursor:pointer}
+.miss .anyway{border:0;background:none;color:var(--navy);font:inherit;font-weight:800;text-decoration:underline;cursor:pointer;padding:8px}
 .sok{text-align:center;font-weight:900;font-size:1.1rem;color:var(--ok);padding:18px 8px}
 .sok.pend{color:var(--gold-d)}
 .sok small{display:block;font-size:.95rem;margin-top:6px;color:var(--ink)}
@@ -120,7 +131,7 @@ body{background:var(--paper);color:var(--ink);line-height:1.5;padding-bottom:cal
   <div id="scr" hidden></div>
 </main>
 <div class="gok" id="gok"><i>✓</i><b id="gokN"></b><p id="gokS"></p></div>
-<div class="bar" id="bar" hidden><div class="in"><button class="go" id="go" type="button"></button></div></div>
+<div class="bar" id="bar" hidden><div class="in in2"><button class="bk" id="bk" type="button"></button><button class="go" id="go" type="button"></button></div></div>
 <script src="data.js"></script>
 <script src="logo.js"></script>
 <script>
@@ -288,8 +299,43 @@ function student() {
     save(); window.scrollTo(0, 0); qPaint();
   }
   function save() { lset('df:hqCur', JSON.stringify(CUR)); }
+  /* שאלות שלא נענו (מספרים לפי הסדר, מ-0). */
+  function missOf() {
+    var m = [];
+    D.qs.forEach(function (x, i) { if (CUR.a[x.id] == null) m.push(i); });
+    return m;
+  }
+  /* שליחה: נשארו שאלות בלי תשובה — קודם תזכורת. `any` = "שליחה בכל זאת". */
+  function sendGo(any) {
+    if (!any && missOf().length) return missPaint();
+    var a = {};
+    D.qs.forEach(function (x) { if (CUR.a[x.id] != null) a[x.id] = CUR.a[x.id]; });
+    var m = CUR.me;
+    lset(QK, JSON.stringify({ u: 'h' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10), g: m.g, c: m.c, n: m.n, a: a, k: KEY, n0: 0, dl: Date.now() + HQ_WAIT * 1000 }));
+    MINE = m; lset(MK, JSON.stringify(m));
+    lset('df:hqCur', null); CUR = null;
+    minePaint('send');
+    trySend();
+  }
+  /* התזכורת: על אילו שאלות לא ענה. לחיצה על מספר — לשאלה; משם "הבא" מוביל לשאלה הבאה שחסרה. */
+  function missPaint() {
+    var m = missOf();
+    var h = '<div class="card miss"><h3>' + esc(tp(m.length === 1 ? UI.hqMiss1 : UI.hqMissN, { n: m.length })) + '</h3>' +
+      (UI.hqMissP ? '<p>' + esc(UI.hqMissP) + '</p>' : '') + '<div class="nums">';
+    m.forEach(function (i) { h += '<button type="button" data-qi="' + i + '">' + (i + 1) + '</button>'; });
+    h += '</div><button type="button" class="anyway" id="anyway">' + esc(UI.hqMissGo) + '</button></div>';
+    paint(h);
+    $('bar').hidden = true;
+    each('[data-qi]', function (b) { b.onclick = function () { CUR.i = +b.getAttribute('data-qi'); CUR.rv = 1; save(); window.scrollTo(0, 0); qPaint(); }; });
+    $('anyway').onclick = function () { sendGo(true); };
+  }
   function qPaint() {
-    var n = D.qs.length, q = D.qs[CUR.i], last = CUR.i === n - 1, pick = CUR.a[q.id];
+    var n = D.qs.length, q = D.qs[CUR.i], pick = CUR.a[q.id];
+    /* במעבר על השאלות שחסרו (`rv`): "הבא" — לשאלה הבאה שחסרה; לא נשאר — שליחה. */
+    var nx = -1, mm = CUR.rv ? missOf() : [];
+    mm.forEach(function (i) { if (nx < 0 && i > CUR.i) nx = i; });
+    if (nx < 0) mm.forEach(function (i) { if (nx < 0 && i !== CUR.i) nx = i; });
+    var last = CUR.rv ? nx < 0 : CUR.i === n - 1;
     var h = '<div class="card who"><b>' + esc(CUR.me.n) + ' · ' + esc(clsD(CUR.me.g, CUR.me.c)) + '</b>' +
       '<button type="button" id="notme">' + esc(UI.hqNotMe) + '</button></div>' +
       '<div class="card"><div class="prog"><i style="width:' + Math.round(100 * (CUR.i + 1) / n) + '%"></i></div>' +
@@ -301,21 +347,19 @@ function student() {
     });
     paint(h + '</div></div>');
     $('go').textContent = last ? UI.hqSend : UI.hqNext;
-    $('go').disabled = pick == null;
+    $('go').disabled = false;
+    $('bk').textContent = UI.hqPrev;
+    $('bk').hidden = CUR.i === 0;
     $('bar').hidden = false;
     each('[data-o]', function (b) { b.onclick = function () { CUR.a[q.id] = +b.getAttribute('data-o'); save(); qPaint(); }; });
     $('notme').onclick = function () { CUR = null; lset('df:hqCur', null); S = { g: '', c: '', busy: '' }; pickPaint(); };
     $('go').onclick = function () {
-      if (CUR.a[q.id] == null) return;
-      if (!last) { CUR.i++; save(); window.scrollTo(0, 0); qPaint(); return; }
-      var a = {};
-      D.qs.forEach(function (x) { if (CUR.a[x.id] != null) a[x.id] = CUR.a[x.id]; });
-      var m = CUR.me;
-      lset(QK, JSON.stringify({ u: 'h' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10), g: m.g, c: m.c, n: m.n, a: a, k: KEY, n0: 0, dl: Date.now() + HQ_WAIT * 1000 }));
-      MINE = m; lset(MK, JSON.stringify(m));
-      lset('df:hqCur', null); CUR = null;
-      minePaint('send');
-      trySend();
+      if (!last) { CUR.i = CUR.rv ? nx : CUR.i + 1; save(); window.scrollTo(0, 0); qPaint(); return; }
+      sendGo(false);
+    };
+    $('bk').onclick = function () {
+      if (CUR.i < 1) return;
+      CUR.i--; CUR.rv = 0; save(); window.scrollTo(0, 0); qPaint();
     };
   }
   /* כרטיס המצב — השם, ומה קרה עם התשובות. */
