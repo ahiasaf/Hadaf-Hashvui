@@ -36,13 +36,15 @@ def main(mas, spec=None):
     jf = os.path.join(HERE, 'report', mas + '.json')
     allr = json.load(open(jf)) if os.path.exists(jf) else {}
     for k, typ, flags, bad in rows:
-        src = 'HB' if os.path.exists(auto.hb.ends_path(mas, tz.gnum(k.split('_')[1][:-1]), k[-1])) else 'OCR'
+        try: sr = json.load(open(os.path.join(tz.OUT, k, 'auto.json'))).get('src', {})
+        except Exception: sr = {}
+        src = ' · '.join('%s:%s' % (kk, sr.get(kk, '?')) for kk in 'grt')
         allr[k] = {'crash': typ is None, 'src': src, 'flags': [list(map(str, f)) for f in flags], 'bad': None if bad is None else [list(map(str, x)) for x in bad],
                    'at': time.strftime('%d.%m.%Y %H:%M')}
     json.dump(allr, open(jf, 'w'), ensure_ascii=False, indent=0)
     order = sorted(allr, key=lambda k: (tz.gnum(k.split('_')[1][:-1]), k[-1]))
     rep = ['# %s — דוח בנייה' % mas, '', 'עמוד "תקין" = אין שורות חשודות, ואף שורה לא סוטה מהסריקה (חפיפה מתחת ל-0.45).', '',
-           '| עמוד | מקור גמרא/רש"י | חשודות | סוטות מהסריקה | מצב | נבנה |', '|---|---|---|---|---|---|']
+           '| עמוד | מקור (גמרא · רש"י · תוספות) | חשודות | סוטות מהסריקה | מצב | נבנה |', '|---|---|---|---|---|---|']
     ok = 0
     for k in order:
         x = allr[k]; st = 'קריסה' if x['crash'] else ('תקין' if not x['flags'] and not x['bad'] else 'לבדיקה'); ok += st == 'תקין'

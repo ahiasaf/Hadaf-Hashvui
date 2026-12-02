@@ -22,3 +22,29 @@ def ends(blk):
 
 def ends_path(mas, daf_num, amud):
     return os.path.join(HERE, 'hb', mas, '%d%s.json' % (daf_num, amud))
+
+def full(f):
+    """שורות הדפוס עם הדגשה: {g|r|t: [[[מילה, מודגש], ...], ...]}. הדיבור המתחיל = span.five."""
+    t = open(f, encoding='utf-8', errors='replace').read(); out = {}
+    for c, k in (('shastext2', 'g'), ('shastext3', 'r'), ('shastext4', 't')):
+        j = t.find('"' + c + '"')
+        if j < 0: out[k] = []; continue
+        a = t.find('>', j) + 1; e = t.find('</div>', a)
+        s = re.sub(r'<br\s*/?>', '\n', t[a:e])
+        s = re.sub(r'<span class="five">', '\x01', s); s = s.replace('</span>', '\x02')
+        s = html.unescape(re.sub(r'<[^>]+>', '', s))
+        bold = False; lines = []
+        for raw in s.split('\n'):
+            ws = []; cur = ''; cb = bold
+            for ch in raw + ' ':
+                if ch == '\x01': bold = True; continue
+                if ch == '\x02': bold = False; continue
+                if ch.isspace():
+                    if cur: ws.append([cur, 1 if cb else 0]); cur = ''
+                    cb = bold
+                else:
+                    if not cur: cb = bold
+                    cur += ch
+            if ws: lines.append(ws)
+        out[k] = lines
+    return out

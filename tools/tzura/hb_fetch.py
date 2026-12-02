@@ -1,5 +1,6 @@
-# מוריד עמודי טקסט של HebrewBooks ושומר **רק** את סופי השורות (hb/<מסכת>/<דף><a|b>.json).
-# העמוד המלא לא נשמר. רץ ב-GitHub Actions (tzura.yml); סביבת הפיתוח חסומה לאתר.
+# מוריד עמודי טקסט של HebrewBooks ושומר את שורות הדפוס (hb/<מסכת>/<דף><a|b>.json):
+# סופי השורות, ו-L — הטקסט של כל שורה עם ההדגשה. ה-HTML של האתר לא נשמר.
+# הטקסט — באישור (2.12): לשון הגמרא והמפרשים אינה מוגנת; האתר אוסר שימוש מסחרי, והאפליקציה חינמית. רץ ב-GitHub Actions (tzura.yml); סביבת הפיתוח חסומה לאתר.
 # שימוש: python3 tools/tzura/hb_fetch.py taanit [ב-ל]
 import sys, os, json, time, tempfile, urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -14,14 +15,14 @@ def main(mas, spec=None):
     pages = tz.pages(mas, spec)
     for daf, amud in pages:
         num = tz.gnum(daf); out = hb.ends_path(mas, num, amud)
-        if os.path.exists(out): continue
+        if os.path.exists(out) and 'L' in json.load(open(out)): continue
         html = fetch(mas, num, amud)
         if not html: continue
         f = tempfile.NamedTemporaryFile(suffix='.html', delete=False); f.write(html); f.close()
-        e = hb.ends(hb.blocks(f.name)); os.unlink(f.name)
+        e = hb.ends(hb.blocks(f.name)); e['L'] = hb.full(f.name); os.unlink(f.name)
         os.makedirs(os.path.dirname(out), exist_ok=True)
         json.dump(e, open(out, 'w'), ensure_ascii=False)
-        print(daf, amud, {k: len(v) for k, v in e.items()})
+        print(daf, amud, {k: len(v) for k, v in e['L'].items()})
         time.sleep(1.5)
 if __name__ == '__main__':
     main(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else None)
