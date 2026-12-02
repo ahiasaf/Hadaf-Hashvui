@@ -5,7 +5,7 @@
    IDEA דף וילנא מודפס: נייר לבן, דיו שחור, מרקר צהוב
    PICTURE הדף כולו, בנוי מטקסט, בגודל מלא
    COLOUR לבן, דיו #15130f, אדום הגהה #d1241b, מרקר צהוב
-   TYPE גופן המערכת לממשק (daf-renderer קורא את כל גיליונות הסגנון, וגיליון חיצוני מפיל אותו), מקורות-וילנא ומקורות-רש"י לדף
+   TYPE גופן המערכת לממשק, מקורות-וילנא ומקורות-רש"י לדף
    LAYOUT מחשב: הממצא מימין, הדף משמאל; טלפון: ממצא, בקרות, דף */
 @font-face{font-family:Vilna;src:url(data:font/ttf;base64,__VILNA__) format('truetype');unicode-range:U+0000-05F2,U+05F5-FFFF}
 @font-face{font-family:Vilna;src:url(data:font/ttf;base64,__GERSH__) format('truetype');unicode-range:U+05F3-05F4}
@@ -45,7 +45,11 @@ h1{font-size:clamp(30px,3.6vw,42px);line-height:1.08;letter-spacing:-.02em;margi
 #daf [class*=styles_inner] [class*=styles_text],#daf [class*=styles_outer] [class*=styles_text],#tail{-webkit-text-stroke:var(--ss,0) currentColor}
 #daf .lastc{display:block;text-align-last:center}
 #daf .lastl{display:block;text-align-last:left}
-#daf .fl{display:inline-block;height:1px}
+#daf .ln{position:absolute;white-space:nowrap;text-align:justify;text-align-last:justify;direction:rtl;overflow:visible;color:#15130f}
+#daf .ln.kg{font-family:Vilna,serif;-webkit-text-stroke:var(--sm,0) currentColor}
+#daf .ln.kr,#daf .ln.kt{font-family:Rashi,serif;-webkit-text-stroke:var(--ss,0) currentColor}
+#daf .ln i{font-style:normal;cursor:pointer;border-radius:2px}
+#daf .ln i.on{background:#ffe45c;box-shadow:0 0 0 .08em #ffe45c}
 #tail{font-family:Rashi;color:#15130f;direction:rtl}
 #tail .tl{display:flex;justify-content:space-between;white-space:nowrap}
 
@@ -73,7 +77,7 @@ h2{font-size:22px;line-height:1.2;margin:0 0 8px;font-weight:800}
 </section>
 <section class="pic">
 <div class="sheet" id="sheet" data-v="daf">
-<div id="stage"><div id="daf"></div><div id="tail"></div></div>
+<div id="stage"><div id="daf"></div></div>
 <img id="scan" alt="הסריקה של העמוד, דפוס וילנא">
 <div class="load" id="load">מסדר את הדף…</div>
 </div>
@@ -82,37 +86,31 @@ h2{font-size:22px;line-height:1.2;margin:0 0 8px;font-weight:800}
 </div>
 </div>
 <script>
-/* daf-renderer 1.1.4 — MIT License, Copyright (c) 2020 Dan Jutan Shaun Regenbaum */
+/* כל שורה נבנית במקום שלה בסריקה — אין צורך בספריית סידור */
 __LIB__
 </script>
 <script>
 {
 const ALL=__DATA__;let D=ALL[0];
 const sheet=document.getElementById('sheet'),stage=document.getElementById('stage');
-let lastW=0,tm=0;
-const height=()=>{const d=document.getElementById('daf');let h=0;d.querySelectorAll('[class*=styles_text]').forEach(e=>{const r=e.getBoundingClientRect();const top=d.getBoundingClientRect().top;if(r.bottom-top>h)h=r.bottom-top});d.style.height=h+'px'};
-const placeTail=()=>{const d=document.getElementById('daf'),tl=document.getElementById('tail');const L=d.querySelectorAll('[class*=styles_inner] .L');if(!L.length)return;const last=L[L.length-1];const o=d.getBoundingClientRect();const rs=last.getClientRects();const top=rs[rs.length-1].top-o.top;const lh=parseFloat(tl.style.lineHeight);tl.style.position='absolute';tl.style.top=(d.offsetTop+top+lh*1.1)+'px';tl.style.right=(stage.clientWidth-d.offsetLeft-d.offsetWidth)+'px';tl.style.marginTop='0';d.style.height=Math.max(parseFloat(d.style.height)||0,top+lh)+'px';stage.style.paddingBottom=(3*lh+10)+'px'};
 var Q0=new URLSearchParams(location.search);const SM=+(Q0.get('sm')||0.02),SS=+(Q0.get('ss')||0.03);
-const BOOST=+(new URLSearchParams(location.search).get('boost')||1);
-const wraps=(sel)=>{let n=0;document.querySelectorAll('#daf '+sel+' .L').forEach(s=>{const r=s.getClientRects();const tops=new Set();for(const x of r)tops.add(Math.round(x.top));if(tops.size>1)n++});return n};
-let F={m:1,s:1};const Q=new URLSearchParams(location.search);const FM=+(Q.get('fm')||1),FS=+(Q.get('fs')||1);
-const draw=(W)=>{
-  const k=W/1160;
-  document.documentElement.style.setProperty('--k',k);
-  const old=document.getElementById('daf');const d=document.createElement('div');d.id='daf';old.replaceWith(d);
-  const r=dafRenderer('#daf',{contentWidth:W+'px',mainWidth:D.mw+'%',fontFamily:{inner:'Rashi',outer:'Rashi',main:'Vilna'},fontSize:{main:(33*k*F.m*BOOST*FM)+'px',side:(20*k*F.s*BOOST*FS)+'px'},lineHeight:{main:(D.gp*W/D.cw)+'px',side:(D.sp*W/D.cw)+'px'},padding:{vertical:(10*k)+'px',horizontal:(42*k)+'px'}});
-  r.render(D.main,D.inner,D.outer,D.amud,'br');
-  document.documentElement.style.setProperty('--sm',SM+'em');document.documentElement.style.setProperty('--ss',SS+'em');
-  const mt=document.querySelector('#daf [class*=styles_main] [class*=styles_text]');if(mt){mt.style.position='relative';mt.style.top=(9*k)+'px'}
-  const tl=document.getElementById('tail');tl.innerHTML=D.tail;tl.style.fontSize=(20*k*F.s*BOOST*FS)+'px';tl.style.lineHeight=(D.sp*W/D.cw)+'px';tl.style.width=W+'px';
-};
+const BOOST=+(Q0.get('boost')||1);
+let lastW=0,tm=0;
+const esc=s=>s;
 const go=()=>{
-  const FW=+(new URLSearchParams(location.search).get('fixw')||0);const W=FW||Math.floor(stage.clientWidth*0.98);if(!W||W===lastW)return;lastW=W;F={m:1,s:1};
-  try{
-    for(let i=0;i<10;i++){draw(W);const m=wraps('[class*=styles_main]'),s=wraps('[class*=styles_inner]')+wraps('[class*=styles_outer]');window.dafLog=[i,m,s,F.m,F.s];if(!m&&!s)break;if(m)F.m*=0.96;if(s)F.s*=0.96;}
-    document.getElementById('load').hidden=true;
-  }catch(e){document.getElementById('load').textContent='הסידור נכשל: '+e.message}
-  requestAnimationFrame(()=>{height();placeTail()});
+  const FW=+(Q0.get('fixw')||0);const W=FW||Math.floor(stage.clientWidth*0.98);if(!W||W===lastW)return;lastW=W;
+  const s=W/D.cw;
+  document.documentElement.style.setProperty('--sm',SM+'em');document.documentElement.style.setProperty('--ss',SS+'em');
+  const old=document.getElementById('daf');const d=document.createElement('div');d.id='daf';old.replaceWith(d);
+  d.style.position='relative';d.style.width=W+'px';d.style.height=(D.h*s)+'px';
+  const fg=D.fg*s*BOOST,fs=D.fs*s*BOOST;
+  d.innerHTML=D.lines.map(l=>{const f=l[0]==='g'?fg:fs;const lh=(l[0]==='g'?D.gp:D.sp)*s;
+    return '<div class="ln k'+l[0]+'" style="left:'+(l[1]*s)+'px;top:'+((l[2]+4)*s-lh)+'px;width:'+(l[3]*s)+'px;height:'+lh+'px;line-height:'+lh+'px;font-size:'+f+'px">'+l[4]+'</div>'}).join('');
+  // שורה שלא נכנסת ברוחב שלה — מצמצמים את המרווח בין האותיות עד שתיכנס
+  let tight=0;
+  d.querySelectorAll('.ln').forEach(e=>{if(e.scrollWidth>e.clientWidth+1){const n=e.textContent.length||1;e.style.letterSpacing=(-(e.scrollWidth-e.clientWidth)/n)+'px';tight++}});
+  window.dafLog=[tight];
+  document.getElementById('load').hidden=true;
 };
 const pick=document.getElementById('pick');
 pick.innerHTML=ALL.map((x,i)=>'<button data-i="'+i+'" aria-pressed="'+(i===0)+'">'+x.label+'</button>').join('');

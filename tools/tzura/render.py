@@ -29,17 +29,15 @@ def one(key):
     inner, outer = ('r', 't')
     side = {'r': (r0, r1) if d['amud'] == 'a' else (l0, l1), 't': (l0, l1) if d['amud'] == 'a' else (r0, r1)}
     gtop = max(ln['box'][0] for ln in d['g'] if ln['box'][2] >= m0 - 12 and ln['box'][3] <= m1 + 12)
-    tail = []; body = {}
-    for k in 'rt':
-        L = d.get(k, []); keep = []
-        for ln in L:
-            a, b, x0, x1 = ln['box']
-            if x1 - x0 > 0.85 * (X1 - X0) and a > gtop: tail.append(ln)
-            else: keep.append(ln)
-        body[k] = keep
-    tail.sort(key=lambda ln: ln['box'][0])
+    Y0 = min(ln['box'][0] for k in 'grt' for ln in d.get(k, [])) - 10
+    lines = []
+    for k in 'grt':
+        for ln in d.get(k, []):
+            a_, b_, x0, x1 = ln['box']
+            lines.append([k, x0 - X0, b_ - Y0, x1 - x0, ' '.join(word(w, bb) for w, bb in ln['w'])])
+    H = max(l[2] for l in lines) + 14
     im = Image.open(tz.scan_path(d['mas'], d['daf'], d['amud'])).convert('L')
-    crop = im.crop((X0 - 14, 115, X1 + 15, max(ln['box'][1] for k in 'grt' for ln in d.get(k, [])) + 20)).point(lambda v: 255 if v > 205 else v)
+    crop = im.crop((X0, Y0, X1, Y0 + H)).point(lambda v: 255 if v > 205 else v)
     import io; bio = io.BytesIO(); crop.save(bio, 'WEBP', quality=55)
     names = {'taanit': 'תענית', 'megila': 'מגילה'}
     lab = '%s %s%s' % (names[d['mas']], d['daf'], '.' if d['amud'] == 'a' else ':')
@@ -50,15 +48,14 @@ def one(key):
         return float(np.polyfit(np.arange(len(b)), b, 1)[0]) if len(b) > 5 else None
     gp = slope([l for l in d['g'] if l['box'][2] >= m0 - 12 and l['box'][3] <= m1 + 12]) or 32.85 * cw / 1161
     sp = np.mean([x for x in (slope(d.get('r', [])), slope(d.get('t', []))) if x]) if (d.get('r') or d.get('t')) else 29 * cw / 1161
-    return {'gp': gp, 'sp': float(sp), 'cw': cw, 'mw': (m1 - m0 + 84) / cw * 100, 'x0': X0, 'id': key, 'label': lab, 'title': lab + ' — צורת הדף מטקסט', 'amud': d['amud'],
-            'main': lines_html(d['g'], (m0, m1)), 'inner': lines_html(body['r'], side['r']), 'outer': lines_html(body['t'], side['t']),
-            'tail': ''.join('<div class="tl">%s</div>' % ' '.join(word(w, b) for w, b in ln['w']) for ln in tail),
+    return {'gp': gp, 'sp': float(sp), 'cw': cw, 'h': H, 'fg': 33 * cw / 1160, 'fs': 20 * cw / 1160, 'id': key, 'label': lab,
+            'title': lab + ' — צורת הדף מטקסט', 'amud': d['amud'], 'lines': lines,
             'n': {k: len(d.get(k, [])) for k in 'grt'}, 'scan': base64.b64encode(bio.getvalue()).decode()}
 def page(keys, out, more):
     b64 = lambda f: base64.b64encode(open(os.path.join(HERE, 'vendor', f), 'rb').read()).decode()
     t = open(os.path.join(HERE, 'tpl.html')).read()
     t = t.replace('__GERSH__', b64('gersh.ttf')).replace('__VILNA__', b64('Mekorot-Vilna.ttf')).replace('__RASHI__', b64('Mekorot-Rashi.ttf'))
-    t = t.replace('__LIB__', open(os.path.join(HERE, 'vendor', 'daf-renderer.umd.js')).read()).replace('__MORE__', more)
+    t = t.replace('__LIB__', '').replace('__MORE__', more)
     t = t.replace('__DATA__', json.dumps([one(k) for k in keys], ensure_ascii=False))
     open(out, 'w').write(t); print(out, len(t))
 if __name__ == '__main__':

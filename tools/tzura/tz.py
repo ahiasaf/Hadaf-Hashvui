@@ -40,8 +40,9 @@ def clean(s):
     s = re.sub(r'\((?:[^()]{1,25}),\s*[^()]{1,8}\)', '', s)    # (דברים יד, כב)
     return re.sub(r'\s+', ' ', s).strip()
 
-def stream(kind, data, i):
-    """רשימת (מילה, מודגש, עמוד) לעמוד i, עם זנב מהעמוד הקודם וראש מהבא."""
+def stream(kind, data, i, drops=()):
+    """רשימת (מילה, מודגש, עמוד) לעמוד i, עם זנב מהעמוד הקודם וראש מהבא.
+    drops — מילות פתיחה של דיבורים שבדפוס מודפסים בעמוד הבא: יוצאים מהעמוד הזה לתחילת הבא."""
     def one(j):
         if j < 0 or j >= len(data['text']): return []
         sec = data['text'][j]; out = []
@@ -50,15 +51,24 @@ def stream(kind, data, i):
         for ci, c in enumerate(flat):
             if not c: continue
             c = clean(c); cid = (j, ci)
-            if c in seen: continue          # דיבור כפול בספריא — פעם אחת
-            seen.add(c)
+            flat_c = c.replace(' – ', ' ')
+            if c in seen or any(flat_c in s_ for s_ in seen if len(flat_c) > 25): continue   # דיבור כפול בספריא (גם בתוך הקודם) — פעם אחת
+            seen.add(c); seen.add(flat_c)
             if kind == 'r' and ' – ' in c:
                 d, b = c.split(' – ', 1); out += [(w, 1, cid) for w in (d + '.').split()] + [(w, 0, cid) for w in b.split()]
             elif kind == 't' and '. ' in c:
                 d, b = c.split('. ', 1); out += [(w, 1, cid) for w in (d + '.').split()] + [(w, 0, cid) for w in b.split()]
             else: out += [(w, 0, cid) for w in c.split()]
         return out
-    return one(i - 1)[-60:], one(i), one(i + 1)[:60]
+    pre, cur, nxt = one(i - 1)[-60:], one(i), one(i + 1)[:60]
+    for h in drops:
+        h = norm(h)
+        st = [j for j in range(len(cur)) if norm(cur[j][0]) == h and (j == 0 or cur[j - 1][2] != cur[j][2])]
+        if not st: continue
+        j0 = st[-1]; j1 = j0
+        while j1 < len(cur) and cur[j1][2] == cur[j0][2]: j1 += 1
+        block = cur[j0:j1]; cur = cur[:j0] + cur[j1:]; nxt = block + nxt
+    return pre, cur, nxt
 
 def norm(w):
     w = re.sub(r'[֑-ׇ]', '', w)
@@ -110,7 +120,7 @@ def reorder(S, hint, p):
     h = norm(hint)
     starts = [j for j in range(len(S)) if norm(S[j][0]) == h and (j == 0 or S[j - 1][2] != S[j][2])]
     if not starts: return S, False
-    j0 = starts[0]; cid = S[j0][2]; j1 = j0
+    j0 = min(starts, key=lambda j: abs(j - p)); cid = S[j0][2]; j1 = j0
     while j1 < len(S) and S[j1][2] == cid: j1 += 1
     block = S[j0:j1]; rest = S[:j0] + S[j1:]
     q = p if p <= j0 else p - (j1 - j0)
@@ -180,9 +190,14 @@ def build(mas, daf, amud):
     d = os.path.join(OUT, key(mas, daf, amud))
     if not os.path.exists(d + '/geom.json'): prep(mas, daf, amud)
     G = json.load(open(d + '/geom.json'))
-    lab = [l.split() for l in open(os.path.join(LABELS, key(mas, daf, amud) + '.txt'), encoding='utf-8') if l.strip() and not l.startswith('#')]
+    lf = os.path.join(LABELS, key(mas, daf, amud) + '.txt')
+    if not os.path.exists(lf): lf = lf[:-4] + '.auto.txt'
+    lab = [l.split() for l in open(lf, encoding='utf-8') if l.strip() and not l.startswith('#')]
     head = {l[1]: l[2] for l in lab if l[0] == 'start'}
-    lab = [l for l in lab if l[0] != 'start']
+    drops = {}
+    for l in lab:
+        if l[0] == 'drop': drops.setdefault(l[1], []).append(l[2])
+    lab = [l for l in lab if l[0] not in ('start', 'drop')]
     skip = [n for n, l in enumerate(lab) if l[0] == 'x']     # מילת קשר (תחילת העמוד הבא) — לא שורה
     assert len(lab) == len(G['items']), 'מספר התוויות (%d) שונה ממספר הפריטים (%d)' % (len(lab), len(G['items']))
     g, r, t = texts(mas); i = idx(daf, amud)
@@ -192,7 +207,7 @@ def build(mas, daf, amud):
         sel = [(n, l) for n, l in enumerate(lab) if l[0] == kind]
         if not sel: continue
         widths = [G['items'][n][3] - G['items'][n][2] for n, _ in sel]
-        pre, cur, nxt = stream(kind, data, i)
+        pre, cur, nxt = stream(kind, data, i, drops.get(kind, ()))
         lines, errs, notes = split(kind, [l for _, l in sel], head.get(kind, ''), widths, pre, cur, nxt)
         report += ['%s: שגיאה — %s' % (kind, e) for e in errs] + ['%s: הערה — %s' % (kind, e) for e in notes]
         res[kind] = [{'w': [[w, b] for w, b, _ in ln], 'box': G['items'][n]} for (n, _), ln in zip(sel, lines or [])]

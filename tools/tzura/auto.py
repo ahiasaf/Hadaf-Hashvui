@@ -1,0 +1,203 @@
+# זיהוי אוטומטי: OCR לכל שורה → סוג (g/r/t/x) ומילת הסוף, לפי התאמה לטקסט הנכון.
+# הפלט: labels/<עמוד>.auto.txt באותו פורמט של התוויות הידניות, ודוח שורות חשודות.
+import os, sys, json, re, subprocess
+import numpy as np
+from PIL import Image
+import tz
+
+CONF = {('ה','ס'),('ב','כ'),('א','6'),('ם','ס'),('ש','ס'),('א','ס'),('ר','כ'),('ח','ס'),('ר','ל'),('ש','ט'),('ל','('),('א','5'),('ת','פ'),('נ','ג'),('ש','ק'),('א','ל'),('ב','נ'),('ד','ל'),('א','פ'),('מ','ע'),('ט','ע'),('ל','6'),('ת','ס'),('ח','פ'),('ח','ק'),('ב','3'),('א','0'),('צ','פ'),('ש','ע'),('ש','ם')}
+
+def wed(a, b):
+    p = [float(j) for j in range(len(b) + 1)]
+    for i, ca in enumerate(a, 1):
+        c = [float(i)]
+        for j, cb in enumerate(b, 1):
+            s = 0 if ca == cb else (0.25 if (ca, cb) in CONF else 1)
+            c.append(min(p[j] + 1, c[j - 1] + 1, p[j - 1] + s))
+        p = c
+    return p[-1]
+
+def substr_cost(o, T):
+    """מרחק הקטע הדומה ביותר ב-T למחרוזת o (Sellers), מנורמל לאורך o."""
+    if not o: return 1.0
+    n = len(T)
+    prev = np.arange(len(o) + 1, dtype=float)
+    best = 1e9
+    # עמודות = T; שורות = o. קצה חופשי בתחילת ובסוף T.
+    D = np.zeros(len(o) + 1); D[:] = np.arange(len(o) + 1)
+    for j in range(n):
+        tj = T[j]; new = np.empty_like(D); new[0] = 0
+        for i in range(1, len(o) + 1):
+            oi = o[i - 1]
+            s = 0 if oi == tj else (0.25 if (tj, oi) in CONF else 1)
+            new[i] = min(D[i] + 1, new[i - 1] + 1, D[i - 1] + s)
+        D = new
+        if D[-1] < best: best = D[-1]
+    return best / len(o)
+
+def letters(s): return re.sub(r'[^א-ת0-9()<]', '', s or '')
+def ocr_words(s): return [w for w in re.sub(r'[^א-ת0-9()< ]', '', s or '').split() if w]
+
+def run_ocr(mas, daf, amud, its):
+    d = os.path.join(tz.OUT, tz.key(mas, daf, amud)); f = d + '/ocr.json'
+    if os.path.exists(f):
+        o = json.load(open(f))
+        if len(o) == len(its): return o
+    im = Image.open(tz.scan_path(mas, daf, amud)).convert('L'); out = []
+    for a, b, x0, x1 in its:
+        c = im.crop((max(0, x0 - 6), a - 8, x1 + 6, b + 7)); c = c.resize((c.width * 3, c.height * 3), Image.LANCZOS)
+        c.save('/tmp/tz-ocr-line.png')
+        out.append(subprocess.run(['tesseract', '/tmp/tz-ocr-line.png', '-', '-l', 'heb', '--psm', '7'], capture_output=True, text=True).stdout.strip())
+    json.dump(out, open(f, 'w'), ensure_ascii=False)
+    return out
+
+def classify(mas, daf, amud, G, ocr, streams):
+    """סוג לכל פריט. מיקום קובע כשהוא חד-משמעי; אחרת — התאמת ה-OCR לטקסטים."""
+    (l0, l1), (m0, m1), (r0, r1) = G['cols']; its = G['items']
+    sideL, sideR = ('t', 'r') if amud == 'a' else ('r', 't')
+    txt = {k: letters(''.join(tz.norm(w) for w, _, _ in pre[-80:] + cur + nxt[:40])) for k, (pre, cur, nxt) in streams.items()}
+    gwords = set(tz.norm(w) for w, _, _ in sum(streams['g'], []))
+    nextfirst = {k: tz.norm(streams[k][2][0][0]) if streams[k][2] else '' for k in streams}
+    typ, why = [], []
+    for n, (a, b, x0, x1) in enumerate(its):
+        ow = [tz.norm(w) for w in ocr_words(ocr[n])]
+        inL, inR, inM = x1 <= l1 + 12, x0 >= r0 - 12, x0 >= m0 - 12 and x1 <= m1 + 12
+        # מילת קשר: מילה אחת קצרה = המילה הראשונה של העמוד הבא, ואין מתחתיה דבר באותו רוחב
+        H = G['size'][1]
+        if x1 - x0 < 170 and a > H * 0.5 and len(ow) == 1 and any(nextfirst[k] and wed(nextfirst[k], ow[0]) <= 1 for k in 'grt'):
+            typ.append('x'); why.append('מילת קשר'); continue
+        hits = sum(1 for w in ow if len(w) >= 3 and w in gwords) / max(1, len([w for w in ow if len(w) >= 3]))
+        if inL and not inM: cand = [sideL, 'g']
+        elif inR and not inM: cand = [sideR, 'g']
+        elif inM: cand = ['g', sideL, sideR]
+        else: cand = ['g', 'r', 't']
+        # גמרא: ה-OCR מדויק — רוב המילים נמצאות כלשונן
+        if 'g' in cand and hits >= 0.5 and len(ow) >= 2:
+            if inM:
+                typ.append('g'); why.append('%.0f%% מילים בגמרא' % (hits * 100)); continue
+            # בטור צד — גמרא רק אם היא מתאימה הרבה יותר מהפירוש
+            o = letters(ocr[n])[-30:]
+            cg = substr_cost(o, txt['g']); cs_ = min(substr_cost(o, txt[c]) for c in cand if c != 'g')
+            # שורה שחוצה את טור הגמרא ובגובה של אותיות גמרא — גמרא גם כשרש"י מצטט אותה
+            crosses = x0 < m0 + 20 and x1 > m1 - 20
+            if cg < 0.5 * cs_ or (crosses and b - a >= 18 and cg <= cs_ + 0.05):
+                typ.append('g'); why.append('גמרא %.2f מול %.2f' % (cg, cs_)); continue
+        side = [c for c in cand if c != 'g']
+        if len(side) == 1:
+            typ.append(side[0]); why.append('מיקום'); continue
+        o = letters(ocr[n])[-30:]
+        cs = {k: substr_cost(o, txt[k]) for k in side}
+        k = min(cs, key=cs.get); typ.append(k); why.append('התאמה %s' % ' '.join('%s=%.2f' % kv for kv in cs.items()))
+    # פירוש אחר בתחתית: אחרי סוף רש"י ותוספות, עם רווח גדול — x
+    # פירושים אחרים מתחת לדף: אות קטנה (גובה שורה עד 14) ב-10% התחתונים
+    for n, (a, b, x0, x1) in enumerate(its):
+        if b - a <= 14 and a > G['size'][1] * 0.9 and typ[n] != 'x': typ[n] = 'x'; why[n] = 'מתחת לדף'
+    return typ, why
+
+def dp(ocrs, widths, pre, cur, nxt, W=3.0):
+    """חלוקה לשורות לפי OCR: מיקום תחילה חופשי סביב תחילת העמוד."""
+    S = pre + cur + nxt; N = [tz.norm(w) for w, _, _ in S]
+    L = [len(x) + 1 for x in N]; cum = [0]
+    for x in L: cum.append(cum[-1] + x)
+    rate = (cum[len(pre) + len(cur)] - cum[len(pre)]) / sum(widths)
+    ow0 = ocr_words(ocrs[0]) if ocrs else []
+    lead = bool(ow0) and len(ow0[0]) == 1          # תו בודד בתחילת השורה: מילה קצרה שנקראה רע, או סימן הערה
+    fw = [w for w in ow0 if len(w) > 1][:3]
+    first = ''.join(fw)
+    prev = {}
+    for p0 in range(max(0, len(pre) - 50), min(len(S), len(pre) + 50)):
+        tt = ''.join(N[p0:p0 + len(fw)])
+        c0 = 2 * W * wed(tt, first) / max(1, len(first))
+        if lead and len(N[p0]) <= 2:   # אולי ה-OCR הפך את המילה הקצרה הראשונה לתו אחד
+            c0 = min(c0, 2 * W * wed(''.join(N[p0 + 1:p0 + 1 + len(fw)]), first) / max(1, len(first)))
+        c0 += 0.3 * abs(p0 - len(pre))
+        prev[p0 - 1] = (c0, None)
+    prev = dict(sorted(prev.items(), key=lambda kv: kv[1][0])[:30])
+    back = [None]
+    for i, o in enumerate(ocrs):
+        ow = ocr_words(o); tail = ''.join(ow[-2:]) if ow else ''
+        cur_ = {}
+        for pe, (cost, _) in prev.items():
+            for j in range(pe + 1, min(len(S), pe + 45)):
+                ch = cum[j + 1] - cum[pe + 1]; exp = widths[i] * rate
+                lc = ((ch - exp) / max(exp, 8)) ** 2
+                if lc > 1.5: continue
+                tt = (N[j - 1] if j > 0 else '') + N[j]
+                c = cost + lc + W * wed(tt, tail) / max(len(tt), 1)
+                if j not in cur_ or c < cur_[j][0]: cur_[j] = (c, pe)
+        cur_ = dict(sorted(cur_.items(), key=lambda kv: kv[1][0])[:40])
+        back.append(cur_); prev = cur_
+    endpos = len(pre) + len(cur) - 1
+    jl = min(prev, key=lambda j: prev[j][0] + 3 * abs(j - endpos))
+    total = prev[jl][0] + 3 * abs(jl - endpos)
+    seq = [jl]
+    for i in range(len(ocrs), 1, -1): seq.append(back[i][seq[-1]][1])
+    seq = seq[::-1]
+    p0 = back[1][seq[0]][1] + 1
+    return S, p0, seq, total
+
+def auto(mas, daf, amud):
+    k = tz.key(mas, daf, amud); d = os.path.join(tz.OUT, k)
+    if not os.path.exists(d + '/geom.json'): tz.prep(mas, daf, amud)
+    G = json.load(open(d + '/geom.json'))
+    ocr = run_ocr(mas, daf, amud, G['items'])
+    g, r, t = tz.texts(mas); i = tz.idx(daf, amud)
+    streams = {kk: tz.stream(kk, data, i) for kk, data in (('g', g), ('r', r), ('t', t))}
+    typ, why = classify(mas, daf, amud, G, ocr, streams)
+    fixes = {}; drops = {}
+    ff = os.path.join(tz.LABELS, k + '.fix.txt')
+    if os.path.exists(ff):
+        for l in open(ff, encoding='utf-8'):
+            p_ = l.split()
+            if len(p_) >= 2 and p_[0].isdigit(): fixes[int(p_[0]) - 1] = [x for x in p_[1:] if x.startswith('@')]
+            if len(p_) == 3 and p_[0] == 'drop': drops.setdefault(p_[1], []).append(p_[2])
+    streams = {kk: tz.stream(kk, data, i, drops.get(kk, ())) for kk, data in (('g', g), ('r', r), ('t', t))}
+    ends = [None] * len(typ); starts = {}; flags = []
+    res = {'mas': mas, 'daf': daf, 'amud': amud, 'size': G['size'], 'cols': G['cols'], 'auto': True}
+    for kk in 'grt':
+        sel = [n for n in range(len(typ)) if typ[n] == kk]
+        if not sel: continue
+        pre, cur, nxt = streams[kk]
+        widths = [G['items'][n][3] - G['items'][n][2] for n in sel]
+        S0 = pre + cur + nxt; np_ = len(pre); nc = len(cur)
+        for ii, n in enumerate(sel):
+            for h in fixes.get(n, []):
+                # הדיבור עובר לגבול דיבור כלשהו בסביבה — בוחרים את זה שה-OCR מתאים לו ביותר
+                est = np_ + int(sum(widths[:ii]) / sum(widths) * nc)
+                bounds = [j for j in range(1, len(S0)) if S0[j - 1][2] != S0[j][2] and abs(j - est) < 160]
+                best = None
+                for bnd in bounds:
+                    S1, ok = tz.reorder(S0, h[1:], bnd)
+                    if not ok: continue
+                    c = dp([ocr[m] for m in sel], widths, S1[:np_], S1[np_:np_ + nc], S1[np_ + nc:])[3]
+                    if best is None or c < best[0]: best = (c, S1)
+                if best: S0 = best[1]
+        pre, cur, nxt = S0[:np_], S0[np_:np_ + nc], S0[np_ + nc:]
+        S, p0, seq, _ = dp([ocr[n] for n in sel], widths, pre, cur, nxt)
+        starts[kk] = S[p0][0]; p = p0
+        if p0 > len(pre): flags.append((0, kk, 'פתיחה', 'דילגתי על %d מילים בתחילת העמוד: %s' % (p0 - len(pre), ' '.join(w for w, _, _ in S[len(pre):p0])), ''))
+        if p0 < len(pre): flags.append((0, kk, 'פתיחה', 'לקחתי %d מילים מסוף העמוד הקודם: %s' % (len(pre) - p0, ' '.join(w for w, _, _ in S[p0:len(pre)])), ''))
+        end = seq[-1] + 1; ce = len(pre) + len(cur)
+        if end < ce: flags.append((0, kk, 'סיום', 'נשארו %d מילים בסוף העמוד: %s' % (ce - end, ' '.join(w for w, _, _ in S[end:ce][:10])), ''))
+        if end > ce: flags.append((0, kk, 'סיום', 'לקחתי %d מילים מהעמוד הבא: %s' % (end - ce, ' '.join(w for w, _, _ in S[ce:end])), ''))
+        res[kk] = []
+        for n, j in zip(sel, seq):
+            ends[n] = S[j][0]
+            res[kk].append({'w': [[w, b] for w, b, _ in S[p:j + 1]], 'box': G['items'][n]})
+            # בדיקה: ה-OCR של השורה מול הטקסט ששובץ לה
+            o = letters(ocr[n]); tx = letters(''.join(tz.norm(w) for w, _, _ in S[p:j + 1]))
+            c = wed(tx, o) / max(len(tx), 1)
+            lim = 0.25 if kk == 'g' else 0.55
+            if c > lim: flags.append((n + 1, kk, round(c, 2), ' '.join(w for w, _, _ in S[p:j + 1]), ocr[n]))
+            p = j + 1
+    lab = ['start %s %s' % (kk, w) for kk, w in starts.items()] + ['drop %s %s' % (kk, w) for kk, ws in drops.items() for w in ws]
+    lab += ['%s %s%s' % (typ[n], ends[n] if ends[n] else (ocr_words(ocr[n]) or ['?'])[-1], ''.join(' ' + h for h in fixes.get(n, []))) for n in range(len(typ))]
+    open(os.path.join(tz.LABELS, k + '.auto.txt'), 'w', encoding='utf-8').write('\n'.join(lab) + '\n')
+    json.dump({'typ': typ, 'why': why, 'flags': flags}, open(d + '/auto.json', 'w'), ensure_ascii=False)
+    json.dump(res, open(d + '/daf.json', 'w'), ensure_ascii=False)
+    print(k, 'items', len(typ), ' '.join('%s %d' % (kk, typ.count(kk)) for kk in 'grtx'), '· חשודות', len(flags))
+    for f in flags: print('  ', f)
+    return typ, flags
+
+if __name__ == '__main__':
+    auto(*sys.argv[1:4])
