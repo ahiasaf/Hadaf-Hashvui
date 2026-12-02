@@ -61,6 +61,7 @@ body{background:var(--paper);color:var(--ink);line-height:1.5;padding-bottom:cal
 .prog{height:8px;border-radius:6px;background:var(--rule);overflow:hidden;margin-bottom:8px}
 .prog i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--gold-d));border-radius:6px;transition:width .3s}
 .pn{font-weight:800;color:var(--gold-d);font-size:.92rem;margin-bottom:6px}
+.intro{background:#FBF1D6;border:1px solid var(--gold-d);border-radius:14px;padding:12px 14px;font-weight:700;line-height:1.6;white-space:pre-line}
 .qt{font-size:1.18rem;font-weight:800;line-height:1.45;margin-bottom:12px}
 .qimg{display:block;max-width:100%;max-height:240px;margin:0 auto 12px;border-radius:12px}
 .opt .l{flex:none;width:32px;height:32px;border-radius:50%;border:2px solid var(--rule);display:flex;align-items:center;justify-content:center;
@@ -336,6 +337,8 @@ function student() {
     var last = CUR.i === n - 1;
     var h = '<div class="card who"><b>' + esc(CUR.me.n) + ' · ' + esc(clsD(CUR.me.g, CUR.me.c)) + '</b>' +
       '<button type="button" id="notme">' + esc(UI.hqNotMe) + '</button></div>' +
+      /* בשאלה הראשונה — כמה שאלות, הציון המרבי ומה נותן 100 (אחיאסף). */
+      (CUR.i === 0 && UI.hqIntro ? '<div class="card intro">' + esc(tp(UI.hqIntro, { n: n, max: n * HQ_PTS, k: Math.ceil(100 / HQ_PTS) })) + '</div>' : '') +
       '<div class="card"><div class="prog"><i style="width:' + Math.round(100 * (CUR.i + 1) / n) + '%"></i></div>' +
       '<div class="pn">' + esc(tp(UI.hqQn, { i: CUR.i + 1, n: n })) + '</div>' +
       (q.img ? '<img class="qimg" alt="" src="' + esc(q.img) + '">' : '') +
