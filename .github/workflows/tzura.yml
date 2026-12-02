@@ -1,0 +1,45 @@
+# צורת הדף מטקסט — בניית מסכת או טווח דפים (tools/tzura). לא נוגע באפליקציה.
+# Actions → "צורת הדף — בנייה" → Run workflow → מסכת וטווח. התוצאה נדחפת ל-tools/tzura/{build,report,hb,labels}.
+name: צורת הדף — בנייה
+on:
+  workflow_dispatch:
+    inputs:
+      mas:
+        description: 'מסכת (taanit / megila)'
+        required: true
+        default: 'taanit'
+      range:
+        description: 'טווח דפים (למשל ב-ל, או ט). ריק = כל המסכת'
+        required: false
+        default: ''
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: התקנה
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq tesseract-ocr tesseract-ocr-heb
+          pip install --quiet numpy pillow fonttools
+          bash tools/tzura/setup.sh
+          cd tools/tzura && npm install --silent --no-save playwright@1.48.2 && npx playwright install --with-deps chromium >/dev/null
+      - name: סופי שורות מ-HebrewBooks
+        run: python3 tools/tzura/hb_fetch.py "${{ inputs.mas }}" ${{ inputs.range }}
+      - name: בנייה ובדיקה
+        run: |
+          cd tools/tzura && python3 run.py "${{ inputs.mas }}" ${{ inputs.range }}
+      - name: דחיפה
+        if: always()
+        run: |
+          git config user.name  'hadaf-bot'
+          git config user.email 'hadaf-bot@users.noreply.github.com'
+          for d in tools/tzura/build tools/tzura/report tools/tzura/hb tools/tzura/labels; do
+            if [ -d "$d" ]; then git add -A "$d"; fi
+          done
+          if git diff --cached --quiet; then echo 'אין שינוי'; exit 0; fi
+          git commit -q -m "צורת הדף: ${{ inputs.mas }} ${{ inputs.range }}"
+          for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && break || sleep 5; done

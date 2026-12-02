@@ -1,0 +1,10 @@
+// צילום כל עמוד שנבנה ברוחב הסריקה — לבדיקה מול הסריקה (check.py). node shot.js <html> <out-dir> '[["key",רוחב],...]'
+const {chromium}=require('playwright');
+(async()=>{const [html,dir,list]=process.argv.slice(2);const b=await chromium.launch();
+for(const [id,cw] of JSON.parse(list)){const p=await b.newPage({viewport:{width:900,height:2400}});
+await p.goto('file://'+html+'?fixw='+cw+'#'+encodeURIComponent(id));
+await p.addStyleTag({content:'.wrap{display:block!important}.head,.more{display:none}.band{max-width:none}'});
+await p.setViewportSize({width:cw+140,height:2400});await p.waitForTimeout(1500);
+const o=await p.evaluate(()=>{const r=document.getElementById('daf').getBoundingClientRect();return [r.left,r.top,r.height]});
+await p.screenshot({path:dir+'/ren_'+id+'.png',clip:{x:o[0],y:o[1],width:cw,height:o[2]}});await p.close()}
+await b.close()})();
