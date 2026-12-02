@@ -1,0 +1,30 @@
+# הורדת עמודי הטקסט של HebrewBooks לריפו (tools/tzura/hb/) — לכלי צורת הדף.
+name: טקסט HebrewBooks
+on:
+  workflow_dispatch:
+    inputs:
+      mesechta:
+        description: 'מספר המסכת ב-HebrewBooks (תענית = 25?)'
+        required: true
+        default: '25'
+      dafim:
+        description: 'דפים: 2-31, או 9,9b'
+        required: true
+        default: '9,9b'
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: הורדה
+        run: python3 tools/tzura/hb_fetch.py "${{ inputs.mesechta }}" "${{ inputs.dafim }}"
+      - name: דחיפה
+        run: |
+          git config user.name  'hadaf-bot'
+          git config user.email 'hadaf-bot@users.noreply.github.com'
+          git add -A tools/tzura/hb
+          if git diff --cached --quiet; then echo 'אין שינוי'; exit 0; fi
+          git commit -q -m "טקסט HebrewBooks: ${{ inputs.mesechta }} · ${{ inputs.dafim }}"
+          for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && break || sleep 5; done
