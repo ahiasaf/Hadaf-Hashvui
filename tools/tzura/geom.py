@@ -1,0 +1,132 @@
+# גאומטריה של דף וילנא סרוק: טורים, שורות, ופריטים (שורה בתוך טור) לקריאה.
+import numpy as np
+from PIL import Image
+
+INK = 120
+
+def load(path):
+    im = Image.open(path).convert('L')
+    return im, (np.asarray(im) < INK)
+
+def runs(v, minlen=1):
+    out = []; i = 0; n = len(v)
+    while i < n:
+        if v[i]:
+            a = i
+            while i < n and v[i]: i += 1
+            if i - a >= minlen: out.append((a, i))
+        else: i += 1
+    return out
+
+def gaps_split(prof, gap):
+    """קטעי דיו לאורך ציר, כשרווח קטן מ-gap אינו מפריד."""
+    r = runs(prof > 0)
+    seg = []
+    for a, b in r:
+        if seg and a - seg[-1][1] < gap: seg[-1] = (seg[-1][0], b)
+        else: seg.append((a, b))
+    return seg
+
+def pieces(band, off, cols):
+    """קטעי שורה: מפצלים ברווח של 24, ומאחדים בחזרה הכול חוץ ממפגש של שורה רחבה משמאל ושורה רחבה מימין באמצע הדף."""
+    p = [(a + off, b + off) for a, b in gaps_split(band, 24)]
+    (l0, l1), (m0, m1), (r0, r1) = cols
+    mid = (m0 + m1) / 2
+    out = []
+    for a, b in p:
+        if out:
+            ga, gb = out[-1]
+            split = ga < l1 and b > r0 and abs((gb + a) / 2 - mid) < (m1 - m0) * 0.3
+            if not split:
+                out[-1] = (ga, b); continue
+        out.append((a, b))
+    return out
+
+def columns(m):
+    """שלושת הטורים לפי ארבעה רווחים אנכיים ארוכים (שוליים, שני מרזבים, שוליים).
+    רווח = עמודת פיקסלים שיש בה רצף לבן ארוך מ-500, ברוחב 20 לפחות."""
+    h, w = m.shape
+    body = m[130:h - 150]
+    best = np.zeros(w, dtype=int)
+    for x in range(w):
+        col = body[:, x]
+        idx = np.flatnonzero(col)
+        edges = np.concatenate(([-1], idx, [len(col)]))
+        best[x] = int(np.diff(edges).max()) - 1
+    g = [(a, b) for a, b in runs(best > 500, 20) if 100 < a < w - 100]
+    if len(g) < 4: raise ValueError('נמצאו רק %d רווחים אנכיים' % len(g))
+    # הרווחים החיצוניים = הראשון והאחרון; הפנימיים = השניים הרחבים ביותר ביניהם
+    inner = sorted(sorted(g[1:-1], key=lambda r: r[1] - r[0], reverse=True)[:2])
+    G = [g[0]] + inner + [g[-1]]
+    return [(G[0][1], G[1][0]), (G[1][1], G[2][0]), (G[2][1], G[3][0])]
+
+def rows_in(m, x0, x1, y0, y1, th=6, minh=6):
+    sub = m[y0:y1, x0:x1]
+    prof = sub[:, ::2].sum(1)
+    out = []
+    for a, b in runs(prof > th, minh):
+        out.append((y0 + a, y0 + b))
+    return out
+
+def items(path, top=120, bottom=None):
+    """פריט = שורה בתוך טור. שורה שיש לה דיו גם במרזב — ממשיכה לטור השכן (שורה רחבה)."""
+    im, m = load(path)
+    h, w = m.shape
+    bottom = bottom or h - 40
+    cols = columns(m)
+    gut = [(cols[0][1] + 2, cols[1][0] - 2), (cols[1][1] + 2, cols[2][0] - 2)]
+    def inked(a, b, g):
+        return int((m[a:b, g[0]:g[1]].sum(0) > 0).sum()) >= 6
+    cand = []
+    for ci, (cx0, cx1) in enumerate(cols):
+        for (a, b) in rows_in(m, cx0, cx1, top, bottom):
+            lo, hi = ci, ci
+            while lo > 0 and inked(a, b, gut[lo - 1]): lo -= 1
+            while hi < 2 and inked(a, b, gut[hi]): hi += 1
+            x0, x1 = cols[lo][0] - 4, cols[hi][1] + 4
+            xs = np.flatnonzero(m[a:b, x0:x1].sum(0) > 0)
+            if len(xs) == 0: continue
+            parts = [(x0 + int(xs[0]), x0 + int(xs[-1]) + 1)]
+            if lo == 0 and hi == 2:
+                # שתי שורות צד שנפגשות מעל הגמרא: מפרידים ברווח הגדול באמצע
+                mx = np.flatnonzero(m[a:b, cols[1][0]:cols[1][1]].sum(0) > 0) + cols[1][0]
+                if len(mx) > 1:
+                    d = np.diff(mx); k = int(d.argmax())
+                    if d[k] >= 24: parts = [(parts[0][0], int(mx[k]) + 1), (int(mx[k + 1]), parts[0][1])]
+            # רווח של 50 ומעלה בתוך שורה = שני פריטים (למשל מילת הקשר שליד שורת פירוש)
+            fin = []
+            for p0, p1 in parts:
+                xx = np.flatnonzero(m[a:b, p0:p1].sum(0) > 0) + p0
+                cut = [k for k in range(1, len(xx)) if xx[k] - xx[k - 1] >= 50]
+                st = p0
+                for k in cut: fin.append((st, int(xx[k - 1]) + 1)); st = int(xx[k])
+                fin.append((st, p1))
+            for p0, p1 in fin: cand.append([a, b, p0, p1])
+    cand.sort()
+    out = []
+    for c in cand:
+        dup = False
+        for o in out:
+            yo = min(o[1], c[1]) - max(o[0], c[0])
+            xo = min(o[3], c[3]) - max(o[2], c[2])
+            if yo > 0.5 * min(o[1] - o[0], c[1] - c[0]) and xo > 0.5 * min(o[3] - o[2], c[3] - c[2]):
+                o[0] = min(o[0], c[0]); o[1] = max(o[1], c[1]); o[2] = min(o[2], c[2]); o[3] = max(o[3], c[3]); dup = True; break
+        if not dup: out.append(c)
+    out.sort(key=lambda o: (round(o[0] / 12), -o[3]))
+    return im, cols, out
+
+if __name__ == '__main__':
+    import sys, json
+    im, cols, its = items(sys.argv[1])
+    print('cols', cols, 'items', len(its))
+
+def debug(path, out):
+    from PIL import ImageDraw
+    im, cols, its = items(path)
+    d = im.convert('RGB'); dr = ImageDraw.Draw(d)
+    for i, (a, b, x0, x1) in enumerate(its):
+        c = (220, 30, 30) if i % 2 else (30, 90, 220)
+        dr.rectangle((x0, a, x1, b), outline=c, width=2)
+        dr.text((x1 + 3, a), str(i + 1), fill=c)
+    d.save(out)
+    return its
