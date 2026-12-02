@@ -1,5 +1,16 @@
 # קריאת עמוד הטקסט של HebrewBooks: שלושה גושים (גמרא · רש"י · תוספות), שורה לכל שורת דפוס.
 import re, html, os
+
+def inner(t, c):
+    """התוכן של div עם המזהה c, עם divs מקוננים (התוספות: div לכל דיבור)."""
+    j = t.find('"' + c + '"')
+    if j < 0: return None
+    a = t.find('>', j) + 1; d = 1; p = a
+    for m in re.finditer(r'<div\b|</div>', t[a:]):
+        d += 1 if m.group(0) != '</div>' else -1
+        if d == 0: return t[a:a + m.start()]
+    return t[a:]
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 MES = {'taanit': 10, 'megila': 11}
 def path(mas, daf_num, amud):
@@ -7,10 +18,9 @@ def path(mas, daf_num, amud):
 def blocks(f):
     t = open(f, encoding='utf-8', errors='replace').read(); out = {}
     for c, k in (('shastext2', 'g'), ('shastext3', 'r'), ('shastext4', 't')):
-        j = t.find('"' + c + '"')
-        if j < 0: out[k] = []; continue
-        a = t.find('>', j) + 1; e = t.find('</div>', a)
-        s = re.sub(r'<br\s*/?>', '\n', t[a:e]); bold = []
+        body = inner(t, c)
+        if body is None: out[k] = []; continue
+        s = re.sub(r'<br\s*/?>', '\n', body); bold = []
         s = re.sub(r'</?(b|strong)[^>]*>', lambda m: '\x01' if m.group(0)[1] != '/' else '\x02', s)
         s = html.unescape(re.sub(r'<[^>]+>', '', s))
         out[k] = [l.strip() for l in s.split('\n') if l.strip()]
@@ -27,11 +37,10 @@ def full(f):
     """שורות הדפוס עם הדגשה: {g|r|t: [[[מילה, מודגש], ...], ...]}. הדיבור המתחיל = span.five."""
     t = open(f, encoding='utf-8', errors='replace').read(); out = {}
     for c, k in (('shastext2', 'g'), ('shastext3', 'r'), ('shastext4', 't')):
-        j = t.find('"' + c + '"')
-        if j < 0: out[k] = []; continue
-        a = t.find('>', j) + 1; e = t.find('</div>', a)
-        s = re.sub(r'<br\s*/?>', '\n', t[a:e])
-        s = re.sub(r'<span class="five">', '\x01', s); s = s.replace('</span>', '\x02')
+        body = inner(t, c)
+        if body is None: out[k] = []; continue
+        s = re.sub(r'<br\s*/?>', '\n', body)
+        s = re.sub(r'<span class="(five|shastitle7)">', '\x01', s); s = s.replace('</span>', '\x02')
         s = html.unescape(re.sub(r'<[^>]+>', '', s))
         bold = False; lines = []
         for raw in s.split('\n'):

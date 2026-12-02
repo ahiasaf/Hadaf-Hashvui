@@ -15,11 +15,11 @@ def main(mas, spec=None):
     pages = tz.pages(mas, spec)
     for daf, amud in pages:
         num = tz.gnum(daf); out = hb.ends_path(mas, num, amud)
-        if os.path.exists(out) and 'L' in json.load(open(out)): continue
+        if os.path.exists(out) and json.load(open(out)).get('v') == 2: continue
         html = fetch(mas, num, amud)
         if not html: continue
         f = tempfile.NamedTemporaryFile(suffix='.html', delete=False); f.write(html); f.close()
-        e = hb.ends(hb.blocks(f.name)); e['L'] = hb.full(f.name); os.unlink(f.name)
+        e = hb.ends(hb.blocks(f.name)); e['L'] = hb.full(f.name); e['v'] = 2; os.unlink(f.name)
         os.makedirs(os.path.dirname(out), exist_ok=True)
         json.dump(e, open(out, 'w'), ensure_ascii=False)
         print(daf, amud, {k: len(v) for k, v in e['L'].items()})
