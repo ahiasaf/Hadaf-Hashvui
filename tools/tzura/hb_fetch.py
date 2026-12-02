@@ -1,26 +1,27 @@
-# מוריד את עמודי הטקסט של HebrewBooks (shas.aspx?format=text) כמו שהם — HTML גולמי.
-# רץ ב-GitHub Actions (hb-text.yml); סביבת הפיתוח חסומה לאתר.
-# שימוש: python3 tools/tzura/hb_fetch.py <מספר מסכת> <דפים, למשל 2-31 או 9,9b>
-import sys, os, time, urllib.request
-HERE = os.path.dirname(os.path.abspath(__file__))
-def pages(spec):
-    out = []
-    for part in spec.split(','):
-        if '-' in part:
-            a, b = part.split('-')
-            for n in range(int(a), int(b) + 1): out += [str(n), '%db' % n]
-        else: out.append(part)
-    return out
-mes, spec = sys.argv[1], sys.argv[2]
-d = os.path.join(HERE, 'hb', mes); os.makedirs(d, exist_ok=True)
-for p in pages(spec):
-    url = 'https://hebrewbooks.org/shas.aspx?mesechta=%s&daf=%s&format=text' % (mes, p)
+# מוריד עמודי טקסט של HebrewBooks ושומר **רק** את סופי השורות (hb/<מסכת>/<דף><a|b>.json).
+# העמוד המלא לא נשמר. רץ ב-GitHub Actions (tzura.yml); סביבת הפיתוח חסומה לאתר.
+# שימוש: python3 tools/tzura/hb_fetch.py taanit [ב-ל]
+import sys, os, json, time, tempfile, urllib.request
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hb, tz
+def fetch(mas, num, amud):
+    url = 'https://hebrewbooks.org/shas.aspx?mesechta=%d&daf=%d%s&format=text' % (hb.MES[mas], num, '' if amud == 'a' else 'b')
     req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0 (text-fetch)'})
     for k in range(3):
-        try:
-            html = urllib.request.urlopen(req, timeout=40).read()
-            open(os.path.join(d, p + '.html'), 'wb').write(html)
-            print(p, len(html)); break
-        except Exception as e:
-            print(p, 'נכשל', e); time.sleep(3 * (k + 1))
-    time.sleep(1.5)
+        try: return urllib.request.urlopen(req, timeout=40).read()
+        except Exception as e: print(num, amud, 'נכשל', e); time.sleep(3 * (k + 1))
+def main(mas, spec=None):
+    pages = tz.pages(mas, spec)
+    for daf, amud in pages:
+        num = tz.gnum(daf); out = hb.ends_path(mas, num, amud)
+        if os.path.exists(out): continue
+        html = fetch(mas, num, amud)
+        if not html: continue
+        f = tempfile.NamedTemporaryFile(suffix='.html', delete=False); f.write(html); f.close()
+        e = hb.ends(hb.blocks(f.name)); os.unlink(f.name)
+        os.makedirs(os.path.dirname(out), exist_ok=True)
+        json.dump(e, open(out, 'w'), ensure_ascii=False)
+        print(daf, amud, {k: len(v) for k, v in e.items()})
+        time.sleep(1.5)
+if __name__ == '__main__':
+    main(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else None)

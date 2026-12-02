@@ -3,7 +3,7 @@
 import os, sys, json, re, subprocess
 import numpy as np
 from PIL import Image
-import tz
+import tz, hb
 
 CONF = {('ה','ס'),('ב','כ'),('א','6'),('ם','ס'),('ש','ס'),('א','ס'),('ר','כ'),('ח','ס'),('ר','ל'),('ש','ט'),('ל','('),('א','5'),('ת','פ'),('נ','ג'),('ש','ק'),('א','ל'),('ב','נ'),('ד','ל'),('א','פ'),('מ','ע'),('ט','ע'),('ל','6'),('ת','ס'),('ח','פ'),('ח','ק'),('ב','3'),('א','0'),('צ','פ'),('ש','ע'),('ש','ם')}
 
@@ -94,7 +94,7 @@ def classify(mas, daf, amud, G, ocr, streams):
         if b - a <= 14 and a > G['size'][1] * 0.9 and typ[n] != 'x': typ[n] = 'x'; why[n] = 'מתחת לדף'
     return typ, why
 
-def dp(ocrs, widths, pre, cur, nxt, W=3.0):
+def dp(ocrs, widths, pre, cur, nxt, W=3.0, counts=None):
     """חלוקה לשורות לפי OCR: מיקום תחילה חופשי סביב תחילת העמוד."""
     S = pre + cur + nxt; N = [tz.norm(w) for w, _, _ in S]
     L = [len(x) + 1 for x in N]; cum = [0]
@@ -104,10 +104,11 @@ def dp(ocrs, widths, pre, cur, nxt, W=3.0):
     lead = bool(ow0) and len(ow0[0]) == 1          # תו בודד בתחילת השורה: מילה קצרה שנקראה רע, או סימן הערה
     fw = [w for w in ow0 if len(w) > 1][:3]
     first = ''.join(fw)
+    if counts: fw, first, lead = [], '', False      # HebrewBooks: אין מילות פתיחה, יש מספר מילים
     prev = {}
     for p0 in range(max(0, len(pre) - 50), min(len(S), len(pre) + 50)):
         tt = ''.join(N[p0:p0 + len(fw)])
-        c0 = 2 * W * wed(tt, first) / max(1, len(first))
+        c0 = 2 * W * wed(tt, first) / max(1, len(first)) if first else 0.0
         if lead and len(N[p0]) <= 2:   # אולי ה-OCR הפך את המילה הקצרה הראשונה לתו אחד
             c0 = min(c0, 2 * W * wed(''.join(N[p0 + 1:p0 + 1 + len(fw)]), first) / max(1, len(first)))
         c0 += 0.3 * abs(p0 - len(pre))
@@ -119,9 +120,13 @@ def dp(ocrs, widths, pre, cur, nxt, W=3.0):
         cur_ = {}
         for pe, (cost, _) in prev.items():
             for j in range(pe + 1, min(len(S), pe + 45)):
-                ch = cum[j + 1] - cum[pe + 1]; exp = widths[i] * rate
-                lc = ((ch - exp) / max(exp, 8)) ** 2
-                if lc > 1.5: continue
+                if counts:
+                    nw = j - pe; lc = 0.0 if nw == counts[i] else 0.5 + 0.3 * abs(nw - counts[i])
+                    if abs(nw - counts[i]) > 4: continue
+                else:
+                    ch = cum[j + 1] - cum[pe + 1]; exp = widths[i] * rate
+                    lc = ((ch - exp) / max(exp, 8)) ** 2
+                    if lc > 1.5: continue
                 tt = (N[j - 1] if j > 0 else '') + N[j]
                 c = cost + lc + W * wed(tt, tail) / max(len(tt), 1)
                 if j not in cur_ or c < cur_[j][0]: cur_[j] = (c, pe)
@@ -152,6 +157,11 @@ def auto(mas, daf, amud):
             if len(p_) >= 2 and p_[0].isdigit(): fixes[int(p_[0]) - 1] = [x for x in p_[1:] if x.startswith('@')]
             if len(p_) == 3 and p_[0] == 'drop': drops.setdefault(p_[1], []).append(p_[2])
     streams = {kk: tz.stream(kk, data, i, drops.get(kk, ())) for kk, data in (('g', g), ('r', r), ('t', t))}
+    HBE, SRC = {}, {}
+    hp = hb.ends_path(mas, tz.gnum(daf), amud)
+    if os.path.exists(hp):
+        e = json.load(open(hp))
+        HBE = {kk: e[kk] for kk in ('g', 'r') if e.get(kk)}
     ends = [None] * len(typ); starts = {}; flags = []
     res = {'mas': mas, 'daf': daf, 'amud': amud, 'size': G['size'], 'cols': G['cols'], 'auto': True}
     for kk in 'grt':
@@ -173,7 +183,17 @@ def auto(mas, daf, amud):
                     if best is None or c < best[0]: best = (c, S1)
                 if best: S0 = best[1]
         pre, cur, nxt = S0[:np_], S0[np_:np_ + nc], S0[np_ + nc:]
-        S, p0, seq, _ = dp([ocr[n] for n in sel], widths, pre, cur, nxt)
+        oc = [ocr[n] for n in sel]; src = 'OCR'; cnt = None
+        if kk in HBE:
+            L = list(HBE[kk])
+            # מילת הקשר בסוף (מילה אחת שהיא תחילת העמוד הבא) — לא שורה
+            if len(L) == len(sel) + 1 and L[-1][0] == 1: L = L[:-1]
+            if len(L) == len(sel):
+                oc = [e[1] for e in L]; src = 'HB'; cnt = [e[0] for e in L]
+            else:
+                flags.append((0, kk, 'שורות', 'HebrewBooks: %d שורות, בסריקה %d — נשאר OCR' % (len(L), len(sel)), ''))
+        SRC[kk] = src
+        S, p0, seq, _ = dp(oc, widths, pre, cur, nxt, W=8.0 if src == 'HB' else 3.0, counts=cnt)
         starts[kk] = S[p0][0]; p = p0
         if p0 > len(pre): flags.append((0, kk, 'פתיחה', 'דילגתי על %d מילים בתחילת העמוד: %s' % (p0 - len(pre), ' '.join(w for w, _, _ in S[len(pre):p0])), ''))
         if p0 < len(pre): flags.append((0, kk, 'פתיחה', 'לקחתי %d מילים מסוף העמוד הקודם: %s' % (len(pre) - p0, ' '.join(w for w, _, _ in S[p0:len(pre)])), ''))
@@ -185,18 +205,24 @@ def auto(mas, daf, amud):
             ends[n] = S[j][0]
             res[kk].append({'w': [[w, b] for w, b, _ in S[p:j + 1]], 'box': G['items'][n]})
             # בדיקה: ה-OCR של השורה מול הטקסט ששובץ לה
-            o = letters(ocr[n]); tx = letters(''.join(tz.norm(w) for w, _, _ in S[p:j + 1]))
+            if SRC[kk] == 'HB':
+                hw = [tz.norm(w) for w in oc[sel.index(n)].split() if tz.norm(w)]
+                o = hw[-1] if hw else ''; tx = tz.norm(S[j][0])
+                lim = 0.34
+            else:
+                o = letters(ocr[n]); tx = letters(''.join(tz.norm(w) for w, _, _ in S[p:j + 1]))
+                lim = 0.25 if kk == 'g' else 0.55
             c = wed(tx, o) / max(len(tx), 1)
-            lim = 0.25 if kk == 'g' else 0.55
-            if c > lim: flags.append((n + 1, kk, round(c, 2), ' '.join(w for w, _, _ in S[p:j + 1]), ocr[n]))
+            if c > lim: flags.append((n + 1, kk, round(c, 2), ' '.join(w for w, _, _ in S[p:j + 1]), oc[sel.index(n)] if SRC[kk] == 'HB' else ocr[n]))
             p = j + 1
     lab = ['start %s %s' % (kk, w) for kk, w in starts.items()] + ['drop %s %s' % (kk, w) for kk, ws in drops.items() for w in ws]
     lab += ['%s %s%s' % (typ[n], ends[n] if ends[n] else (ocr_words(ocr[n]) or ['?'])[-1], ''.join(' ' + h for h in fixes.get(n, []))) for n in range(len(typ))]
     open(os.path.join(tz.LABELS, k + '.auto.txt'), 'w', encoding='utf-8').write('\n'.join(lab) + '\n')
     json.dump({'typ': typ, 'why': why, 'flags': flags}, open(d + '/auto.json', 'w'), ensure_ascii=False)
     json.dump(res, open(d + '/daf.json', 'w'), ensure_ascii=False)
-    print(k, 'items', len(typ), ' '.join('%s %d' % (kk, typ.count(kk)) for kk in 'grtx'), '· חשודות', len(flags))
+    print(k, 'items', len(typ), ' '.join('%s %d' % (kk, typ.count(kk)) for kk in 'grtx'), '· מקור', ' '.join('%s=%s' % kv for kv in SRC.items()), '· חשודות', len(flags))
     for f in flags: print('  ', f)
+    res_flags = flags
     return typ, flags
 
 if __name__ == '__main__':

@@ -14,6 +14,23 @@ def gnum(s):
     v = {'א':1,'ב':2,'ג':3,'ד':4,'ה':5,'ו':6,'ז':7,'ח':8,'ט':9,'י':10,'כ':20,'ל':30,'מ':40,'נ':50,'ס':60,'ע':70,'פ':80,'צ':90,'ק':100}
     return sum(v[c] for c in s if c in v)
 
+HEBN = [(400, 'ת'), (300, 'ש'), (200, 'ר'), (100, 'ק'), (90, 'צ'), (80, 'פ'), (70, 'ע'), (60, 'ס'), (50, 'נ'), (40, 'מ'), (30, 'ל'), (20, 'כ'), (10, 'י'), (9, 'ט'), (8, 'ח'), (7, 'ז'), (6, 'ו'), (5, 'ה'), (4, 'ד'), (3, 'ג'), (2, 'ב'), (1, 'א')]
+def heb(n):
+    s = ''
+    for v, c in HEBN:
+        while n >= v:
+            if n in (15, 16): return s + ('טו' if n == 15 else 'טז')
+            s += c; n -= v
+    return s
+def pages(mas, spec=None):
+    """העמודים שיש להם סריקה. spec: 'ב-ל' או 'ט' או None (הכול)."""
+    d = os.path.join(ROOT, 'daf', mas)
+    have = sorted({(gnum(f.split('-')[0]), f.split('-')[1][0]) for f in os.listdir(d) if f.endswith('.webp')})
+    if spec:
+        a, _, b = spec.partition('-'); lo = gnum(a); hi = gnum(b) if b else lo
+        have = [x for x in have if lo <= x[0] <= hi]
+    return [(heb(n), am) for n, am in have]
+
 def scan_path(mas, daf, amud): return os.path.join(ROOT, 'daf', mas, '%s-%s.webp' % (daf, amud))
 def key(mas, daf, amud): return '%s_%s%s' % (mas, daf, amud)
 

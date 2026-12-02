@@ -15,3 +15,10 @@ def blocks(f):
         s = html.unescape(re.sub(r'<[^>]+>', '', s))
         out[k] = [l.strip() for l in s.split('\n') if l.strip()]
     return out
+
+def ends(blk):
+    """מה ששומרים בריפו: לכל שורה — מספר המילים ושתי המילים האחרונות בלבד (לא הטקסט)."""
+    return {k: [[len(l.split()), ' '.join(l.split()[-2:])] for l in L] for k, L in blk.items()}
+
+def ends_path(mas, daf_num, amud):
+    return os.path.join(HERE, 'hb', mas, '%d%s.json' % (daf_num, amud))
