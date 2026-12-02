@@ -31,23 +31,31 @@ def main(mas, spec=None):
             r[3] = [x for x in res if x[2] < 0.45]
     except Exception as e:
         print('הבדיקה מול הסריקה לא רצה:', e)
-    rep = ['# %s — דוח בנייה' % mas, '', 'נבנה ב-%d דקות. עמוד "תקין" = אין שורות חשודות, ואף שורה לא סוטה מהסריקה (חפיפה מתחת ל-0.45).' % ((time.time() - t0) // 60), '',
-           '| עמוד | מקור גמרא/רש"י | חשודות | סוטות מהסריקה | מצב |', '|---|---|---|---|---|']
-    ok = 0
-    for k, typ, flags, bad in rows:
-        st = 'קריסה' if typ is None else ('תקין' if not flags and not bad else 'לבדיקה')
-        ok += st == 'תקין'
-        src = 'HB' if os.path.exists(auto.hb.ends_path(mas, tz.gnum(k.split('_')[1][:-1]), k[-1])) else 'OCR'
-        rep.append('| %s | %s | %d | %s | %s |' % (k, src, len(flags), '?' if bad is None else len(bad), st))
-    rep += ['', '**%d מתוך %d עמודים תקינים.**' % (ok, len(rows)), '', '## פירוט העמודים לבדיקה', '']
-    for k, typ, flags, bad in rows:
-        if not flags and not bad: continue
-        rep.append('### ' + k)
-        for f in flags: rep.append('* %s' % (f[3] if f[0] == 0 else 'פריט %d (%s): "%s" — נקרא "%s"' % (f[0], f[1], f[3][-60:], str(f[4])[-40:])))
-        for b in (bad or []): rep.append('* סוטה מהסריקה: %s שורה %d (חפיפה %.2f)' % b)
-        rep.append('')
+    # הדוח מצטבר: כל הרצה מעדכנת רק את העמודים שלה (report/<מסכת>.json), והטבלה נבנית מכולם.
     os.makedirs(os.path.join(HERE, 'report'), exist_ok=True)
+    jf = os.path.join(HERE, 'report', mas + '.json')
+    allr = json.load(open(jf)) if os.path.exists(jf) else {}
+    for k, typ, flags, bad in rows:
+        src = 'HB' if os.path.exists(auto.hb.ends_path(mas, tz.gnum(k.split('_')[1][:-1]), k[-1])) else 'OCR'
+        allr[k] = {'crash': typ is None, 'src': src, 'flags': [list(map(str, f)) for f in flags], 'bad': None if bad is None else [list(map(str, x)) for x in bad],
+                   'at': time.strftime('%d.%m.%Y %H:%M')}
+    json.dump(allr, open(jf, 'w'), ensure_ascii=False, indent=0)
+    order = sorted(allr, key=lambda k: (tz.gnum(k.split('_')[1][:-1]), k[-1]))
+    rep = ['# %s — דוח בנייה' % mas, '', 'עמוד "תקין" = אין שורות חשודות, ואף שורה לא סוטה מהסריקה (חפיפה מתחת ל-0.45).', '',
+           '| עמוד | מקור גמרא/רש"י | חשודות | סוטות מהסריקה | מצב | נבנה |', '|---|---|---|---|---|---|']
+    ok = 0
+    for k in order:
+        x = allr[k]; st = 'קריסה' if x['crash'] else ('תקין' if not x['flags'] and not x['bad'] else 'לבדיקה'); ok += st == 'תקין'
+        rep.append('| %s | %s | %d | %s | %s | %s |' % (k, x['src'], len(x['flags']), '?' if x['bad'] is None else len(x['bad']), st, x['at']))
+    rep += ['', '**%d מתוך %d עמודים תקינים.**' % (ok, len(order)), '', '## פירוט העמודים לבדיקה', '']
+    for k in order:
+        x = allr[k]
+        if not x['flags'] and not x['bad']: continue
+        rep.append('### ' + k)
+        for f in x['flags']: rep.append('* %s' % (f[3] if f[0] == '0' else 'פריט %s (%s): "%s" — נקרא "%s"' % (f[0], f[1], f[3][-60:], f[4][-40:])))
+        for bb in (x['bad'] or []): rep.append('* סוטה מהסריקה: %s שורה %s (חפיפה %s)' % tuple(bb))
+        rep.append('')
     open(os.path.join(HERE, 'report', mas + '.md'), 'w').write('\n'.join(rep) + '\n')
-    print('\n'.join(rep[:8 + len(rows)]))
+    print('\n'.join(rep[:8 + len(order)]))
 if __name__ == '__main__':
     main(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else None)
