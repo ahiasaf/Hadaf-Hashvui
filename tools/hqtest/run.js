@@ -123,9 +123,12 @@ async function ctxOf(b, W, opt) {
     ok(gr.join(',') === 'ט׳,י״א', 'grades', gr);
     await p.click('[data-g="יא"]'); await p.click('[data-c="3"]');
     await p.click('[data-i="0"]');
+    await p.waitForSelector('.intro');
+    ok((await p.textContent('.intro')).replace(/\s+/g, ' ').indexOf('במבחן 2 שאלות, ואפשר לקבל ציון עד 10') >= 0 && !(await p.$('.opt')) && (await p.textContent('#go')) === 'הבנתי' && await p.$eval('#bk', function (e) { return e.hidden; }), 'intro screen', await p.textContent('.intro'));
+    await p.click('#go');
     await p.waitForSelector('.opt');
+    ok(!(await p.$('.intro')), 'after הבנתי — q1');
     ok((await p.textContent('.who')).indexOf('פרץ דני') >= 0, 'name on quiz');
-    ok((await p.textContent('.intro')).indexOf('במבחן 2 שאלות, ואפשר לקבל ציון עד 10') >= 0 && (await p.textContent('.intro')).indexOf('על 20 שאלות') >= 0, 'intro on q1');
     ok(!(await p.$eval('#go', function (e) { return e.disabled; })) && await p.$eval('#bk', function (e) { return e.hidden; }), 'next open, no back on q1');
     // דילוג: "הבא" בלי תשובה → שאלה 2; "הקודם" → חזרה לשאלה 1
     await p.click('#go');
