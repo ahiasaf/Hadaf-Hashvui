@@ -36,6 +36,10 @@ h1{font-size:clamp(30px,3.6vw,42px);line-height:1.08;letter-spacing:-.02em;margi
 #scan{display:block;width:100%;height:auto}
 .sheet[data-v=scan] #stage{display:none}
 .sheet[data-v=daf] #scan{display:none}
+.sheet[data-v=ov] #scan{display:none}
+#daf .ovimg{position:absolute;left:0;top:0;width:100%;height:auto;opacity:.55;pointer-events:none;display:none}
+.sheet[data-v=ov] #daf .ovimg{display:block}
+.sheet[data-v=ov] #daf .ln{color:#d1241b;opacity:.8}
 #daf{color:#15130f}
 #daf [class*=styles_text]{text-align-last:justify}
 #daf [class*=styles_text] i{font-style:normal;cursor:pointer;border-radius:2px}
@@ -72,6 +76,7 @@ h2{font-size:22px;line-height:1.2;margin:0 0 8px;font-weight:800}
 <div class="seg" role="group" aria-label="תצוגה">
 <button id="v-daf" data-v="daf" aria-pressed="true">הדף מטקסט</button>
 <button id="v-scan" data-v="scan" aria-pressed="false">הסריקה</button>
+<button id="v-ov" data-v="ov" aria-pressed="false">אחד על השני</button>
 </div>
 <p class="hint">לחיצה על מילה מסמנת אותה. לחיצה נוספת מורידה את הסימון.</p>
 </section>
@@ -106,6 +111,7 @@ const go=()=>{
   const fg=D.fg*s*BOOST,fs=D.fs*s*BOOST;
   d.innerHTML=D.lines.map(l=>{const f=l[0]==='g'?fg:fs;const lh=(l[0]==='g'?D.gp:D.sp)*s;
     return '<div class="ln k'+l[0]+'" style="left:'+(l[1]*s)+'px;top:'+((l[2]+4)*s-lh)+'px;width:'+(l[3]*s)+'px;height:'+lh+'px;line-height:'+lh+'px;font-size:'+f+'px">'+l[4]+'</div>'}).join('');
+  d.insertAdjacentHTML('afterbegin','<img class="ovimg" alt="" src="data:image/webp;base64,'+D.scan+'">');
   // שורה שלא נכנסת ברוחב שלה — מצמצמים את המרווח בין האותיות עד שתיכנס
   let tight=0;
   d.querySelectorAll('.ln').forEach(e=>{if(e.scrollWidth>e.clientWidth+1){const n=e.textContent.length||1;e.style.letterSpacing=(-(e.scrollWidth-e.clientWidth)/n)+'px';tight++}});
@@ -123,6 +129,6 @@ let hh='';try{hh=decodeURIComponent(location.hash.slice(1))}catch(e){}const h0=A
 Promise.all([document.fonts.load('26px Vilna'),document.fonts.load('20px Rashi')]).then(()=>show(h0<0?0:h0),()=>show(h0<0?0:h0));
 const ro=new ResizeObserver(()=>{clearTimeout(tm);tm=setTimeout(go,150)});ro.observe(stage);
 stage.addEventListener('click',e=>{const w=e.target.closest('i');if(w)w.classList.toggle('on')});
-document.querySelectorAll('button[data-v]').forEach(b=>b.addEventListener('click',()=>{sheet.dataset.v=b.dataset.v;document.querySelectorAll('button[data-v]').forEach(x=>x.setAttribute('aria-pressed',x===b));if(b.dataset.v==='daf'){lastW=0;go()}}));
+document.querySelectorAll('button[data-v]').forEach(b=>b.addEventListener('click',()=>{sheet.dataset.v=b.dataset.v;document.querySelectorAll('button[data-v]').forEach(x=>x.setAttribute('aria-pressed',x===b));if(b.dataset.v!=='scan'){lastW=0;go()}}));
 }
 </script>
