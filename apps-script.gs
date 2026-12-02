@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 303;
+var SCRIPT_VERSION = 304;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -152,6 +152,8 @@ var PRIVATE_TABS = ['מאגר — לטיפול ידני', 'שיעור חי', 'ת
                     'זוגות',
                     /* ההגרלה השבועית — זכאים, זוכים ומזהים. ראו raffleRoute_. */
                     'הגרלות',
+                    /* הגרלת סכום חיה (8.99.649) — הזוכה והסכום. ראו sumDraw_. */
+                    'הגרלת סכום',
                     /* בחירת הפרס של הזוכה (מזהה + הגרלה + פרס). ראו rafPrz_. */
                     'בחירת פרס',
                     /* שוברי הזכייה — קודים, קישורי מימוש ולמי שויכו. ראו issueVoucher_. */
@@ -12045,6 +12047,92 @@ function raffleDraw_(P) {
    כרטיסי אבא על שבוע ישן ו"ההגרלה של השבוע" לא זזים. בלי hsnapRafMark_:
    הכרטיסים לא משתנים. הגרלה כללית שעוד לא פורסמה — חוזרת היא (לחיצה
    כפולה, רענון); אחרי פרסום אפשר עוד אחת. */
+/* ============================================================
+   הגרלת סכום חיה (8.99.649 · SCRIPT_VERSION 304) — בריף 2.12.
+   ============================================================
+   הרשימה: כל מי שסיים לפחות 4 דפים שלמים מתחילת התוכנית (lrnKeys_ —
+   שני העמודים / לב. לבד / נוכחות), דף שונה = מסכת·דף, אחרי איחוד
+   החשבונות (rafPpl_ — alias ו-target). בלי סינון דקות/כרטיסים. בחוץ —
+   כמו בהגרלה הכללית (rafWhy_): בדיקה, הורים, "אחר"/ריק, לפיד. זוכה קודם
+   נשאר. ההגרלה — אחידה (rafPick_, UUID של גוגל), בשרת, לפני האנימציה.
+   **נוגעת רק בלשונית "הגרלת סכום"** — לא ב"הגרלות", לא בכרטיסים, ובלי
+   התראות. `dry=1` — הדגמה: אותה בחירה, בלי רישום. */
+var SUM_MIN_ = 4, SUM_TAB_ = 'הגרלת סכום';
+function sum4Calc_() {
+  var P = rafPpl_(), ppl = P.ppl, nm = rafInstNm_();
+  var canon = function (x) { var a = P.alias[x] || x; return a ? P.target[a] || a : ''; };
+  var K = lrnKeys_(false, canon), D = {};
+  Object.keys(K).forEach(function (k) {
+    var o = K[k];
+    if (!o.whole) return;
+    (D[o.id] = D[o.id] || {})[o.mas + '|' + o.base] = 1;
+  });
+  var L = [], skip = { test: 0, par: 0, other: 0, lapid: 0 }, noId = 0;
+  Object.keys(D).forEach(function (id) {
+    var n = Object.keys(D[id]).length;
+    if (n < SUM_MIN_) return;
+    var p = ppl[id];
+    if (!p) { noId++; return; }
+    var why = rafWhy_(p);
+    if (why) { skip[why]++; return; }
+    L.push({ id: p.id, ids: p.ids, name: (p.name + ' ' + p.last).trim(), c: p.code, inst: p.inst || nm[p.code] || '', n: n });
+  });
+  L.sort(function (a, b) { return a.name < b.name ? -1 : a.name > b.name ? 1 : 0; });
+  return { L: L, skip: skip, noId: noId, at: new Date().toISOString() };
+}
+/* המטמון — שלוש דקות: ההגרלה מגרילה מאותה רשימה שעל המסך. f=1 — טרי. */
+function sum4Get_(fresh) {
+  var rc = CacheService.getScriptCache(), hit = fresh ? null : bigGet_(rc, 'sum4');
+  if (hit && hit.L) return hit;
+  var S = sum4Calc_();
+  bigPut_(rc, 'sum4', S, 180);
+  return S;
+}
+function sum4List_(P, fresh) {
+  var S = sum4Get_(fresh), cs = {};
+  S.L.forEach(function (x) { cs[x.c] = cs[x.c] || x.inst; });
+  return { status: 'ok', at: S.at, min: SUM_MIN_, skip: S.skip, noId: S.noId,
+           cs: Object.keys(cs).map(function (c) { return [c, cs[c]]; }),
+           L: S.L.map(function (x) { return [x.id, x.name, x.c, x.inst, x.n]; }) };
+}
+function sumDraw_(P) {
+  var amt = parseInt(P.amt, 10);
+  if (!(amt >= 1 && amt <= 999)) return { status: 'error', message: 'לא נקבע סכום' };
+  var only = String(P.insts || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean);
+  var ses = String(P.ses || '').replace(/[^\w-]/g, '').slice(0, 40), dry = String(P.dry || '') === '1';
+  /* זכו כבר בסשן הזה — מהגיליון (גם אחרי רענון), ומהמכשיר (גם בהדגמה). */
+  var won = {};
+  String(P.ex || '').split(',').forEach(function (x) { x = x.trim(); if (x) won[x] = 1; });
+  if (ses) {
+    var sh = sheet_(SUM_TAB_);
+    if (sh.getLastRow() > 1) {
+      var v = sh.getDataRange().getDisplayValues(), ix = {};
+      for (var h = 0; h < v[0].length; h++) ix[String(v[0][h]).trim()] = h;
+      for (var r = 1; r < v.length; r++) {
+        if (ix['סשן'] === undefined || String(v[r][ix['סשן']]) !== ses) continue;
+        String(v[r][ix['מזהי הזוכה']] || '').split(/\s+/).forEach(function (x) { if (x) won[x] = 1; });
+      }
+    }
+  }
+  var S = sum4Get_(false);
+  var L = S.L.filter(function (x) {
+    if (only.length && only.indexOf(x.c) < 0) return false;
+    return !(won[x.id] || x.ids.some(function (y) { return won[y]; }));
+  });
+  if (!L.length) return { status: 'error', message: 'אין מי להגריל' };
+  var w = L[rafPick_(L.length)], rid = 'S' + Utilities.getUuid().slice(0, 8);
+  if (!dry) {
+    appendCols_(SUM_TAB_, [
+      ['מזהה הגרלה', rid], ['סכום', amt], ['זוכה', w.id], ['מזהי הזוכה', w.ids.join(' ')],
+      ['שם הזוכה', w.name], ['ישיבה', w.inst], ['קוד ישיבה', w.c], ['דפים', w.n],
+      ['משתתפים', L.length], ['מוסדות', only.join(',')], ['רשימה מ', S.at], ['סשן', ses],
+      ['מבצע', String(P.who || 'רכז').slice(0, 40)]
+    ]);
+  }
+  return { status: 'ok', rid: dry ? '' : rid, dry: dry ? 1 : 0, amt: amt, n: L.length,
+           w: [w.id, w.name, w.c, w.inst, w.n] };
+}
+
 function rafGenDraw_(P) {
   var n = parseInt(P.n, 10);
   if (!(n >= 1)) return { status: 'error', message: 'חסר מספר זוכים' };
@@ -14768,6 +14856,8 @@ function raffleRoute_(e) {
     }
     if (op === 'draw') return reply_(e, raffleDraw_(P));
     if (op === 'gdraw') return reply_(e, rafGenDraw_(P));
+    if (op === 'sum4') return reply_(e, sum4List_(P, String(P.f || '') === '1'));
+    if (op === 'sumdraw') return reply_(e, sumDraw_(P));
     if (op === 'void') return reply_(e, raffleVoid_(P));
     if (op === 'redo') return reply_(e, rafRedo_(P));
     if (op === 'prizeset') return reply_(e, rafPrzSet_(P));

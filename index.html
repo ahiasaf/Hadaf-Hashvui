@@ -2921,6 +2921,49 @@ button.yr-c.auto{cursor:pointer}
 .wu{margin:0}
 .wu-p{background:var(--sunk);border-radius:12px;padding:10px 12px;margin-top:8px}
 .wu-p select{width:100%;font:inherit;padding:8px;border-radius:10px;border:1.5px solid var(--rule);background:#fff}
+/* הגרלת סכום חיה (8.99.649) — מסך מלא, למסך גדול ולטלפון */
+.sx{position:fixed;inset:0;z-index:9000;display:flex;flex-direction:column;background:radial-gradient(120% 90% at 50% 0,#1E3F86 0,#0B1A3E 62%,#070F26 100%);color:#fff;overflow:hidden}
+.sx-top{flex:0 0 auto;padding:12px 16px 6px;text-align:center;user-select:none;-webkit-user-select:none}
+.sx-bar{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sx-bar h2{margin:0;font-size:clamp(1.1rem,2.6vw,2rem);font-weight:900;color:#F4CE6A}
+.sx-x{border:1.5px solid rgba(255,255,255,.35);background:transparent;color:#fff;font:inherit;font-weight:800;border-radius:10px;padding:6px 12px;cursor:pointer}
+.sx-amt{display:flex;align-items:center;justify-content:center;gap:clamp(6px,1.4vw,18px);margin:6px 0 4px;direction:ltr}
+.sx-cur{font-size:clamp(2.6rem,9vw,8rem);font-weight:900;color:#F4CE6A;line-height:1}
+.sx-col{display:flex;flex-direction:column;align-items:center;gap:4px}
+.sx-ar{width:clamp(48px,9vw,110px);height:clamp(34px,5.5vh,56px);border:0;border-radius:12px;background:rgba(255,255,255,.14);color:#fff;font-size:clamp(1.1rem,2.6vw,1.8rem);cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.sx-ar:active{background:rgba(244,206,106,.5)}
+.sx-win{position:relative;width:clamp(64px,13vw,170px);height:clamp(86px,19vh,220px);overflow:hidden;border-radius:16px;background:linear-gradient(#fff,#F2EBDA);box-shadow:inset 0 6px 12px rgba(0,0,0,.25),0 0 0 4px #E5B854;touch-action:none;cursor:ns-resize}
+.sx-win:after{content:'';position:absolute;inset:0;background:linear-gradient(rgba(11,26,62,.35),transparent 28%,transparent 72%,rgba(11,26,62,.35));pointer-events:none}
+.sx-strip{position:absolute;left:0;right:0;top:0;height:3000%;will-change:transform}
+.sx-strip.go{transition:transform .32s cubic-bezier(.2,.9,.25,1.15)}
+.sx-strip i{display:flex;align-items:center;justify-content:center;height:3.3333%;font-style:normal;font-weight:900;color:#0B1A3E;font-size:clamp(3.4rem,11vw,9.5rem);line-height:1;font-variant-numeric:tabular-nums}
+.sx-go{display:block;margin:10px auto 4px;min-width:min(80vw,420px);padding:14px 28px;border:0;border-radius:999px;background:linear-gradient(#FFD86B,#E5A92A);color:#3A2500;font:inherit;font-size:clamp(1.4rem,3.4vw,2.4rem);font-weight:900;cursor:pointer;box-shadow:0 6px 22px rgba(229,169,42,.45)}
+.sx-go[disabled]{background:#5A6584;color:#B7BED0;box-shadow:none;cursor:default}
+.sx-dry{display:inline-flex;align-items:center;gap:6px;font-size:.85rem;font-weight:700;color:#C9D3EC;cursor:pointer;margin-top:2px}
+.sx-cnt{margin:8px 0 2px;font-size:clamp(1rem,2.2vw,1.6rem);font-weight:900}
+.sx-msg{margin:6px 0;color:#FFB4A8;font-weight:800}
+.sx-ins{margin:4px auto 0;max-width:760px;text-align:start;font-size:.9rem}
+.sx-ins summary{cursor:pointer;font-weight:800;color:#C9D3EC;text-align:center}
+.sx-ins label{display:inline-flex;align-items:center;gap:6px;margin:4px 10px 0 0;font-weight:700}
+.sx-list{flex:1 1 auto;overflow:auto;padding:8px 14px 24px;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px;align-content:start}
+.sx-c{padding:7px 9px;border-radius:10px;background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.12);transition:transform .12s,background .12s;min-width:0}
+.sx-c b{display:block;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sx-c span{display:block;font-size:.75rem;color:#B9C4E2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sx-c.hot{background:#F4CE6A;border-color:#fff;color:#2A1A00;transform:scale(1.08);box-shadow:0 0 22px rgba(244,206,106,.9)}
+.sx-c.hot span{color:#5A3E00}
+.sx-c.won{opacity:.4}
+.sx-c.won b:before{content:'★ ';color:#F4CE6A}
+.sx-c.big{background:#F4CE6A;color:#2A1A00;transform:scale(1.18);box-shadow:0 0 40px #fff;z-index:2;position:relative}
+.sx-cf{position:absolute;inset:0;pointer-events:none;z-index:5}
+.sx-wn{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(6px,2vh,20px);padding:20px;text-align:center;background:rgba(7,15,38,.95);animation:sxIn .5s ease-out}
+.sx-wn h3{margin:0;font-size:clamp(1.2rem,3vw,2.4rem);color:#F4CE6A;font-weight:900}
+.sx-wn .nm{font-size:clamp(2.2rem,8vw,7rem);font-weight:900;line-height:1.1}
+.sx-wn .in{font-size:clamp(1.1rem,3vw,2.4rem);font-weight:800;color:#C9D3EC}
+.sx-wn .am{font-size:clamp(3rem,12vw,10rem);font-weight:900;color:#F4CE6A;line-height:1;direction:ltr}
+.sx-wn .dr{font-weight:800;color:#FFB4A8}
+.sx-wn .bt{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.sx-wn .sx-go{margin:0;min-width:0}
+@keyframes sxIn{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
 </style>
 <!-- ספירת כניסות של Vercel (Web Analytics) — מספרים בלבד, בלי עוגיות.
      הקובץ מוגש מהאתר עצמו, לא מ-CDN. עד שמפעילים בלוח הבקרה של
@@ -3217,7 +3260,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.648';
+var APP_VERSION = '8.99.649';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -17648,6 +17691,8 @@ function admRaffle() {
       esc(fill(UI.rafAutoCh, { s: RAFAU.ch || fill(UI.rafAutoNo, { s: RAFAU.chErr || '—' }) })) + '</b></p>' : '') +
     (RAFAU && RAFAU.raf && RAFAU.ch ? '' : '<button class="btn g" style="margin-top:6px"' + dis + ' onclick="rafAutoGo()">' +
       esc(rafBusy ? UI.rafBusy : UI.rafAutoBtn) + '</button>');
+  /* הגרלת סכום חיה (8.99.649) — מסך מלא משלה, נפתח גם לפני שמסך ההגרלה נטען. */
+  if (rafMode !== 'i') h += '<div class="pp-h">' + esc(UI.sumH) + '</div><button class="btn p" style="margin-top:8px" onclick="sumOpen()">' + esc(UI.sumOpen) + '</button>';
   if (!rafLoaded) {
     if (!rafBusy && !rafMsg) setTimeout(rafLoad, 0);
     return h + '<p class="h">' + esc(UI.rafBusy) + '</p>' + msg + '</div>';
@@ -17828,6 +17873,290 @@ function rafTbOk(ms) {
   rafTbCall({ challenge: 'approve', ms: ms, vt: UI.chHeadVchT || '', vb: UI.chHeadVchB || '' }, function (d) {
     RAFB.tbOk = d.warn || UI.rafBnTblDone;
   });
+}
+
+/* ---- הגרלת סכום חיה (8.99.649) — בריף 2.12 ----
+   מי שסיים 4 דפים (sum4List_ בשרת), גלגלת סכום, והגרלה אחידה בשרת
+   (sumDraw_) לפני האנימציה — האנימציה רק מראה את התוצאה. בלי התראות
+   ובלי פרסום. "הדגמה" — אותה בחירה, בלי רישום. */
+var SUMX = { L: null, cs: [], off: {}, d: [0, 0, 0], busy: false, err: '', run: false, dry: false, won: [], dwon: [], w: null };
+function sumSS(k, v) {
+  try { if (v === undefined) return JSON.parse(sessionStorage.getItem('df:sum' + k) || 'null'); sessionStorage.setItem('df:sum' + k, JSON.stringify(v)); } catch (e) {}
+  return null;
+}
+function sumOpen() {
+  if (document.getElementById('sumx')) return;
+  if (!sumSS('Ses')) sumSS('Ses', 's' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36));
+  SUMX.won = sumSS('Won') || []; SUMX.d = sumSS('Amt') || SUMX.d; SUMX.err = ''; SUMX.w = null; SUMX.run = false;
+  var el = document.createElement('div');
+  el.id = 'sumx'; el.className = 'sx';
+  document.body.appendChild(el);
+  try { history.pushState({ sumx: 1 }, ''); } catch (e) {}
+  sumPaint();
+  sumLoad();
+}
+function sumClose() {
+  if (SUMX.run) return;
+  var el = document.getElementById('sumx');
+  if (el) el.parentNode.removeChild(el);
+  if (history.state && history.state.sumx) { try { history.back(); } catch (e) {} }
+}
+window.addEventListener('popstate', function () {
+  var el = document.getElementById('sumx');
+  if (el && !SUMX.run) el.parentNode.removeChild(el);
+});
+function sumLoad() {
+  var key = (CFG.readKey || '').trim();
+  if (!key) { SUMX.err = UI.rafNoKey; sumPaint(); return; }
+  SUMX.busy = true; sumPaint();
+  scriptGet({ raffle: 'sum4', key: key, f: '1' }).then(function (d) {
+    SUMX.busy = false;
+    if (!d || d.status !== 'ok') { SUMX.err = (d && d.message) || UI.rafNoAns; sumPaint(); return; }
+    SUMX.L = d.L || []; SUMX.cs = d.cs || []; SUMX.min = d.min || 4; SUMX.err = '';
+    sumPaint();
+  })['catch'](function () { SUMX.busy = false; SUMX.err = UI.rafNoAns; sumPaint(); });
+}
+function sumAmt() { return SUMX.d[0] * 100 + SUMX.d[1] * 10 + SUMX.d[2]; }
+function sumWonAll() { return SUMX.dry ? SUMX.won.concat(SUMX.dwon) : SUMX.won; }
+/* מי בהגרלה עכשיו: המוסדות שנבחרו, בלי מי שכבר זכה בסשן. */
+function sumPool() {
+  var ex = sumWonAll();
+  return (SUMX.L || []).filter(function (x) { return !SUMX.off[x[2]] && ex.indexOf(x[0]) < 0; });
+}
+function sumShown() { return (SUMX.L || []).filter(function (x) { return !SUMX.off[x[2]]; }); }
+function sumPaint() {
+  var el = document.getElementById('sumx');
+  if (!el) return;
+  var keep = el.querySelector('.sx-list'), st = keep ? keep.scrollTop : 0;
+  var cols = SUMX.d.map(function (v, i) {
+    var s = '';
+    for (var k = 0; k < 30; k++) s += '<i>' + (k % 10) + '</i>';
+    return '<div class="sx-col"><button class="sx-ar" data-i="' + i + '" data-s="1">▲</button>' +
+      '<div class="sx-win" data-i="' + i + '"><div class="sx-strip" style="transform:translateY(-' + ((10 + v) / 30 * 100) + '%)">' + s + '</div></div>' +
+      '<button class="sx-ar" data-i="' + i + '" data-s="-1">▼</button></div>';
+  }).join('');
+  var shown = sumShown(), ex = sumWonAll(), allOn = !SUMX.cs.some(function (c) { return SUMX.off[c[0]]; });
+  var h = '<div class="sx-top"><div class="sx-bar"><h2>' + esc(UI.sumH) + '</h2>' +
+    '<button class="sx-x" onclick="sumClose()">' + esc(UI.sumClose) + '</button></div>' +
+    '<div class="sx-amt"><span class="sx-cur">' + esc(UI.sumCur) + '</span>' + cols + '</div>' +
+    '<button id="sx-go" class="sx-go" onclick="sumGo()"' + (sumAmt() && SUMX.L && sumPool().length && !SUMX.run ? '' : ' disabled') + '>' + esc(UI.sumDraw) + '</button>' +
+    '<label class="sx-dry"><input type="checkbox"' + (SUMX.dry ? ' checked' : '') + (SUMX.run ? ' disabled' : '') +
+      ' onchange="SUMX.dry=this.checked;sumPaint()"> ' + esc(UI.sumDry) + '</label>';
+  if (SUMX.err) h += '<div class="sx-msg">' + esc(SUMX.err) + '</div>';
+  if (!SUMX.L) h += '<div class="sx-cnt">' + esc(SUMX.busy ? UI.rafBusy : '') + '</div>';
+  else {
+    h += '<div class="sx-cnt">' + esc(fill(UI.sumCnt, { n: shown.length, k: SUMX.min })) + '</div>';
+    if (SUMX.cs.length > 1) {
+      h += '<details class="sx-ins"><summary>' + esc(fill(UI.sumInsts, { s: allOn ? UI.sumInstAll : SUMX.cs.filter(function (c) { return !SUMX.off[c[0]]; }).length })) + '</summary>' +
+        SUMX.cs.slice().sort(function (a, b) { return a[1] < b[1] ? -1 : 1; }).map(function (c) {
+          return '<label><input type="checkbox"' + (SUMX.off[c[0]] ? '' : ' checked') + (SUMX.run ? ' disabled' : '') +
+            ' onchange="sumIns(\'' + esc(c[0]) + '\',this.checked)"> ' + esc(c[1] || c[0]) + '</label>';
+        }).join('') + '</details>';
+    }
+  }
+  h += '</div><div class="sx-list">' + (SUMX.L && !shown.length ? '<p>' + esc(UI.sumNone) + '</p>' : '') +
+    shown.map(function (x) {
+      return '<div class="sx-c' + (ex.indexOf(x[0]) >= 0 ? ' won' : '') + '" data-id="' + esc(x[0]) + '"><b>' + esc(x[1]) + '</b><span>' +
+        esc(x[3]) + ' · ' + esc(fill(UI.sumDafs, { n: x[4] })) + '</span></div>';
+    }).join('') + '</div><canvas class="sx-cf"></canvas>';
+  if (SUMX.w) {
+    var w = SUMX.w;
+    h += '<div class="sx-wn"><h3>' + esc(UI.sumWinH) + '</h3><div class="nm">' + esc(w.w[1]) + '</div><div class="in">' + esc(w.w[3]) + '</div>' +
+      '<div class="am">' + esc(w.amt + ' ' + UI.sumCur) + '</div>' + (w.dry ? '<div class="dr">' + esc(UI.sumDryOn) + '</div>' : '') +
+      '<div class="bt"><button class="sx-go" onclick="sumAgain()"' + (sumPool().length ? '' : ' disabled') + '>' + esc(UI.sumAgain) + '</button>' +
+      '<button class="sx-x" onclick="sumBack()">' + esc(UI.sumBack) + '</button></div></div>';
+  }
+  el.innerHTML = h;
+  var nl = el.querySelector('.sx-list');
+  if (nl) nl.scrollTop = st;
+  sumWire(el);
+}
+function sumIns(c, on) { if (on) delete SUMX.off[c]; else SUMX.off[c] = 1; sumPaint(); }
+/* ---- הגלגלת: חץ, לחיצה ארוכה, וגרירה במגע/בעכבר ---- */
+function sumStrip(i) { var w = document.querySelectorAll('#sumx .sx-win')[i]; return w ? w.firstChild : null; }
+function sumSet(i, step) {
+  if (SUMX.run) return;
+  /* ▲ מעלה את הספרה: הרצועה זזה כך שהספרה הבאה עולה מלמטה. */
+  var s = sumStrip(i), v = SUMX.d[i], to = 10 + v + step;
+  SUMX.d[i] = (v + step + 10) % 10;
+  sumSS('Amt', SUMX.d);
+  if (s) {
+    s.className = 'sx-strip go';
+    s.style.transform = 'translateY(-' + (to / 30 * 100) + '%)';
+    clearTimeout(s._t);
+    s._t = setTimeout(function () { sumSnap(i); }, 340);
+  }
+  sumBtn();
+}
+function sumSnap(i) {
+  var s = sumStrip(i);
+  if (!s) return;
+  s.className = 'sx-strip';
+  s.style.transform = 'translateY(-' + ((10 + SUMX.d[i]) / 30 * 100) + '%)';
+}
+function sumBtn() {
+  var b = document.getElementById('sx-go');
+  if (b) b.disabled = !(sumAmt() && SUMX.L && sumPool().length && !SUMX.run);
+}
+function sumWire(el) {
+  var ars = el.querySelectorAll('.sx-ar');
+  Array.prototype.forEach.call(ars, function (b) {
+    var i = +b.getAttribute('data-i'), st = +b.getAttribute('data-s'), t1 = null, t2 = null, fired = false;
+    var stop = function () { clearTimeout(t1); clearInterval(t2); t1 = t2 = null; };
+    var down = function (e) {
+      if (e.cancelable) e.preventDefault();
+      stop(); fired = true; sumSet(i, st);
+      t1 = setTimeout(function () { t2 = setInterval(function () { sumSet(i, st); }, 160); }, 450);
+    };
+    b.addEventListener('touchstart', down);
+    b.addEventListener('mousedown', down);
+    ['touchend', 'touchcancel', 'mouseup', 'mouseleave'].forEach(function (k) { b.addEventListener(k, stop); });
+    /* מקלדת (Enter/רווח) — click בלי mousedown */
+    b.addEventListener('click', function () { if (!fired) sumSet(i, st); fired = false; });
+  });
+  var wins = el.querySelectorAll('.sx-win');
+  Array.prototype.forEach.call(wins, function (w) {
+    var i = +w.getAttribute('data-i'), y0 = null, H = 0, base = 0;
+    var yOf = function (e) { return e.touches && e.touches.length ? e.touches[0].clientY : e.clientY; };
+    var move = function (e) {
+      if (y0 === null) return;
+      if (e.cancelable) e.preventDefault();
+      var dy = yOf(e) - y0, s = w.firstChild;
+      s.style.transform = 'translateY(' + (-(base * H) + dy) + 'px)';
+    };
+    var up = function (e) {
+      if (y0 === null) return;
+      var y = e.changedTouches && e.changedTouches.length ? e.changedTouches[0].clientY : e.clientY;
+      var k = Math.round(-(y - y0) / H);
+      y0 = null;
+      document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up);
+      if (!k) { sumSnap(i); return; }
+      /* גרירה למעלה = ספרה גדולה יותר, כמו מונה */
+      var s = w.firstChild, to = base + k;
+      SUMX.d[i] = ((SUMX.d[i] + k) % 10 + 10) % 10;
+      sumSS('Amt', SUMX.d);
+      to = Math.max(0, Math.min(29, to));
+      s.className = 'sx-strip go';
+      s.style.transform = 'translateY(-' + (to / 30 * 100) + '%)';
+      setTimeout(function () { sumSnap(i); }, 340);
+      sumBtn();
+    };
+    var down = function (e) {
+      if (SUMX.run) return;
+      H = w.offsetHeight || 1; base = 10 + SUMX.d[i]; y0 = yOf(e);
+      w.firstChild.className = 'sx-strip';
+      if (!e.touches) { document.addEventListener('mousemove', move); document.addEventListener('mouseup', up); }
+    };
+    w.addEventListener('touchstart', down);
+    w.addEventListener('touchmove', move, { passive: false });
+    w.addEventListener('touchend', up);
+    w.addEventListener('mousedown', down);
+    w.addEventListener('wheel', function (e) { e.preventDefault(); sumSet(i, e.deltaY < 0 ? 1 : -1); }, { passive: false });
+  });
+}
+/* ---- ההגרלה: השרת בוחר, ורק אז ההדגשה נעצרת על הזוכה ---- */
+function sumGo() {
+  if (SUMX.run || !sumAmt() || !sumPool().length) return;
+  var key = (CFG.readKey || '').trim();
+  if (!key) { SUMX.err = UI.rafNoKey; sumPaint(); return; }
+  SUMX.run = true; SUMX.err = ''; SUMX.w = null; sumPaint();
+  var on = SUMX.cs.filter(function (c) { return !SUMX.off[c[0]]; }).map(function (c) { return c[0]; });
+  var p = { raffle: 'sumdraw', key: key, amt: sumAmt(), ses: sumSS('Ses') || '', ex: sumWonAll().join(',') };
+  if (on.length < SUMX.cs.length) p.insts = on.join(',');
+  if (SUMX.dry) p.dry = '1';
+  var A = sumRunStart(), t0 = Date.now();
+  scriptGet(p).then(function (d) {
+    if (!d || d.status !== 'ok' || !d.w) { sumRunFail((d && d.message) || UI.rafNoAns); return; }
+    /* לפחות שתי שניות של ריצה מהירה, ואז ההאטה (כ-6 שנ'). */
+    setTimeout(function () { sumRunEnd(A, d); }, Math.max(0, 2000 - (Date.now() - t0)));
+  })['catch'](function () { sumRunFail(UI.rafNoAns); });
+}
+function sumAgain() { SUMX.w = null; sumPaint(); sumGo(); }
+function sumBack() { SUMX.w = null; sumPaint(); }
+function sumChips() {
+  var ex = sumWonAll();
+  return Array.prototype.filter.call(document.querySelectorAll('#sumx .sx-c'), function (c) { return ex.indexOf(c.getAttribute('data-id')) < 0; });
+}
+function sumHot(c) {
+  var o = document.querySelector('#sumx .sx-c.hot');
+  if (o) o.className = o.className.replace(' hot', '');
+  if (c) c.className += ' hot';
+}
+/* רק משמות שעל המסך — כך ההדגשה תמיד נראית. */
+function sumVis(L) {
+  var box = document.querySelector('#sumx .sx-list');
+  if (!box) return L;
+  var a = box.scrollTop, b = a + box.clientHeight;
+  var v = L.filter(function (c) { var y = c.offsetTop - box.offsetTop; return y >= a && y + c.offsetHeight <= b; });
+  return v.length ? v : L;
+}
+function sumRunStart() {
+  var A = { on: true };
+  var tick = function () {
+    if (!A.on) return;
+    var L = sumVis(sumChips());
+    if (L.length) sumHot(L[Math.floor(Math.random() * L.length)]);
+    A.t = setTimeout(tick, 75);
+  };
+  tick();
+  return A;
+}
+function sumRunFail(m) {
+  SUMX.run = false; SUMX.err = m; sumPaint();
+}
+function sumRunEnd(A, d) {
+  clearTimeout(A.t); A.on = false;
+  var box = document.querySelector('#sumx .sx-list');
+  var wc = document.querySelector('#sumx .sx-c[data-id="' + String(d.w[0]).replace(/"/g, '') + '"]');
+  if (!wc && box) {
+    /* הזוכה לא היה על המסך (הרשימה התעדכנה בשרת) — נוסף לה. */
+    SUMX.L.push(d.w); sumPaint();
+    box = document.querySelector('#sumx .sx-list');
+    wc = document.querySelector('#sumx .sx-c[data-id="' + String(d.w[0]).replace(/"/g, '') + '"]');
+  }
+  if (box && wc) {
+    var top = wc.offsetTop - box.offsetTop - box.clientHeight / 2 + wc.offsetHeight / 2;
+    try { box.scrollTo({ top: Math.max(0, top), behavior: 'smooth' }); } catch (e) { box.scrollTop = Math.max(0, top); }
+  }
+  var K = 24, i = 0;
+  var step = function () {
+    i++;
+    if (i >= K) { sumHot(wc); sumWin(d, wc); return; }
+    var L = sumVis(sumChips()).filter(function (c) { return c !== wc; });
+    if (L.length) sumHot(L[Math.floor(Math.random() * L.length)]);
+    setTimeout(step, 75 + 560 * Math.pow(i / K, 2.2));
+  };
+  step();
+}
+function sumWin(d, wc) {
+  if (wc) wc.className = wc.className.replace(' hot', '') + ' big';
+  if (d.dry) SUMX.dwon.push(d.w[0]); else { SUMX.won.push(d.w[0]); sumSS('Won', SUMX.won); }
+  sumConfetti();
+  setTimeout(function () {
+    SUMX.run = false; SUMX.w = d; sumPaint(); sumConfetti();
+  }, 1600);
+}
+function sumConfetti() {
+  var cv = document.querySelector('#sumx .sx-cf');
+  if (!cv || !cv.getContext) return;
+  var W = cv.width = cv.offsetWidth, H = cv.height = cv.offsetHeight, g = cv.getContext('2d'), P = [], t0 = Date.now();
+  var col = ['#F4CE6A', '#FFFFFF', '#E5A92A', '#7FB2FF', '#FF7A8A', '#8EE07E'];
+  for (var k = 0; k < 180; k++) {
+    P.push({ x: W / 2 + (Math.random() - .5) * W * .3, y: H * .45, vx: (Math.random() - .5) * 16, vy: -Math.random() * 18 - 4,
+             s: 6 + Math.random() * 8, r: Math.random() * 6, vr: (Math.random() - .5) * .4, c: col[k % col.length] });
+  }
+  var fr = function () {
+    var dt = Date.now() - t0;
+    g.clearRect(0, 0, W, H);
+    if (dt > 4500 || !document.body.contains(cv)) return;
+    P.forEach(function (p) {
+      p.vy += .45; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+      g.save(); g.translate(p.x, p.y); g.rotate(p.r); g.globalAlpha = Math.max(0, 1 - dt / 4500);
+      g.fillStyle = p.c; g.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); g.restore();
+    });
+    (window.requestAnimationFrame || function (f) { setTimeout(f, 16); })(fr);
+  };
+  fr();
 }
 
 /* כמה כרטיסים, ומאיפה: z[5] — סה"כ, z[6] — "לימוד,חידון,אבא" (rafPic_). */
