@@ -3284,7 +3284,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.655';
+var APP_VERSION = '8.99.656';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -18107,12 +18107,44 @@ function sumGo() {
   if (bx) bx.scrollTop = 0;
   var p = { raffle: 'sumdraw', key: key, inst: SUMX.inst, amt: sumAmt(), min: sumMin(), ses: sumSS('Ses') || '', ex: sumWonAll().join(',') };
   if (SUMX.dry) p.dry = '1';
-  var A = sumRunStart(), t0 = Date.now();
-  scriptGet(p).then(function (d) {
-    if (!d || d.status !== 'ok' || !d.w) { sumRunFail(A, (d && d.message) || UI.rafNoAns); return; }
+  /* קודם כולם מתערבבים (sumShuffle), ורק אז הריצה. הבקשה לשרת יוצאת מיד,
+     והתשובה ממתינה לסוף הערבוב. */
+  var st = { A: null, d: null, err: '' };
+  var fin = function () {
+    if (!st.A) return;
+    if (st.err) { sumRunFail(st.A, st.err); return; }
     /* לפחות שתי שניות של ריצה מהירה, ואז ההאטה (כ-6 שנ'). */
-    setTimeout(function () { sumRunEnd(A, d); }, Math.max(0, 2000 - (Date.now() - t0)));
-  })['catch'](function () { sumRunFail(A, UI.rafNoAns); });
+    if (st.d) setTimeout(function () { sumRunEnd(st.A, st.d); }, Math.max(0, 2000 - (Date.now() - st.t0)));
+  };
+  sumShuffle(function () { st.A = sumRunStart(); st.t0 = Date.now(); fin(); });
+  scriptGet(p).then(function (d) {
+    if (!d || d.status !== 'ok' || !d.w) st.err = (d && d.message) || UI.rafNoAns; else st.d = d;
+    fin();
+  })['catch'](function () { st.err = UI.rafNoAns; fin(); });
+}
+/* 8.99.656 (אחיאסף — "תחושה של אמינות"): בתחילת ההגרלה כל אחד גולש
+   מהמשבצת שלו למשבצת אקראית אחרת, ורק אז ההגרלה מתחילה. */
+function sumShuffle(done) {
+  var box = document.querySelector('#sumx .sx-list');
+  var C = box ? Array.prototype.slice.call(box.querySelectorAll('.sx-c')) : [];
+  if (C.length < 2) { done(); return; }
+  var P = C.map(function (c) { return [c.offsetLeft, c.offsetTop]; });
+  var R = C.slice();
+  for (var i = R.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = R[i]; R[i] = R[j]; R[j] = t; }
+  R.forEach(function (c) { box.appendChild(c); });
+  C.forEach(function (c, k) {
+    c.style.transition = 'none';
+    c.style.transform = 'translate(' + (P[k][0] - c.offsetLeft) + 'px,' + (P[k][1] - c.offsetTop) + 'px)';
+  });
+  void box.offsetHeight;
+  C.forEach(function (c) {
+    c.style.transition = 'transform 1.1s cubic-bezier(.45,.05,.25,1) ' + Math.round(Math.random() * 350) + 'ms';
+    c.style.transform = '';
+  });
+  setTimeout(function () {
+    C.forEach(function (c) { c.style.transition = ''; });
+    done();
+  }, 1600);
 }
 function sumAgain() { SUMX.w = null; sumPaint(); sumGo(); }
 function sumBack() { SUMX.w = null; sumPaint(); }
