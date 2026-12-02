@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 302;
+var SCRIPT_VERSION = 303;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -377,7 +377,7 @@ var TM_KEYS_ = ['file', 'help', 'setup', 'fire', 'helpdone', 'conflictdone', 'sa
   'parstat', 'ltime', 'amdaneed', 'test', 'sayCount', 'inbox', 'mark', 'funnel', 'trails', 'arrived', 'push',
   'pairHist', 'pair', 'pairok', 'pairSeen', 'pairFor', 'idFor', 'amdaFor', 'whoIs', 'wid', 'acc', 'accset',
   'netbaks', 'netrun', 'netuni', 'netmarks', 'board', 'ov', 'team', 'recount', 'delrow', 'contactSave', 'archived',
-  'dedupe', 'studioInv', 'sidStep', 'tm', 'read', 'dtime', 'alon', 'amdaok', 'lapid', 'hasaa', 'hlpq', 'acclim', 'chn', 'tzm', 'bus', 'prs', 'mechika', 'limme', 'live', 'hq'];
+  'dedupe', 'studioInv', 'sidStep', 'tm', 'read', 'dtime', 'alon', 'amdaok', 'lapid', 'hasaa', 'hlpq', 'acclim', 'chn', 'tzm', 'bus', 'prs', 'mechika', 'limme', 'live', 'hq', 'hqg'];
 /* שם הבקשה — המפתח הראשון ברשימה שקיים, ועם ערכו רק כשהוא מילה קצרה
    באנגלית (op של האתגר/ההגרלה). מזהה או מספר לעולם אינו נכנס. */
 function tmName_(e, post) {
@@ -1177,6 +1177,11 @@ function doGetMain_(e) {
   if (e && e.parameter && e.parameter.hq) {
     try { return reply_(e, hqRoute_(e.parameter)); }
     catch (eHq) { return reply_(e, { status: 'error' }); }
+  }
+  /* משחק חנוכה בכיתה — ראו hqgRoute_. */
+  if (e && e.parameter && e.parameter.hqg) {
+    try { return reply_(e, hqgRoute_(e.parameter)); }
+    catch (eHg) { return reply_(e, { status: 'error' }); }
   }
   /* חלוקת פרסים — אישור הגעה ונוכחות. ראו prsRoute_. */
   if (e && e.parameter && e.parameter.prs) {
@@ -22958,4 +22963,172 @@ function hqImp_(P) {
   var left = Math.max(0, hqAnsSheet_(false).getLastRow() - 1);
   if (moved && left) ok = false;
   return ok ? { status: 'ok', n: back.length, pub: back.length, moved: moved, left: left } : { status: 'error', message: 'הקריאה החוזרת אינה זהה' };
+}
+
+
+/* ============================================================
+   משחק חנוכה בכיתה (8.99.645 · SCRIPT_VERSION 303) — `?hqg=`.
+   ============================================================
+   הר"ם מקרין (`mishak?v=<HQ_VKEY>`), התלמידים בטלפון (`mishak?g=<קוד>`).
+   שאלות החידון שפורסמו, סדר אקראי לכל משחק, ארבע תשובות בסדר אחד לכולם.
+   הכול במטמון בלבד (שש שעות) — בלי כתיבה לגיליון ובלי נעילה:
+     hqg:<קוד>            המשחק (רק המארח כותב)
+     hqg:<קוד>:j:<i>      התלמיד i הצטרף — אסימון הטלפון שלו (האחרון גובר)
+     hqg:<קוד>:a:<q>:<i>  התשובה של i לשאלה q: "<אפשרות>|<מ"ש מפתיחת התשובות>"
+     hqg:<קוד>:sc         הניקוד (רק המארח כותב, בחשיפה)
+   ניקוד: נכון — 500 עד 1000 לפי המהירות, ובונוס רצף 100 לכל נכונה ברצף (עד 500).
+   ============================================================ */
+var HQG_TTL_ = 21600, HQG_READ_ = 5000, HQG_DUR_ = 20000;
+function hqgC_() { return CacheService.getScriptCache(); }
+function hqgGet_(k) { try { var v = hqgC_().get(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+function hqgPut_(k, o) { hqgC_().put(k, JSON.stringify(o), HQG_TTL_); }
+function hqgHost_(P) {
+  var adm = !!READ_KEY && String(P.key || '') === READ_KEY, vk = hqVKeyOf_(false);
+  return adm || (!!vk && String(P.v || '') === vk);
+}
+function hqgShuf_(n) {
+  var a = [];
+  for (var i = 0; i < n; i++) a.push(i);
+  for (var j = n - 1; j > 0; j--) { var r = Math.floor(Math.random() * (j + 1)), t = a[j]; a[j] = a[r]; a[r] = t; }
+  return a;
+}
+/* השאלה כפי שהיא על הלוח ובטלפון — בלי הנכונה. */
+function hqgQ_(G, qi, Q) {
+  var q = Q || G.qs[qi];
+  return { q: q.q, img: q.img || '', a: G.p[qi].map(function (x) { return q.a[x]; }) };
+}
+function hqgRank_(sc) {
+  var L = [];
+  for (var i in sc) L.push({ i: +i, p: sc[i][0] });
+  L.sort(function (a, b) { return b.p - a.p || a.i - b.i; });
+  return L;
+}
+function hqgJoined_(G, code) {
+  var keys = [], out = [];
+  for (var i = 0; i < G.names.length; i++) keys.push('hqg:' + code + ':j:' + i);
+  var m = hqgC_().getAll(keys);
+  for (var j = 0; j < G.names.length; j++) if (m['hqg:' + code + ':j:' + j]) out.push(j);
+  return out;
+}
+function hqgAns_(code, qi, ids) {
+  var keys = ids.map(function (i) { return 'hqg:' + code + ':a:' + qi + ':' + i; }), m = hqgC_().getAll(keys), out = {};
+  ids.forEach(function (i) {
+    var v = m['hqg:' + code + ':a:' + qi + ':' + i];
+    if (v) { var p = String(v).split('|'); out[i] = [+p[0], +p[1]]; }
+  });
+  return out;
+}
+function hqgTop_(G, sc, n) {
+  return hqgRank_(sc).slice(0, n).map(function (x) { return { n: G.names[x.i], p: x.p }; });
+}
+function hqgRoute_(P) {
+  var op = String(P.hqg || ''), code = String(P.g || '').replace(/\D/g, '').slice(0, 6);
+  if (op === 'bdn') return { status: 'ok', np: hqPubQs_().length };
+  /* ---------- המארח ---------- */
+  if (op === 'cls' || op === 'new' || op === 'hst' || op === 'go' || op === 'rev' || op === 'end') {
+    if (!hqgHost_(P)) return { status: 'denied' };
+    if (op === 'cls') {
+      var R = tzmRoster_(), C = {};
+      for (var k in R) C[k] = R[k].length;
+      return { status: 'ok', cls: C, nq: hqPubQs_().length };
+    }
+    if (op === 'new') {
+      var g = chnGr_(P.gr), c = clsK_(P.cl), names = (tzmRoster_()[g + '|' + c] || []).slice();
+      var Qs = hqPubQs_();
+      if (!names.length) return { status: 'nocls' };
+      if (!Qs.length) return { status: 'noqs' };
+      var nq = Math.max(1, Math.min(Qs.length, +P.n || Qs.length)), ord = hqgShuf_(Qs.length).slice(0, nq), nc = '';
+      for (var t = 0; t < 20; t++) { nc = String(10000 + Math.floor(Math.random() * 90000)); if (!hqgC_().get('hqg:' + nc)) break; }
+      var G0 = { g: g, c: c, names: names, ph: 'lobby', qi: -1, t0: 0,
+        qs: ord.map(function (x) { var q = Qs[x]; return { q: q.q, a: q.a, k: q.k, img: q.img || '' }; }),
+        p: ord.map(function () { return hqgShuf_(4); }) };
+      hqgPut_('hqg:' + nc, G0); hqgPut_('hqg:' + nc + ':sc', {});
+      return { status: 'ok', code: nc, g: g, c: c, nq: nq, names: names };
+    }
+    var G = hqgGet_('hqg:' + code);
+    if (!G) return { status: 'none' };
+    var J = hqgJoined_(G, code), now = Date.now();
+    if (op === 'hst') {
+      var o = { status: 'ok', ph: G.ph, qi: G.qi, nq: G.qs.length, j: J, t: J.length };
+      if (G.ph === 'q') o.n = Object.keys(hqgAns_(code, G.qi, J)).length;
+      return o;
+    }
+    if (op === 'go') {
+      var qi = G.qi + 1;
+      if (qi >= G.qs.length) return { status: 'last' };
+      /* אותה שאלה פעמיים (לחיצה כפולה / ניסיון חוזר) — לא מתקדמים שוב. */
+      if (P.qi != null && String(P.qi) !== '' && +P.qi === G.qi && G.ph === 'q') {
+        return { status: 'ok', qi: G.qi, nq: G.qs.length, rd: Math.max(0, G.t0 - now), left: G.t0 + HQG_DUR_ - now, q: hqgQ_(G, G.qi) };
+      }
+      G.ph = 'q'; G.qi = qi; G.t0 = now + HQG_READ_;
+      hqgPut_('hqg:' + code, G);
+      return { status: 'ok', qi: qi, nq: G.qs.length, rd: HQG_READ_, left: HQG_READ_ + HQG_DUR_, q: hqgQ_(G, qi) };
+    }
+    if (op === 'rev') {
+      var sc = hqgGet_('hqg:' + code + ':sc') || {};
+      if (G.ph === 'q') {
+        var A = hqgAns_(code, G.qi, J), kd = G.p[G.qi].indexOf(G.qs[G.qi].k);
+        J.forEach(function (i) {
+          var s = sc[i] || [0, 0, 0, -1], a = A[i];
+          if (a && a[0] === kd) {
+            var sp = Math.round(1000 - 500 * Math.min(1, Math.max(0, a[1]) / HQG_DUR_));
+            s[1] = s[1] + 1; s[2] = sp + Math.min(5, s[1] - 1) * 100; s[0] += s[2]; s[3] = 1;
+          } else { s[1] = 0; s[2] = 0; s[3] = a ? 0 : -1; }
+          sc[i] = s;
+        });
+        var cnt = [0, 0, 0, 0];
+        for (var x in A) if (A[x][0] >= 0 && A[x][0] < 4) cnt[A[x][0]]++;
+        G.ph = 'r'; G.rv = { k: kd, cnt: cnt };
+        hqgPut_('hqg:' + code + ':sc', sc); hqgPut_('hqg:' + code, G);
+      }
+      return { status: 'ok', qi: G.qi, nq: G.qs.length, k: G.rv ? G.rv.k : -1, cnt: G.rv ? G.rv.cnt : [0, 0, 0, 0],
+        top: hqgTop_(G, sc, 5), last: G.qi >= G.qs.length - 1 ? 1 : 0 };
+    }
+    if (op === 'end') {
+      var sc2 = hqgGet_('hqg:' + code + ':sc') || {};
+      G.ph = 'end'; hqgPut_('hqg:' + code, G);
+      return { status: 'ok', top: hqgTop_(G, sc2, 5), t: J.length };
+    }
+  }
+  /* ---------- התלמיד ---------- */
+  var G2 = hqgGet_('hqg:' + code);
+  if (!G2) return { status: 'none' };
+  if (op === 'pj') {
+    if (G2.ph === 'end') return { status: 'none' };
+    return { status: 'ok', g: G2.g, c: G2.c, names: G2.names };
+  }
+  var me = +P.i, tok = String(P.tk || '').slice(0, 40);
+  if (!(me >= 0 && me < G2.names.length) || !tok) return { status: 'error' };
+  var jk = 'hqg:' + code + ':j:' + me;
+  if (op === 'join') {
+    if (G2.ph === 'end') return { status: 'none' };
+    hqgC_().put(jk, tok, HQG_TTL_);
+    return { status: 'ok', n: G2.names[me] };
+  }
+  var mine = hqgC_().get(jk);
+  if (mine !== tok) return { status: 'kick' };
+  var now2 = Date.now();
+  if (op === 'ans') {
+    if (G2.ph !== 'q' || +P.q !== G2.qi) return { status: 'late' };
+    var ms = now2 - G2.t0, o2 = +P.o;
+    if (ms < -1000 || ms > HQG_DUR_ + 2500 || !(o2 >= 0 && o2 < 4)) return { status: 'late' };
+    var ak = 'hqg:' + code + ':a:' + G2.qi + ':' + me;
+    if (!hqgC_().get(ak)) hqgC_().put(ak, o2 + '|' + Math.max(0, ms), HQG_TTL_);
+    return { status: 'ok' };
+  }
+  if (op === 'ps') {
+    var r = { status: 'ok', ph: G2.ph, qi: G2.qi, nq: G2.qs.length, n: G2.names[me] };
+    if (G2.ph === 'q') {
+      r.rd = Math.max(0, G2.t0 - now2); r.left = G2.t0 + HQG_DUR_ - now2;
+      r.q = hqgQ_(G2, G2.qi);
+      var av = hqgC_().get('hqg:' + code + ':a:' + G2.qi + ':' + me);
+      r.my = av ? +String(av).split('|')[0] : -1;
+    } else if (G2.ph === 'r' || G2.ph === 'end') {
+      var sc3 = hqgGet_('hqg:' + code + ':sc') || {}, L3 = hqgRank_(sc3), s3 = sc3[me] || [0, 0, 0, -1], rk = 0;
+      L3.forEach(function (x, ix) { if (x.i === me) rk = ix + 1; });
+      r.res = { ok: s3[3], pts: s3[2], tot: s3[0], st: s3[1], rk: rk, of: L3.length };
+    }
+    return r;
+  }
+  return { status: 'error' };
 }

@@ -3217,7 +3217,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.644';
+var APP_VERSION = '8.99.645';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -18474,7 +18474,7 @@ function hqaPaint() {
       return '<p class="h" style="margin-top:14px"><b>' + esc(t) + '</b></p><input readonly dir="ltr" class="hq-lnk" value="' + esc(url) +
         '" onfocus="this.select()"><button class="btn g" type="button" onclick="copyText(\'' + esc(url) + '\', UI.hqACopied)">' + esc(UI.hqACopy) + '</button>';
     };
-    h += link(UI.hqALinkS, location.origin + '/chidon?k=' + encodeURIComponent(d.k || '')) + link(UI.hqALinkR, location.origin + '/chidon?v=' + encodeURIComponent(d.vk || ''));
+    h += link(UI.hqALinkS, location.origin + '/chidon?k=' + encodeURIComponent(d.k || '')) + link(UI.hqALinkR, location.origin + '/chidon?v=' + encodeURIComponent(d.vk || '')) + link(UI.hqAGame, location.origin + '/mishak?v=' + encodeURIComponent(d.vk || ''));
   } else if (HQA.tab === 'r') {
     h += '<p class="h">' + esc(d.snap ? fill(UI.hqASnap, { at: hqaAt(d.snap.at), n: d.snap.na }) : UI.hqASnapNone) + ' · ' +
       esc(fill(UI.hqARows, { n: d.rows })) + '</p><button class="btn g" type="button" style="margin-bottom:12px"' + b + ' onclick="hqaSnap()">' + esc(UI.hqASnapGo) + '</button>';

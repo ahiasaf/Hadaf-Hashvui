@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="color-scheme" content="only light">
+<title>משחק חנוכה</title>
+<meta name="theme-color" content="#0B1D3F">
+<meta name="robots" content="noindex">
+<!-- ============================================================
+     משחק חנוכה בכיתה (8.99.645) — שאלות החידון, כמשחק חי בכיתה.
+     ============================================================
+     המארח — `?v=<HQ_VKEY>` (קישור הרבנים) או סיסמת הסקריפט במכשיר: בוחר שכבה, כיתה
+     ומספר שאלות, ומקרין. ברקוד + קוד בן 5 ספרות. כל שאלה: 5 שניות קריאה, 20 שניות
+     תשובה — והשיר (ui.hgSong, יוטיוב) מתנגן; בחשיפה הוא נעצר, וממשיך מאותו מקום
+     בשאלה הבאה. אחרי החשיפה — המובילים, ובסוף — הזוכים.
+     התלמיד — `?g=<קוד>`: השם מרשימת הכיתה (tzmRoster_), ארבעה כפתורים צבעוניים,
+     "נקלטה" רק מתשובת השרת, ואחרי החשיפה — נכון/לא, הנקודות והמקום.
+     השרת: hqgRoute_ — הכול במטמון, בלי גיליון. חריג לכלל הלוגו, כמו החידון.
+     ============================================================ -->
+<style>
+html,body{touch-action:manipulation;overflow-x:clip}
+:root{
+  --navy:#0B1D3F; --navy-2:#17346B; --gold:#D9A53A; --gold-d:#8A6512; --gold-l:#FBF1D6;
+  --ink:#1F2433; --ink-2:#646A7A; --paper:#F6F3EC; --rule:#E4DFD2; --ok:#2F9E4B; --bad:#B8344B;
+  --c0:#1F5FAE; --c1:#C98A12; --c2:#B8344B; --c3:#2E7D46;
+}
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{background:radial-gradient(ellipse at top,#1D3E7A 0%,var(--navy) 60%,#060F22 100%) fixed;color:#fff;min-height:100vh;line-height:1.45}
+[hidden]{display:none!important}
+button{font:inherit;cursor:pointer}
+.wrap{max-width:32rem;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 24px)}
+.host .wrap{max-width:none;padding:2vh 3vw}
+h1{font-size:1.6rem;font-weight:900;color:var(--gold-l);text-align:center}
+.sub{text-align:center;opacity:.85;font-weight:600;margin-top:6px}
+.card{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:18px;padding:16px;margin-top:14px}
+.card h3{font-size:1.05rem;font-weight:800;margin-bottom:10px;color:var(--gold-l)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-width:52px;border:1.5px solid rgba(255,255,255,.35);border-radius:999px;background:transparent;color:#fff;
+  font-weight:800;font-size:1.08rem;padding:9px 16px}
+.chips button.on{background:var(--gold);border-color:var(--gold);color:var(--navy)}
+.chips button small{font-weight:700;opacity:.75;margin-right:4px}
+.big{display:block;width:100%;border:0;border-radius:16px;background:var(--gold);color:var(--navy);font-weight:900;font-size:1.25rem;padding:16px;margin-top:16px}
+.big[disabled]{opacity:.4}
+.ghost{border:2px solid rgba(255,255,255,.5);border-radius:14px;background:transparent;color:#fff;font-weight:800;padding:10px 18px}
+.msg{text-align:center;font-size:1.15rem;font-weight:800;padding:40px 10px}
+.err{color:#FFB4B4;font-weight:800;text-align:center;margin-top:10px}
+.net{position:fixed;top:8px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.6);border-radius:999px;padding:4px 14px;font-size:.85rem;font-weight:700;z-index:30}
+
+/* ---------- החנוכייה — ההתקדמות ---------- */
+.men{display:block;margin:0 auto;width:min(340px,60vw);height:auto}
+.men .fl{fill:#FFC94A;transform-origin:center bottom;transform-box:fill-box;animation:fl 1.1s ease-in-out infinite alternate}
+.men .fl.off{fill:none;animation:none}
+@keyframes fl{from{transform:scaleY(1) skewX(0)}to{transform:scaleY(1.18) skewX(-4deg)}}
+
+/* ---------- המארח (מוקרן) ---------- */
+.lob{display:flex;gap:4vw;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:2vh}
+.qrb{background:#fff;border-radius:22px;padding:14px;width:min(40vh,320px)}
+.qrb svg{display:block;width:100%;height:auto}
+.code{text-align:center}
+.code small{display:block;font-size:clamp(1rem,2vw,1.5rem);font-weight:800;opacity:.8}
+.code b{display:block;font-size:clamp(3rem,9vw,7rem);font-weight:900;letter-spacing:.12em;color:var(--gold);direction:ltr;font-variant-numeric:tabular-nums}
+.ppl{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:3vh}
+.ppl span{background:rgba(255,255,255,.14);border-radius:999px;padding:8px 16px;font-weight:800;font-size:clamp(1rem,1.8vw,1.4rem);animation:pop .35s ease-out}
+@keyframes pop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+.cnt{text-align:center;font-size:clamp(1.2rem,2.4vw,2rem);font-weight:900;margin-top:2vh}
+.hbar{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.hbar .qn{font-weight:900;font-size:clamp(1rem,2vw,1.6rem);opacity:.9}
+.hq{font-size:clamp(1.6rem,3.6vw,3.2rem);font-weight:900;text-align:center;line-height:1.3;margin:2.5vh auto;max-width:90vw}
+.himg{display:block;max-height:28vh;max-width:60vw;margin:0 auto 2vh;border-radius:14px}
+.tmr{display:flex;align-items:center;justify-content:center;gap:4vw;margin:1vh 0 2vh}
+.tmr .s{width:clamp(70px,10vw,130px);height:clamp(70px,10vw,130px);border-radius:50%;background:var(--gold);color:var(--navy);
+  display:flex;align-items:center;justify-content:center;font-size:clamp(2rem,5vw,4.4rem);font-weight:900;font-variant-numeric:tabular-nums}
+.tmr .s.hot{background:#E8553E;color:#fff;animation:beat .5s ease-in-out infinite alternate}
+@keyframes beat{to{transform:scale(1.08)}}
+.tmr .a{font-size:clamp(1.2rem,2.6vw,2.2rem);font-weight:900}
+.tline{height:10px;border-radius:6px;background:rgba(255,255,255,.15);overflow:hidden}
+.tline i{display:block;height:100%;background:var(--gold);transition:width .25s linear}
+.ready{text-align:center;font-size:clamp(1.6rem,3vw,2.6rem);font-weight:900;color:var(--gold-l);margin-top:2vh}
+.ready b{display:block;font-size:clamp(4rem,10vw,8rem);color:var(--gold)}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:1.6vw;margin-top:2vh}
+.op{display:flex;align-items:center;gap:1.4vw;border-radius:18px;padding:2.2vh 1.6vw;font-weight:900;font-size:clamp(1.1rem,2.4vw,2.1rem);color:#fff;min-height:12vh;position:relative;transition:opacity .4s,transform .4s}
+.op .l{flex:none;width:clamp(40px,4.6vw,70px);height:clamp(40px,4.6vw,70px);border-radius:50%;background:rgba(255,255,255,.95);
+  display:flex;align-items:center;justify-content:center;font-size:clamp(1.3rem,2.6vw,2.4rem);font-weight:900}
+.op .t{flex:1}
+.op .n{flex:none;font-size:clamp(1.2rem,2.4vw,2.2rem);background:rgba(0,0,0,.25);border-radius:999px;padding:2px 16px}
+.k0{background:var(--c0)} .k0 .l{color:var(--c0)}
+.k1{background:var(--c1)} .k1 .l{color:var(--c1)}
+.k2{background:var(--c2)} .k2 .l{color:var(--c2)}
+.k3{background:var(--c3)} .k3 .l{color:var(--c3)}
+.op.dim{opacity:.22}
+.op.win{transform:scale(1.03);box-shadow:0 0 0 6px #fff,0 0 40px rgba(255,255,255,.5)}
+.op.win:after{content:"✓";position:absolute;top:-18px;left:-14px;width:54px;height:54px;border-radius:50%;background:#fff;color:var(--ok);
+  font-size:2.2rem;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+.hact{display:flex;justify-content:center;gap:16px;margin-top:3vh}
+.hact .big{width:auto;min-width:min(420px,80vw);margin-top:0;font-size:clamp(1.2rem,2.2vw,1.8rem)}
+.lead{max-width:min(900px,92vw);margin:3vh auto 0}
+.lead h2,.podh{text-align:center;font-size:clamp(2rem,4vw,3.4rem);font-weight:900;color:var(--gold);margin-bottom:2vh}
+.lr{display:flex;align-items:center;gap:2vw;background:rgba(255,255,255,.1);border-radius:16px;padding:1.6vh 2vw;margin-top:1.2vh;
+  font-size:clamp(1.2rem,2.6vw,2.2rem);font-weight:900;animation:slide .5s ease-out both}
+.lr .r{flex:none;width:2.2em;height:2.2em;border-radius:50%;background:var(--gold);color:var(--navy);display:flex;align-items:center;justify-content:center;font-size:.8em}
+.lr .nm{flex:1}
+.lr .p{font-variant-numeric:tabular-nums;color:var(--gold-l)}
+@keyframes slide{from{transform:translateY(20px);opacity:0}to{transform:none;opacity:1}}
+.pod{display:flex;align-items:flex-end;justify-content:center;gap:2vw;margin-top:4vh}
+.pod .c{width:min(26vw,280px);text-align:center;animation:rise 1s ease-out both}
+.pod .c b{display:block;font-size:clamp(1.2rem,2.6vw,2.4rem);font-weight:900;margin-bottom:1vh}
+.pod .c small{display:block;font-size:clamp(1rem,1.8vw,1.5rem);font-weight:800;color:var(--gold-l);margin-bottom:1vh}
+.pod .c i{display:flex;align-items:flex-start;justify-content:center;padding-top:2vh;border-radius:16px 16px 0 0;font-style:normal;
+  font-size:clamp(2.4rem,6vw,5rem);font-weight:900;color:var(--navy)}
+.pod .p1 i{height:34vh;background:linear-gradient(var(--gold-l),var(--gold))}
+.pod .p2 i{height:24vh;background:linear-gradient(#fff,#C9CED8)}
+.pod .p3 i{height:17vh;background:linear-gradient(#F6D7B8,#C88A52)}
+.pod .p1{animation-delay:1.2s}.pod .p2{animation-delay:.6s}
+@keyframes rise{from{transform:translateY(60px);opacity:0}to{transform:none;opacity:1}}
+.yt{position:fixed;left:12px;bottom:12px;z-index:20;display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.yt .box{width:200px;height:113px;border-radius:10px;overflow:hidden;background:#000;opacity:.85}
+.yt .box iframe{width:100%;height:100%;border:0}
+.yt button{border:0;border-radius:999px;background:rgba(0,0,0,.55);color:#fff;font-weight:800;padding:6px 14px}
+
+/* ---------- התלמיד (טלפון) ---------- */
+.pin{display:block;width:100%;margin-top:14px;border:0;border-radius:14px;padding:16px;font-size:2rem;font-weight:900;text-align:center;
+  letter-spacing:.2em;direction:ltr;color:var(--navy)}
+.list{border-radius:14px;overflow:hidden;background:#fff;color:var(--ink);margin-top:12px}
+.row{padding:14px;border-top:1px solid var(--rule);font-weight:800;font-size:1.05rem;cursor:pointer}
+.row:first-child{border-top:0}
+.row.me{background:var(--gold-l)}
+.me-h{text-align:center;margin-top:10vh}
+.me-h b{display:block;font-size:2rem;font-weight:900;color:var(--gold)}
+.me-h p{font-weight:700;margin-top:10px;opacity:.9}
+.pbtn{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.pbtn button{display:flex;align-items:center;gap:12px;border:0;border-radius:16px;padding:16px 14px;color:#fff;font-weight:800;font-size:1.05rem;text-align:right;min-height:68px}
+.pbtn button .l{flex:none;width:40px;height:40px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:1.3rem}
+.pbtn button.pick{box-shadow:0 0 0 4px #fff}
+.pbtn button.dim{opacity:.3}
+.pq{font-weight:800;font-size:1.05rem;line-height:1.4;margin-top:10px;opacity:.95}
+.ptm{display:flex;justify-content:space-between;align-items:center;font-weight:800;opacity:.9}
+.res{text-align:center;margin-top:8vh;border-radius:22px;padding:28px 16px}
+.res.ok{background:var(--ok)}
+.res.no{background:var(--bad)}
+.res.na{background:rgba(255,255,255,.12)}
+.res b{display:block;font-size:2.4rem;font-weight:900}
+.res .pp{font-size:1.6rem;font-weight:900;margin-top:6px}
+.res .st{font-size:1.2rem;font-weight:800;margin-top:8px}
+.res .rk{font-size:1.15rem;font-weight:800;margin-top:14px;opacity:.95}
+.sent{text-align:center;margin-top:10vh}
+.sent i{display:inline-block;width:96px;height:96px;border-radius:50%;background:var(--gold);color:var(--navy);font-style:normal;font-size:3.4rem;font-weight:900;line-height:96px}
+.sent b{display:block;font-size:1.5rem;font-weight:900;margin-top:14px}
+.sent p{opacity:.85;font-weight:700;margin-top:6px}
+.spin{display:inline-block;width:36px;height:36px;border:4px solid rgba(255,255,255,.25);border-top-color:var(--gold);border-radius:50%;animation:sp 1s linear infinite;margin-top:14px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.who{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:.95rem;opacity:.9}
+</style>
+</head>
+<body>
+<main class="wrap"><div id="scr"></div></main>
+<div class="net" id="net" hidden></div>
+<div class="yt" id="ytw" hidden><div class="box"><div id="yt"></div></div><button type="button" id="ytb"></button></div>
+<script src="data.js"></script>
+<script src="qr.js"></script>
+<script>
+function $(id) { return document.getElementById(id); }
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+function tp(t, v) { return String(t || '').replace(/\{(\w+)\}/g, function (m, k) { return v[k] != null ? v[k] : m; }); }
+function ls(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function lset(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
+function lj(k) { try { return JSON.parse(ls(k) || 'null'); } catch (e) { return null; } }
+function each(sel, fn) { var L = document.querySelectorAll(sel); for (var i = 0; i < L.length; i++) fn(L[i]); }
+function take(map) {
+  for (var k in (map || {})) {
+    var p = k.split('.'), v = map[k];
+    if (p.length !== 2 || p[0] !== 'ui' || typeof v !== 'string' || !v) continue;
+    var old = (typeof TEXT_RETIRED !== 'undefined' && TEXT_RETIRED[k]) || [];
+    if ([].concat(old).indexOf(v) >= 0) continue;
+    UI[p[1]] = v;
+  }
+}
+try { take(lj('df:textCache')); take((lj('df:cfg') || {}).texts); } catch (e) {}
+
+var QS = {};
+try { new URLSearchParams(location.search).forEach(function (v, k) { QS[k] = v; }); } catch (e) {}
+var ADMK = String((lj('df:cfg') || {}).readKey || '').trim();
+var HOST = QS.v != null && (QS.v || ADMK);
+var LET = ['א', 'ב', 'ג', 'ד'], GRADES = ['ז', 'ח', 'ט', 'י', 'יא', 'יב'];
+document.title = UI.hgTitle;
+
+/* ---------- רשת ---------- */
+function api() { return String(ls('dfApi') || (typeof APPS_SCRIPT_URL !== 'undefined' ? APPS_SCRIPT_URL : '') || '').trim(); }
+function viaOk() { return typeof APPS_SCRIPT_URL !== 'undefined' && api() === APPS_SCRIPT_URL; }
+function tmo(p, ms) {
+  return new Promise(function (ok, no) {
+    var t = setTimeout(function () { no(new Error('timeout')); }, ms);
+    p.then(function (v) { clearTimeout(t); ok(v); }, function (e) { clearTimeout(t); no(e); });
+  });
+}
+function get(q, ms) {
+  var u = api();
+  var j = function (r) { if (!r.ok) throw new Error('http'); return r.json(); };
+  return tmo(fetch(u + (u.indexOf('?') < 0 ? '?' : '&') + q + '&t=' + Date.now()).then(j), ms || 15000)['catch'](function () {
+    if (!viaOk()) throw new Error('net');
+    return tmo(fetch('/api/gs?' + q + '&t=' + Date.now()).then(j), ms || 15000);
+  });
+}
+function enc(o) {
+  var a = [];
+  for (var k in o) a.push(encodeURIComponent(k) + '=' + encodeURIComponent(o[k]));
+  return a.join('&');
+}
+var NETF = 0;
+function netOk() { NETF = 0; $('net').hidden = true; }
+function netBad() { NETF++; if (NETF > 1) { $('net').textContent = UI.hgNet; $('net').hidden = false; } }
+function paint(h) { $('scr').innerHTML = h; }
+function say(t) { paint('<div class="msg">' + esc(t) + '</div>'); }
+function grD(g) { return g.length > 1 ? g.charAt(0) + '״' + g.charAt(1) : g + '׳'; }
+function clsD(g, c) { return g.length > 1 ? grD(g) + ' ' + c : grD(g) + c; }
+function fmt(n) { return String(n || 0).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+
+/* החנוכייה: שמש דולק תמיד, ושמונה נרות לפי ההתקדמות. */
+function menorah(lit) {
+  var h = '<svg class="men" viewBox="0 0 340 120" aria-hidden="true"><g fill="none" stroke="#D9A53A" stroke-width="6" stroke-linecap="round">' +
+    '<path d="M30 52v6c0 26 62 44 140 44s140-18 140-44v-6"/><path d="M66 52v6c0 18 46 32 104 32s104-14 104-32v-6"/>' +
+    '<path d="M102 52v6c0 10 30 20 68 20s68-10 68-20v-6"/><path d="M138 52v6c0 4 14 8 32 8s32-4 32-8v-6"/>' +
+    '<path d="M170 34v76"/><path d="M140 114h60"/></g><g fill="#FBF1D6">';
+  var X = [30, 66, 102, 138, 202, 238, 274, 310];
+  for (var i = 0; i < 8; i++) h += '<rect x="' + (X[i] - 5) + '" y="34" width="10" height="18" rx="2"/>';
+  h += '<rect x="165" y="16" width="10" height="18" rx="2"/></g>';
+  h += '<path class="fl" d="M170 14c-6-6-4-12 0-16 4 4 6 10 0 16z"/>';
+  /* מדליקים משמאל לימין (מנהג), כלומר הנר החדש מימין לשמאל במערך. */
+  for (var j = 0; j < 8; j++) {
+    var x = X[7 - j];
+    h += '<path class="fl' + (j < lit ? '' : ' off') + '" style="animation-delay:' + (j * 0.13) + 's" d="M' + x + ' 32c-6-6-4-12 0-16 4 4 6 10 0 16z"/>';
+  }
+  return h + '</svg>';
+}
+
+if (HOST) host(); else player();
+
+/* ============================================================
+   המארח — מוקרן בכיתה
+   ============================================================ */
+function host() {
+  document.body.className = 'host';
+  var AUTH = QS.v ? 'v=' + encodeURIComponent(QS.v) : 'key=' + encodeURIComponent(ADMK);
+  var H = { gr: '', cl: '', n: 0 }, C = null, NQ = 0, PT = 0, TK = 0, G = null, SCR = '', REVQ = -9;
+  try { G = JSON.parse(sessionStorage.getItem('df:hgHost') || 'null'); } catch (e) { G = null; }
+  function hset(o) { G = o; try { if (o) sessionStorage.setItem('df:hgHost', JSON.stringify(o)); else sessionStorage.removeItem('df:hgHost'); } catch (e) {} }
+  function stop() { clearTimeout(PT); clearInterval(TK); }
+
+  /* ---------- השיר ---------- */
+  var YT_ID = (String(UI.hgSong || '').match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/) || [])[1] || '';
+  var YP = null, YREADY = false, YWANT = false, MUTE = ls('df:hgMute') === '1';
+  function ytBtn() { $('ytb').textContent = MUTE ? UI.hgMusicOff : UI.hgMusicOn; }
+  function ytLoad() {
+    if (!YT_ID || window.YT_LOADING) return;
+    window.YT_LOADING = 1;
+    $('ytw').hidden = false; ytBtn();
+    $('ytb').onclick = function () { MUTE = !MUTE; lset('df:hgMute', MUTE ? '1' : null); ytBtn(); music(YWANT); };
+    window.onYouTubeIframeAPIReady = function () {
+      YP = new YT.Player('yt', { videoId: YT_ID, width: 200, height: 113,
+        playerVars: { controls: 0, rel: 0, playsinline: 1, loop: 1, playlist: YT_ID, modestbranding: 1 },
+        events: { onReady: function () { YREADY = true; music(YWANT); } } });
+    };
+    var s = document.createElement('script');
+    s.src = 'https://www.youtube.com/iframe_api';
+    document.head.appendChild(s);
+  }
+  /* מתנגן בזמן השאלה, נעצר בחשיפה — וממשיך מאותו מקום. */
+  function music(on) {
+    YWANT = on;
+    if (!YP || !YREADY) return;
+    try { if (on && !MUTE) YP.playVideo(); else YP.pauseVideo(); } catch (e) {}
+  }
+
+  /* ---------- בחירת כיתה ---------- */
+  function setup() {
+    stop(); music(false); hset(null); SCR = 'set';
+    say(UI.hqLoad);
+    get('hqg=cls&' + AUTH).then(function (d) {
+      netOk();
+      if (d && d.status === 'denied') return say(UI.hqDenied);
+      if (!d || d.status !== 'ok') throw new Error('bad');
+      C = d.cls || {}; NQ = d.nq || 0;
+      if (!NQ) return say(UI.hgNoQs);
+      if (!H.n) H.n = NQ;
+      setPaint();
+    })['catch'](function () { paint('<div class="msg">' + esc(UI.hqLoadErr) + '</div><div style="text-align:center"><button class="ghost" id="re">' + esc(UI.hqRetry) + '</button></div>'); $('re').onclick = setup; });
+  }
+  function setPaint(err) {
+    var gs = GRADES.filter(function (g) { for (var k in C) if (k.split('|')[0] === g) return true; return false; });
+    var cs = [];
+    for (var k in C) { var p = k.split('|'); if (p[0] === H.gr) cs.push(p[1]); }
+    cs.sort(function (a, b) { return (+a || 99) - (+b || 99) || (a < b ? -1 : 1); });
+    var ns = [8, 16].filter(function (x) { return x < NQ; }).concat([NQ]);
+    var h = '<div style="max-width:40rem;margin:4vh auto 0">' + menorah(8) + '<h1 style="margin-top:12px">' + esc(UI.hgSetH) + '</h1>' +
+      (UI.hgSetP ? '<p class="sub">' + esc(UI.hgSetP) + '</p>' : '') +
+      '<div class="card"><h3>' + esc(UI.hgGr) + '</h3><div class="chips">' + gs.map(function (g) {
+        return '<button type="button" data-g="' + g + '"' + (g === H.gr ? ' class="on"' : '') + '>' + grD(g) + '</button>';
+      }).join('') + '</div>';
+    if (H.gr) h += '<h3 style="margin-top:16px">' + esc(UI.hgCls) + '</h3><div class="chips">' + cs.map(function (c) {
+      return '<button type="button" data-c="' + esc(c) + '"' + (c === H.cl ? ' class="on"' : '') + '>' + esc(clsD(H.gr, c)) + '<small>' + C[H.gr + '|' + c] + '</small></button>';
+    }).join('') + '</div>';
+    h += '<h3 style="margin-top:16px">' + esc(UI.hgCount) + '</h3><div class="chips">' + ns.map(function (n) {
+      return '<button type="button" data-n="' + n + '"' + (n === H.n ? ' class="on"' : '') + '>' + (n === NQ && ns.length > 1 ? esc(tp(UI.hgAll, { n: n })) : n) + '</button>';
+    }).join('') + '</div></div>' +
+      '<button class="big" id="mk" type="button"' + (H.gr && H.cl ? '' : ' disabled') + '>' + esc(UI.hgCreate) + '</button>' +
+      (err ? '<p class="err">' + esc(err) + '</p>' : '') + '</div>';
+    paint(h);
+    each('[data-g]', function (b) { b.onclick = function () { var g = b.getAttribute('data-g'); if (g !== H.gr) { H.gr = g; H.cl = ''; } setPaint(); }; });
+    each('[data-c]', function (b) { b.onclick = function () { H.cl = b.getAttribute('data-c'); setPaint(); }; });
+    each('[data-n]', function (b) { b.onclick = function () { H.n = +b.getAttribute('data-n'); setPaint(); }; });
+    $('mk').onclick = make;
+  }
+  function make() {
+    ytLoad();
+    $('mk').disabled = true;
+    get('hqg=new&' + AUTH + '&' + enc({ gr: H.gr, cl: H.cl, n: H.n })).then(function (d) {
+      netOk();
+      if (d && d.status === 'nocls') return setPaint(UI.hgNoCls);
+      if (d && d.status === 'noqs') return setPaint(UI.hgNoQs);
+      if (!d || d.status !== 'ok') throw new Error('bad');
+      hset({ code: d.code, names: d.names, nq: d.nq, g: d.g, c: d.c, j: [] });
+      lobby();
+    })['catch'](function () { setPaint(UI.hqLoadErr); });
+  }
+
+  /* ---------- הלובי ---------- */
+  function joinUrl() { return location.origin + '/' + PageUrl('mishak') + '?g=' + G.code; }
+  function lobby() {
+    stop(); music(false); SCR = 'lobby';
+    var qr = '';
+    try { qr = QR.svg(joinUrl(), { color: '#0B1D3F' }); } catch (e) { qr = ''; }
+    paint(menorah(0) + '<h1 style="font-size:clamp(1.8rem,4vw,3.4rem);margin-top:1vh">' + esc(UI.hgJoinH) + '</h1>' +
+      '<div class="lob">' + (qr ? '<div class="qrb">' + qr + '</div>' : '') +
+      '<div class="code"><small>' + esc(UI.hgCodeL) + '</small><b>' + esc(G.code) + '</b><small>' + esc(clsD(G.g, G.c)) + '</small></div></div>' +
+      '<div class="cnt" id="lc"></div><div class="ppl" id="lp"></div>' +
+      '<div class="hact"><button class="big" id="go" type="button" disabled>' + esc(UI.hgStart) + '</button></div>');
+    var shown = {};
+    function draw() {
+      var J = G.j || [];
+      $('lc').textContent = J.length ? tp(UI.hgJoined, { n: J.length }) : UI.hgNoOne;
+      J.forEach(function (i) {
+        if (shown[i]) return;
+        shown[i] = 1;
+        var s = document.createElement('span'); s.textContent = G.names[i]; $('lp').appendChild(s);
+      });
+      $('go').disabled = !J.length;
+    }
+    draw();
+    $('go').onclick = function () { ytLoad(); next(); };
+    (function poll() {
+      get('hqg=hst&' + AUTH + '&g=' + G.code).then(function (d) {
+        netOk();
+        if (d && d.status === 'ok') { G.j = d.j || []; hset(G); draw(); }
+        else if (d && d.status === 'none') setup();
+      })['catch'](netBad).then(function () { if (SCR === 'lobby') PT = setTimeout(poll, 2000); });
+    })();
+  }
+
+  /* ---------- שאלה ---------- */
+  function next() {
+    stop(); SCR = 'next';
+    var want = (G.qi == null ? -1 : G.qi) + 1;
+    $('go') && ($('go').disabled = true);
+    get('hqg=go&' + AUTH + '&g=' + G.code + '&qi=' + want).then(function (d) {
+      netOk();
+      if (d && d.status === 'last') return finish();
+      if (!d || d.status !== 'ok') throw new Error('bad');
+      var now = Date.now();
+      G.qi = d.qi; G.nq = d.nq; G.q = d.q; G.rdl = now + d.rd; G.dl = now + d.left; G.an = 0;
+      hset(G); question();
+    })['catch'](function () { netBad(); PT = setTimeout(next, 1500); });
+  }
+  function question() {
+    stop(); music(true); SCR = 'q';
+    var q = G.q, lit = Math.ceil((G.qi + 1) / G.nq * 8);
+    paint('<div class="hbar"><span class="qn">' + esc(tp(UI.hgQn, { i: G.qi + 1, n: G.nq })) + '</span>' + menorah(lit) +
+      '<button class="ghost" id="rv" type="button">' + esc(UI.hgRevNow) + '</button></div>' +
+      '<div class="hq">' + esc(q.q) + '</div>' + (q.img ? '<img class="himg" src="' + esc(q.img) + '" alt="">' : '') +
+      '<div id="qb"></div>');
+    $('rv').onclick = reveal;
+    var phase = '';
+    function body() {
+      var now = Date.now();
+      if (now < G.rdl) {
+        if (phase !== 'r') { phase = 'r'; $('qb').innerHTML = '<div class="ready">' + esc(UI.hgReady) + '<b id="rc"></b></div>'; }
+        $('rc').textContent = Math.ceil((G.rdl - now) / 1000);
+        return;
+      }
+      if (phase !== 'a') {
+        phase = 'a';
+        $('qb').innerHTML = '<div class="tmr"><div class="s" id="ts"></div><div class="a" id="ta"></div></div><div class="tline"><i id="tl"></i></div>' +
+          '<div class="opts">' + q.a.map(function (t, i) {
+            return '<div class="op k' + i + '"><span class="l">' + LET[i] + '</span><span class="t">' + esc(t) + '</span></div>';
+          }).join('') + '</div>';
+      }
+      var left = Math.max(0, G.dl - now), tot = G.dl - G.rdl;
+      $('ts').textContent = Math.ceil(left / 1000);
+      $('ts').className = 's' + (left < 5000 ? ' hot' : '');
+      $('tl').style.width = (left / tot * 100) + '%';
+      $('ta').textContent = tp(UI.hgAnsN, { n: G.an || 0, t: (G.j || []).length });
+      if (left <= 0) reveal();
+    }
+    body();
+    TK = setInterval(body, 200);
+    (function poll() {
+      get('hqg=hst&' + AUTH + '&g=' + G.code).then(function (d) {
+        netOk();
+        if (d && d.status === 'ok') {
+          G.j = d.j || G.j; G.an = d.n || 0;
+          /* כולם ענו — לא מחכים לשעון. */
+          if (d.ph === 'q' && G.an && G.an >= (G.j || []).length && Date.now() >= G.rdl) return reveal();
+        }
+      })['catch'](netBad).then(function () { if (SCR === 'q') PT = setTimeout(poll, 1000); });
+    })();
+  }
+
+  /* ---------- חשיפה ---------- */
+  function reveal() {
+    if (SCR === 'rev' && REVQ === G.qi) return;
+    stop(); music(false); SCR = 'rev'; REVQ = G.qi;
+    get('hqg=rev&' + AUTH + '&g=' + G.code).then(function (d) {
+      netOk();
+      if (!d || d.status !== 'ok') throw new Error('bad');
+      G.rv = d; hset(G); revPaint();
+    })['catch'](function () { netBad(); REVQ = -9; PT = setTimeout(reveal, 1500); });
+  }
+  function revPaint() {
+    var d = G.rv, q = G.q, lit = Math.ceil((G.qi + 1) / G.nq * 8);
+    paint('<div class="hbar"><span class="qn">' + esc(tp(UI.hgQn, { i: G.qi + 1, n: G.nq })) + '</span>' + menorah(lit) + '<span></span></div>' +
+      '<div class="hq">' + esc(q.q) + '</div><div class="opts">' + q.a.map(function (t, i) {
+        return '<div class="op k' + i + (i === d.k ? ' win' : ' dim') + '"><span class="l">' + LET[i] + '</span><span class="t">' + esc(t) + '</span><span class="n">' + (d.cnt[i] || 0) + '</span></div>';
+      }).join('') + '</div><div class="hact"><button class="big" id="nx" type="button">' + esc(UI.hgToLead) + '</button></div>');
+    $('nx').onclick = leadPaint;
+  }
+  function leadPaint() {
+    var d = G.rv, last = d.last;
+    paint('<div class="lead"><h2>' + esc(UI.hgLead) + '</h2>' + (d.top || []).map(function (x, i) {
+      return '<div class="lr" style="animation-delay:' + (i * 0.12) + 's"><span class="r">' + (i + 1) + '</span><span class="nm">' + esc(x.n) + '</span><span class="p">' + fmt(x.p) + '</span></div>';
+    }).join('') + '</div><div class="hact">' +
+      '<button class="big" id="nx" type="button">' + esc(last ? UI.hgToEnd : UI.hgNextQ) + '</button>' +
+      (last ? '' : '<button class="ghost" id="en" type="button">' + esc(UI.hgEndGame) + '</button>') + '</div>');
+    $('nx').onclick = last ? finish : next;
+    if ($('en')) $('en').onclick = finish;
+  }
+
+  /* ---------- הזוכים ---------- */
+  function finish() {
+    stop(); SCR = 'end';
+    get('hqg=end&' + AUTH + '&g=' + G.code).then(function (d) {
+      netOk();
+      if (!d || d.status !== 'ok') throw new Error('bad');
+      music(true);
+      var T = d.top || [], P = [T[1], T[0], T[2]], cls = ['p2', 'p1', 'p3'], rk = [2, 1, 3];
+      paint(menorah(8) + '<div class="podh">' + esc(UI.hgEndH) + '</div><div class="pod">' + P.map(function (x, i) {
+        return x ? '<div class="c ' + cls[i] + '"><b>' + esc(x.n) + '</b><small>' + esc(tp(UI.hgPts, { p: fmt(x.p) })) + '</small><i>' + rk[i] + '</i></div>' : '';
+      }).join('') + '</div>' + (T.length > 3 ? '<div class="lead">' + T.slice(3).map(function (x, i) {
+        return '<div class="lr" style="animation-delay:' + (1.8 + i * 0.15) + 's"><span class="r">' + (i + 4) + '</span><span class="nm">' + esc(x.n) + '</span><span class="p">' + fmt(x.p) + '</span></div>';
+      }).join('') + '</div>' : '') + '<div class="hact"><button class="ghost" id="nw" type="button">' + esc(UI.hgNew) + '</button></div>');
+      hset(null);
+      $('nw').onclick = function () { H.cl = ''; setup(); };
+    })['catch'](function () { netBad(); PT = setTimeout(finish, 1500); });
+  }
+
+  /* רענון באמצע משחק — חוזרים לאותו משחק. */
+  if (G && G.code) {
+    get('hqg=hst&' + AUTH + '&g=' + G.code).then(function (d) {
+      if (!d || d.status !== 'ok') return setup();
+      G.j = d.j || []; ytLoad();
+      if (d.ph === 'lobby') return lobby();
+      if (d.ph === 'end') return setup();
+      if (d.ph === 'r' && G.rv && G.rv.qi === d.qi) return revPaint();
+      reveal();
+    })['catch'](setup);
+  } else setup();
+}
+
+/* ============================================================
+   התלמיד — הטלפון
+   ============================================================ */
+function player() {
+  var CODE = String(QS.g || '').replace(/\D/g, ''), ME = lj('df:hgMe'), PT = 0, TK = 0, ST = null, LASTQ = -2, SENT = -1, MY = -1, DL = 0, RDL = 0, LIVE = false;
+  if (ME && ME.g !== CODE) ME = null;
+  function stop() { clearTimeout(PT); clearInterval(TK); }
+
+  function enter(err) {
+    stop(); LIVE = false;
+    paint('<div style="margin-top:8vh">' + menorah(8) + '<h1 style="margin-top:14px">' + esc(UI.hgTitle) + '</h1>' +
+      '<div class="card"><h3>' + esc(UI.hgPEnter) + '</h3><input class="pin" id="pin" inputmode="numeric" maxlength="5" autocomplete="off" value="' + esc(CODE) + '">' +
+      '<button class="big" id="pg" type="button">' + esc(UI.hgPGo) + '</button>' + (err ? '<p class="err">' + esc(err) + '</p>' : '') + '</div></div>');
+    $('pg').onclick = function () {
+      CODE = $('pin').value.replace(/\D/g, '');
+      if (CODE.length === 5) names(); else enter(UI.hgPBad);
+    };
+  }
+  function names() {
+    stop(); LIVE = false; say(UI.hqLoad);
+    get('hqg=pj&g=' + CODE).then(function (d) {
+      if (d && d.status === 'none') return enter(UI.hgPBad);
+      if (!d || d.status !== 'ok') throw new Error('bad');
+      try { history.replaceState(null, '', '?g=' + CODE); } catch (e) {}
+      paint('<h1>' + esc(UI.hgTitle) + '</h1><p class="sub">' + esc(clsD(d.g, d.c)) + '</p><div class="card"><h3>' + esc(UI.hgPName) + '</h3><div class="list">' +
+        d.names.map(function (n, i) { return '<div class="row" data-i="' + i + '">' + esc(n) + '</div>'; }).join('') + '</div></div>');
+      each('[data-i]', function (r) {
+        r.onclick = function () { r.className = 'row me'; join(+r.getAttribute('data-i'), r.textContent); };
+      });
+    })['catch'](function () { enter(UI.hqLoadErr); });
+  }
+  function join(i, n) {
+    var tk = (ME && ME.tk) || (Date.now().toString(36) + Math.random().toString(36).slice(2, 10));
+    get('hqg=join&' + enc({ g: CODE, i: i, tk: tk })).then(function (d) {
+      if (d && d.status === 'none') return enter(UI.hgPBad);
+      if (!d || d.status !== 'ok') throw new Error('bad');
+      ME = { g: CODE, i: i, tk: tk, n: d.n || n };
+      lset('df:hgMe', JSON.stringify(ME));
+      LASTQ = -2; LIVE = true; tick();
+    })['catch'](function () { netBad(); names(); });
+  }
+  function head() { return '<div class="who"><span>' + esc(ME.n) + '</span><span>' + esc(UI.hgTitle) + '</span></div>'; }
+
+  function tick() {
+    stop();
+    get('hqg=ps&' + enc({ g: CODE, i: ME.i, tk: ME.tk })).then(function (d) {
+      netOk();
+      if (d && d.status === 'none') { lset('df:hgMe', null); return enter(UI.hgPBad); }
+      if (d && d.status === 'kick') return kick();
+      if (!d || d.status !== 'ok') throw new Error('bad');
+      ST = d; render(d);
+    })['catch'](netBad).then(function () {
+      if (LIVE && (!ST || ST.ph !== 'end')) PT = setTimeout(tick, (ST && ST.ph === 'q' && SENT === ST.qi ? 1800 : 2600) + Math.random() * 700);
+    });
+  }
+  function kick() {
+    stop(); LIVE = false;
+    paint('<div class="me-h"><b>' + esc(ME.n) + '</b><p>' + esc(UI.hgPKick) + '</p></div>' +
+      '<button class="big" id="kb" type="button">' + esc(UI.hgPBack) + '</button><button class="ghost" id="ko" type="button" style="display:block;margin:12px auto 0">' + esc(UI.hgPOther) + '</button>');
+    $('kb').onclick = function () { join(ME.i, ME.n); };
+    $('ko').onclick = function () { lset('df:hgMe', null); ME = null; names(); };
+  }
+  function render(d) {
+    if (d.ph === 'lobby') {
+      LASTQ = -2;
+      return paint(head() + '<div class="me-h">' + menorah(0) + '<b style="margin-top:16px">' + esc(UI.hgPIn) + '</b><p>' + esc(UI.hgPWait) + '</p><span class="spin"></span></div>');
+    }
+    if (d.ph === 'q') {
+      var now = Date.now();
+      RDL = now + d.rd; DL = now + d.left;
+      if (d.my >= 0) { MY = d.my; SENT = d.qi; }
+      if (SENT === d.qi) { LASTQ = d.qi; if (!$('sent')) sentPaint(d); return; }
+      if (LASTQ === d.qi) return;
+      LASTQ = d.qi; MY = -1;
+      return qPaint(d);
+    }
+    LASTQ = -2;
+    if (d.ph === 'r' || d.ph === 'end') return resPaint(d);
+  }
+  function qPaint(d) {
+    var q = d.q;
+    paint(head() + '<div class="ptm"><span>' + esc(tp(UI.hgQn, { i: d.qi + 1, n: d.nq })) + '</span><span id="pt"></span></div>' +
+      '<div class="pq">' + esc(q.q) + '</div><div id="pb"></div>');
+    var shown = '';
+    function body() {
+      var now = Date.now();
+      if (now < RDL) {
+        if (shown !== 'r') { shown = 'r'; $('pb').innerHTML = '<div class="sent"><b>' + esc(UI.hgPLook) + '</b><span class="spin"></span></div>'; }
+        $('pt').textContent = '';
+        return;
+      }
+      if (shown !== 'a') {
+        shown = 'a';
+        $('pb').innerHTML = '<div class="pbtn">' + q.a.map(function (t, i) {
+          return '<button type="button" class="k' + i + '" data-o="' + i + '"><span class="l">' + LET[i] + '</span><span>' + esc(t) + '</span></button>';
+        }).join('') + '</div>';
+        each('[data-o]', function (b) { b.onclick = function () { answer(d.qi, +b.getAttribute('data-o')); }; });
+      }
+      $('pt').textContent = Math.max(0, Math.ceil((DL - now) / 1000));
+    }
+    body();
+    TK = setInterval(body, 250);
+  }
+  function answer(qi, o) {
+    if (MY >= 0) return;
+    MY = o;
+    each('[data-o]', function (b) { b.className = 'k' + b.getAttribute('data-o') + (+b.getAttribute('data-o') === o ? ' pick' : ' dim'); b.onclick = null; });
+    (function send(n) {
+      get('hqg=ans&' + enc({ g: CODE, i: ME.i, tk: ME.tk, q: qi, o: o }), 8000).then(function (d) {
+        netOk();
+        if (d && d.status === 'kick') return kick();
+        if (d && d.status === 'late') { MY = -1; SENT = -1; clearInterval(TK); return paint(head() + '<div class="sent"><b>' + esc(UI.hgPLate) + '</b></div>'); }
+        if (!d || d.status !== 'ok') throw new Error('bad');
+        SENT = qi; sentPaint(ST);
+      })['catch'](function () { netBad(); if (n < 4) setTimeout(function () { send(n + 1); }, 900); });
+    })(0);
+  }
+  function sentPaint(d) {
+    clearInterval(TK);
+    var c = MY >= 0 ? MY : 0;
+    paint(head() + '<div class="sent" id="sent"><i class="k' + c + '" style="background:var(--c' + c + ');color:#fff">' + LET[c] + '</i><b>' + esc(UI.hgPSent) + ' ✓</b><p>' + esc(UI.hgPWaitAll) + '</p><span class="spin"></span></div>');
+  }
+  function resPaint(d) {
+    clearInterval(TK);
+    var r = d.res || {}, cl = r.ok === 1 ? 'ok' : r.ok === 0 ? 'no' : 'na';
+    var t = r.ok === 1 ? UI.hgPRight : r.ok === 0 ? UI.hgPWrong : UI.hgPNoAns;
+    paint(head() + (d.ph === 'end' ? '<h1 style="margin-top:4vh">' + esc(UI.hgPEnd) + '</h1>' : '') +
+      '<div class="res ' + (d.ph === 'end' ? 'na' : cl) + '">' +
+      (d.ph === 'end' ? menorah(8) : '<b>' + esc(t) + '</b>' + (r.ok === 1 ? '<div class="pp">+' + fmt(r.pts) + '</div>' : '') +
+        (r.st > 1 ? '<div class="st">' + esc(tp(UI.hgPStreak, { n: r.st })) + '</div>' : '')) +
+      '<div class="rk">' + (r.rk ? esc(tp(UI.hgPRank, { r: r.rk, of: r.of })) + ' · ' : '') + esc(tp(UI.hgPts, { p: fmt(r.tot) })) + '</div></div>');
+  }
+
+  if (!CODE) return enter();
+  if (ME && ME.g === CODE) { LIVE = true; tick(); } else names();
+}
+</script>
+</body>
+</html>
