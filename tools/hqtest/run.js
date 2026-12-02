@@ -125,9 +125,11 @@ async function ctxOf(b, W, opt) {
     await p.click('[data-i="0"]');
     await p.waitForSelector('.opt');
     ok((await p.textContent('.who')).indexOf('פרץ דני') >= 0, 'name on quiz');
+    ok((await p.textContent('.intro')).indexOf('במבחן 2 שאלות, ואפשר לקבל ציון עד 10') >= 0 && (await p.textContent('.intro')).indexOf('על 20 שאלות') >= 0, 'intro on q1');
     ok(!(await p.$eval('#go', function (e) { return e.disabled; })) && await p.$eval('#bk', function (e) { return e.hidden; }), 'next open, no back on q1');
     // דילוג: "הבא" בלי תשובה → שאלה 2; "הקודם" → חזרה לשאלה 1
     await p.click('#go');
+    ok(!(await p.$('.intro')), 'no intro on q2');
     ok((await p.textContent('.pn')).indexOf('2') >= 0 && !(await p.$('.opt.on')) && (await p.textContent('#go')) === 'שליחת התשובות', 'skip to q2');
     // שליחה כששתי השאלות פתוחות → תזכורת עם המספרים 1 ו-2
     await p.click('#go');
