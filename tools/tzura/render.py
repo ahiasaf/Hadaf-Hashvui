@@ -32,9 +32,18 @@ def one(key):
     side = {'r': (r0, r1) if d['amud'] == 'a' else (l0, l1), 't': (l0, l1) if d['amud'] == 'a' else (r0, r1)}
     gtop = max(ln['box'][0] for ln in d['g'] if ln['box'][2] >= m0 - 12 and ln['box'][3] <= m1 + 12)
     Y0 = min(ln['box'][0] for k in 'grt' for ln in d.get(k, [])) - 10
+    import statistics
+    def grid(L, p):
+        """מקום אחיד לכל שורה: נקודת הרשת הקרובה, במרווח p. השורה בסריקה זזה פיקסל-שניים לפי האותיות היורדות."""
+        if not L or not p: return [l['box'][1] for l in L]
+        b = [l['box'][1] for l in L]; a0 = b[0]
+        k = [round((x - a0) / p) for x in b]
+        off = statistics.median([x - kk * p for x, kk in zip(b, k)])
+        return [off + kk * p for kk in k]
     lines = []
     for k in 'grt':
-        for ln in d.get(k, []):
+        L = d.get(k, [])
+        for ln in L:
             a_, b_, x0, x1 = ln['box']
             lines.append([k, x0 - X0, b_ - Y0, x1 - x0, ' '.join(word(w, bb) for w, bb in ln['w'])])
     H = max(l[2] for l in lines) + 14
@@ -50,6 +59,19 @@ def one(key):
         return float(np.polyfit(np.arange(len(b)), b, 1)[0]) if len(b) > 5 else None
     gp = slope([l for l in d['g'] if l['box'][2] >= m0 - 12 and l['box'][3] <= m1 + 12]) or 32.85 * cw / 1161
     sp = np.mean([x for x in (slope(d.get('r', [])), slope(d.get('t', []))) if x]) if (d.get('r') or d.get('t')) else 29 * cw / 1161
+    # רשת אחידה: כל סוג בנפרד, כל רצף שורות ברוחב דומה (טור צר / שורות רחבות) בנפרד
+    i0 = 0
+    for k, p in (('g', gp), ('r', sp), ('t', sp)):
+        L = d.get(k, [])
+        idx = list(range(i0, i0 + len(L))); i0 += len(L)
+        groups = []
+        for n in idx:
+            wide = lines[n][3] > 0.7 * cw
+            if groups and groups[-1][0] == wide: groups[-1][1].append(n)
+            else: groups.append([wide, [n]])
+        for wide, g in groups:
+            ys = grid([{'box': [0, lines[n][2]]} for n in g], p)
+            for n, y in zip(g, ys): lines[n][2] = y
     return {'gp': gp, 'sp': float(sp), 'cw': cw, 'h': H, 'fg': 33 * cw / 1160, 'fs': 20 * cw / 1160, 'id': key, 'label': lab,
             'title': lab + ' — צורת הדף מטקסט', 'amud': d['amud'], 'lines': lines,
             'n': {k: len(d.get(k, [])) for k in 'grt'}, 'scan': base64.b64encode(bio.getvalue()).decode()}
