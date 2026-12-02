@@ -2948,6 +2948,8 @@ button.yr-c.auto{cursor:pointer}
 .sx-amt.sm .sx-ar{width:clamp(40px,5vw,64px);height:clamp(26px,3.6vh,36px);font-size:1rem}
 .sx-amt.sm .sx-win{width:clamp(44px,6vw,76px);height:clamp(54px,9vh,96px);border-radius:12px;box-shadow:inset 0 4px 8px rgba(0,0,0,.25),0 0 0 3px #E5B854}
 .sx-amt.sm .sx-strip i{font-size:clamp(2rem,5vw,4.2rem)}
+.sx.run .sx-top{display:none}
+.sx.run .sx-list{padding-top:16px}
 .sx-list{flex:1 1 auto;overflow:auto;padding:8px 14px 24px;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px;align-content:start}
 .sx-c{padding:7px 9px;border-radius:10px;background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.12);transition:transform .12s,background .12s;min-width:0}
 .sx-c b{display:block;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -3263,7 +3265,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.650';
+var APP_VERSION = '8.99.651';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -17952,7 +17954,7 @@ function sumListHtml() {
   return (SUMX.L && !shown.length ? '<p>' + esc(UI.sumNone) + '</p>' : '') +
     shown.map(function (x) {
       return '<div class="sx-c' + (ex.indexOf(x[0]) >= 0 ? ' won' : '') + '" data-id="' + esc(x[0]) + '"><b>' + esc(x[1]) + '</b><span>' +
-        esc(x[3]) + ' · ' + esc(fill(UI.sumDafs, { n: x[4] })) + '</span></div>';
+        esc(fill(UI.sumDafs, { n: x[4] })) + ' · ' + esc(x[3]) + '</span></div>';
     }).join('');
 }
 function sumCntTxt() {
@@ -17963,6 +17965,7 @@ function sumPaint() {
   var el = document.getElementById('sumx');
   if (!el) return;
   var keep = el.querySelector('.sx-list'), st = keep ? keep.scrollTop : 0;
+  el.className = 'sx' + (SUMX.run ? ' run' : '');
   var h = '<div class="sx-top"><div class="sx-bar"><h2>' + esc(UI.sumH) + '</h2>' +
     '<button class="sx-x" onclick="sumClose()">' + esc(UI.sumClose) + '</button></div>' +
     sumWheel('a', UI.sumCur, true) +
@@ -18081,6 +18084,8 @@ function sumGo() {
   var key = (CFG.readKey || '').trim();
   if (!key) { SUMX.err = UI.rafNoKey; sumPaint(); return; }
   SUMX.run = true; SUMX.err = ''; SUMX.w = null; sumPaint();
+  var bx = document.querySelector('#sumx .sx-list');
+  if (bx) bx.scrollTop = 0;
   var p = { raffle: 'sumdraw', key: key, inst: SUMX.inst, amt: sumAmt(), min: sumMin(), ses: sumSS('Ses') || '', ex: sumWonAll().join(',') };
   if (SUMX.dry) p.dry = '1';
   var A = sumRunStart(), t0 = Date.now();
@@ -18109,13 +18114,39 @@ function sumVis(L) {
   var v = L.filter(function (c) { var y = c.offsetTop - box.offsetTop; return y >= a && y + c.offsetHeight <= b; });
   return v.length ? v : L;
 }
+/* שם אקראי מבין מה שעל המסך, בלי אחד מ-12 האחרונים (8.99.651 — "קפץ שוב
+   ושוב על אותם שישה"). `not` — הזוכה, שלא יודגש לפני הסוף. */
+function sumPick(A, not) {
+  var V = sumVis(sumChips()).filter(function (c) { return c !== not; });
+  var F = V.filter(function (c) { return A.rec.indexOf(c) < 0; });
+  if (!F.length) F = V.filter(function (c) { return c !== A.rec[A.rec.length - 1]; });
+  if (!F.length) F = V;
+  var c = F.length ? F[Math.floor(Math.random() * F.length)] : null;
+  if (c) { A.rec.push(c); if (A.rec.length > 12) A.rec.shift(); }
+  return c;
+}
+var sumRaf = window.requestAnimationFrame || function (f) { return setTimeout(f, 16); };
+/* בזמן ההגרלה המסך כולו הוא הרשימה (`.sx.run` מסתיר את החלק העליון),
+   והרשימה גולשת לאט למטה ולמעלה — השמות זורמים, וההדגשה רצה ביניהם. */
 function sumRunStart() {
-  var A = { on: true };
+  var A = { on: true, rec: [], dir: 1, last: Date.now() };
+  var box = document.querySelector('#sumx .sx-list');
+  var flow = function () {
+    if (!A.on || A.dec || !box) return;
+    var now = Date.now(), dt = Math.min(64, now - A.last), max = box.scrollHeight - box.clientHeight;
+    A.last = now;
+    if (max > 0) {
+      var y = box.scrollTop + A.dir * dt * 0.3;
+      if (y >= max) { y = max; A.dir = -1; } else if (y <= 0) { y = 0; A.dir = 1; }
+      box.scrollTop = y;
+    }
+    sumRaf(flow);
+  };
+  sumRaf(flow);
   var tick = function () {
     if (!A.on) return;
-    var L = sumVis(sumChips());
-    if (L.length) sumHot(L[Math.floor(Math.random() * L.length)]);
-    A.t = setTimeout(tick, 75);
+    sumHot(sumPick(A, null));
+    A.t = setTimeout(tick, 85);
   };
   tick();
   return A;
@@ -18125,7 +18156,7 @@ function sumRunFail(A, m) {
   SUMX.run = false; SUMX.err = m; sumPaint();
 }
 function sumRunEnd(A, d) {
-  clearTimeout(A.t); A.on = false;
+  clearTimeout(A.t); A.dec = true;
   var box = document.querySelector('#sumx .sx-list');
   var wc = document.querySelector('#sumx .sx-c[data-id="' + String(d.w[0]).replace(/"/g, '') + '"]');
   if (!wc && box) {
@@ -18134,17 +18165,26 @@ function sumRunEnd(A, d) {
     box = document.querySelector('#sumx .sx-list');
     wc = document.querySelector('#sumx .sx-c[data-id="' + String(d.w[0]).replace(/"/g, '') + '"]');
   }
+  var K = 24, delays = [], T = 0;
+  for (var j = 1; j < K; j++) { delays.push(75 + 560 * Math.pow(j / K, 2.2)); T += delays[j - 1]; }
+  /* הגלילה מאטה יחד עם ההדגשה, ונעצרת כשהזוכה באמצע המסך — שנייה לפני הסוף. */
   if (box && wc) {
-    var top = wc.offsetTop - box.offsetTop - box.clientHeight / 2 + wc.offsetHeight / 2;
-    try { box.scrollTo({ top: Math.max(0, top), behavior: 'smooth' }); } catch (e) { box.scrollTop = Math.max(0, top); }
+    var y0 = box.scrollTop, max = box.scrollHeight - box.clientHeight;
+    var y1 = Math.max(0, Math.min(max, wc.offsetTop - box.offsetTop - box.clientHeight / 2 + wc.offsetHeight / 2));
+    var t0 = Date.now(), dur = Math.max(800, T - 1000);
+    var glide = function () {
+      var k = Math.min(1, (Date.now() - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      box.scrollTop = y0 + (y1 - y0) * e;
+      if (k < 1 && A.on) sumRaf(glide);
+    };
+    sumRaf(glide);
   }
-  var K = 24, i = 0;
+  var i = 0;
   var step = function () {
     i++;
-    if (i >= K) { sumHot(wc); sumWin(d, wc); return; }
-    var L = sumVis(sumChips()).filter(function (c) { return c !== wc; });
-    if (L.length) sumHot(L[Math.floor(Math.random() * L.length)]);
-    setTimeout(step, 75 + 560 * Math.pow(i / K, 2.2));
+    if (i >= K) { A.on = false; sumHot(wc); sumWin(d, wc); return; }
+    sumHot(sumPick(A, wc));
+    setTimeout(step, delays[i - 1]);
   };
   step();
 }
