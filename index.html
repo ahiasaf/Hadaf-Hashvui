@@ -2942,9 +2942,12 @@ button.yr-c.auto{cursor:pointer}
 .sx-dry{display:inline-flex;align-items:center;gap:6px;font-size:.85rem;font-weight:700;color:#C9D3EC;cursor:pointer;margin-top:2px}
 .sx-cnt{margin:8px 0 2px;font-size:clamp(1rem,2.2vw,1.6rem);font-weight:900}
 .sx-msg{margin:6px 0;color:#FFB4A8;font-weight:800}
-.sx-ins{margin:4px auto 0;max-width:760px;text-align:start;font-size:.9rem}
-.sx-ins summary{cursor:pointer;font-weight:800;color:#C9D3EC;text-align:center}
-.sx-ins label{display:inline-flex;align-items:center;gap:6px;margin:4px 10px 0 0;font-weight:700}
+.sx-mr{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:8px}
+.sx-ml{font-size:clamp(1rem,2.2vw,1.5rem);font-weight:900;color:#F4CE6A}
+.sx-amt.sm{margin:0;gap:6px}
+.sx-amt.sm .sx-ar{width:clamp(40px,5vw,64px);height:clamp(26px,3.6vh,36px);font-size:1rem}
+.sx-amt.sm .sx-win{width:clamp(44px,6vw,76px);height:clamp(54px,9vh,96px);border-radius:12px;box-shadow:inset 0 4px 8px rgba(0,0,0,.25),0 0 0 3px #E5B854}
+.sx-amt.sm .sx-strip i{font-size:clamp(2rem,5vw,4.2rem)}
 .sx-list{flex:1 1 auto;overflow:auto;padding:8px 14px 24px;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px;align-content:start}
 .sx-c{padding:7px 9px;border-radius:10px;background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.12);transition:transform .12s,background .12s;min-width:0}
 .sx-c b{display:block;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -3260,7 +3263,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.649';
+var APP_VERSION = '8.99.650';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -17875,19 +17878,27 @@ function rafTbOk(ms) {
   });
 }
 
-/* ---- הגרלת סכום חיה (8.99.649) — בריף 2.12 ----
-   מי שסיים 4 דפים (sum4List_ בשרת), גלגלת סכום, והגרלה אחידה בשרת
-   (sumDraw_) לפני האנימציה — האנימציה רק מראה את התוצאה. בלי התראות
-   ובלי פרסום. "הדגמה" — אותה בחירה, בלי רישום. */
-var SUMX = { L: null, cs: [], off: {}, d: [0, 0, 0], busy: false, err: '', run: false, dry: false, won: [], dwon: [], w: null };
+/* ---- הגרלת סכום חיה (8.99.649 · 8.99.650) — בריף 2.12 ----
+   תלמידי מוסד אחד (`SUMX.inst`) שסיימו לפחות N דפים (sum4List_ בשרת),
+   שתי גלגלות ספרות — הסכום והמינימום — והגרלה אחידה בשרת (sumDraw_)
+   לפני האנימציה; האנימציה רק מראה את התוצאה. בלי התראות ובלי פרסום.
+   "הדגמה" — אותה בחירה, בלי רישום.
+   **תשתית:** המוסד הוא פרמטר. היום רק הבעלים, ורק לפיד (SUM_INST); בהמשך —
+   sumOpen(קוד) מאזור הרכז, עם הרשאה לפי מוסד בשרת. */
+var SUM_INST = 'lapid';
+var SUMX = { inst: SUM_INST, L: null, g: { a: [0, 0, 0], m: [0, 4] }, busy: false, err: '', run: false, dry: false, won: [], dwon: [], w: null };
 function sumSS(k, v) {
   try { if (v === undefined) return JSON.parse(sessionStorage.getItem('df:sum' + k) || 'null'); sessionStorage.setItem('df:sum' + k, JSON.stringify(v)); } catch (e) {}
   return null;
 }
-function sumOpen() {
+function sumOpen(inst) {
   if (document.getElementById('sumx')) return;
+  SUMX.inst = inst || SUM_INST;
   if (!sumSS('Ses')) sumSS('Ses', 's' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36));
-  SUMX.won = sumSS('Won') || []; SUMX.d = sumSS('Amt') || SUMX.d; SUMX.err = ''; SUMX.w = null; SUMX.run = false;
+  SUMX.won = sumSS('Won') || []; SUMX.err = ''; SUMX.w = null; SUMX.run = false; SUMX.L = null;
+  var a = sumSS('Amt'), m = sumSS('Min');
+  if (a && a.length === 3) SUMX.g.a = a;
+  if (m && m.length === 2) SUMX.g.m = m;
   var el = document.createElement('div');
   el.id = 'sumx'; el.className = 'sx';
   document.body.appendChild(el);
@@ -17909,56 +17920,59 @@ function sumLoad() {
   var key = (CFG.readKey || '').trim();
   if (!key) { SUMX.err = UI.rafNoKey; sumPaint(); return; }
   SUMX.busy = true; sumPaint();
-  scriptGet({ raffle: 'sum4', key: key, f: '1' }).then(function (d) {
+  scriptGet({ raffle: 'sum4', key: key, inst: SUMX.inst, f: '1' }).then(function (d) {
     SUMX.busy = false;
     if (!d || d.status !== 'ok') { SUMX.err = (d && d.message) || UI.rafNoAns; sumPaint(); return; }
-    SUMX.L = d.L || []; SUMX.cs = d.cs || []; SUMX.min = d.min || 4; SUMX.err = '';
+    SUMX.L = d.L || []; SUMX.err = '';
     sumPaint();
   })['catch'](function () { SUMX.busy = false; SUMX.err = UI.rafNoAns; sumPaint(); });
 }
-function sumAmt() { return SUMX.d[0] * 100 + SUMX.d[1] * 10 + SUMX.d[2]; }
+function sumNum(g) { var v = 0; SUMX.g[g].forEach(function (x) { v = v * 10 + x; }); return v; }
+function sumAmt() { return sumNum('a'); }
+function sumMin() { return sumNum('m'); }
 function sumWonAll() { return SUMX.dry ? SUMX.won.concat(SUMX.dwon) : SUMX.won; }
-/* מי בהגרלה עכשיו: המוסדות שנבחרו, בלי מי שכבר זכה בסשן. */
-function sumPool() {
-  var ex = sumWonAll();
-  return (SUMX.L || []).filter(function (x) { return !SUMX.off[x[2]] && ex.indexOf(x[0]) < 0; });
+/* מי על המסך: סיימו לפחות את המינימום. מי בהגרלה: בלי מי שכבר זכה בסשן. */
+function sumShown() { var m = sumMin(); return (SUMX.L || []).filter(function (x) { return m >= 1 && x[4] >= m; }); }
+function sumPool() { var ex = sumWonAll(); return sumShown().filter(function (x) { return ex.indexOf(x[0]) < 0; }); }
+function sumCanGo() { return !!(sumAmt() && sumMin() && SUMX.L && sumPool().length && !SUMX.run); }
+/* גלגלת ספרות — אותה לסכום ולמינימום. `g` — הקבוצה, `big` — הגודל. */
+function sumWheel(g, cur, big) {
+  return '<div class="sx-amt' + (big ? '' : ' sm') + '">' + (cur ? '<span class="sx-cur">' + esc(cur) + '</span>' : '') +
+    SUMX.g[g].map(function (v, i) {
+      var s = '';
+      for (var k = 0; k < 30; k++) s += '<i>' + (k % 10) + '</i>';
+      var at = ' data-g="' + g + '" data-i="' + i + '"';
+      return '<div class="sx-col"><button class="sx-ar"' + at + ' data-s="1">▲</button>' +
+        '<div class="sx-win"' + at + '><div class="sx-strip" style="transform:translateY(-' + ((10 + v) / 30 * 100) + '%)">' + s + '</div></div>' +
+        '<button class="sx-ar"' + at + ' data-s="-1">▼</button></div>';
+    }).join('') + '</div>';
 }
-function sumShown() { return (SUMX.L || []).filter(function (x) { return !SUMX.off[x[2]]; }); }
+function sumListHtml() {
+  var shown = sumShown(), ex = sumWonAll();
+  return (SUMX.L && !shown.length ? '<p>' + esc(UI.sumNone) + '</p>' : '') +
+    shown.map(function (x) {
+      return '<div class="sx-c' + (ex.indexOf(x[0]) >= 0 ? ' won' : '') + '" data-id="' + esc(x[0]) + '"><b>' + esc(x[1]) + '</b><span>' +
+        esc(x[3]) + ' · ' + esc(fill(UI.sumDafs, { n: x[4] })) + '</span></div>';
+    }).join('');
+}
+function sumCntTxt() {
+  if (!SUMX.L) return SUMX.busy ? UI.rafBusy : '';
+  return fill(UI.sumCnt, { n: sumShown().length, k: sumMin() });
+}
 function sumPaint() {
   var el = document.getElementById('sumx');
   if (!el) return;
   var keep = el.querySelector('.sx-list'), st = keep ? keep.scrollTop : 0;
-  var cols = SUMX.d.map(function (v, i) {
-    var s = '';
-    for (var k = 0; k < 30; k++) s += '<i>' + (k % 10) + '</i>';
-    return '<div class="sx-col"><button class="sx-ar" data-i="' + i + '" data-s="1">▲</button>' +
-      '<div class="sx-win" data-i="' + i + '"><div class="sx-strip" style="transform:translateY(-' + ((10 + v) / 30 * 100) + '%)">' + s + '</div></div>' +
-      '<button class="sx-ar" data-i="' + i + '" data-s="-1">▼</button></div>';
-  }).join('');
-  var shown = sumShown(), ex = sumWonAll(), allOn = !SUMX.cs.some(function (c) { return SUMX.off[c[0]]; });
   var h = '<div class="sx-top"><div class="sx-bar"><h2>' + esc(UI.sumH) + '</h2>' +
     '<button class="sx-x" onclick="sumClose()">' + esc(UI.sumClose) + '</button></div>' +
-    '<div class="sx-amt"><span class="sx-cur">' + esc(UI.sumCur) + '</span>' + cols + '</div>' +
-    '<button id="sx-go" class="sx-go" onclick="sumGo()"' + (sumAmt() && SUMX.L && sumPool().length && !SUMX.run ? '' : ' disabled') + '>' + esc(UI.sumDraw) + '</button>' +
+    sumWheel('a', UI.sumCur, true) +
+    '<button id="sx-go" class="sx-go" onclick="sumGo()"' + (sumCanGo() ? '' : ' disabled') + '>' + esc(UI.sumDraw) + '</button>' +
     '<label class="sx-dry"><input type="checkbox"' + (SUMX.dry ? ' checked' : '') + (SUMX.run ? ' disabled' : '') +
-      ' onchange="SUMX.dry=this.checked;sumPaint()"> ' + esc(UI.sumDry) + '</label>';
-  if (SUMX.err) h += '<div class="sx-msg">' + esc(SUMX.err) + '</div>';
-  if (!SUMX.L) h += '<div class="sx-cnt">' + esc(SUMX.busy ? UI.rafBusy : '') + '</div>';
-  else {
-    h += '<div class="sx-cnt">' + esc(fill(UI.sumCnt, { n: shown.length, k: SUMX.min })) + '</div>';
-    if (SUMX.cs.length > 1) {
-      h += '<details class="sx-ins"><summary>' + esc(fill(UI.sumInsts, { s: allOn ? UI.sumInstAll : SUMX.cs.filter(function (c) { return !SUMX.off[c[0]]; }).length })) + '</summary>' +
-        SUMX.cs.slice().sort(function (a, b) { return a[1] < b[1] ? -1 : 1; }).map(function (c) {
-          return '<label><input type="checkbox"' + (SUMX.off[c[0]] ? '' : ' checked') + (SUMX.run ? ' disabled' : '') +
-            ' onchange="sumIns(\'' + esc(c[0]) + '\',this.checked)"> ' + esc(c[1] || c[0]) + '</label>';
-        }).join('') + '</details>';
-    }
-  }
-  h += '</div><div class="sx-list">' + (SUMX.L && !shown.length ? '<p>' + esc(UI.sumNone) + '</p>' : '') +
-    shown.map(function (x) {
-      return '<div class="sx-c' + (ex.indexOf(x[0]) >= 0 ? ' won' : '') + '" data-id="' + esc(x[0]) + '"><b>' + esc(x[1]) + '</b><span>' +
-        esc(x[3]) + ' · ' + esc(fill(UI.sumDafs, { n: x[4] })) + '</span></div>';
-    }).join('') + '</div><canvas class="sx-cf"></canvas>';
+      ' onchange="SUMX.dry=this.checked;sumPaint()"> ' + esc(UI.sumDry) + '</label>' +
+    (SUMX.err ? '<div class="sx-msg">' + esc(SUMX.err) + '</div>' : '') +
+    '<div class="sx-mr"><span class="sx-ml">' + esc(UI.sumMinL) + '</span>' + sumWheel('m', '', false) + '</div>' +
+    '<div class="sx-cnt">' + esc(sumCntTxt()) + '</div>' +
+    '</div><div class="sx-list">' + sumListHtml() + '</div><canvas class="sx-cf"></canvas>';
   if (SUMX.w) {
     var w = SUMX.w;
     h += '<div class="sx-wn"><h3>' + esc(UI.sumWinH) + '</h3><div class="nm">' + esc(w.w[1]) + '</div><div class="in">' + esc(w.w[3]) + '</div>' +
@@ -17971,58 +17985,67 @@ function sumPaint() {
   if (nl) nl.scrollTop = st;
   sumWire(el);
 }
-function sumIns(c, on) { if (on) delete SUMX.off[c]; else SUMX.off[c] = 1; sumPaint(); }
+/* המינימום השתנה — רק הרשימה והמונה, בלי לצייר מחדש את הגלגלות
+   (לחיצה ארוכה ממשיכה על אותו כפתור). */
+function sumRelist() {
+  var l = document.querySelector('#sumx .sx-list'), c = document.querySelector('#sumx .sx-cnt');
+  if (l) l.innerHTML = sumListHtml();
+  if (c) c.textContent = sumCntTxt();
+  sumBtn();
+}
 /* ---- הגלגלת: חץ, לחיצה ארוכה, וגרירה במגע/בעכבר ---- */
-function sumStrip(i) { var w = document.querySelectorAll('#sumx .sx-win')[i]; return w ? w.firstChild : null; }
-function sumSet(i, step) {
+function sumStrip(g, i) { var w = document.querySelector('#sumx .sx-win[data-g="' + g + '"][data-i="' + i + '"]'); return w ? w.firstChild : null; }
+function sumSaved(g) {
+  sumSS(g === 'a' ? 'Amt' : 'Min', SUMX.g[g]);
+  if (g === 'm') sumRelist(); else sumBtn();
+}
+function sumSet(g, i, step) {
   if (SUMX.run) return;
   /* ▲ מעלה את הספרה: הרצועה זזה כך שהספרה הבאה עולה מלמטה. */
-  var s = sumStrip(i), v = SUMX.d[i], to = 10 + v + step;
-  SUMX.d[i] = (v + step + 10) % 10;
-  sumSS('Amt', SUMX.d);
+  var s = sumStrip(g, i), v = SUMX.g[g][i], to = 10 + v + step;
+  SUMX.g[g][i] = (v + step + 10) % 10;
   if (s) {
     s.className = 'sx-strip go';
     s.style.transform = 'translateY(-' + (to / 30 * 100) + '%)';
     clearTimeout(s._t);
-    s._t = setTimeout(function () { sumSnap(i); }, 340);
+    s._t = setTimeout(function () { sumSnap(g, i); }, 340);
   }
-  sumBtn();
+  sumSaved(g);
 }
-function sumSnap(i) {
-  var s = sumStrip(i);
+function sumSnap(g, i) {
+  var s = sumStrip(g, i);
   if (!s) return;
   s.className = 'sx-strip';
-  s.style.transform = 'translateY(-' + ((10 + SUMX.d[i]) / 30 * 100) + '%)';
+  s.style.transform = 'translateY(-' + ((10 + SUMX.g[g][i]) / 30 * 100) + '%)';
 }
 function sumBtn() {
   var b = document.getElementById('sx-go');
-  if (b) b.disabled = !(sumAmt() && SUMX.L && sumPool().length && !SUMX.run);
+  if (b) b.disabled = !sumCanGo();
 }
 function sumWire(el) {
   var ars = el.querySelectorAll('.sx-ar');
   Array.prototype.forEach.call(ars, function (b) {
-    var i = +b.getAttribute('data-i'), st = +b.getAttribute('data-s'), t1 = null, t2 = null, fired = false;
+    var g = b.getAttribute('data-g'), i = +b.getAttribute('data-i'), st = +b.getAttribute('data-s'), t1 = null, t2 = null, fired = false;
     var stop = function () { clearTimeout(t1); clearInterval(t2); t1 = t2 = null; };
     var down = function (e) {
       if (e.cancelable) e.preventDefault();
-      stop(); fired = true; sumSet(i, st);
-      t1 = setTimeout(function () { t2 = setInterval(function () { sumSet(i, st); }, 160); }, 450);
+      stop(); fired = true; sumSet(g, i, st);
+      t1 = setTimeout(function () { t2 = setInterval(function () { sumSet(g, i, st); }, 160); }, 450);
     };
     b.addEventListener('touchstart', down);
     b.addEventListener('mousedown', down);
     ['touchend', 'touchcancel', 'mouseup', 'mouseleave'].forEach(function (k) { b.addEventListener(k, stop); });
     /* מקלדת (Enter/רווח) — click בלי mousedown */
-    b.addEventListener('click', function () { if (!fired) sumSet(i, st); fired = false; });
+    b.addEventListener('click', function () { if (!fired) sumSet(g, i, st); fired = false; });
   });
   var wins = el.querySelectorAll('.sx-win');
   Array.prototype.forEach.call(wins, function (w) {
-    var i = +w.getAttribute('data-i'), y0 = null, H = 0, base = 0;
+    var g = w.getAttribute('data-g'), i = +w.getAttribute('data-i'), y0 = null, H = 0, base = 0;
     var yOf = function (e) { return e.touches && e.touches.length ? e.touches[0].clientY : e.clientY; };
     var move = function (e) {
       if (y0 === null) return;
       if (e.cancelable) e.preventDefault();
-      var dy = yOf(e) - y0, s = w.firstChild;
-      s.style.transform = 'translateY(' + (-(base * H) + dy) + 'px)';
+      w.firstChild.style.transform = 'translateY(' + (-(base * H) + yOf(e) - y0) + 'px)';
     };
     var up = function (e) {
       if (y0 === null) return;
@@ -18030,20 +18053,18 @@ function sumWire(el) {
       var k = Math.round(-(y - y0) / H);
       y0 = null;
       document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up);
-      if (!k) { sumSnap(i); return; }
+      if (!k) { sumSnap(g, i); return; }
       /* גרירה למעלה = ספרה גדולה יותר, כמו מונה */
-      var s = w.firstChild, to = base + k;
-      SUMX.d[i] = ((SUMX.d[i] + k) % 10 + 10) % 10;
-      sumSS('Amt', SUMX.d);
-      to = Math.max(0, Math.min(29, to));
+      var s = w.firstChild, to = Math.max(0, Math.min(29, base + k));
+      SUMX.g[g][i] = ((SUMX.g[g][i] + k) % 10 + 10) % 10;
       s.className = 'sx-strip go';
       s.style.transform = 'translateY(-' + (to / 30 * 100) + '%)';
-      setTimeout(function () { sumSnap(i); }, 340);
-      sumBtn();
+      setTimeout(function () { sumSnap(g, i); }, 340);
+      sumSaved(g);
     };
     var down = function (e) {
       if (SUMX.run) return;
-      H = w.offsetHeight || 1; base = 10 + SUMX.d[i]; y0 = yOf(e);
+      H = w.offsetHeight || 1; base = 10 + SUMX.g[g][i]; y0 = yOf(e);
       w.firstChild.className = 'sx-strip';
       if (!e.touches) { document.addEventListener('mousemove', move); document.addEventListener('mouseup', up); }
     };
@@ -18051,25 +18072,23 @@ function sumWire(el) {
     w.addEventListener('touchmove', move, { passive: false });
     w.addEventListener('touchend', up);
     w.addEventListener('mousedown', down);
-    w.addEventListener('wheel', function (e) { e.preventDefault(); sumSet(i, e.deltaY < 0 ? 1 : -1); }, { passive: false });
+    w.addEventListener('wheel', function (e) { e.preventDefault(); sumSet(g, i, e.deltaY < 0 ? 1 : -1); }, { passive: false });
   });
 }
 /* ---- ההגרלה: השרת בוחר, ורק אז ההדגשה נעצרת על הזוכה ---- */
 function sumGo() {
-  if (SUMX.run || !sumAmt() || !sumPool().length) return;
+  if (!sumCanGo()) return;
   var key = (CFG.readKey || '').trim();
   if (!key) { SUMX.err = UI.rafNoKey; sumPaint(); return; }
   SUMX.run = true; SUMX.err = ''; SUMX.w = null; sumPaint();
-  var on = SUMX.cs.filter(function (c) { return !SUMX.off[c[0]]; }).map(function (c) { return c[0]; });
-  var p = { raffle: 'sumdraw', key: key, amt: sumAmt(), ses: sumSS('Ses') || '', ex: sumWonAll().join(',') };
-  if (on.length < SUMX.cs.length) p.insts = on.join(',');
+  var p = { raffle: 'sumdraw', key: key, inst: SUMX.inst, amt: sumAmt(), min: sumMin(), ses: sumSS('Ses') || '', ex: sumWonAll().join(',') };
   if (SUMX.dry) p.dry = '1';
   var A = sumRunStart(), t0 = Date.now();
   scriptGet(p).then(function (d) {
-    if (!d || d.status !== 'ok' || !d.w) { sumRunFail((d && d.message) || UI.rafNoAns); return; }
+    if (!d || d.status !== 'ok' || !d.w) { sumRunFail(A, (d && d.message) || UI.rafNoAns); return; }
     /* לפחות שתי שניות של ריצה מהירה, ואז ההאטה (כ-6 שנ'). */
     setTimeout(function () { sumRunEnd(A, d); }, Math.max(0, 2000 - (Date.now() - t0)));
-  })['catch'](function () { sumRunFail(UI.rafNoAns); });
+  })['catch'](function () { sumRunFail(A, UI.rafNoAns); });
 }
 function sumAgain() { SUMX.w = null; sumPaint(); sumGo(); }
 function sumBack() { SUMX.w = null; sumPaint(); }
@@ -18101,7 +18120,8 @@ function sumRunStart() {
   tick();
   return A;
 }
-function sumRunFail(m) {
+function sumRunFail(A, m) {
+  clearTimeout(A.t); A.on = false;
   SUMX.run = false; SUMX.err = m; sumPaint();
 }
 function sumRunEnd(A, d) {

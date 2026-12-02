@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 304;
+var SCRIPT_VERSION = 305;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -12048,17 +12048,28 @@ function raffleDraw_(P) {
    הכרטיסים לא משתנים. הגרלה כללית שעוד לא פורסמה — חוזרת היא (לחיצה
    כפולה, רענון); אחרי פרסום אפשר עוד אחת. */
 /* ============================================================
-   הגרלת סכום חיה (8.99.649 · SCRIPT_VERSION 304) — בריף 2.12.
+   הגרלת סכום חיה (8.99.649 · 8.99.650 · SCRIPT_VERSION 305) — בריף 2.12.
    ============================================================
-   הרשימה: כל מי שסיים לפחות 4 דפים שלמים מתחילת התוכנית (lrnKeys_ —
-   שני העמודים / לב. לבד / נוכחות), דף שונה = מסכת·דף, אחרי איחוד
-   החשבונות (rafPpl_ — alias ו-target). בלי סינון דקות/כרטיסים. בחוץ —
-   כמו בהגרלה הכללית (rafWhy_): בדיקה, הורים, "אחר"/ריק, לפיד. זוכה קודם
-   נשאר. ההגרלה — אחידה (rafPick_, UUID של גוגל), בשרת, לפני האנימציה.
+   **תשתית לכל מוסד:** `inst` = קוד המוסד (היום הלקוח שולח רק `lapid`;
+   בהמשך — רכז מוסד לתלמידי המוסד שלו. אין כאן נעילה ללפיד).
+   הרשימה: תלמידי המוסד עם מספר הדפים השלמים השונים שסיימו מתחילת
+   התוכנית (lrnKeys_ — שני העמודים / לב. לבד / נוכחות; דף = מסכת·דף),
+   אחרי איחוד החשבונות (rafPpl_ alias+target). בחוץ: בדיקה והורים.
+   הסף (`min`, ברירת מחדל 4) — בגלגלת; השרת מחזיר כל מי שסיים דף
+   אחד לפחות, והלקוח מסנן. ההגרלה מסננת שוב בשרת לפי `min`. בלי דקות/
+   כרטיסים; זוכה קודם נשאר. אחידה (rafPick_, UUID), בשרת, לפני האנימציה.
    **נוגעת רק בלשונית "הגרלת סכום"** — לא ב"הגרלות", לא בכרטיסים, ובלי
    התראות. `dry=1` — הדגמה: אותה בחירה, בלי רישום. */
 var SUM_MIN_ = 4, SUM_TAB_ = 'הגרלת סכום';
-function sum4Calc_() {
+function sumInst_(P) {
+  var c = String(P.inst || '').trim();
+  return /^[a-z]{2,20}$/.test(c) && c !== 'other' ? c : '';
+}
+function sumMin_(P) {
+  var m = parseInt(P.min, 10);
+  return m >= 1 && m <= 999 ? m : SUM_MIN_;
+}
+function sum4Calc_(inst) {
   var P = rafPpl_(), ppl = P.ppl, nm = rafInstNm_();
   var canon = function (x) { var a = P.alias[x] || x; return a ? P.target[a] || a : ''; };
   var K = lrnKeys_(false, canon), D = {};
@@ -12067,38 +12078,35 @@ function sum4Calc_() {
     if (!o.whole) return;
     (D[o.id] = D[o.id] || {})[o.mas + '|' + o.base] = 1;
   });
-  var L = [], skip = { test: 0, par: 0, other: 0, lapid: 0 }, noId = 0;
+  var L = [];
   Object.keys(D).forEach(function (id) {
-    var n = Object.keys(D[id]).length;
-    if (n < SUM_MIN_) return;
     var p = ppl[id];
-    if (!p) { noId++; return; }
-    var why = rafWhy_(p);
-    if (why) { skip[why]++; return; }
-    L.push({ id: p.id, ids: p.ids, name: (p.name + ' ' + p.last).trim(), c: p.code, inst: p.inst || nm[p.code] || '', n: n });
+    if (!p || p.test || p.role === 'הורה' || p.code !== inst) return;
+    L.push({ id: p.id, ids: p.ids, name: (p.name + ' ' + p.last).trim(), c: p.code, inst: p.inst || nm[p.code] || '',
+             n: Object.keys(D[id]).length });
   });
   L.sort(function (a, b) { return a.name < b.name ? -1 : a.name > b.name ? 1 : 0; });
-  return { L: L, skip: skip, noId: noId, at: new Date().toISOString() };
+  return { L: L, at: new Date().toISOString() };
 }
-/* המטמון — שלוש דקות: ההגרלה מגרילה מאותה רשימה שעל המסך. f=1 — טרי. */
-function sum4Get_(fresh) {
-  var rc = CacheService.getScriptCache(), hit = fresh ? null : bigGet_(rc, 'sum4');
+/* המטמון — שלוש דקות לכל מוסד: ההגרלה מגרילה מאותה רשימה שעל המסך. f=1 — טרי. */
+function sum4Get_(inst, fresh) {
+  var rc = CacheService.getScriptCache(), key = 'sum4:' + inst, hit = fresh ? null : bigGet_(rc, key);
   if (hit && hit.L) return hit;
-  var S = sum4Calc_();
-  bigPut_(rc, 'sum4', S, 180);
+  var S = sum4Calc_(inst);
+  bigPut_(rc, key, S, 180);
   return S;
 }
 function sum4List_(P, fresh) {
-  var S = sum4Get_(fresh), cs = {};
-  S.L.forEach(function (x) { cs[x.c] = cs[x.c] || x.inst; });
-  return { status: 'ok', at: S.at, min: SUM_MIN_, skip: S.skip, noId: S.noId,
-           cs: Object.keys(cs).map(function (c) { return [c, cs[c]]; }),
+  var inst = sumInst_(P);
+  if (!inst) return { status: 'error', message: 'לא נבחר מוסד' };
+  var S = sum4Get_(inst, fresh);
+  return { status: 'ok', at: S.at, inst: inst, min: SUM_MIN_,
            L: S.L.map(function (x) { return [x.id, x.name, x.c, x.inst, x.n]; }) };
 }
 function sumDraw_(P) {
-  var amt = parseInt(P.amt, 10);
+  var inst = sumInst_(P), min = sumMin_(P), amt = parseInt(P.amt, 10);
+  if (!inst) return { status: 'error', message: 'לא נבחר מוסד' };
   if (!(amt >= 1 && amt <= 999)) return { status: 'error', message: 'לא נקבע סכום' };
-  var only = String(P.insts || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean);
   var ses = String(P.ses || '').replace(/[^\w-]/g, '').slice(0, 40), dry = String(P.dry || '') === '1';
   /* זכו כבר בסשן הזה — מהגיליון (גם אחרי רענון), ומהמכשיר (גם בהדגמה). */
   var won = {};
@@ -12114,22 +12122,22 @@ function sumDraw_(P) {
       }
     }
   }
-  var S = sum4Get_(false);
+  var S = sum4Get_(inst, false);
   var L = S.L.filter(function (x) {
-    if (only.length && only.indexOf(x.c) < 0) return false;
+    if (x.n < min) return false;
     return !(won[x.id] || x.ids.some(function (y) { return won[y]; }));
   });
   if (!L.length) return { status: 'error', message: 'אין מי להגריל' };
   var w = L[rafPick_(L.length)], rid = 'S' + Utilities.getUuid().slice(0, 8);
   if (!dry) {
     appendCols_(SUM_TAB_, [
-      ['מזהה הגרלה', rid], ['סכום', amt], ['זוכה', w.id], ['מזהי הזוכה', w.ids.join(' ')],
+      ['מזהה הגרלה', rid], ['סכום', amt], ['מינימום דפים', min], ['זוכה', w.id], ['מזהי הזוכה', w.ids.join(' ')],
       ['שם הזוכה', w.name], ['ישיבה', w.inst], ['קוד ישיבה', w.c], ['דפים', w.n],
-      ['משתתפים', L.length], ['מוסדות', only.join(',')], ['רשימה מ', S.at], ['סשן', ses],
+      ['משתתפים', L.length], ['מוסדות', inst], ['רשימה מ', S.at], ['סשן', ses],
       ['מבצע', String(P.who || 'רכז').slice(0, 40)]
     ]);
   }
-  return { status: 'ok', rid: dry ? '' : rid, dry: dry ? 1 : 0, amt: amt, n: L.length,
+  return { status: 'ok', rid: dry ? '' : rid, dry: dry ? 1 : 0, amt: amt, min: min, n: L.length,
            w: [w.id, w.name, w.c, w.inst, w.n] };
 }
 
