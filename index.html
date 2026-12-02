@@ -3284,7 +3284,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.654';
+var APP_VERSION = '8.99.655';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -17997,7 +17997,7 @@ function sumPaint() {
     '</div><div class="sx-list">' + sumListHtml() + '</div><canvas class="sx-cf"></canvas>';
   if (SUMX.w) {
     var w = SUMX.w;
-    h += '<div class="sx-wn"><h3>' + esc(UI.sumWinH) + '</h3><div class="nm">' + esc(w.w[1]) + '</div><div class="in">' + esc(w.w[3]) + '</div>' +
+    h += '<div class="sx-wn"><h3>' + esc(UI.sumWinH) + '</h3><div class="nm">' + esc(w.w[1]) + '</div><div class="in">' + esc(fill(UI.sumDafs, { n: w.w[4] })) + '</div>' +
       '<div class="am">' + esc(w.amt + ' ' + UI.sumCur) + '</div>' + (w.dry ? '<div class="dr">' + esc(UI.sumDryOn) + '</div>' : '') +
       '<div class="bt"><button class="sx-go" onclick="sumAgain()"' + (sumPool().length ? '' : ' disabled') + '>' + esc(UI.sumAgain) + '</button>' +
       '<button class="sx-x" onclick="sumBack()">' + esc(UI.sumBack) + '</button></div></div>';
