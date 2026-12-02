@@ -440,7 +440,7 @@ function student() {
    הרבנים — כמו "מי רשום" של צמאה: שכבה, ולכל כיתה מי ענה ומה קיבל.
    ============================================================ */
 function rabbis() {
-  var key = String((lj('df:cfg') || {}).readKey || '').trim(), R = null, G = ls('df:hqRg') || '';
+  var key = String((lj('df:cfg') || {}).readKey || '').trim(), R = null, G = ls('df:hqRg') || '', C = ls('df:hqRc') || '';
   function load() {
     if (!VKEY && !key) return say(UI.hqDenied);
     if (!R) say(UI.hqLoad);
@@ -457,10 +457,15 @@ function rabbis() {
     var gs = GRADES.filter(function (g) { return have[g]; });
     if (gs.indexOf(G) < 0) G = gs[0];
     var m = Math.floor((Date.now() - Date.parse(R.at)) / 60000);
-    var h = '<p class="up">' + esc(m < 1 ? UI.hqRUpNow : tp(UI.hqRUp, { m: m })) + '</p><div class="card"><div class="chips">' +
-      gs.map(function (g) { return '<button type="button" data-g="' + g + '"' + (g === G ? ' class="on"' : '') + '>' + grD(g) + '</button>'; }).join('') + '</div></div>';
+    /* שכבה ← כיתה, כמו בקישור התלמידים. */
+    var cs = R.cls.filter(function (c) { return c.g === G; }).map(function (c) { return c.c; });
+    if (cs.indexOf(C) < 0) C = '';
+    var h = '<p class="up">' + esc(m < 1 ? UI.hqRUpNow : tp(UI.hqRUp, { m: m })) + '</p><div class="card"><h3>' + esc(UI.hqGr) + '</h3><div class="chips">' +
+      gs.map(function (g) { return '<button type="button" data-g="' + g + '"' + (g === G ? ' class="on"' : '') + '>' + grD(g) + '</button>'; }).join('') + '</div>' +
+      '<h3 style="margin-top:16px">' + esc(UI.hqCls) + '</h3><div class="chips">' +
+      cs.map(function (c) { return '<button type="button" data-c="' + esc(c) + '"' + (c === C ? ' class="on"' : '') + '>' + esc(clsD(G, c)) + '</button>'; }).join('') + '</div></div>';
     R.cls.forEach(function (c) {
-      if (c.g !== G) return;
+      if (c.g !== G || c.c !== C) return;
       h += '<div class="grp">' + esc(tp(UI.hqRCls, { gc: clsD(c.g, c.c), n: c.n, t: c.tot })) + '</div><div class="list">';
       c.st.forEach(function (s) {
         if (s.m == null) { h += '<div class="row no"><span class="t"><b>' + esc(s.n) + '</b><small>' + esc(UI.hqRNo) + '</small></span></div>'; return; }
@@ -472,7 +477,8 @@ function rabbis() {
       h += '</div>';
     });
     paint(h);
-    each('[data-g]', function (b) { b.onclick = function () { G = b.getAttribute('data-g'); lset('df:hqRg', G); draw(); }; });
+    each('[data-g]', function (b) { b.onclick = function () { var g = b.getAttribute('data-g'); if (g !== G) { G = g; C = ''; lset('df:hqRg', G); lset('df:hqRc', ''); } draw(); }; });
+    each('[data-c]', function (b) { b.onclick = function () { C = b.getAttribute('data-c'); lset('df:hqRc', C); draw(); }; });
   }
   setInterval(function () { if (!document.hidden && R) load(); }, 60000);
   setInterval(function () { if (!document.hidden && R) draw(); }, 30000);
