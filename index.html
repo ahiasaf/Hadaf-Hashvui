@@ -3217,7 +3217,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.645';
+var APP_VERSION = '8.99.646';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -18337,7 +18337,7 @@ function hqaResHtml() {
   R.cls.forEach(function (c) { have[c.g] = 1; });
   var gs = GO.filter(function (g) { return have[g]; }), g = gs.indexOf(HQA.g) >= 0 ? HQA.g : gs[0];
   var h = '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">' +
-    gs.map(function (x) { return '<button class="btn' + (x === g ? '' : ' g') + '" type="button" onclick="hqaG(\'' + esc(x) + '\')">' + esc(tzmGrD(x)) + '</button>'; }).join('') + '</div>';
+    gs.map(function (x) { return '<button class="btn' + (x === g ? ' p' : ' g') + '" type="button" onclick="hqaG(\'' + esc(x) + '\')">' + esc(tzmGrD(x)) + '</button>'; }).join('') + '</div>';
   R.cls.forEach(function (c) {
     if (c.g !== g) return;
     h += '<div style="margin:14px 0 4px;padding:8px 12px;border-radius:10px;background:#EEF2F8;font-weight:900;font-size:1.05rem">' +
@@ -18450,7 +18450,7 @@ function hqaEdHtml() {
   h += '<p class="h"><b>' + esc(UI.hqAImg) + '</b></p>' + (e.img ? '<img class="hq-img" alt="" src="' + esc(e.img) + '"><button class="btn g" type="button" onclick="hqaImgDel()">' + esc(UI.hqAImgDel) + '</button>' : '') +
     '<input id="hq-ei" type="file" accept="image/*" onchange="hqaImg(this)">';
   if (d && d.rows > 0) h += '<div class="cond" style="margin:10px 0">' + esc(fill(UI.hqAWarn, { n: d.rows })) + '</div>';
-  h += '<div class="hq-bt"><button class="btn" id="hq-sv" type="button"' + b + ' onclick="hqaSave()">' + esc(UI.hqASave) + '</button>' +
+  h += '<div class="hq-bt"><button class="btn p" id="hq-sv" type="button"' + b + ' onclick="hqaSave()">' + esc(UI.hqASave) + '</button>' +
     '<button class="btn g" type="button"' + b + ' onclick="HQA.ed=null;hqaPaint()">' + esc(UI.hqACancel) + '</button></div></div>';
   return h;
 }
@@ -18464,11 +18464,11 @@ function hqaPaint() {
   if (HQA.ed) HQA.tab = 'q';
   var T = [['m', UI.hqATabMain], ['r', UI.hqAResH], ['q', UI.hqAQs]];
   h += '<div class="hq-tabs">' + T.map(function (t) {
-    return '<button class="btn' + (HQA.tab === t[0] ? '' : ' g') + '" type="button" onclick="hqaTab(\'' + t[0] + '\')">' + esc(t[1]) + '</button>';
+    return '<button class="btn' + (HQA.tab === t[0] ? ' p' : ' g') + '" type="button" onclick="hqaTab(\'' + t[0] + '\')">' + esc(t[1]) + '</button>';
   }).join('') + '</div>';
   if (HQA.tab === 'm') {
     h += '<p class="hq-st' + (d.open ? ' on' : '') + '">' + esc(d.open ? UI.hqAOpen : UI.hqAClosed) + '</p>' +
-      '<button class="btn' + (d.open ? ' g' : '') + '" type="button"' + b + ' onclick="hqaOpen(' + (d.open ? 0 : 1) + ')">' +
+      '<button class="btn' + (d.open ? ' g' : ' p') + '" type="button"' + b + ' onclick="hqaOpen(' + (d.open ? 0 : 1) + ')">' +
       esc(d.open ? UI.hqACloseBtn : UI.hqAOpenBtn) + '</button>';
     var link = function (t, url) {
       return '<p class="h" style="margin-top:14px"><b>' + esc(t) + '</b></p><input readonly dir="ltr" class="hq-lnk" value="' + esc(url) +
@@ -18490,7 +18490,7 @@ function hqaPaint() {
         '<button class="btn g" type="button"' + b + (i < d.qs.length - 1 ? '' : ' disabled') + ' onclick="hqaMove(\'' + q.id + '\', 1)">↓</button>' +
         '<button class="btn g" type="button"' + b + ' onclick="hqaDel(\'' + q.id + '\')">' + esc(UI.hqADel) + '</button></div></div>';
     });
-    h += HQA.ed && !HQA.ed.id ? hqaEdHtml() : '<button class="btn" type="button"' + b + ' onclick="hqaEdit(\'\')">' + esc(UI.hqAAdd) + '</button>';
+    h += HQA.ed && !HQA.ed.id ? hqaEdHtml() : '<button class="btn p" type="button"' + b + ' onclick="hqaEdit(\'\')">' + esc(UI.hqAAdd) + '</button>';
   }
   el.innerHTML = h + '</div>';
 }
@@ -18578,12 +18578,12 @@ function busAdmHtml() {
   var o = location.origin + '/bus?w=';
   return '<div style="margin-bottom:16px;padding:12px;border-radius:14px;background:#EEF2F8">' +
     '<p class="h" style="margin:0 0 10px"><b style="font-size:1.1rem">' + esc(UI.busAdmH) + '</b></p>' +
-    '<a class="btn" style="display:block;text-align:center;text-decoration:none;padding:12px;margin-bottom:12px" href="/bus?w=adm" target="_blank" rel="noopener">' + esc(UI.busAdmOpen) + '</a>' +
+    '<a class="btn p" style="display:block;text-align:center;text-decoration:none;padding:12px;margin-bottom:12px" href="/bus?w=adm" target="_blank" rel="noopener">' + esc(UI.busAdmOpen) + '</a>' +
     lk(UI.busAdmP, o + 'p&x=' + encodeURIComponent(d.p)) + lk(UI.busAdmA, o + 'a&x=' + encodeURIComponent(d.a)) +
     '<div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin-bottom:8px">' +
     '<label style="flex:1;font-weight:700;font-size:.9rem">' + esc(UI.busAdmCap) + '<input id="bus-cap" type="number" min="1" max="199" oninput="BUSA.ed.cap=this.value" value="' + esc(BUSA.ed.cap != null ? BUSA.ed.cap : d.cap) + '" style="display:block;width:100%;box-sizing:border-box;padding:8px;border:1px solid #ddd;border-radius:8px"></label>' +
     '<label style="flex:1;font-weight:700;font-size:.9rem">' + esc(UI.busAdmCnt) + '<input id="bus-cnt" type="number" min="1" max="39" oninput="BUSA.ed.cnt=this.value" value="' + esc(BUSA.ed.cnt != null ? BUSA.ed.cnt : d.cnt) + '" style="display:block;width:100%;box-sizing:border-box;padding:8px;border:1px solid #ddd;border-radius:8px"></label>' +
-    '<button class="btn" type="button" onclick="busAdmSave()">' + esc(UI.busAdmSave) + '</button></div>' +
+    '<button class="btn p" type="button" onclick="busAdmSave()">' + esc(UI.busAdmSave) + '</button></div>' +
     '<p class="h" style="margin:0">' + esc(UI.busAdmTabs) + '</p></div>';
 }
 function tzmLoad() {
