@@ -3286,7 +3286,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.658';
+var APP_VERSION = '8.99.659';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -17928,16 +17928,63 @@ function sumOpen(inst) {
   try { history.pushState({ sumx: 1 }, ''); } catch (e) {}
   sumPaint();
   sumLoad();
+  sumMusLoad();
+}
+/* 8.99.659 (אחיאסף): מנגינה (שמע בלבד — נגן יוטיוב בלתי נראה, ui.sumSong) מתחילה עם
+   ההגרלה, ובזכייה דועכת בהדרגה עד שקט. ריק / יוטיוב חסום — ההגרלה בלי מנגינה. */
+var SUM_YT = { p: null, ok: false, t: 0 };
+function sumYtId() { return (String(UI.sumSong || '').match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/) || [])[1] || ''; }
+function sumMusLoad() {
+  var id = sumYtId();
+  if (!id || SUM_YT.p) return;
+  var box = document.createElement('div');
+  box.style.cssText = 'position:fixed;left:0;bottom:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none';
+  box.innerHTML = '<div id="sum-yt"></div>';
+  document.body.appendChild(box);
+  var mk = function () {
+    SUM_YT.p = new YT.Player('sum-yt', { videoId: id, width: 200, height: 113,
+      playerVars: { controls: 0, rel: 0, playsinline: 1, loop: 1, playlist: id, modestbranding: 1 },
+      events: { onReady: function () { SUM_YT.ok = true; } } });
+  };
+  if (window.YT && YT.Player) { mk(); return; }
+  var prev = window.onYouTubeIframeAPIReady;
+  window.onYouTubeIframeAPIReady = function () { if (prev) try { prev(); } catch (e) {} mk(); };
+  var sc = document.createElement('script');
+  sc.src = 'https://www.youtube.com/iframe_api';
+  document.head.appendChild(sc);
+}
+function sumMusPlay() {
+  var p = SUM_YT.p;
+  clearInterval(SUM_YT.t);
+  if (!p || !SUM_YT.ok) return;
+  try { p.setVolume(100); p.seekTo(0, true); p.playVideo(); } catch (e) {}
+}
+/* דעיכה נעימה — כארבע שניות, ואז עצירה. */
+function sumMusFade(ms) {
+  var p = SUM_YT.p;
+  clearInterval(SUM_YT.t);
+  if (!p || !SUM_YT.ok) return;
+  var t0 = Date.now(), D = ms || 4000;
+  SUM_YT.t = setInterval(function () {
+    var k = Math.min(1, (Date.now() - t0) / D);
+    try { p.setVolume(Math.round(100 * Math.pow(1 - k, 2))); } catch (e) {}
+    if (k >= 1) { clearInterval(SUM_YT.t); try { p.pauseVideo(); p.setVolume(100); } catch (e) {} }
+  }, 60);
+}
+function sumMusStop() {
+  clearInterval(SUM_YT.t);
+  try { if (SUM_YT.p && SUM_YT.ok) SUM_YT.p.pauseVideo(); } catch (e) {}
 }
 function sumClose() {
   if (SUMX.run) return;
+  sumMusStop();
   var el = document.getElementById('sumx');
   if (el) el.parentNode.removeChild(el);
   if (history.state && history.state.sumx) { try { history.back(); } catch (e) {} }
 }
 window.addEventListener('popstate', function () {
   var el = document.getElementById('sumx');
-  if (el && !SUMX.run) el.parentNode.removeChild(el);
+  if (el && !SUMX.run) { el.parentNode.removeChild(el); sumMusStop(); }
 });
 function sumLoad() {
   var key = (CFG.readKey || '').trim();
@@ -18111,6 +18158,7 @@ function sumGo() {
   if (SUMX.dry) p.dry = '1';
   /* קודם כולם מתערבבים (sumShuffle), ורק אז הריצה. הבקשה לשרת יוצאת מיד,
      והתשובה ממתינה לסוף הערבוב. */
+  sumMusPlay();
   var st = { A: null, d: null, err: '' };
   var fin = function () {
     if (!st.A) return;
@@ -18255,6 +18303,7 @@ function sumRunStart() {
   return A;
 }
 function sumRunFail(A, m) {
+  sumMusFade(1200);
   clearTimeout(A.t); A.on = false;
   SUMX.run = false; SUMX.err = m; sumPaint();
 }
@@ -18304,6 +18353,7 @@ function sumRunEnd(A, d) {
   step();
 }
 function sumWin(d, wc) {
+  sumMusFade(4000);
   if (wc) wc.className = wc.className.replace(' hot', '') + ' big';
   if (d.dry) SUMX.dwon.push(d.w[0]); else { SUMX.won.push(d.w[0]); sumSS('Won', SUMX.won); }
   sumConfetti();
