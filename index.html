@@ -3286,7 +3286,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.657';
+var APP_VERSION = '8.99.658';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -17999,7 +17999,7 @@ function sumPaint() {
     '</div><div class="sx-list">' + sumListHtml() + '</div><canvas class="sx-cf"></canvas>';
   if (SUMX.w) {
     var w = SUMX.w;
-    h += '<div class="sx-wn"><h3>' + esc(UI.sumWinH) + '</h3><div class="nm">' + esc(w.w[1]) + '</div><div class="in">' + esc(fill(UI.sumDafs, { n: w.w[4] })) + '</div>' +
+    h += '<div class="sx-wn"><h3>' + esc(UI.sumWinH) + '</h3><div class="nm">' + esc(w.w[1]) + '</div><div class="in">' + esc(fill(UI.sumWinDafs, { n: w.w[4] })) + '</div>' +
       '<div class="am">' + esc(w.amt + ' ' + UI.sumCur) + '</div>' + (w.dry ? '<div class="dr">' + esc(UI.sumDryOn) + '</div>' : '') +
       '<div class="bt"><button class="sx-go" onclick="sumAgain()"' + (sumPool().length ? '' : ' disabled') + '>' + esc(UI.sumAgain) + '</button>' +
       '<button class="sx-x" onclick="sumBack()">' + esc(UI.sumBack) + '</button></div></div>';
@@ -18115,8 +18115,8 @@ function sumGo() {
   var fin = function () {
     if (!st.A) return;
     if (st.err) { sumRunFail(st.A, st.err); return; }
-    /* לפחות שתי שניות של ריצה מהירה, ואז ההאטה (כ-6 שנ'). */
-    if (st.d) setTimeout(function () { sumRunEnd(st.A, st.d); }, Math.max(0, 2000 - (Date.now() - st.t0)));
+    /* קודם האטה הדרגתית (SUM_RAMP), ואז ההאטה עד העצירה (כ-6 שנ'). */
+    if (st.d) setTimeout(function () { sumRunEnd(st.A, st.d); }, Math.max(0, SUM_RAMP - (Date.now() - st.t0)));
   };
   sumShuffle(function () { st.A = sumRunStart(); st.t0 = Date.now(); fin(); });
   scriptGet(p).then(function (d) {
@@ -18184,6 +18184,11 @@ var sumRaf = window.requestAnimationFrame || function (f) { return setTimeout(f,
    8.99.654 (אחיאסף): מדי פעם "וום" — קפיצה מהירה למקום אחר ברשימה, שמחליקה
    חזרה לגלילה האיטית. גם בהאטה שבסוף. */
 var SUM_V = 0.3;
+/* 8.99.658 (אחיאסף): מההתחלה הקצב יורד בהדרגה — הגלילה וההדגשה מהירות בהתחלה
+   ומאטות עד הקצב שבו מתחילה ההאטה של הסוף (SUM_V, 75ms), שלא השתנתה. */
+var SUM_RAMP = 3200;
+function sumK(A) { return Math.pow(1 - Math.min(1, (Date.now() - A.t0) / SUM_RAMP), 1.5); }
+function sumV(A) { return SUM_V + 0.8 * sumK(A); }
 function sumEase(k) { return k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; }
 function sumEaseOut(k) { return 1 - Math.pow(1 - k, 3); }
 function sumMax(box) { return box.scrollHeight - box.clientHeight; }
@@ -18204,10 +18209,11 @@ function sumSeg(A, box, y1, dur, v, now, ez) {
 function sumWhoosh(A, box, now) {
   var y0 = box.scrollTop, y1 = sumFarY(box, y0);
   A.dir = y1 > y0 ? 1 : -1;
-  sumSeg(A, box, y1, 380 + Math.random() * 220, A.dir * SUM_V, now);
+  sumSeg(A, box, y1, 380 + Math.random() * 220, A.dir * sumV(A), now);
 }
 function sumRunStart() {
   var A = { on: true, rec: [], dir: 1, last: Date.now(), plan: [] };
+  A.t0 = A.last;
   A.nx = A.last + 900 + Math.random() * 1300;
   var box = document.querySelector('#sumx .sx-list');
   var flow = function () {
@@ -18230,7 +18236,7 @@ function sumRunStart() {
           if (sumWhOk(box)) sumWhoosh(A, box, now);
           A.nx = now + 1600 + Math.random() * 2200;
         } else {
-          var y = box.scrollTop + A.dir * dt * SUM_V;
+          var y = box.scrollTop + A.dir * dt * sumV(A);
           if (y >= max) { y = max; A.dir = -1; } else if (y <= 0) { y = 0; A.dir = 1; }
           box.scrollTop = y;
         }
@@ -18243,7 +18249,7 @@ function sumRunStart() {
   var tick = function () {
     if (!A.on) return;
     sumHot(sumPick(A, null));
-    A.t = setTimeout(tick, 85);
+    A.t = setTimeout(tick, Math.round(75 - 42 * sumK(A)));
   };
   tick();
   return A;
