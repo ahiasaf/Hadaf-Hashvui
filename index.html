@@ -2968,6 +2968,25 @@ button.yr-c.auto{cursor:pointer}
 .sx-wn .dr{font-weight:800;color:#FFB4A8}
 .sx-wn .bt{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 .sx-wn .sx-go{margin:0;min-width:0}
+/* 8.99.654 — במחשב ובמקרן נשמרות הפרופורציות של הטלפון: עמודה במרכז, מידות קבועות */
+@media (min-width:560px){
+.sx{padding:0 max(0px,calc((100vw - min(100vw,max(420px,50vh))) / 2))}
+.sx-bar h2{font-size:1.1rem}
+.sx-amt{gap:6px}
+.sx-cur{font-size:2.6rem}
+.sx-ar{width:48px;font-size:1.1rem}
+.sx-win{width:64px}
+.sx-strip i{font-size:3.4rem}
+.sx-go{min-width:min(80%,330px);font-size:1.4rem}
+.sx-cnt,.sx-ml{font-size:1rem}
+.sx-amt.sm .sx-ar{width:40px}
+.sx-amt.sm .sx-win{width:44px}
+.sx-amt.sm .sx-strip i{font-size:2rem}
+.sx-wn h3{font-size:1.2rem}
+.sx-wn .nm{font-size:2.2rem}
+.sx-wn .in{font-size:1.1rem}
+.sx-wn .am{font-size:3rem}
+}
 @keyframes sxIn{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
 </style>
 <!-- ספירת כניסות של Vercel (Web Analytics) — מספרים בלבד, בלי עוגיות.
@@ -3265,7 +3284,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.653';
+var APP_VERSION = '8.99.654';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -18118,49 +18137,74 @@ function sumVis(L) {
    ושוב על אותם שישה"). `not` — הזוכה, שלא יודגש לפני הסוף. */
 function sumPick(A, not) {
   var V = sumVis(sumChips()).filter(function (c) { return c !== not; });
-  /* קודם מי שעוד לא הודגש בהגרלה הזו — כך ההדגשה עוברת על כמה שיותר שמות. */
-  A.seen = A.seen || [];
-  var F = V.filter(function (c) { return A.seen.indexOf(c) < 0 && A.rec.indexOf(c) < 0; });
-  if (!F.length) { A.seen = []; F = V.filter(function (c) { return A.rec.indexOf(c) < 0; }); }
+  var F = V.filter(function (c) { return A.rec.indexOf(c) < 0; });
   if (!F.length) F = V.filter(function (c) { return c !== A.rec[A.rec.length - 1]; });
   if (!F.length) F = V;
   var c = F.length ? F[Math.floor(Math.random() * F.length)] : null;
-  if (c) { A.rec.push(c); A.seen.push(c); if (A.rec.length > 12) A.rec.shift(); }
+  if (c) { A.rec.push(c); if (A.rec.length > 12) A.rec.shift(); }
   return c;
 }
 var sumRaf = window.requestAnimationFrame || function (f) { return setTimeout(f, 16); };
-/* בזמן ההגרלה המסך כולו הוא הרשימה (`.sx.run` מסתיר את החלק העליון).
-   הגלילה — "בלאגן בעיניים" (8.99.653, אחיאסף): כל פעם יעד אקראי ברשימה —
-   לפעמים גלישה איטית, לפעמים קפיצה מהירה, לפעמים עצירה קצרה — והחלפה
-   באמצע הדרך. ההדגשה רצה בין מה שעל המסך. */
-function sumSeg(A, box, now) {
-  var max = box.scrollHeight - box.clientHeight, y0 = box.scrollTop, r = Math.random(), y1, dur;
-  if (r < 0.15) { y1 = y0; dur = 250 + Math.random() * 450; }                       /* עצירה */
-  else {
-    y1 = Math.random() * max;
-    if (Math.abs(y1 - y0) < max * 0.25) y1 = y0 > max / 2 ? Math.random() * max * 0.3 : max * (0.7 + Math.random() * 0.3);
-    var d = Math.abs(y1 - y0);
-    if (r < 0.5) dur = 180 + Math.random() * 260;                                   /* קפיצה מהירה */
-    else dur = Math.min(2600, Math.max(700, d / (0.25 + Math.random() * 0.35)));    /* גלישה איטית */
-  }
-  A.seg = { y0: y0, y1: y1, t0: now, dur: dur, cut: Math.random() < 0.3 ? 0.35 + Math.random() * 0.4 : 1 };
+/* בזמן ההגרלה המסך כולו הוא הרשימה (`.sx.run` מסתיר את החלק העליון),
+   והרשימה גולשת לאט למטה ולמעלה — השמות זורמים, וההדגשה רצה ביניהם.
+   8.99.654 (אחיאסף): מדי פעם "וום" — קפיצה מהירה למקום אחר ברשימה, שמחליקה
+   חזרה לגלילה האיטית. גם בהאטה שבסוף. */
+var SUM_V = 0.3;
+function sumEase(k) { return k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; }
+function sumEaseOut(k) { return 1 - Math.pow(1 - k, 3); }
+function sumMax(box) { return box.scrollHeight - box.clientHeight; }
+/* קפיצה רק כשהרשימה ארוכה מהמסך בחצי לפחות. */
+function sumWhOk(box) { return sumMax(box) >= box.clientHeight * 0.5; }
+function sumFarY(box, y0) {
+  var max = sumMax(box), need = Math.min(max * 0.5, Math.max(box.clientHeight * 1.5, max * 0.3)), o = [];
+  if (y0 - need >= 0) o.push(-1);
+  if (y0 + need <= max) o.push(1);
+  if (!o.length) return y0 > max / 2 ? 0 : max;
+  return o[Math.floor(Math.random() * o.length)] < 0 ? Math.random() * (y0 - need) : y0 + need + Math.random() * (max - y0 - need);
+}
+/* קטע תנועה עד y1. `v` — המהירות בסוף (הגלילה האיטית שממשיכה), כך שאין עצירה. */
+function sumSeg(A, box, y1, dur, v, now, ez) {
+  A.seg = { y0: box.scrollTop, y1: y1, t0: now, dur: Math.max(1, dur), v: v, ez: ez || sumEase };
+  return A.seg;
+}
+function sumWhoosh(A, box, now) {
+  var y0 = box.scrollTop, y1 = sumFarY(box, y0);
+  A.dir = y1 > y0 ? 1 : -1;
+  sumSeg(A, box, y1, 380 + Math.random() * 220, A.dir * SUM_V, now);
 }
 function sumRunStart() {
-  var A = { on: true, rec: [] };
+  var A = { on: true, rec: [], dir: 1, last: Date.now(), plan: [] };
+  A.nx = A.last + 900 + Math.random() * 1300;
   var box = document.querySelector('#sumx .sx-list');
   var flow = function () {
-    if (!A.on || A.dec || !box) return;
-    var now = Date.now();
-    if (box.scrollHeight - box.clientHeight > 0) {
-      if (!A.seg) sumSeg(A, box, now);
-      var g = A.seg, k = Math.min(1, (now - g.t0) / g.dur);
-      var e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
-      box.scrollTop = g.y0 + (g.y1 - g.y0) * e;
-      /* לפעמים מחליפה כיוון באמצע הדרך */
-      if (k >= g.cut || k >= 1) A.seg = null;
+    if (!A.on || !box) return;
+    var now = Date.now(), dt = Math.min(64, now - A.last), max = sumMax(box);
+    A.last = now;
+    if (max > 0) {
+      if (!A.seg && A.plan.length && now >= A.plan[0].at) A.plan.shift().go(now);
+      var g = A.seg;
+      if (g) {
+        var t = Math.min(g.dur, now - g.t0), k = t / g.dur;
+        box.scrollTop = Math.max(0, Math.min(max, g.y0 + (g.y1 - g.y0 - g.v * g.dur) * g.ez(k) + g.v * t));
+        if (k >= 1) {
+          A.seg = null;
+          if (g.next) { var n = g.next; sumSeg(A, box, n.y1, n.at - now, 0, now, sumEaseOut).fin = 1; }
+          else if (g.fin) A.hold = true;
+        }
+      } else if (!A.hold) {
+        if (!A.dec && now >= A.nx) {
+          if (sumWhOk(box)) sumWhoosh(A, box, now);
+          A.nx = now + 1600 + Math.random() * 2200;
+        } else {
+          var y = box.scrollTop + A.dir * dt * SUM_V;
+          if (y >= max) { y = max; A.dir = -1; } else if (y <= 0) { y = 0; A.dir = 1; }
+          box.scrollTop = y;
+        }
+      }
     }
     sumRaf(flow);
   };
+  A.box = box;
   sumRaf(flow);
   var tick = function () {
     if (!A.on) return;
@@ -18186,17 +18230,29 @@ function sumRunEnd(A, d) {
   }
   var K = 24, delays = [], T = 0;
   for (var j = 1; j < K; j++) { delays.push(75 + 560 * Math.pow(j / K, 2.2)); T += delays[j - 1]; }
-  /* הגלילה מאטה יחד עם ההדגשה, ונעצרת כשהזוכה באמצע המסך — שנייה לפני הסוף. */
+  /* הגלילה מאטה יחד עם ההדגשה, ונעצרת כשהזוכה באמצע המסך — שנייה לפני הסוף.
+     בדרך: אולי "וום" אקראי, ואז "וום" אחרון שנוחת קרוב לזוכה ומחליק אליו לאט. */
   if (box && wc) {
-    var y0 = box.scrollTop, max = box.scrollHeight - box.clientHeight;
-    var y1 = Math.max(0, Math.min(max, wc.offsetTop - box.offsetTop - box.clientHeight / 2 + wc.offsetHeight / 2));
-    var t0 = Date.now(), dur = Math.max(800, T - 1000);
-    var glide = function () {
-      var k = Math.min(1, (Date.now() - t0) / dur), e = 1 - Math.pow(1 - k, 3);
-      box.scrollTop = y0 + (y1 - y0) * e;
-      if (k < 1 && A.on) sumRaf(glide);
-    };
-    sumRaf(glide);
+    var max = sumMax(box), now = Date.now(), dur = Math.max(800, T - 1000), tEnd = now + dur;
+    var yW = Math.max(0, Math.min(max, wc.offsetTop - box.offsetTop - box.clientHeight / 2 + wc.offsetHeight / 2));
+    var Dg = Math.min(2400, dur * 0.45), Wd = 480, tW = tEnd - Dg - Wd;
+    A.box = box; A.plan = []; A.hold = false;
+    if (A.seg) { A.seg.next = null; A.seg.fin = 0; }
+    if (sumWhOk(box) && tW - now > 300) {
+      if (tW - now > 1500 && Math.random() < 0.7)
+        A.plan.push({ at: now + 300 + Math.random() * (tW - now - 1500), go: function (n) { sumWhoosh(A, box, n); } });
+      A.plan.push({ at: tW, go: function (n) {
+        var off = Math.min(SUM_V * Dg / 3, box.clientHeight * 0.45), sd = box.scrollTop > yW ? 1 : -1;
+        if (Math.abs(box.scrollTop - yW) < box.clientHeight * 1.5) sd = -sd;
+        var L = yW + sd * off;
+        if (L < 0 || L > max) L = yW - sd * off;
+        L = Math.max(0, Math.min(max, L));
+        sumSeg(A, box, L, Wd, (L > yW ? -1 : 1) * SUM_V, n).next = { y1: yW, at: tEnd };
+      } });
+    } else {
+      A.plan.push({ at: now, go: function (n) { sumSeg(A, box, yW, dur, 0, n, sumEaseOut).fin = 1; } });
+    }
+    A.dec = true;
   }
   var i = 0;
   var step = function () {
