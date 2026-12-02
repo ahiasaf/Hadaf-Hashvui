@@ -95,8 +95,9 @@ async function ctxOf(b, W, dev) {
   await hp.click('[data-g="ח"]'); await hp.click('[data-c="3"]');
   ok(await hp.$$eval('[data-n]', function (x) { return x.length; }) === 1, 'count chips (3 questions → only "all")');
   await hp.click('#mk');
-  await hp.waitForSelector('.code b');
-  var code2 = (await hp.textContent('.code b')).trim();
+  await hp.waitForSelector('.qrb svg');
+  ok(!(await hp.$('.code b')), 'no typed code on screen');
+  var code2 = await hp.evaluate(function () { return JSON.parse(sessionStorage.getItem('df:hgHost')).code; });
   ok(/^\d{5}$/.test(code2) && await hp.$('.qrb svg'), 'lobby: code + QR', code2);
   ok(await hp.isDisabled('#go'), 'start disabled with nobody');
   if (SHOT) await hp.screenshot({ path: SHOT + '/h1-lobby.png' });
