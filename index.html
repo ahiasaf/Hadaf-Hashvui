@@ -2950,6 +2950,10 @@ button.yr-c.auto{cursor:pointer}
 .sx-amt.sm .sx-strip i{font-size:clamp(2rem,5vw,4.2rem)}
 .sx.run .sx-top{display:none}
 .sx.run .sx-list{padding-top:16px}
+/* 8.99.652 — כל השמות על המסך בבת אחת בזמן ההגרלה (sumFit) */
+.sx-list.sx-all{overflow:hidden;gap:.3em;padding:10px;font-size:var(--fs,16px);grid-template-columns:repeat(auto-fill,minmax(calc(var(--fs,16px) * 10.5),1fr))}
+.sx-list.sx-all .sx-c{padding:.3em .5em;border-radius:.5em}
+.sx-list.sx-all .sx-c span{display:none}
 .sx-list{flex:1 1 auto;overflow:auto;padding:8px 14px 24px;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px;align-content:start}
 .sx-c{padding:7px 9px;border-radius:10px;background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.12);transition:transform .12s,background .12s;min-width:0}
 .sx-c b{display:block;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -3265,7 +3269,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.651';
+var APP_VERSION = '8.99.652';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -18118,21 +18122,41 @@ function sumVis(L) {
    ושוב על אותם שישה"). `not` — הזוכה, שלא יודגש לפני הסוף. */
 function sumPick(A, not) {
   var V = sumVis(sumChips()).filter(function (c) { return c !== not; });
-  var F = V.filter(function (c) { return A.rec.indexOf(c) < 0; });
+  /* קודם מי שעוד לא הודגש בהגרלה הזו — כך ההדגשה עוברת על כמה שיותר שמות. */
+  A.seen = A.seen || [];
+  var F = V.filter(function (c) { return A.seen.indexOf(c) < 0 && A.rec.indexOf(c) < 0; });
+  if (!F.length) { A.seen = []; F = V.filter(function (c) { return A.rec.indexOf(c) < 0; }); }
   if (!F.length) F = V.filter(function (c) { return c !== A.rec[A.rec.length - 1]; });
   if (!F.length) F = V;
   var c = F.length ? F[Math.floor(Math.random() * F.length)] : null;
-  if (c) { A.rec.push(c); if (A.rec.length > 12) A.rec.shift(); }
+  if (c) { A.rec.push(c); A.seen.push(c); if (A.rec.length > 12) A.rec.shift(); }
   return c;
 }
 var sumRaf = window.requestAnimationFrame || function (f) { return setTimeout(f, 16); };
-/* בזמן ההגרלה המסך כולו הוא הרשימה (`.sx.run` מסתיר את החלק העליון),
-   והרשימה גולשת לאט למטה ולמעלה — השמות זורמים, וההדגשה רצה ביניהם. */
+/* כל השמות על המסך בבת אחת (8.99.652 — "מי שבקצוות לא מרגיש שמגיעים אליו"):
+   רק השם, בגופן הכי גדול שבו כולם נכנסים בלי גלילה. לא נכנסים גם בגופן
+   הקטן ביותר — חוזרים לרשימה הגוללת. */
+var SUM_FS_MIN = 11, SUM_FS_MAX = 64;
+function sumFit(box) {
+  if (!box) return false;
+  box.className = 'sx-list sx-all';
+  var fits = function (fs) { box.style.setProperty('--fs', fs + 'px'); return box.scrollHeight <= box.clientHeight + 1; };
+  if (!fits(SUM_FS_MIN)) { box.className = 'sx-list'; box.style.removeProperty('--fs'); return false; }
+  var lo = SUM_FS_MIN, hi = SUM_FS_MAX;
+  while (hi - lo > 1) { var m = Math.floor((lo + hi) / 2); if (fits(m)) lo = m; else hi = m; }
+  fits(lo);
+  box.scrollTop = 0;
+  return true;
+}
+/* בזמן ההגרלה המסך כולו הוא הרשימה (`.sx.run` מסתיר את החלק העליון).
+   כולם נכנסים — ההדגשה קופצת על פני כל הרשימה. לא נכנסים — הרשימה גולשת
+   לאט למטה ולמעלה, וההדגשה רצה בין מה שעל המסך. */
 function sumRunStart() {
   var A = { on: true, rec: [], dir: 1, last: Date.now() };
   var box = document.querySelector('#sumx .sx-list');
+  A.fit = sumFit(box);
   var flow = function () {
-    if (!A.on || A.dec || !box) return;
+    if (!A.on || A.dec || !box || A.fit) return;
     var now = Date.now(), dt = Math.min(64, now - A.last), max = box.scrollHeight - box.clientHeight;
     A.last = now;
     if (max > 0) {
@@ -18163,6 +18187,7 @@ function sumRunEnd(A, d) {
     /* הזוכה לא היה על המסך (הרשימה התעדכנה בשרת) — נוסף לה. */
     SUMX.L.push(d.w); sumPaint();
     box = document.querySelector('#sumx .sx-list');
+    A.fit = sumFit(box);
     wc = document.querySelector('#sumx .sx-c[data-id="' + String(d.w[0]).replace(/"/g, '') + '"]');
   }
   var K = 24, delays = [], T = 0;
