@@ -2950,10 +2950,6 @@ button.yr-c.auto{cursor:pointer}
 .sx-amt.sm .sx-strip i{font-size:clamp(2rem,5vw,4.2rem)}
 .sx.run .sx-top{display:none}
 .sx.run .sx-list{padding-top:16px}
-/* 8.99.652 — כל השמות על המסך בבת אחת בזמן ההגרלה (sumFit) */
-.sx-list.sx-all{overflow:hidden;gap:.3em;padding:10px;font-size:var(--fs,16px);grid-template-columns:repeat(auto-fill,minmax(calc(var(--fs,16px) * 10.5),1fr))}
-.sx-list.sx-all .sx-c{padding:.3em .5em;border-radius:.5em}
-.sx-list.sx-all .sx-c span{display:none}
 .sx-list{flex:1 1 auto;overflow:auto;padding:8px 14px 24px;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px;align-content:start}
 .sx-c{padding:7px 9px;border-radius:10px;background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.12);transition:transform .12s,background .12s;min-width:0}
 .sx-c b{display:block;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -3269,7 +3265,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.652';
+var APP_VERSION = '8.99.653';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -18133,36 +18129,35 @@ function sumPick(A, not) {
   return c;
 }
 var sumRaf = window.requestAnimationFrame || function (f) { return setTimeout(f, 16); };
-/* כל השמות על המסך בבת אחת (8.99.652 — "מי שבקצוות לא מרגיש שמגיעים אליו"):
-   רק השם, בגופן הכי גדול שבו כולם נכנסים בלי גלילה. לא נכנסים גם בגופן
-   הקטן ביותר — חוזרים לרשימה הגוללת. */
-var SUM_FS_MIN = 11, SUM_FS_MAX = 64;
-function sumFit(box) {
-  if (!box) return false;
-  box.className = 'sx-list sx-all';
-  var fits = function (fs) { box.style.setProperty('--fs', fs + 'px'); return box.scrollHeight <= box.clientHeight + 1; };
-  if (!fits(SUM_FS_MIN)) { box.className = 'sx-list'; box.style.removeProperty('--fs'); return false; }
-  var lo = SUM_FS_MIN, hi = SUM_FS_MAX;
-  while (hi - lo > 1) { var m = Math.floor((lo + hi) / 2); if (fits(m)) lo = m; else hi = m; }
-  fits(lo);
-  box.scrollTop = 0;
-  return true;
-}
 /* בזמן ההגרלה המסך כולו הוא הרשימה (`.sx.run` מסתיר את החלק העליון).
-   כולם נכנסים — ההדגשה קופצת על פני כל הרשימה. לא נכנסים — הרשימה גולשת
-   לאט למטה ולמעלה, וההדגשה רצה בין מה שעל המסך. */
+   הגלילה — "בלאגן בעיניים" (8.99.653, אחיאסף): כל פעם יעד אקראי ברשימה —
+   לפעמים גלישה איטית, לפעמים קפיצה מהירה, לפעמים עצירה קצרה — והחלפה
+   באמצע הדרך. ההדגשה רצה בין מה שעל המסך. */
+function sumSeg(A, box, now) {
+  var max = box.scrollHeight - box.clientHeight, y0 = box.scrollTop, r = Math.random(), y1, dur;
+  if (r < 0.15) { y1 = y0; dur = 250 + Math.random() * 450; }                       /* עצירה */
+  else {
+    y1 = Math.random() * max;
+    if (Math.abs(y1 - y0) < max * 0.25) y1 = y0 > max / 2 ? Math.random() * max * 0.3 : max * (0.7 + Math.random() * 0.3);
+    var d = Math.abs(y1 - y0);
+    if (r < 0.5) dur = 180 + Math.random() * 260;                                   /* קפיצה מהירה */
+    else dur = Math.min(2600, Math.max(700, d / (0.25 + Math.random() * 0.35)));    /* גלישה איטית */
+  }
+  A.seg = { y0: y0, y1: y1, t0: now, dur: dur, cut: Math.random() < 0.3 ? 0.35 + Math.random() * 0.4 : 1 };
+}
 function sumRunStart() {
-  var A = { on: true, rec: [], dir: 1, last: Date.now() };
+  var A = { on: true, rec: [] };
   var box = document.querySelector('#sumx .sx-list');
-  A.fit = sumFit(box);
   var flow = function () {
-    if (!A.on || A.dec || !box || A.fit) return;
-    var now = Date.now(), dt = Math.min(64, now - A.last), max = box.scrollHeight - box.clientHeight;
-    A.last = now;
-    if (max > 0) {
-      var y = box.scrollTop + A.dir * dt * 0.3;
-      if (y >= max) { y = max; A.dir = -1; } else if (y <= 0) { y = 0; A.dir = 1; }
-      box.scrollTop = y;
+    if (!A.on || A.dec || !box) return;
+    var now = Date.now();
+    if (box.scrollHeight - box.clientHeight > 0) {
+      if (!A.seg) sumSeg(A, box, now);
+      var g = A.seg, k = Math.min(1, (now - g.t0) / g.dur);
+      var e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      box.scrollTop = g.y0 + (g.y1 - g.y0) * e;
+      /* לפעמים מחליפה כיוון באמצע הדרך */
+      if (k >= g.cut || k >= 1) A.seg = null;
     }
     sumRaf(flow);
   };
@@ -18187,7 +18182,6 @@ function sumRunEnd(A, d) {
     /* הזוכה לא היה על המסך (הרשימה התעדכנה בשרת) — נוסף לה. */
     SUMX.L.push(d.w); sumPaint();
     box = document.querySelector('#sumx .sx-list');
-    A.fit = sumFit(box);
     wc = document.querySelector('#sumx .sx-c[data-id="' + String(d.w[0]).replace(/"/g, '') + '"]');
   }
   var K = 24, delays = [], T = 0;
