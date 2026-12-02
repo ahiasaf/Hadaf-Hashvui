@@ -157,11 +157,12 @@ def auto(mas, daf, amud):
             if len(p_) >= 2 and p_[0].isdigit(): fixes[int(p_[0]) - 1] = [x for x in p_[1:] if x.startswith('@')]
             if len(p_) == 3 and p_[0] == 'drop': drops.setdefault(p_[1], []).append(p_[2])
     streams = {kk: tz.stream(kk, data, i, drops.get(kk, ())) for kk, data in (('g', g), ('r', r), ('t', t))}
-    HBE, SRC = {}, {}
+    HBE, SRC, HBL = {}, {}, None
     hp = hb.ends_path(mas, tz.gnum(daf), amud)
     if os.path.exists(hp):
         e = json.load(open(hp))
         HBE = {kk: e[kk] for kk in ('g', 'r') if e.get(kk)}
+        HBL = e.get('L') if os.environ.get('TZ_HBTEXT', '1') == '1' else None
     ends = [None] * len(typ); starts = {}; flags = []
     res = {'mas': mas, 'daf': daf, 'amud': amud, 'size': G['size'], 'cols': G['cols'], 'auto': True}
     for kk in 'grt':
@@ -183,6 +184,15 @@ def auto(mas, daf, amud):
                     if best is None or c < best[0]: best = (c, S1)
                 if best: S0 = best[1]
         pre, cur, nxt = S0[:np_], S0[np_:np_ + nc], S0[np_ + nc:]
+        if HBL and HBL.get(kk):
+            L = HBL[kk]
+            if len(L) == len(sel) + 1 and len(L[-1]) == 1: L = L[:-1]   # מילת הקשר
+            if len(L) == len(sel):
+                SRC[kk] = 'HB-טקסט'; starts[kk] = L[0][0][0]
+                res[kk] = [{'w': L[m], 'box': G['items'][n]} for m, n in enumerate(sel)]
+                for m, n in enumerate(sel): ends[n] = L[m][-1][0]
+                continue
+            if kk != 't': flags.append((0, kk, 'שורות', 'HebrewBooks: %d שורות, בסריקה %d — הטקסט מספריא' % (len(L), len(sel)), ''))
         oc = [ocr[n] for n in sel]; src = 'OCR'; cnt = None
         if kk in HBE:
             L = list(HBE[kk])
@@ -218,7 +228,7 @@ def auto(mas, daf, amud):
     lab = ['start %s %s' % (kk, w) for kk, w in starts.items()] + ['drop %s %s' % (kk, w) for kk, ws in drops.items() for w in ws]
     lab += ['%s %s%s' % (typ[n], ends[n] if ends[n] else (ocr_words(ocr[n]) or ['?'])[-1], ''.join(' ' + h for h in fixes.get(n, []))) for n in range(len(typ))]
     open(os.path.join(tz.LABELS, k + '.auto.txt'), 'w', encoding='utf-8').write('\n'.join(lab) + '\n')
-    json.dump({'typ': typ, 'why': why, 'flags': flags}, open(d + '/auto.json', 'w'), ensure_ascii=False)
+    json.dump({'typ': typ, 'why': why, 'flags': flags, 'src': SRC}, open(d + '/auto.json', 'w'), ensure_ascii=False)
     json.dump(res, open(d + '/daf.json', 'w'), ensure_ascii=False)
     print(k, 'items', len(typ), ' '.join('%s %d' % (kk, typ.count(kk)) for kk in 'grtx'), '· מקור', ' '.join('%s=%s' % kv for kv in SRC.items()), '· חשודות', len(flags))
     for f in flags: print('  ', f)

@@ -24,7 +24,9 @@ def lines_html(L, col):
         out.append('<span class="L">%s</span>' % body)
     return '<br>'.join(out) + '<br>'
 def one(key):
-    d = json.load(open(os.path.join(tz.OUT, key, 'daf.json')))
+    f = os.path.join(HERE, 'build', key.split('_')[0], key + '.json')
+    if not os.path.exists(f): f = os.path.join(tz.OUT, key, 'daf.json')
+    d = json.load(open(f))
     (l0, l1), (m0, m1), (r0, r1) = d['cols']; X0, X1 = l0, r1
     inner, outer = ('r', 't')
     side = {'r': (r0, r1) if d['amud'] == 'a' else (l0, l1), 't': (l0, l1) if d['amud'] == 'a' else (r0, r1)}
