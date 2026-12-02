@@ -132,7 +132,7 @@ async function ctxOf(b, W, opt) {
     // שליחה כששתי השאלות פתוחות → תזכורת עם המספרים 1 ו-2
     await p.click('#go');
     await p.waitForSelector('.miss');
-    var nums = await p.$$eval('[data-qi]', function (x) { return x.map(function (e) { return e.textContent; }); });
+    var nums = await p.$$eval('[data-qi]:not(.ok)', function (x) { return x.map(function (e) { return e.textContent; }); });
     ok(nums.join() === '1,2' && (await p.textContent('.miss h3')) === 'לא ענית על 2 שאלות' && await p.$eval('#bar', function (e) { return e.hidden; }), 'missing reminder', nums);
     ok(!ans.d.some(function (r) { return r[6] === 'פרץ דני'; }), 'reminder did not send');
     await p.click('[data-qi="1"]');

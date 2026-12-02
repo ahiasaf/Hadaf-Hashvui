@@ -89,6 +89,7 @@ body{background:var(--paper);color:var(--ink);line-height:1.5;padding-bottom:cal
 .miss .nums{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:14px 0}
 .miss .nums button{min-width:46px;border:2px solid var(--gold-d);border-radius:12px;background:#fff;color:var(--navy);
   font:inherit;font-weight:900;font-size:1.05rem;padding:9px 10px;cursor:pointer}
+.miss .nums button.ok{background:var(--navy);border-color:var(--navy);color:#fff}
 .miss .anyway{border:0;background:none;color:var(--navy);font:inherit;font-weight:800;text-decoration:underline;cursor:pointer;padding:8px}
 .sok{text-align:center;font-weight:900;font-size:1.1rem;color:var(--ok);padding:18px 8px}
 .sok.pend{color:var(--gold-d)}
@@ -322,7 +323,8 @@ function student() {
     var m = missOf();
     var h = '<div class="card miss"><h3>' + esc(tp(m.length === 1 ? UI.hqMiss1 : UI.hqMissN, { n: m.length })) + '</h3>' +
       (UI.hqMissP ? '<p>' + esc(UI.hqMissP) + '</p>' : '') + '<div class="nums">';
-    m.forEach(function (i) { h += '<button type="button" data-qi="' + i + '">' + (i + 1) + '</button>'; });
+    /* כל השאלות (אחיאסף): שנענתה — מלאה, שחסרה — במסגרת זהב. כולן לחיצות. */
+    D.qs.forEach(function (x, i) { h += '<button type="button" data-qi="' + i + '"' + (CUR.a[x.id] != null ? ' class="ok"' : '') + '>' + (i + 1) + '</button>'; });
     h += '</div><button type="button" class="anyway" id="anyway">' + esc(UI.hqMissGo) + '</button></div>';
     paint(h);
     $('bar').hidden = true;
