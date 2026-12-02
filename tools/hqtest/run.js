@@ -124,7 +124,7 @@ async function ctxOf(b, W, opt) {
     await p.click('[data-g="יא"]'); await p.click('[data-c="3"]');
     await p.click('[data-i="0"]');
     await p.waitForSelector('.intro');
-    ok((await p.textContent('.intro')).replace(/\s+/g, ' ').indexOf('במבחן 2 שאלות, ואפשר לקבל ציון עד 10') >= 0 && !(await p.$('.opt')) && (await p.textContent('#go')) === 'הבנתי' && await p.$eval('#bk', function (e) { return e.hidden; }), 'intro screen', await p.textContent('.intro'));
+    ok((await p.textContent('.intro')).replace(/\s+/g, ' ').indexOf('במבחן יש 2 שאלות.') >= 0 && (await p.textContent('.intro .in-hl')).indexOf('פרסים') >= 0 && !(await p.$('.opt')) && (await p.textContent('#go')) === 'הבנתי' && await p.$eval('#bk', function (e) { return e.hidden; }), 'intro screen', await p.textContent('.intro'));
     await p.click('#go');
     await p.waitForSelector('.opt');
     ok(!(await p.$('.intro')), 'after הבנתי — q1');
