@@ -14,6 +14,10 @@ on:
         default: ''
 permissions:
   contents: write
+# שתי הרצות במקביל התנגשו בדחיפה — אחת בכל פעם
+concurrency:
+  group: tzura
+  cancel-in-progress: false
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -42,4 +46,4 @@ jobs:
           done
           if git diff --cached --quiet; then echo 'אין שינוי'; exit 0; fi
           git commit -q -m "צורת הדף: ${{ inputs.mas }} ${{ inputs.range }}"
-          for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && break || sleep 5; done
+          for i in 1 2 3; do git pull -q --rebase -X theirs origin main && git push -q origin HEAD:main && break || sleep 5; done
