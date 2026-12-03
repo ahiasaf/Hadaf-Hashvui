@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 309;
+var SCRIPT_VERSION = 310;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -22769,6 +22769,21 @@ function hqHide_() {
   });
   return H;
 }
+/* בונוס לכיתה (8.99.667, אחיאסף: ז׳1 — 12 נכונות × 8 + 4 = 100). מאפיין HQ_BONUS: { "ז|1": 4 }.
+   נוסף רק למי שענה; הלקוח מוסיף אותו לציון ולמקסימום. */
+function hqBonus_() {
+  try { var o = JSON.parse(hqProp_('HQ_BONUS') || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; }
+}
+function hqBonusSet_(P) {
+  var g = chnGr_(P.g), c = clsK_(P.cl), b = Math.round(+P.b || 0);
+  if (!g || !c || b < 0 || b > 100) return { status: 'error' };
+  var o = hqBonus_();
+  if (b) o[g + '|' + c] = b; else delete o[g + '|' + c];
+  hqProp_('HQ_BONUS', Object.keys(o).length ? JSON.stringify(o) : null);
+  hqBust_();
+  var back = hqBonus_()[g + '|' + c] || 0;
+  return back === b ? { status: 'ok', g: g, c: c, b: b } : { status: 'error', message: 'הקריאה החוזרת אינה זהה' };
+}
 /* השאלות של כיתה, אחרי החריג. */
 function hqQsFor_(Q, H, g, c) {
   var x = H[g + '|' + c];
@@ -22810,7 +22825,7 @@ function hqBust_() { try { CacheService.getScriptCache().removeAll(['hq:qs']); }
 function hqStuQs_() {
   var rc = CacheService.getScriptCache(), hit = rc.get('hq:qs');
   if (hit) { try { return JSON.parse(hit); } catch (e) {} }
-  var o = { open: hqOpen_() ? 1 : 0, qs: hqPubQs_().map(function (q) { return { id: q.id, q: q.q, a: q.a, img: q.img }; }), hide: hqHide_() };
+  var o = { open: hqOpen_() ? 1 : 0, qs: hqPubQs_().map(function (q) { return { id: q.id, q: q.q, a: q.a, img: q.img }; }), hide: hqHide_(), bonus: hqBonus_() };
   try { rc.put('hq:qs', JSON.stringify(o), 60); } catch (e) {}
   return o;
 }
@@ -22953,8 +22968,8 @@ function hqSnapCur_() {
 }
 function hqGrOrd_(g) { var i = TZM_GR_.indexOf(g); return i < 0 ? 99 : i; }
 /* הבנייה: ניקוד מול המפתח הנוכחי, כפילויות — הראשונה נספרת. */
-function hqSnapCalc_(rows, Q, R, H) {
-  H = H || {};
+function hqSnapCalc_(rows, Q, R, H, B) {
+  H = H || {}; B = B || {};
   var seenU = {}, first = {}, dup = 0, nq = Q.length;
   rows.forEach(function (r) {
     var u = String(r[1] || '').trim(), sid = String(r[2] || '').trim();
@@ -22994,6 +23009,7 @@ function hqSnapCalc_(rows, Q, R, H) {
     var cq = hqQsFor_(Q, H, c.g, c.c).length, co = { g: c.g, c: c.c, n: c.n, tot: c.tot, st: L };
     /* כיתה עם חריג — כמה שאלות היא ראתה (הלקוח מחשב את הנקודות לשאלה). */
     if (cq !== nq) co.nq = cq;
+    if (B[ck]) co.b = B[ck];
     out.push(co);
   }
   out.sort(function (a, b) { return hqGrOrd_(a.g) - hqGrOrd_(b.g) || (+a.c || 0) - (+b.c || 0) || String(a.c).localeCompare(String(b.c)); });
@@ -23008,7 +23024,7 @@ function hqSnapBuild_(why) {
     var sh = hqAnsSheet_(false), last = sh.getLastRow();
     var rows = last > 1 ? sh.getRange(2, 1, last - 1, HQ_ACOLS_.length).getValues() : [];
     var qv = hqProp_('HQ_QV'), Q = hqPubQs_(), R = tzmRoster_();
-    var S = hqSnapCalc_(rows, Q, R, hqHide_());
+    var S = hqSnapCalc_(rows, Q, R, hqHide_(), hqBonus_());
     S.qv = qv; S.v = 1; S.id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     S.at = new Date().toISOString(); S.rows = last; S.why = String(why || '');
     var js = JSON.stringify(S), out = [];
@@ -23065,7 +23081,7 @@ function hqRoute_(P) {
   if (op === 'qs') {
     if (!stu) return { status: 'denied' };
     var o = hqStuQs_();
-    return { status: 'ok', open: o.open, qs: o.qs, hide: o.hide || {}, cls: o.open ? tzmRoster_() : {} };
+    return { status: 'ok', open: o.open, qs: o.qs, hide: o.hide || {}, bonus: o.bonus || {}, cls: o.open ? tzmRoster_() : {} };
   }
   if (op === 'put') return stu ? hqPut_(P) : { status: 'denied' };
   if (op === 'me') return stu ? hqMe_(P) : { status: 'denied' };
@@ -23075,7 +23091,7 @@ function hqRoute_(P) {
     return adm || (vk && String(P.v || '') === vk) ? hqRes_() : { status: 'denied' };
   }
   /* בדיקה חיה בפריסה — מספרים בלבד. */
-  if (op === 'bdn') return { status: 'ok', key: !!k, open: hqOpen_() ? 1 : 0, nq: hqQs_().length, np: hqPubQs_().length, hd: Object.keys(hqHide_()).length };
+  if (op === 'bdn') return { status: 'ok', key: !!k, open: hqOpen_() ? 1 : 0, nq: hqQs_().length, np: hqPubQs_().length, hd: Object.keys(hqHide_()).length, bn: hqProp_('HQ_BONUS') || '' };
   if (!adm) return { status: 'denied' };
   if (op === 'adm') {
     var trig = hqTrig_(), S = hqSnapCur_();
@@ -23094,6 +23110,11 @@ function hqRoute_(P) {
     return r;
   }
   if (op === 'snap') return { status: 'ok', msg: hqSnapBuild_('ידני') };
+  if (op === 'bonus') {
+    var rb = hqBonusSet_(P);
+    if (rb.status === 'ok') { hqProp_('HQ_QV', Date.now().toString(36)); hqSnapBuild_('בונוס'); }
+    return rb;
+  }
   if (op === 'hide') {
     var rh = hqHideSet_(P);
     if (rh.status === 'ok') { hqProp_('HQ_QV', Date.now().toString(36)); hqSnapBuild_('חריג'); }

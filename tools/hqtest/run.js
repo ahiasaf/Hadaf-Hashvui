@@ -123,6 +123,12 @@ async function ctxOf(b, W, opt) {
   avi = t91.st.filter(function (s) { return s.n === 'כהן אבי'; })[0];
   ok(r.nq === 2 && t91.nq === 1 && avi.m === '0' && t92.nq === undefined && t92.st[0].m.length === 2, 'hidden class scored on its questions', t91);
   ok(G(W, { hq: 'bdn' }).hd === 1, 'bdn hd');
+  ok(G(W, { hq: 'bonus', k: K, g: 'ט', cl: '1', b: '4' }).status === 'denied', 'bonus needs key');
+  var bo = G(W, { hq: 'bonus', key: 'k', g: 'ט', cl: '1', b: '4' });
+  ok(bo.status === 'ok' && bo.b === 4 && G(W, { hq: 'qs', k: K }).bonus['ט|1'] === 4, 'bonus set', bo);
+  r = G(W, { hq: 'res', key: 'k' });
+  ok(r.cls.filter(function (x) { return x.g === 'ט' && x.c === '1'; })[0].b === 4 && !r.cls.filter(function (x) { return x.c === '2'; })[0].b, 'bonus in snapshot');
+  G(W, { hq: 'bonus', key: 'k', g: 'ט', cl: '1', b: '0' });
   // נעילה תפוסה → busy, הלקוח ינסה שוב
   W.busy = { doc: 1, user: 1 };
   ok(G(W, { hq: 'put', k: K, u: 'uFFFFFFFF1', g: 'יא', cl: '3', n: 'פרץ דני', a: A({}) }).status === 'busy', 'busy');
@@ -289,6 +295,7 @@ async function ctxOf(b, W, opt) {
     ok((await p3.$$('#hqa .hq-q')).length === 4 && !(await p3.$('#hqa .hq-lnk')), 'tab questions');
     // חריג בעמוד: ט׳1 רואה שאלה אחת, המקסימום כמו לכולם (2 × 5)
     G(W, { hq: 'open', key: 'k', v: '1' }); W.cache.m = {};
+    G(W, { hq: 'bonus', key: 'k', g: 'ט', cl: '1', b: '4' });
     var ctx5 = await ctxOf(b, W, {}), p5 = await ctx5.newPage();
     p5.on('pageerror', function (e) { fails++; console.log('PAGEERR', e.message); });
     await p5.goto('http://localhost:' + port + '/chidon?k=' + K);
@@ -297,11 +304,12 @@ async function ctxOf(b, W, opt) {
     await p5.click('[data-i="1"]');
     await p5.waitForSelector('.intro');
     var it5 = (await p5.textContent('.intro')).replace(/\s+/g, ' ');
-    ok(it5.indexOf('במבחן יש 1 שאלות') >= 0 && it5.indexOf('10 נקודות') >= 0 && it5.indexOf('נכון על 10 שאלות') >= 0, 'hidden class intro', it5);
+    ok(it5.indexOf('במבחן יש 1 שאלות') >= 0 && it5.indexOf('14 נקודות') >= 0 && it5.indexOf('נכון על 10 שאלות') >= 0, 'hidden class intro (+bonus 4)', it5);
     await p5.click('#go'); await p5.waitForSelector('.opt');
     ok((await p5.textContent('#go')) === 'שליחת התשובות' && (await p5.textContent('.qt')) === 'מה מדליקים?', 'hidden class: one question');
     await ctx5.close();
     // ביטול החריג
+    ok(G(W, { hq: 'bonus', key: 'k', g: 'ט', cl: '1', b: '0' }).status === 'ok' && !G(W, { hq: 'qs', k: K }).bonus['ט|1'], 'bonus cleared');
     var hc = G(W, { hq: 'hide', key: 'k', g: 'ט', cl: '1', h: '' });
     ok(hc.status === 'ok' && !G(W, { hq: 'qs', k: K }).hide['ט|1'], 'hide cleared', hc);
   } finally { await b.close(); s.close(); }

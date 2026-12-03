@@ -355,8 +355,8 @@ function student() {
   /* מסך נפרד לפני השאלה הראשונה: כמה שאלות, הציון המרבי ומה נותן 100, ו"הבנתי" (אחיאסף). */
   function introPaint() {
     var n = D.qs.length;
-    var mx = D.all.length * HQ_PTS, pt = mx / n;
-    var v = { n: n, max: mx, k: Math.ceil(100 / pt - 1e-9) };
+    var mx = D.all.length * HQ_PTS, pt = mx / n, bn = +((D.bonus || {})[CUR.me.g + '|' + CUR.me.c]) || 0;
+    var v = { n: n, max: mx + bn, k: Math.max(0, Math.ceil((100 - bn) / pt - 1e-9)) };
     /* שורה — פסקה; אחרי שורה ריקה — פסקה מודגשת. המספרים — בהדגשה, בלי מסגרות. */
     var h = '', hl = false;
     String(UI.hqIntro).split('\n').forEach(function (ln) {
@@ -543,7 +543,7 @@ function rabbis() {
         var mk = '';
         for (var i = 0; i < s.m.length; i++) { var x = s.m.charAt(i); mk += x === '1' ? '<i>✓</i>' : x === '0' ? '<u>✗</u>' : '–'; }
         h += '<div class="row ch"><span class="t"><b>✓ ' + esc(s.n) + '</b><small><span class="mk">' + mk + '</span>' +
-          (s.t ? ' · ' + esc(s.t) : '') + '</small></span><span class="sc">' + Math.round(s.s * R.nq * HQ_PTS / (c.nq || R.nq)) + '/' + (R.nq * HQ_PTS) + '</span></div>';
+          (s.t ? ' · ' + esc(s.t) : '') + '</small></span><span class="sc">' + (Math.round(s.s * R.nq * HQ_PTS / (c.nq || R.nq)) + (c.b || 0)) + '/' + (R.nq * HQ_PTS + (c.b || 0)) + '</span></div>';
       });
       h += '</div>';
     });
