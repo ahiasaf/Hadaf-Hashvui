@@ -160,13 +160,18 @@ function rav(b, base) {
               var ths = [].slice.call(document.querySelectorAll('table.t thead th')).map(function (t) { return t.textContent; });
               var i = ths.indexOf(dd);
               var cell = row && i > 0 ? row.children[i].querySelector('.ck') : null;
-              return { tab: tab, i: i, cls: cell ? cell.className : '', ths: ths };
+              var cn = row ? row.lastElementChild : null;
+            var sm = document.querySelector('.sh-sum');
+            return { tab: tab, i: i, cls: cell ? cell.className : '', ths: ths,
+                     cn: cn && cn.className === 'cn' ? cn.textContent : '', sum: sm ? sm.textContent : '' };
             }, d);
           })
           .then(function (r) {
             console.log('\n— הרב: ' + JSON.stringify(r));
             ok(r.tab === 'on', 'הרב: בזמן החופשה העמוד נפתח על "חזרה בחנוכה"');
             ok(/\br\b/.test(r.cls), 'הרב: ✓ ירוק על הדף שהתלמיד חזר עליו');
+            ok(r.ths[r.ths.length - 1] === C.UI.tvRevCnt && +r.cn >= 1, 'הרב: עמודת "' + C.UI.tvRevCnt + '" — ' + r.cn);
+            ok(r.sum === C.UI.tvRevSum.replace('{n}', 1).replace('{t}', 30), 'הרב: שורת הסיכום — ' + r.sum);
             return SHOT ? p.screenshot({ path: SHOT + '/tv-rev.png', fullPage: true }) : null;
           })
           .then(function () { return p.click('#tbT'); })
@@ -197,6 +202,30 @@ function rav(b, base) {
           })
           .then(function () { ok(!errs.length, 'הרב: בלי שגיאות בעמוד' + (errs.length ? ' — ' + errs.join(' | ') : '')); return ctx.close(); });
       });
+  });
+}
+
+/* בית התלמיד: כרטיס "רוצה לעשות חזרה…" (8.99.662) — והכפתור פותח את המסלול. */
+function home(ctx, base) {
+  return ctx.newPage().then(function (p) {
+    var errs = [];
+    p.on('pageerror', function (e) { errs.push(e.message); });
+    return p.goto(base + '/join.html', { waitUntil: 'load' })
+      .then(function () { return p.waitForSelector('#tvrev:not([hidden])', { timeout: 30000 }).catch(function () { return null; }); })
+      .then(function () {
+        return p.evaluate(function () {
+          var el = document.getElementById('tvrev');
+          return el ? { h: el.hidden, t: el.textContent, top: el.getBoundingClientRect().top } : null;
+        });
+      })
+      .then(function (r) {
+        console.log('\n— הבית: ' + JSON.stringify(r));
+        ok(r && !r.h && r.t.indexOf(C.UI.tvRevHomeT) >= 0 && r.t.indexOf(C.UI.tvRevHomeBtn) >= 0, 'הבית: כרטיס החזרה מוצג');
+        return SHOT ? p.screenshot({ path: SHOT + '/tv-home.png', fullPage: true }) : null;
+      })
+      .then(function () { return Promise.all([p.waitForURL(/#track=/, { timeout: 15000 }).catch(function () { return null; }), p.click('#tvrev button')]); })
+      .then(function () { ok(/#track=/.test(p.url()), 'הבית: הכפתור פותח את המסלול — ' + p.url().replace(base, '')); })
+      .then(function () { ok(!errs.length, 'הבית: בלי שגיאות' + (errs.length ? ' — ' + errs.join(' | ') : '')); return p.close(); });
   });
 }
 
@@ -294,7 +323,8 @@ serve().then(function (srv) {
           }, ME);
         })
         .then(function () { return run(ctx, base, 0, 'דף ישן, עמוד א (חזרה)', true); })
-        .then(function () { return run(ctx, base, OLD, 'דף ישן, עמוד ב (חזרה)', true); });
+        .then(function () { return run(ctx, base, OLD, 'דף ישן, עמוד ב (חזרה)', true); })
+        .then(function () { return home(ctx, base); });
     }).then(function () { return rav(b, base); }).then(function () { return b.close(); }, function (e) { console.log(e); fail++; return b.close(); });
   }).then(function () { srv.close(); console.log(fail ? '\n' + fail + ' נכשלו' : '\nהכל עבר'); process.exit(fail ? 1 : 0); });
 });

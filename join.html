@@ -1841,6 +1841,8 @@ body:not(.land) #gstx{display:none}
     <div id="rail"></div>
     <!-- הזמנה לצמאה לבעלי התווית "הדף השבועי" ולהוריהם (tzmInvDraw, 8.99.578). -->
     <div id="tzinv" class="przno" hidden></div>
+    <!-- חזרה בחנוכה — הזמנה לחזור על הדפים, בישיבה שהחזרה פעילה בה ובתוך החלון (tvRevDraw, 8.99.662). -->
+    <div id="tvrev" class="przno" hidden></div>
     <div id="mytk" class="mytk" hidden></div>
     <!-- בית ההורה — "כרטיסים שהענקת ל…" (parTkDraw). -->
     <div id="partk" class="mytk" hidden></div>
@@ -4472,6 +4474,32 @@ function tzmInvPaint() {
       }, function () { TZI_BUSY = false; c.err = 1; set('tzmInv', c); tzmInvPaint(); });
   };
 }
+/* חזרה בחנוכה (8.99.662, אחיאסף): תלמיד בישיבה שהחזרה פעילה בה (TV_REV בשרת), בתוך החלון —
+   כרטיס שמזמין לחזור על הדפים, והכפתור פותח את המסלול (stTrail). מהשרת: ?tavla=<ישיבה>&op=on,
+   נשמר במכשיר לחצי שעה. הנוסח ריק — לא מוצג. בלי התראה ובלי מעבר מעצמו. */
+function tvRevPaint() {
+  var el = $('tvrev'), me = get('me', null), c = get('tvRev', null);
+  if (!el) return;
+  var ok = me && me.role !== 'dad' && c && c.inst === me.inst && c.on && Date.now() < c.to && UI.tvRevHomeT;
+  if (!ok || INTER || demoOn()) { el.hidden = true; el.innerHTML = ''; return; }
+  el.innerHTML = '<p>' + esc(UI.tvRevHomeT) + '</p>' +
+    (UI.tvRevHomeP ? '<p style="font-weight:600;color:var(--ink-2)">' + esc(UI.tvRevHomeP) + '</p>' : '') +
+    '<button type="button" onclick="stTrail()">' + esc(UI.tvRevHomeBtn) + '</button>';
+  el.hidden = false;
+}
+function tvRevDraw() {
+  var me = get('me', null);
+  tvRevPaint();
+  if (!me || !me.inst || me.role === 'dad' || !/^[a-z]{2,20}$/.test(String(me.inst)) || INTER || demoOn() || !API) return;
+  var c = get('tvRev', null);
+  if (c && c.inst === me.inst && Date.now() - c.at < 30 * 60000) return;
+  LJsonp(API + (API.indexOf('?') < 0 ? '?' : '&') + 'tavla=' + encodeURIComponent(me.inst) + '&op=on&t=' + Date.now(), 25000)
+    .then(function (d) {
+      if (!d || d.status !== 'ok') return;
+      set('tvRev', { inst: me.inst, at: Date.now(), on: d.on ? 1 : 0, to: +d.to || 0 });
+      tvRevPaint();
+    }, function () {});
+}
 function tzmInvDraw() {
   var me = get('me', null);
   tzmInvPaint();
@@ -6132,6 +6160,7 @@ function showDone(me, how) {
   drawWa();
   drawTell();
   tzmInvDraw();
+  tvRevDraw();
   drawWeek();
   drawApp();
   drawPhNag();

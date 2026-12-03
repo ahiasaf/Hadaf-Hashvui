@@ -2653,3 +2653,7 @@ node scratchpad/smoke.js     # כל המסכים, שתי רזולוציות
   בחלון, בישיבה פעילה — הלוח מקבל `tvr` והכפתור "חזרה בחנוכה — מי חזר על מה" פותח ישר על החזרה.
 * בדיקה: `node tools/tvtest/run.js` (26) · `NODE_PATH=$(npm root -g) node tools/tvtest/student.js` (learn.html האמיתי →
   השרת ב-vm → tavla ו-board).
+* **8.99.662 · SCRIPT_VERSION 308 (אחיאסף אישר הצעות 1+2):** בית התלמיד (לא הורה) — כרטיס `#tvrev` (tvRevDraw ב-join.html,
+  מעל הכרטיסים): `ui.tvRevHomeT/P/Btn` ("רוצה לעשות חזרה על הדפים בחופשה?"), הכפתור = stTrail (המסלול). מוצג רק כשהישיבה
+  פעילה בחזרה ובתוך החלון — `?tavla=<ישיבה>&op=on` (ציבורי, רק on/to, בלי שמות), נשמר במכשיר (`df:tvRev`) לחצי שעה.
+  כותרת ריקה = לא מוצג. בלשונית החזרה ב-tavla — עמודה `ui.tvRevCnt` (כמה מהדפים שבטבלה חזר) ושורה לכל כיתה `ui.tvRevSum`.

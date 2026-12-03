@@ -104,6 +104,13 @@ var B = get({ board: INST, dev: 'DHEAD0001' });
 ok(B.status === 'ok' && B.tvr === 1, 'board says review now', B.status);
 c.TV_REV_FROM_ = Date.now() + 1e6; c.TV_REV_TO_ = Date.now() + 2e6;
 ok(!get({ board: INST, dev: 'DHEAD0001' }).tvr, 'board: not in window');
+// --- ציבורי: op=on לכרטיס בבית — בלי סיסמה, בלי שמות
+c.TV_REV_FROM_ = Date.now() - 1000; c.TV_REV_TO_ = Date.now() + 1e6;
+var O = get({ tavla: INST, op: 'on' });
+ok(O.status === 'ok' && O.on === 1 && O.to === c.TV_REV_TO_ && !O.s, 'op=on: on, no data', O);
+ok(get({ tavla: 'givat', op: 'on' }).on === 0, 'op=on: other inst off');
+c.TV_REV_FROM_ = Date.now() + 1e6; c.TV_REV_TO_ = Date.now() + 2e6;
+ok(get({ tavla: INST, op: 'on' }).on === 0, 'op=on: before window off');
 // --- קריאה בלבד: הכרטיסים לא זזו
 ok(c.sheet_('זוגות').getLastRow() <= 1 && c.sheet_('הגרלות').getLastRow() <= 1, 'nothing written to pairs/raffles');
 console.log(fails ? fails + ' / ' + n + ' FAILED' : 'OK ' + n);

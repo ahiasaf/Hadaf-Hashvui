@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 307;
+var SCRIPT_VERSION = 308;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -23364,6 +23364,8 @@ function tvRoute_(P) {
     PropertiesService.getScriptProperties().setProperty('TV_REV', JSON.stringify(a));
     return { status: 'ok', on: tvRevInsts_().indexOf(inst) >= 0 ? 1 : 0 };
   }
+  /* ציבורי (8.99.662): רק "החזרה פעילה עכשיו בישיבה הזו?" — לכרטיס ההזמנה בבית התלמיד. בלי שמות. */
+  if (P.op === 'on') return { status: 'ok', on: tvRevNow_(inst) ? 1 : 0, to: TV_REV_TO_ };
   var L = null;
   if (!isAdm) {
     var g = accGate_(inst, P.dev, false);

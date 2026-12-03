@@ -87,6 +87,9 @@ table.t tbody td{border-bottom:1px solid #EFE6D3}
   margin:5px 3px;font-weight:900;font-size:1.05rem;line-height:1}
 .ck.y{background:var(--gold);border-color:var(--gold);color:#fff;box-shadow:0 1px 0 rgba(140,104,31,.5)}
 .ck.r{background:var(--green-d);border-color:var(--green-d);color:#fff}
+.sh-sum{text-align:center;font-size:1.05rem;font-weight:800;color:var(--green-d);margin:0 0 10px}
+table.t td.cn{font-weight:900;font-size:1.1rem;color:var(--green-d);border-right:2px solid var(--rule);padding:0 8px}
+table.t thead th.cn{font-family:inherit;font-size:.85rem;padding:8px 6px}
 .sh-ft{display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:.9rem;font-weight:800;color:var(--ink-2)}
 .sh-ft .k{display:inline-flex;align-items:center;gap:6px}
 .sh-ft .ck{width:22px;height:22px;font-size:.8rem;margin:0}
@@ -350,23 +353,30 @@ function paint() {
   var nm = instNm(CODE), tr = trackOf(MAS);
   var html = cl.map(function (o) {
     var L = D.s.filter(function (x) { return gK(x[2]) + '|' + cK(x[3]) === o.k; }).sort(stuSort);
+    /* בחזרה: עמודה "חזר על" — כמה מהדפים שבטבלה הושלמו שוב, ושורת סיכום לכיתה. */
+    var cnt = rev && UI.tvRevCnt, nRev = 0;
     var head = '<tr><th>' + esc(UI.tvName) + '</th>' + cols.map(function (c) {
       return '<th>' + esc(c.t) + '</th>';
-    }).join('') + '</tr>';
+    }).join('') + (cnt ? '<th class="cn">' + esc(UI.tvRevCnt) + '</th>' : '') + '</tr>';
     var body = L.map(function (x) {
-      var got = ' ' + (((rev ? x[6] : x[5]) || {})[MAS] || '') + ' ';
-      return '<tr><td class="nm">' + esc(x[0]) + ' <span class="nr">' + esc(x[1]) + '</span></td>' + cols.map(function (c) {
+      var got = ' ' + (((rev ? x[6] : x[5]) || {})[MAS] || '') + ' ', n = 0;
+      var tds = cols.map(function (c) {
         var y = got.indexOf(' ' + c.k + ' ') >= 0;
+        if (y) n++;
         return '<td><span class="ck' + (y ? (rev ? ' r' : ' y') : '') + '">' + (y ? '✓' : '') + '</span></td>';
-      }).join('') + '</tr>';
+      }).join('');
+      if (n) nRev++;
+      return '<tr><td class="nm">' + esc(x[0]) + ' <span class="nr">' + esc(x[1]) + '</span></td>' + tds +
+        (cnt ? '<td class="cn">' + (n || '') + '</td>' : '') + '</tr>';
     }).join('');
+    var sum = rev && UI.tvRevSum && L.length ? '<p class="sh-sum">' + esc(tp(UI.tvRevSum, { n: nRev, t: L.length })) + '</p>' : '';
     return '<section class="sheet">' +
       '<div class="sh-hd"><span class="m"><img src="' + esc(window.LOGO_MARK || '') + '" alt=""></span>' +
         '<div class="sh-br">' + BRAND + '<div class="yr">' + esc(tp(UI.rstYear, { y: PROGRAM.year })) + '</div></div>' +
         '<div class="sh-t"><h2>' + esc(tp(rev ? UI.tvRevH : UI.tvPrH, { mas: tr ? tr.masechet : '' })) + '</h2>' +
           '<p>' + esc(nm) + '</p></div>' +
         '<div class="sh-cls"><span>' + esc(UI.tvCls) + '</span><b>' + esc(clsName(o)) + '</b></div></div>' +
-      '<div class="tw"><table class="t"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>' +
+      sum + '<div class="tw"><table class="t"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>' +
       (rev ? '' : '<div class="sh-ft"><span>' + esc(UI.tvPrSub) + '</span>' +
         '<span class="k"><span class="ck y">✓</span>' + esc(UI.tvKeyApp) + '</span></div>') +
       '</section>';
