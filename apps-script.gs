@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 307;
+var SCRIPT_VERSION = 308;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -178,7 +178,7 @@ var PRIVATE_TABS = ['מאגר — לטיפול ידני', 'שיעור חי', 'ת
                     /* חלוקת פרסים — מי מגיע ומי הגיע (prasim.html). ראו prsRoute_. */
                     'חלוקת פרסים',
                     /* חידון חנוכה — שמות, כיתות ותשובות. ראו hqRoute_. */
-                    'חידון חנוכה — תשובות', 'חידון חנוכה — שאלות', 'חידון חנוכה — בדיקה', 'חידון חנוכה — לפני הייבוא',
+                    'חידון חנוכה — תשובות', 'חידון חנוכה — הצטרפות', 'חידון חנוכה — שאלות', 'חידון חנוכה — בדיקה', 'חידון חנוכה — לפני הייבוא',
                     'חידון חנוכה — תמונה א', 'חידון חנוכה — תמונה ב',
                     /* בקשות למחיקת חשבון (mechika.html) — שם וטלפון. ראו mkPut_. */
                     'בקשות מחיקה',
@@ -22830,6 +22830,43 @@ function hqPut_(P) {
   try { rc.put(dk, u, 21600); } catch (e) {}
   return { status: 'ok' };
 }
+/* "אני מצטרף" אחרי החידון (8.99.665, אחיאסף): שורה לכל תלמיד·מכשיר — כדי לוודא איתו שההתקנה הצליחה.
+   מחשב — לא מתקינים ממנו; אחיאסף שולח קישור בוואטסאפ. הטלפונים — מ"תלמידי הרשת" (התאמה יחידה),
+   רק לגיליון הפרטי ולניהול. לחיצה חוזרת (אותו תלמיד ומכשיר, שש שעות) — בלי שורה נוספת. */
+var HQ_JN_ = 'חידון חנוכה — הצטרפות', HQ_JNCOLS_ = ['מתי', 'שכבה', 'כיתה', 'שם', 'מכשיר', 'טלפון התלמיד', 'טלפון הורה', 'בדיקה'];
+function hqJnSheet_() {
+  var sh = sheet_(HQ_JN_);
+  if (sh.getLastRow() < 1) { sh.appendRow(HQ_JNCOLS_); try { sh.setFrozenRows(1); } catch (x) {} }
+  return sh;
+}
+function hqJoin_(P) {
+  var tst = String(P.tst) === '1', pc = String(P.pc) === '1';
+  var g = chnGr_(P.g), cl = clsK_(P.cl), n = tzmNm_(P.n);
+  if (!g || !cl || !n) return { status: 'error' };
+  var rc = CacheService.getScriptCache(), dk = 'hq:j:' + (pc ? 'c' : 'p') + (tst ? 't' : '') + hqH_(hqSid_(g, cl, n));
+  if (rc.get(dk)) return { status: 'ok' };
+  var ph = '', pph = '';
+  try {
+    var c = (netPhDir_(HQ_INST_)[netPhKey_(HQ_INST_, n, '')] || []).filter(function (x) { return gOk_(x[0], g) && cOk_(x[1], cl); });
+    if (c.length === 1) { ph = c[0][2] || ''; pph = c[0][3] || ''; }
+  } catch (e) {}
+  var sh = hqJnSheet_(), lk = hqLock_(5000);
+  if (!lk) return { status: 'busy' };
+  try {
+    sh.appendRow([hqNow_(), g, cl, n, pc ? 'מחשב' : 'טלפון', ph ? "'" + ph : '', pph ? "'" + pph : '', tst ? 'כן' : '']);
+  } finally { lk.releaseLock(); }
+  try { rc.put(dk, '1', 21600); } catch (e) {}
+  return { status: 'ok' };
+}
+/* לניהול — החדשים למעלה, בלי שורות בדיקה: [מתי, שכבה, כיתה, שם, מחשב?, טלפון, טלפון הורה]. */
+function hqJoins_() {
+  var sh = sheet_(HQ_JN_), n = sh.getLastRow();
+  if (n < 2) return [];
+  var v = sh.getRange(Math.max(2, n - 499), 1, Math.min(500, n - 1), HQ_JNCOLS_.length).getDisplayValues();
+  return v.filter(function (r) { return r[3] && r[7] !== 'כן'; }).map(function (r) {
+    return [r[0], r[1], r[2], r[3], r[4] === 'מחשב' ? 1 : 0, r[5], r[6]];
+  }).reverse();
+}
 /* כבר ענה? — המטמון, ואחריו התמונה. בלי קריאת לשונית התשובות. */
 function hqMe_(P) {
   var sid = hqSid_(P.g, P.cl, P.n), rc = CacheService.getScriptCache();
@@ -22973,6 +23010,7 @@ function hqRoute_(P) {
   }
   if (op === 'put') return stu ? hqPut_(P) : { status: 'denied' };
   if (op === 'me') return stu ? hqMe_(P) : { status: 'denied' };
+  if (op === 'join') return stu ? hqJoin_(P) : { status: 'denied' };
   if (op === 'res') {
     var vk = hqVKeyOf_(false);
     return adm || (vk && String(P.v || '') === vk) ? hqRes_() : { status: 'denied' };
@@ -22985,7 +23023,7 @@ function hqRoute_(P) {
     return { status: 'ok', k: hqKeyOf_(true), vk: hqVKeyOf_(true), open: hqOpen_() ? 1 : 0, trig: trig ? 1 : 0,
       qs: hqQs_().map(function (q) { return { id: q.id, q: q.q, a: q.a, k: q.k, img: q.img, pub: q.pub }; }),
       rows: Math.max(0, hqAnsSheet_(false).getLastRow() - 1), snap: S ? { at: S.at, na: S.na, dup: S.dup } : null,
-      last: hqProp_('HQ_SNAP_LAST') };
+      last: hqProp_('HQ_SNAP_LAST'), jn: hqJoins_() };
   }
   if (op === 'open') {
     hqProp_('HQ_OPEN', String(P.v) === '1' ? '1' : null); hqBust_();

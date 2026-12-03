@@ -101,6 +101,9 @@ body{background:var(--paper);color:var(--ink);line-height:1.5;padding-bottom:cal
 .hj{text-align:center;padding:18px 16px 20px}
 .hj img{display:block;width:120px;height:auto;margin:0 auto 10px}
 .hj h3{font-size:1.2rem;font-weight:900;color:var(--navy);margin-bottom:14px}
+.hj-m{margin-top:12px;font-weight:800;color:var(--ink)}
+.hj-m.ok{font-size:1.15rem;color:var(--ok)}
+.hj-m.bad{color:var(--stop)}
 .hj a{display:block;padding:16px;border-radius:14px;font-weight:800;font-size:1.05rem;color:#fff;text-decoration:none;
   background:linear-gradient(140deg,#467B1A,#3A6615);box-shadow:0 6px 18px rgba(74,130,28,.28)}
 .wt{text-align:center;padding:16px 8px}
@@ -402,9 +405,10 @@ function student() {
     /* הזמנה לדף השבועי — הטלפון של הדף האינטראקטיבי, שורה, והכפתור הירוק (אחיאסף). לשונית חדשה —
        החידון נשאר פתוח לתלמיד הבא. */
     if ((st === 'saved' || st === 'done') && UI.hqJoinH) {
-      $('scr').insertAdjacentHTML('beforeend', '<div class="card hj"><img src="weekpics/phone.webp" alt="">' +
-        '<h3>' + esc(UI.hqJoinH) + '</h3><a href="' + PageUrl('join') + '?inst=lapid&go=1" target="_blank" rel="noopener">' +
-        esc(JOIN.goBtn + ' ←') + '</a></div>');
+      $('scr').insertAdjacentHTML('beforeend', '<div class="card hj" id="hj"><img src="weekpics/phone.webp" alt="">' +
+        '<h3>' + esc(UI.hqJoinH) + '</h3><a id="hjGo" href="' + PageUrl('join') + '?inst=lapid&go=1" target="_blank" rel="noopener">' +
+        esc(JOIN.goBtn + ' ←') + '</a><p class="hj-m" id="hjM" hidden></p></div>');
+      $('hjGo').onclick = function (e) { return joinGo(m, e); };
     }
     /* מחשב משותף בכיתה: תלמיד סיים — הבא מתחיל מבחירת השם (אחיאסף). */
     if ((st === 'saved' || st === 'done') && UI.hqAgain) {
@@ -418,6 +422,39 @@ function student() {
         load();
       };
     }
+  }
+  /* "אני מצטרף" (8.99.665): כל לחיצה נרשמת בשרת (שם·כיתה·מכשיר) — אחיאסף מוודא איתם. בטלפון — ההרשמה
+     נפתחת מיד (הקישור עצמו) והרישום יוצא ברקע. במחשב אין התקנה — לא נפתח דבר; "נשלח לך קישור
+     בוואטסאפ" רק אחרי שהשרת אישר את הרישום. */
+  function deskOn() {
+    var ua = navigator.userAgent || '';
+    var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    return !ios && !/Android|Mobi|Tablet|Silk|Kindle|KFAP|PlayBook|BB10/i.test(ua);
+  }
+  function joinSend(m, pc, n) {
+    return get('hq=join&' + enc({ k: KEY, g: m.g, cl: m.c, n: m.n, pc: pc ? '1' : '', tst: TST ? '1' : '' }), 20000).then(function (d) {
+      if (d && d.status === 'ok') return true;
+      throw new Error('bad');
+    })['catch'](function () {
+      if (n >= 2) return false;
+      return new Promise(function (r) { setTimeout(r, 3000); }).then(function () { return joinSend(m, pc, n + 1); });
+    });
+  }
+  function joinGo(m, e) {
+    if (!m || !m.n) return true;
+    if (!deskOn()) { joinSend(m, false, 0); return true; }
+    if (e && e.preventDefault) e.preventDefault();
+    var a = $('hjGo'), p = $('hjM');
+    if (a.getAttribute('data-busy')) return false;
+    a.setAttribute('data-busy', '1'); a.style.opacity = '.6';
+    p.hidden = false; p.className = 'hj-m'; p.textContent = UI.hqLoad;
+    joinSend(m, true, 0).then(function (ok) {
+      if (!$('hjGo')) return;
+      a.removeAttribute('data-busy');
+      if (ok) { a.style.display = 'none'; p.className = 'hj-m ok'; p.textContent = UI.hqJoinPc; }
+      else { a.style.opacity = ''; p.className = 'hj-m bad'; p.textContent = UI.hqJoinErr; }
+    });
+    return false;
   }
   /* ההמתנה: ספירה לאחור (HQ_WAIT) עד שהשרת מאשר. נגמרה הספירה בלי אישור — התשובות שמורות
      בטלפון וממשיכים לנסות; אין קליטה — אומרים את זה. האישור עצמו — רק מתשובת השרת. */

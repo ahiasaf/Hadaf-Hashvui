@@ -38,7 +38,7 @@ async function ctxOf(b, W, opt) {
   var net = c.sheet_('תלמידי הרשת');
   net.getRange(1, 1, 6, 6).setValues([['קוד ישיבה', 'שכבה', 'כיתה', 'משפחה', 'פרטי', 'טלפון'],
     ['lapid', 'ט', '1', 'כהן', 'אבי', ''], ['lapid', 'ט', '1', 'לוי', 'בני', ''], ['lapid', 'ט', '2', 'מזרחי', 'גדי', ''],
-    ['lapid', 'יא', '3', 'פרץ', 'דני', ''], ['other', 'ט', '1', 'זר', 'זאב', '']]);
+    ['lapid', 'יא', '3', 'פרץ', 'דני', '0500000001'], ['other', 'ט', '1', 'זר', 'זאב', '']]);
   ok(G(W, { hq: 'qs' }).status === 'denied', 'no key');
   var adm = G(W, { hq: 'adm', key: 'k' });
   ok(adm.status === 'ok' && adm.k && adm.qs.length === 3 && adm.qs.every(function (q) { return !q.pub; }), 'seed drafts', adm);
@@ -184,6 +184,38 @@ async function ctxOf(b, W, opt) {
     // מחשב משותף: "מבחן חדש — לתלמיד אחר" → בחירת שם, ושם אחר מתחיל מבחן
     ok(await p.isVisible('.hj img') && (await p.getAttribute('.hj a', 'href')).indexOf('join') >= 0 && (await p.getAttribute('.hj a', 'href')).indexOf('inst=lapid') > 0, 'join card');
     if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT + '/hq-join.png' });
+    // "אני מצטרף" מטלפון — ההרשמה נפתחת, והלחיצה נרשמת
+    var pop = await Promise.all([ctx.waitForEvent('page'), p.click('#hjGo')]);
+    ok(pop[0].url().indexOf('inst=lapid') > 0, 'phone opens join', pop[0].url());
+    await pop[0].close();
+    var jsh = W.priv.getSheetByName('חידון חנוכה — הצטרפות');
+    for (var w8 = 0; w8 < 40 && !(jsh && jsh.getLastRow() > 1); w8++) { await p.waitForTimeout(100); jsh = W.priv.getSheetByName('חידון חנוכה — הצטרפות'); }
+    var jr = jsh ? jsh.getDataRange().getValues() : [];
+    ok(jr.length === 2 && jr[1][3] === 'פרץ דני' && jr[1][4] === 'טלפון' && String(jr[1][5]).indexOf('0500000001') >= 0, 'phone join row', jr);
+    ok(!W.pub.getSheetByName('חידון חנוכה — הצטרפות'), 'join tab private');
+    // ממחשב — לא נפתח דבר; "נשלח לך קישור" רק אחרי שנרשם
+    var ctxD = await b.newContext({ serviceWorkers: 'block' });
+    await ctxD.route(/script\.google\.com/, function (rt) {
+      var u = new URL(rt.request().url()), Q = {}; u.searchParams.forEach(function (v, k) { Q[k] = v; });
+      rt.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: W.ctx.doGet({ parameter: Q }).t });
+    });
+    await ctxD.route(/\/api\/gs/, function (rt) { rt.abort(); });
+    var pd = await ctxD.newPage(), popN = 0;
+    ctxD.on('page', function () { popN++; });
+    await pd.goto('http://localhost:' + port + '/chidon?k=' + K);
+    await pd.evaluate(function () { localStorage.setItem('df:hqMine', JSON.stringify({ g: 'יא', c: '3', n: 'פרץ דני' })); });
+    await pd.goto('http://localhost:' + port + '/chidon?k=' + K);
+    await pd.waitForSelector('#hjGo');
+    await pd.click('#hjGo');
+    await pd.waitForFunction(function () { var e = document.getElementById('hjM'); return e && e.className.indexOf('ok') > 0; });
+    ok(popN === 0 && (await pd.textContent('#hjM')).indexOf('וואטסאפ') >= 0 && !(await pd.isVisible('#hjGo')), 'pc message, no tab');
+    jr = W.priv.getSheetByName('חידון חנוכה — הצטרפות').getDataRange().getValues();
+    ok(jr.length === 3 && jr[2][4] === 'מחשב', 'pc join row', jr);
+    var jn = G(W, { hq: 'adm', key: 'k' }).jn;
+    ok(jn.length === 2 && jn[0][4] === 1 && jn[1][4] === 0, 'admin list', jn);
+    ok(G(W, { hq: 'join', g: 'יא', cl: '3', n: 'x' }).status === 'denied', 'join needs key');
+    if (process.env.SHOT) await pd.screenshot({ path: process.env.SHOT + '/hq-join-pc.png' });
+    await ctxD.close();
     ok(await p.isVisible('#go') && (await p.textContent('#go')).indexOf('תלמיד אחר') >= 0 && !(await p.isVisible('#bk')), 'again button');
     await p.click('#go');
     await p.waitForSelector('[data-g]');
