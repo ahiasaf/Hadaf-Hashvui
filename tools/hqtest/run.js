@@ -181,6 +181,14 @@ async function ctxOf(b, W, opt) {
     await p.goto('http://localhost:' + port + '/chidon?k=' + K);
     await p.waitForFunction(function () { var e = document.querySelector('.sok'); return e && e.textContent.indexOf('כבר ענית') >= 0; });
     ok(true, 'already answered');
+    // מחשב משותף: "מבחן חדש — לתלמיד אחר" → בחירת שם, ושם אחר מתחיל מבחן
+    ok(await p.isVisible('#go') && (await p.textContent('#go')).indexOf('תלמיד אחר') >= 0 && !(await p.isVisible('#bk')), 'again button');
+    await p.click('#go');
+    await p.waitForSelector('[data-g]');
+    ok(!(await p.evaluate(function () { return localStorage.getItem('df:hqMine'); })), 'mine cleared');
+    await p.goto('http://localhost:' + port + '/chidon?k=' + K);
+    await p.waitForSelector('[data-g]');
+    ok(true, 'reload stays on pick');
     // טלפון אחר, אותו שם — "כבר ענית" מהשרת
     var ctx2 = await ctxOf(b, W), p2 = await ctx2.newPage();
     await p2.goto('http://localhost:' + port + '/chidon?k=' + K);

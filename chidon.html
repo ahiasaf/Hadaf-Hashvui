@@ -394,6 +394,18 @@ function student() {
     var t = st === 'saved' ? UI.hqSaved : st === 'done' ? UI.hqDone : st === 'pend' ? UI.hqPend : UI.hqSending;
     paint('<div class="card"><div class="sok' + (st === 'pend' || st === 'send' ? ' pend' : '') + '">' + (st === 'pend' || st === 'send' ? '' : '✓ ') + esc(t) +
       (m.n ? '<small>' + esc(m.n) + (m.g ? ' · ' + esc(clsD(m.g, m.c)) : '') + '</small>' : '') + '</div></div>');
+    /* מחשב משותף בכיתה: תלמיד סיים — הבא מתחיל מבחירת השם (אחיאסף). */
+    if ((st === 'saved' || st === 'done') && UI.hqAgain) {
+      $('go').textContent = UI.hqAgain;
+      $('go').disabled = false;
+      $('bk').hidden = true;
+      $('bar').hidden = false;
+      $('go').onclick = function () {
+        MINE = null; lset(MK, null); CUR = null; lset('df:hqCur', null);
+        S = { g: '', c: '', busy: '' }; window.scrollTo(0, 0);
+        load();
+      };
+    }
   }
   /* ההמתנה: ספירה לאחור (HQ_WAIT) עד שהשרת מאשר. נגמרה הספירה בלי אישור — התשובות שמורות
      בטלפון וממשיכים לנסות; אין קליטה — אומרים את זה. האישור עצמו — רק מתשובת השרת. */
