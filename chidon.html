@@ -388,6 +388,7 @@ function student() {
   /* כרטיס המצב — השם, ומה קרה עם התשובות. */
   function minePaint(st) {
     var m = MINE || lj(QK) || {};
+    $('bar').hidden = true; /* אחרי השליחה אין מה לשלוח שוב — הסרגל התחתון יורד. */
     if (st === 'pend' || st === 'send') return waitPaint();
     clearInterval(WT); WT = 0;
     var t = st === 'saved' ? UI.hqSaved : st === 'done' ? UI.hqDone : st === 'pend' ? UI.hqPend : UI.hqSending;
@@ -397,6 +398,7 @@ function student() {
   /* ההמתנה: ספירה לאחור (HQ_WAIT) עד שהשרת מאשר. נגמרה הספירה בלי אישור — התשובות שמורות
      בטלפון וממשיכים לנסות; אין קליטה — אומרים את זה. האישור עצמו — רק מתשובת השרת. */
   function waitPaint() {
+    $('bar').hidden = true;
     var Q = lj(QK) || {}, left = Math.ceil(((Q.dl || 0) - Date.now()) / 1000), off = navigator.onLine === false;
     var me = Q.n ? '<div class="wt-me">' + esc(Q.n) + (Q.g ? ' · ' + esc(clsD(Q.g, Q.c)) : '') + '</div>' : '';
     var h = off ? '<div class="wt-t">' + esc(UI.hqOff) + '</div>' :
