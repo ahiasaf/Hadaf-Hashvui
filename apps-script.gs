@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 308;
+var SCRIPT_VERSION = 309;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -178,7 +178,7 @@ var PRIVATE_TABS = ['מאגר — לטיפול ידני', 'שיעור חי', 'ת
                     /* חלוקת פרסים — מי מגיע ומי הגיע (prasim.html). ראו prsRoute_. */
                     'חלוקת פרסים',
                     /* חידון חנוכה — שמות, כיתות ותשובות. ראו hqRoute_. */
-                    'חידון חנוכה — תשובות', 'חידון חנוכה — הצטרפות', 'חידון חנוכה — שאלות', 'חידון חנוכה — בדיקה', 'חידון חנוכה — לפני הייבוא',
+                    'חידון חנוכה — תשובות', 'חידון חנוכה — הצטרפות', 'חידון חנוכה — חריגים', 'חידון חנוכה — שאלות', 'חידון חנוכה — בדיקה', 'חידון חנוכה — לפני הייבוא',
                     'חידון חנוכה — תמונה א', 'חידון חנוכה — תמונה ב',
                     /* בקשות למחיקת חשבון (mechika.html) — שם וטלפון. ראו mkPut_. */
                     'בקשות מחיקה',
@@ -22750,12 +22750,67 @@ function hqQs_() {
   return out;
 }
 function hqPubQs_() { return hqQs_().filter(function (q) { return q.pub; }); }
+/* חריגים לכיתה (8.99.666, אחיאסף): כיתה שרואה רק חלק מהשאלות — לשונית פרטית, שורה לכל שאלה מוסתרת.
+   הניקוד לכיתה כזו: אותו מקסימום (כל השאלות × HQ_PTS בלקוח), מחולק בשאלות שהיא רואה.
+   מחזיר { "ז|1": [מזהי שאלה] }. */
+var HQ_HD_ = 'חידון חנוכה — חריגים', HQ_HDCOLS_ = ['שכבה', 'כיתה', 'מזהה שאלה', 'סדר', 'שאלה', 'עודכן'];
+function hqHdSheet_() {
+  var sh = sheet_(HQ_HD_);
+  if (sh.getLastRow() < 1) { sh.appendRow(HQ_HDCOLS_); try { sh.setFrozenRows(1); } catch (x) {} }
+  return sh;
+}
+function hqHide_() {
+  var sh = hqHdSheet_(), n = sh.getLastRow(), H = {};
+  if (n < 2) return H;
+  sh.getRange(2, 1, n - 1, 3).getValues().forEach(function (r) {
+    var g = chnGr_(r[0]), c = clsK_(r[1]), id = String(r[2] || '').trim();
+    if (!g || !c || !id) return;
+    (H[g + '|' + c] = H[g + '|' + c] || []).push(id);
+  });
+  return H;
+}
+/* השאלות של כיתה, אחרי החריג. */
+function hqQsFor_(Q, H, g, c) {
+  var x = H[g + '|' + c];
+  if (!x || !x.length) return Q;
+  return Q.filter(function (q) { return x.indexOf(q.id) < 0; });
+}
+/* `?hq=hide&key=&g=&cl=&h=` — h: 12 התווים הראשונים של MD5 של נוסח השאלה (כך שהנוסח לא עובר
+   בכתובת או בלוג). מחליף את החריג של הכיתה; h ריק — מבטל. מחזיר מספרי סדר בלבד. */
+function hqHideSet_(P) {
+  var g = chnGr_(P.g), c = clsK_(P.cl);
+  if (!g || !c) return { status: 'error', message: 'כיתה' };
+  var hs = String(P.h || '').split(',').map(function (x) { return x.trim().toLowerCase(); }).filter(String);
+  var Q = hqQs_(), hit = [], miss = [];
+  hs.forEach(function (h) {
+    var f = Q.filter(function (q) { return hqH_(String(q.q).trim()).slice(0, h.length) === h; });
+    if (f.length === 1) hit.push(f[0]); else miss.push(h);
+  });
+  if (miss.length) return { status: 'error', message: 'לא נמצאו', miss: miss };
+  var lk = hqLock_(15000);
+  if (!lk) return { status: 'busy' };
+  try {
+    var sh = hqHdSheet_(), n = sh.getLastRow(), keep = [];
+    if (n > 1) sh.getRange(2, 1, n - 1, HQ_HDCOLS_.length).getValues().forEach(function (r) {
+      if (!(chnGr_(r[0]) === g && clsK_(r[1]) === c)) keep.push(r);
+    });
+    var now = hqNow_();
+    hit.forEach(function (q) { keep.push([g, c, q.id, q.o, q.q, now]); });
+    if (n > 1) sh.getRange(2, 1, n - 1, HQ_HDCOLS_.length).clearContent();
+    if (keep.length) sh.getRange(2, 1, keep.length, HQ_HDCOLS_.length).setValues(keep);
+    SpreadsheetApp.flush();
+    hqBust_();
+  } finally { lk.releaseLock(); }
+  var back = (hqHide_()[g + '|' + c] || []).slice().sort().join(',');
+  if (back !== hit.map(function (q) { return q.id; }).sort().join(',')) return { status: 'error', message: 'הקריאה החוזרת אינה זהה' };
+  return { status: 'ok', g: g, c: c, hid: hit.map(function (q) { return q.o; }), see: Q.filter(function (q) { return q.pub; }).length - hit.filter(function (q) { return q.pub; }).length };
+}
 function hqBust_() { try { CacheService.getScriptCache().removeAll(['hq:qs']); } catch (e) {} }
 /* מה שהטלפון מקבל — בלי התשובה הנכונה. */
 function hqStuQs_() {
   var rc = CacheService.getScriptCache(), hit = rc.get('hq:qs');
   if (hit) { try { return JSON.parse(hit); } catch (e) {} }
-  var o = { open: hqOpen_() ? 1 : 0, qs: hqPubQs_().map(function (q) { return { id: q.id, q: q.q, a: q.a, img: q.img }; }) };
+  var o = { open: hqOpen_() ? 1 : 0, qs: hqPubQs_().map(function (q) { return { id: q.id, q: q.q, a: q.a, img: q.img }; }), hide: hqHide_() };
   try { rc.put('hq:qs', JSON.stringify(o), 60); } catch (e) {}
   return o;
 }
@@ -22898,7 +22953,8 @@ function hqSnapCur_() {
 }
 function hqGrOrd_(g) { var i = TZM_GR_.indexOf(g); return i < 0 ? 99 : i; }
 /* הבנייה: ניקוד מול המפתח הנוכחי, כפילויות — הראשונה נספרת. */
-function hqSnapCalc_(rows, Q, R) {
+function hqSnapCalc_(rows, Q, R, H) {
+  H = H || {};
   var seenU = {}, first = {}, dup = 0, nq = Q.length;
   rows.forEach(function (r) {
     var u = String(r[1] || '').trim(), sid = String(r[2] || '').trim();
@@ -22920,7 +22976,7 @@ function hqSnapCalc_(rows, Q, R) {
     var f = first[sid], x = cls(f.g, f.c), s = x.st[f.n];
     if (!s) { s = x.st[f.n] = { n: f.n, x: 1 }; x.tot++; }
     var sc = 0, m = '';
-    Q.forEach(function (q) {
+    hqQsFor_(Q, H, f.g, f.c).forEach(function (q) {
       var v = f.a[q.id];
       if (v == null || v === '') m += '-';
       else if (+v === q.k) { m += '1'; sc++; }
@@ -22935,7 +22991,10 @@ function hqSnapCalc_(rows, Q, R) {
     var c = C[ck], L = [];
     for (var nm in c.st) L.push(c.st[nm]);
     L.sort(function (a, b) { return a.n.localeCompare(b.n, 'he'); });
-    out.push({ g: c.g, c: c.c, n: c.n, tot: c.tot, st: L });
+    var cq = hqQsFor_(Q, H, c.g, c.c).length, co = { g: c.g, c: c.c, n: c.n, tot: c.tot, st: L };
+    /* כיתה עם חריג — כמה שאלות היא ראתה (הלקוח מחשב את הנקודות לשאלה). */
+    if (cq !== nq) co.nq = cq;
+    out.push(co);
   }
   out.sort(function (a, b) { return hqGrOrd_(a.g) - hqGrOrd_(b.g) || (+a.c || 0) - (+b.c || 0) || String(a.c).localeCompare(String(b.c)); });
   return { cls: out, done: done, nq: nq, na: Object.keys(first).length, dup: dup };
@@ -22949,7 +23008,7 @@ function hqSnapBuild_(why) {
     var sh = hqAnsSheet_(false), last = sh.getLastRow();
     var rows = last > 1 ? sh.getRange(2, 1, last - 1, HQ_ACOLS_.length).getValues() : [];
     var qv = hqProp_('HQ_QV'), Q = hqPubQs_(), R = tzmRoster_();
-    var S = hqSnapCalc_(rows, Q, R);
+    var S = hqSnapCalc_(rows, Q, R, hqHide_());
     S.qv = qv; S.v = 1; S.id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     S.at = new Date().toISOString(); S.rows = last; S.why = String(why || '');
     var js = JSON.stringify(S), out = [];
@@ -23006,7 +23065,7 @@ function hqRoute_(P) {
   if (op === 'qs') {
     if (!stu) return { status: 'denied' };
     var o = hqStuQs_();
-    return { status: 'ok', open: o.open, qs: o.qs, cls: o.open ? tzmRoster_() : {} };
+    return { status: 'ok', open: o.open, qs: o.qs, hide: o.hide || {}, cls: o.open ? tzmRoster_() : {} };
   }
   if (op === 'put') return stu ? hqPut_(P) : { status: 'denied' };
   if (op === 'me') return stu ? hqMe_(P) : { status: 'denied' };
@@ -23016,7 +23075,7 @@ function hqRoute_(P) {
     return adm || (vk && String(P.v || '') === vk) ? hqRes_() : { status: 'denied' };
   }
   /* בדיקה חיה בפריסה — מספרים בלבד. */
-  if (op === 'bdn') return { status: 'ok', key: !!k, open: hqOpen_() ? 1 : 0, nq: hqQs_().length, np: hqPubQs_().length };
+  if (op === 'bdn') return { status: 'ok', key: !!k, open: hqOpen_() ? 1 : 0, nq: hqQs_().length, np: hqPubQs_().length, hd: Object.keys(hqHide_()).length };
   if (!adm) return { status: 'denied' };
   if (op === 'adm') {
     var trig = hqTrig_(), S = hqSnapCur_();
@@ -23035,6 +23094,11 @@ function hqRoute_(P) {
     return r;
   }
   if (op === 'snap') return { status: 'ok', msg: hqSnapBuild_('ידני') };
+  if (op === 'hide') {
+    var rh = hqHideSet_(P);
+    if (rh.status === 'ok') { hqProp_('HQ_QV', Date.now().toString(36)); hqSnapBuild_('חריג'); }
+    return rh;
+  }
   if (op === 'imp') { var ri = hqImp_(P); if (ri.status === 'ok') hqProp_('HQ_QV', Date.now().toString(36)); return ri; }
   /* בדיקת העומס — ספירה ומחיקה של לשונית הבדיקה בלבד. */
   if (op === 'tchk') {

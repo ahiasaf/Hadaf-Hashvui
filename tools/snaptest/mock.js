@@ -97,9 +97,9 @@ function makeWorld() {
     Utilities: fallback('Utilities', { formatDate: fmt, sleep: function (ms) { if (W.sleepHook) W.sleepHook(ms); },
       getUuid: function () { return 'u' + Math.random().toString(36).slice(2); },
       /* SHA-256 כמו בגוגל — בתים עם סימן (-128..127). */
-      DigestAlgorithm: { SHA_256: 'sha256' }, Charset: { UTF_8: 'utf8' },
+      DigestAlgorithm: { SHA_256: 'sha256', MD5: 'md5', SHA_1: 'sha1' }, Charset: { UTF_8: 'utf8' },
       computeDigest: function (a, t) {
-        return Array.prototype.slice.call(require('crypto').createHash('sha256').update(String(t), 'utf8').digest())
+        return Array.prototype.slice.call(require('crypto').createHash(a || 'sha256').update(String(t), 'utf8').digest())
           .map(function (b) { return b > 127 ? b - 256 : b; });
       } }),
     Session: fallback('Session', { getScriptTimeZone: function () { return 'Asia/Jerusalem'; } }),

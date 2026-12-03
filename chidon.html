@@ -242,7 +242,7 @@ function student() {
     get('hq=qs&k=' + encodeURIComponent(KEY)).then(function (d) {
       if (d && d.status === 'denied') return say(UI.hqDenied);
       if (!d || d.status !== 'ok') throw new Error('bad');
-      D = d;
+      D = d; D.all = d.qs || [];
       if (!d.open || !(d.qs || []).length) return say(UI.hqClosed);
       CUR = lj('df:hqCur');
       if (CUR && CUR.me && D.cls[CUR.me.g + '|' + CUR.me.c]) return begin(CUR.me);
@@ -305,7 +305,14 @@ function student() {
     for (i = n - 1; i > 0; i--) { j = Math.floor(Math.random() * (i + 1)); t = a[i]; a[i] = a[j]; a[j] = t; }
     return a;
   }
+  /* השאלות של הכיתה — אחרי החריג (כיתה שרואה רק חלק). המקסימום זהה לכולם: כל השאלות × HQ_PTS. */
+  function qsFor(m) {
+    var x = (D.hide || {})[m.g + '|' + m.c] || [];
+    D.qs = D.all.filter(function (q) { return x.indexOf(q.id) < 0; });
+    if (!D.qs.length) D.qs = D.all;
+  }
   function begin(m) {
+    qsFor(m);
     if (!CUR || sidOf(CUR.me) !== sidOf(m)) CUR = { me: m, i: 0, a: {}, ord: {} };
     /* מבחן שכבר התחיל (תשובה אחת לפחות) — בלי מסך הפתיחה. */
     if (CUR.seen == null) CUR.seen = Object.keys(CUR.a).length ? 1 : 0;
@@ -348,7 +355,8 @@ function student() {
   /* מסך נפרד לפני השאלה הראשונה: כמה שאלות, הציון המרבי ומה נותן 100, ו"הבנתי" (אחיאסף). */
   function introPaint() {
     var n = D.qs.length;
-    var v = { n: n, max: n * HQ_PTS, k: Math.ceil(100 / HQ_PTS) };
+    var mx = D.all.length * HQ_PTS, pt = mx / n;
+    var v = { n: n, max: mx, k: Math.ceil(100 / pt - 1e-9) };
     /* שורה — פסקה; אחרי שורה ריקה — פסקה מודגשת. המספרים — בהדגשה, בלי מסגרות. */
     var h = '', hl = false;
     String(UI.hqIntro).split('\n').forEach(function (ln) {
@@ -535,7 +543,7 @@ function rabbis() {
         var mk = '';
         for (var i = 0; i < s.m.length; i++) { var x = s.m.charAt(i); mk += x === '1' ? '<i>✓</i>' : x === '0' ? '<u>✗</u>' : '–'; }
         h += '<div class="row ch"><span class="t"><b>✓ ' + esc(s.n) + '</b><small><span class="mk">' + mk + '</span>' +
-          (s.t ? ' · ' + esc(s.t) : '') + '</small></span><span class="sc">' + (s.s * HQ_PTS) + '/' + (R.nq * HQ_PTS) + '</span></div>';
+          (s.t ? ' · ' + esc(s.t) : '') + '</small></span><span class="sc">' + Math.round(s.s * R.nq * HQ_PTS / (c.nq || R.nq)) + '/' + (R.nq * HQ_PTS) + '</span></div>';
       });
       h += '</div>';
     });

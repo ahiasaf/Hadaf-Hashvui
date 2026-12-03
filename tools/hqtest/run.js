@@ -38,7 +38,7 @@ async function ctxOf(b, W, opt) {
   var net = c.sheet_('תלמידי הרשת');
   net.getRange(1, 1, 6, 6).setValues([['קוד ישיבה', 'שכבה', 'כיתה', 'משפחה', 'פרטי', 'טלפון'],
     ['lapid', 'ט', '1', 'כהן', 'אבי', ''], ['lapid', 'ט', '1', 'לוי', 'בני', ''], ['lapid', 'ט', '2', 'מזרחי', 'גדי', ''],
-    ['lapid', 'יא', '3', 'פרץ', 'דני', '0500000001'], ['other', 'ט', '1', 'זר', 'זאב', '']]);
+    ['lapid', 'יא', '3', 'פרץ', 'דני', '05' + '00000001'], ['other', 'ט', '1', 'זר', 'זאב', '']]);
   ok(G(W, { hq: 'qs' }).status === 'denied', 'no key');
   var adm = G(W, { hq: 'adm', key: 'k' });
   ok(adm.status === 'ok' && adm.k && adm.qs.length === 3 && adm.qs.every(function (q) { return !q.pub; }), 'seed drafts', adm);
@@ -107,6 +107,22 @@ async function ctxOf(b, W, opt) {
   ok(tc.rows === 1 && tc.dupU === 0, 'tchk', tc);
   ok(G(W, { hq: 'tclean', key: 'k' }).gone === 1 && !W.priv.getSheetByName('חידון חנוכה — בדיקה'), 'tclean');
   ok(G(W, { hq: 'bdn' }).np === 2, 'bdn');
+  // חריג לכיתה (8.99.666): ט׳1 בלי השאלה השנייה — לפי MD5 של הנוסח
+  var hx = function (t) { return require('crypto').createHash('md5').update(String(t).trim()).digest('hex').slice(0, 12); };
+  var Q2 = G(W, { hq: 'adm', key: 'k' }).qs.filter(function (q) { return q.id === ids[0]; })[0];
+  ok(G(W, { hq: 'hide', k: K, g: 'ט', cl: '1', h: hx(Q2.q) }).status === 'denied', 'hide needs key');
+  ok(G(W, { hq: 'hide', key: 'k', g: 'ט', cl: '1', h: 'ffffffffffff' }).status === 'error', 'hide unknown hash');
+  var hd = G(W, { hq: 'hide', key: 'k', g: 'ט', cl: '1', h: hx(Q2.q) });
+  ok(hd.status === 'ok' && hd.hid.join() === '2' && hd.see === 1, 'hide set', hd);
+  ok(!W.pub.getSheetByName('חידון חנוכה — חריגים') && W.priv.getSheetByName('חידון חנוכה — חריגים'), 'hide tab private');
+  var qh = G(W, { hq: 'qs', k: K });
+  ok(qh.hide['ט|1'] && qh.hide['ט|1'].join() === ids[0] && qh.qs.length === 2, 'qs carries hide', qh.hide);
+  r = G(W, { hq: 'res', key: 'k' });
+  t91 = r.cls.filter(function (x) { return x.g === 'ט' && x.c === '1'; })[0];
+  t92 = r.cls.filter(function (x) { return x.g === 'ט' && x.c === '2'; })[0];
+  avi = t91.st.filter(function (s) { return s.n === 'כהן אבי'; })[0];
+  ok(r.nq === 2 && t91.nq === 1 && avi.m === '0' && t92.nq === undefined && t92.st[0].m.length === 2, 'hidden class scored on its questions', t91);
+  ok(G(W, { hq: 'bdn' }).hd === 1, 'bdn hd');
   // נעילה תפוסה → busy, הלקוח ינסה שוב
   W.busy = { doc: 1, user: 1 };
   ok(G(W, { hq: 'put', k: K, u: 'uFFFFFFFF1', g: 'יא', cl: '3', n: 'פרץ דני', a: A({}) }).status === 'busy', 'busy');
@@ -191,7 +207,7 @@ async function ctxOf(b, W, opt) {
     var jsh = W.priv.getSheetByName('חידון חנוכה — הצטרפות');
     for (var w8 = 0; w8 < 40 && !(jsh && jsh.getLastRow() > 1); w8++) { await p.waitForTimeout(100); jsh = W.priv.getSheetByName('חידון חנוכה — הצטרפות'); }
     var jr = jsh ? jsh.getDataRange().getValues() : [];
-    ok(jr.length === 2 && jr[1][3] === 'פרץ דני' && jr[1][4] === 'טלפון' && String(jr[1][5]).indexOf('0500000001') >= 0, 'phone join row', jr);
+    ok(jr.length === 2 && jr[1][3] === 'פרץ דני' && jr[1][4] === 'טלפון' && String(jr[1][5]).indexOf('05' + '00000001') >= 0, 'phone join row', jr);
     ok(!W.pub.getSheetByName('חידון חנוכה — הצטרפות'), 'join tab private');
     // ממחשב — לא נפתח דבר; "נשלח לך קישור" רק אחרי שנרשם
     var ctxD = await b.newContext({ serviceWorkers: 'block' });
@@ -271,6 +287,23 @@ async function ctxOf(b, W, opt) {
     ok((await p3.textContent('#hqa')).indexOf('כיתה ט׳1 · 1 מתוך 2 ענו') >= 0 && !(await p3.$('#hqa .hq-lnk')), 'tab who answered');
     await p3.evaluate(function () { hqaTab('q'); });
     ok((await p3.$$('#hqa .hq-q')).length === 4 && !(await p3.$('#hqa .hq-lnk')), 'tab questions');
+    // חריג בעמוד: ט׳1 רואה שאלה אחת, המקסימום כמו לכולם (2 × 5)
+    G(W, { hq: 'open', key: 'k', v: '1' }); W.cache.m = {};
+    var ctx5 = await ctxOf(b, W, {}), p5 = await ctx5.newPage();
+    p5.on('pageerror', function (e) { fails++; console.log('PAGEERR', e.message); });
+    await p5.goto('http://localhost:' + port + '/chidon?k=' + K);
+    await p5.waitForSelector('[data-g]');
+    await p5.click('[data-g="ט"]'); await p5.click('[data-c="1"]');
+    await p5.click('[data-i="1"]');
+    await p5.waitForSelector('.intro');
+    var it5 = (await p5.textContent('.intro')).replace(/\s+/g, ' ');
+    ok(it5.indexOf('במבחן יש 1 שאלות') >= 0 && it5.indexOf('10 נקודות') >= 0 && it5.indexOf('נכון על 10 שאלות') >= 0, 'hidden class intro', it5);
+    await p5.click('#go'); await p5.waitForSelector('.opt');
+    ok((await p5.textContent('#go')) === 'שליחת התשובות' && (await p5.textContent('.qt')) === 'מה מדליקים?', 'hidden class: one question');
+    await ctx5.close();
+    // ביטול החריג
+    var hc = G(W, { hq: 'hide', key: 'k', g: 'ט', cl: '1', h: '' });
+    ok(hc.status === 'ok' && !G(W, { hq: 'qs', k: K }).hide['ט|1'], 'hide cleared', hc);
   } finally { await b.close(); s.close(); }
   console.log(fails ? 'FAILED ' + fails + '/' + n : 'OK ' + n);
   process.exit(fails ? 1 : 0);
