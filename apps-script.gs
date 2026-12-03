@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 305;
+var SCRIPT_VERSION = 306;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -23191,6 +23191,16 @@ function hqgRoute_(P) {
   /* ---------- התלמיד ---------- */
   var G2 = hqgGet_('hqg:' + code);
   if (!G2) return { status: 'none' };
+  /* 8.99.660 · SCRIPT_VERSION 306 — מצב המשחק המשותף, זהה לכל הטלפונים (בלי מזהה ובלי הנכונה
+     לפני החשיפה). עובר דרך api/hqg.js, שנשמר באתר לשנייה — כך כיתה שלמה שבודקת כל שנייה
+     היא בערך פנייה אחת בשנייה לשרת. הזמנים מוחלטים (שעון השרת, `now`) — הטלפון מתקן לפי השעון שלו. */
+  if (op === 'st') {
+    var S = { status: 'ok', ph: G2.ph, qi: G2.qi, nq: G2.qs.length, now: Date.now(), t0: G2.t0 || 0, dur: HQG_DUR_ };
+    if ((G2.ph === 'q' || G2.ph === 'r') && G2.qi >= 0) S.q = hqgQ_(G2, G2.qi);
+    if (G2.ph === 'r' && G2.rv) S.k = G2.rv.k;
+    if (G2.ph === 'r' || G2.ph === 'end') S.sc = hqgGet_('hqg:' + code + ':sc') || {};
+    return S;
+  }
   if (op === 'pj') {
     if (G2.ph === 'end') return { status: 'none' };
     return { status: 'ok', g: G2.g, c: G2.c, names: G2.names };
@@ -23215,7 +23225,7 @@ function hqgRoute_(P) {
     return { status: 'ok' };
   }
   if (op === 'ps') {
-    var r = { status: 'ok', ph: G2.ph, qi: G2.qi, nq: G2.qs.length, n: G2.names[me] };
+    var r = { status: 'ok', ph: G2.ph, qi: G2.qi, nq: G2.qs.length, n: G2.names[me], now: now2 };
     if (G2.ph === 'q') {
       r.rd = Math.max(0, G2.t0 - now2); r.left = G2.t0 + HQG_DUR_ - now2;
       r.q = hqgQ_(G2, G2.qi);

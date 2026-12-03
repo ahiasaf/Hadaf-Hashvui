@@ -487,7 +487,7 @@ function host() {
    התלמיד — הטלפון
    ============================================================ */
 function player() {
-  var CODE = String(QS.g || '').replace(/\D/g, ''), ME = lj('df:hgMe'), PT = 0, TK = 0, ST = null, LASTQ = -2, SENT = -1, MY = -1, DL = 0, RDL = 0, LIVE = false;
+  var CODE = String(QS.g || '').replace(/\D/g, ''), ME = lj('df:hgMe'), PT = 0, TK = 0, ST = null, LIVE = false;
   if (ME && ME.g !== CODE) ME = null;
   function stop() { clearTimeout(PT); clearInterval(TK); }
 
@@ -521,93 +521,174 @@ function player() {
       if (!d || d.status !== 'ok') throw new Error('bad');
       ME = { g: CODE, i: i, tk: tk, n: d.n || n };
       lset('df:hgMe', JSON.stringify(ME));
-      LASTQ = -2; LIVE = true; tick();
+      start();
     })['catch'](function () { netBad(); names(); });
   }
   function head() { return '<div class="who"><span>' + esc(ME.n) + '</span><span>' + esc(UI.hgTitle) + '</span></div>'; }
 
-  function tick() {
-    stop();
-    get('hqg=ps&' + enc({ g: CODE, i: ME.i, tk: ME.tk })).then(function (d) {
+  /* ---------- מצב המשחק (8.99.660) ----------
+     עד עכשיו כל טלפון שאל את השרת כל ~3 שניות, בקשה אחרי בקשה, ובקשה שנתקעה חיכתה עד
+     15 שניות (ועוד 15 בדרך החלופית) — הטלפון לא ראה את השאלה עד שהזמן על הלוח נגמר.
+     עכשיו: מצב משותף לכל הכיתה (?hqg=st, דרך /api/hqg שנשמר באתר לשנייה), בדיקה כל שנייה,
+     בקשה שלא חזרה תוך 3 שניות — יוצאת חדשה במקומה, וחזרה למסך / לרשת — בדיקה מיד.
+     הזמנים מוחלטים בשעון השרת; הטלפון מתקן לפי ההפרש מהשעון שלו (OFFS). */
+  var SEQ = 0, INF = 0, LASTNOW = 0, OFFS = [], CACHED = false, VIABAD = 0, SCRK = '', PEND = -1, LATE = -1;
+  var MYA = {};
+  function myKey() { return 'df:hgA:' + CODE + ':' + (ME ? ME.i : ''); }
+  function off() { return OFFS.length ? Math.max.apply(null, OFFS) : 0; }
+  function sample(srvNow, ageS) {
+    if (!(srvNow > 0)) return;
+    OFFS.push(srvNow + (ageS || 0) * 1000 - Date.now());
+    if (OFFS.length > 20) OFFS.shift();
+  }
+  function sNow() { return Date.now() + off(); }
+  function mySave() { lset(myKey(), JSON.stringify(MYA)); }
+  function direct() { return get('hqg=st&g=' + CODE, 5000); }
+  function fetchSt() {
+    if (!viaOk() || Date.now() < VIABAD) return direct();
+    return tmo(fetch('/api/hqg?g=' + CODE, { cache: 'no-store' }), 4000).then(function (r) {
+      if (!r.ok) throw new Error('http');
+      if (/HIT|STALE/i.test(r.headers.get('x-vercel-cache') || '')) CACHED = true;
+      var age = +(r.headers.get('age') || 0) || 0;
+      return r.json().then(function (d) { d._age = age; return d; });
+    })['catch'](function () { if (navigator.onLine !== false) VIABAD = Date.now() + 20000; return direct(); });
+  }
+  function soon(ms) { clearTimeout(PT); PT = setTimeout(poll, ms); }
+  function gap() {
+    if (ST && ST.ph === 'lobby') return 1500;
+    return (CACHED ? 1000 : 2500) + Math.random() * 250;
+  }
+  function poll() {
+    if (!LIVE) return;
+    if (INF && Date.now() - INF < 3000) return soon(300);
+    INF = Date.now();
+    var my = ++SEQ;
+    fetchSt().then(function (d) {
+      if (!d) throw new Error('bad');
+      if (d.status === 'none') { LIVE = false; lset('df:hgMe', null); return enter(UI.hgPBad); }
+      if (d.status !== 'ok') throw new Error('bad');
+      sample(d.now, d._age);
       netOk();
-      if (d && d.status === 'none') { lset('df:hgMe', null); return enter(UI.hgPBad); }
-      if (d && d.status === 'kick') return kick();
-      if (!d || d.status !== 'ok') throw new Error('bad');
-      ST = d; render(d);
+      if (d.now < LASTNOW) return;
+      LASTNOW = d.now; ST = d; render(d);
     })['catch'](netBad).then(function () {
-      if (LIVE && (!ST || ST.ph !== 'end')) PT = setTimeout(tick, (ST && ST.ph === 'q' && SENT === ST.qi ? 1800 : 2600) + Math.random() * 700);
+      if (my !== SEQ) return;
+      INF = 0;
+      if (LIVE && (!ST || ST.ph !== 'end')) soon(gap());
     });
   }
+  /* בדיקה אישית (מי בשם הזה, ומה ענית) — בכניסה ובחזרה למסך בלבד. */
+  function check() {
+    get('hqg=ps&' + enc({ g: CODE, i: ME.i, tk: ME.tk }), 6000).then(function (d) {
+      if (d && d.status === 'kick') return kick();
+      if (!d || d.status !== 'ok') return;
+      sample(d.now, 0);
+      if (d.ph === 'q' && d.my >= 0 && MYA[d.qi] == null) { MYA[d.qi] = d.my; mySave(); SCRK = ''; if (ST) render(ST); }
+    })['catch'](function () {});
+  }
+  function wake() {
+    if (!LIVE) return;
+    INF = 0; SEQ++; VIABAD = 0; check(); poll();
+  }
+  var WK = 0;
+  function wakeSoft() { if (Date.now() - WK < 1000) return; WK = Date.now(); wake(); }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) wakeSoft(); });
+  window.addEventListener('online', wakeSoft);
+  window.addEventListener('focus', wakeSoft);
+  window.addEventListener('pageshow', wakeSoft);
+  function start() {
+    MYA = lj(myKey()) || {}; ST = null; LASTNOW = 0; LATE = -1; PEND = -1; SCRK = ''; INF = 0; SEQ++;
+    LIVE = true; check(); poll();
+  }
+
   function kick() {
-    stop(); LIVE = false;
+    stop(); LIVE = false; SCRK = '';
     paint('<div class="me-h"><b>' + esc(ME.n) + '</b><p>' + esc(UI.hgPKick) + '</p></div>' +
       '<button class="big" id="kb" type="button">' + esc(UI.hgPBack) + '</button><button class="ghost" id="ko" type="button" style="display:block;margin:12px auto 0">' + esc(UI.hgPOther) + '</button>');
     $('kb').onclick = function () { join(ME.i, ME.n); };
     $('ko').onclick = function () { lset('df:hgMe', null); ME = null; names(); };
   }
+  function scr(k) { if (SCRK === k) return false; SCRK = k; clearInterval(TK); return true; }
   function render(d) {
     if (d.ph === 'lobby') {
-      LASTQ = -2;
-      return paint(head() + '<div class="me-h">' + menorah(0) + '<b style="margin-top:16px">' + esc(UI.hgPIn) + '</b><p>' + esc(UI.hgPWait) + '</p><span class="spin"></span></div>');
+      if (scr('l')) paint(head() + '<div class="me-h">' + menorah(0) + '<b style="margin-top:16px">' + esc(UI.hgPIn) + '</b><p>' + esc(UI.hgPWait) + '</p><span class="spin"></span></div>');
+      return;
     }
     if (d.ph === 'q') {
-      var now = Date.now();
-      RDL = now + d.rd; DL = now + d.left;
-      if (d.my >= 0) { MY = d.my; SENT = d.qi; }
-      if (SENT === d.qi) { LASTQ = d.qi; if (!$('sent')) sentPaint(d); return; }
-      if (LASTQ === d.qi) return;
-      LASTQ = d.qi; MY = -1;
-      return qPaint(d);
+      if (MYA[d.qi] != null) { if (scr('s:' + d.qi)) sentPaint(MYA[d.qi]); return; }
+      if (LATE === d.qi) { if (scr('x:' + d.qi)) latePaint(); return; }
+      if (scr('q:' + d.qi)) qPaint(d);
+      return;
     }
-    LASTQ = -2;
-    if (d.ph === 'r' || d.ph === 'end') return resPaint(d);
+    if (d.ph === 'r' || d.ph === 'end') { if (scr(d.ph + ':' + d.qi)) resPaint(d); }
   }
   function qPaint(d) {
-    var q = d.q;
-    paint(head() + '<div class="ptm"><span>' + esc(tp(UI.hgQn, { i: d.qi + 1, n: d.nq })) + '</span><span id="pt"></span></div>' +
+    var q = d.q, qi = d.qi;
+    paint(head() + '<div class="ptm"><span>' + esc(tp(UI.hgQn, { i: qi + 1, n: d.nq })) + '</span><span id="pt"></span></div>' +
       '<div class="pq">' + esc(q.q) + '</div><div id="pb"></div>');
     var shown = '';
     function body() {
-      var now = Date.now();
-      if (now < RDL) {
+      if (!ST || ST.qi !== qi || !$('pb')) return clearInterval(TK);
+      var now = sNow(), rd = ST.t0 - now, left = ST.t0 + ST.dur - now;
+      if (rd > 0) {
         if (shown !== 'r') { shown = 'r'; $('pb').innerHTML = '<div class="sent"><b>' + esc(UI.hgPLook) + '</b><span class="spin"></span></div>'; }
         $('pt').textContent = '';
         return;
       }
+      /* הזמן נגמר בשעון השרת (עם מרווח קטן) — לא מציגים כפתורים שהשרת ידחה. */
+      if (left < -1500 && PEND !== qi) { LATE = qi; SCRK = ''; return render(ST); }
       if (shown !== 'a') {
         shown = 'a';
         $('pb').innerHTML = '<div class="pbtn">' + q.a.map(function (t, i) {
           return '<button type="button" class="k' + i + '" data-o="' + i + '"><span class="l">' + LET[i] + '</span><span>' + esc(t) + '</span></button>';
         }).join('') + '</div>';
-        each('[data-o]', function (b) { b.onclick = function () { answer(d.qi, +b.getAttribute('data-o')); }; });
+        each('[data-o]', function (b) { b.onclick = function () { answer(qi, +b.getAttribute('data-o')); }; });
       }
-      $('pt').textContent = Math.max(0, Math.ceil((DL - now) / 1000));
+      $('pt').textContent = Math.max(0, Math.ceil(left / 1000));
     }
     body();
     TK = setInterval(body, 250);
   }
   function answer(qi, o) {
-    if (MY >= 0) return;
-    MY = o;
+    if (PEND === qi || MYA[qi] != null) return;
+    PEND = qi;
     each('[data-o]', function (b) { b.className = 'k' + b.getAttribute('data-o') + (+b.getAttribute('data-o') === o ? ' pick' : ' dim'); b.onclick = null; });
-    (function send(n) {
+    /* בקשה שלא חזרה תוך 2.5 שניות — עוד אחת לצידה (השרת שומר רק את הראשונה), כל עוד השאלה פתוחה. */
+    var done = false, tries = 0, iv = 0;
+    function open1() { return ST && ST.ph === 'q' && ST.qi === qi; }
+    function fin() { done = true; clearInterval(iv); PEND = -1; }
+    function fire() {
+      tries++;
       get('hqg=ans&' + enc({ g: CODE, i: ME.i, tk: ME.tk, q: qi, o: o }), 8000).then(function (d) {
+        if (done) return;
         netOk();
-        if (d && d.status === 'kick') return kick();
-        if (d && d.status === 'late') { MY = -1; SENT = -1; clearInterval(TK); return paint(head() + '<div class="sent"><b>' + esc(UI.hgPLate) + '</b></div>'); }
-        if (!d || d.status !== 'ok') throw new Error('bad');
-        SENT = qi; sentPaint(ST);
-      })['catch'](function () { netBad(); if (n < 4) setTimeout(function () { send(n + 1); }, 900); });
-    })(0);
+        if (d && d.status === 'kick') { fin(); return kick(); }
+        if (d && d.status === 'late') { fin(); LATE = qi; SCRK = ''; if (open1()) render(ST); else latePaint(); return; }
+        if (!d || d.status !== 'ok') return;
+        fin(); MYA[qi] = o; mySave(); SCRK = '';
+        if (open1()) render(ST);
+      })['catch'](function () { if (!done) netBad(); });
+    }
+    fire();
+    iv = setInterval(function () {
+      if (done) return clearInterval(iv);
+      if (!open1() || tries >= 8) { fin(); if (ST) { SCRK = ''; render(ST); } return; }
+      fire();
+    }, 2500);
   }
-  function sentPaint(d) {
+  function latePaint() { clearInterval(TK); paint(head() + '<div class="sent"><b>' + esc(UI.hgPLate) + '</b><p>' + esc(UI.hgPWaitAll) + '</p></div>'); }
+  function sentPaint(c) {
     clearInterval(TK);
-    var c = MY >= 0 ? MY : 0;
+    c = c >= 0 && c < 4 ? c : 0;
     paint(head() + '<div class="sent" id="sent"><i class="k' + c + '" style="background:var(--c' + c + ');color:#fff">' + LET[c] + '</i><b>' + esc(UI.hgPSent) + ' ✓</b><p>' + esc(UI.hgPWaitAll) + '</p><span class="spin"></span></div>');
   }
   function resPaint(d) {
-    clearInterval(TK);
-    var r = d.res || {}, cl = r.ok === 1 ? 'ok' : r.ok === 0 ? 'no' : 'na';
+    var sc = d.sc || {}, s = sc[ME.i] || [0, 0, 0, -1], L = [], rk = 0;
+    for (var k in sc) L.push({ i: +k, p: sc[k][0] });
+    L.sort(function (a, b) { return b.p - a.p || a.i - b.i; });
+    for (var x = 0; x < L.length; x++) if (L[x].i === ME.i) rk = x + 1;
+    var r = { ok: s[3], pts: s[2], tot: s[0], st: s[1], rk: rk, of: L.length };
+    var cl = r.ok === 1 ? 'ok' : r.ok === 0 ? 'no' : 'na';
     var t = r.ok === 1 ? UI.hgPRight : r.ok === 0 ? UI.hgPWrong : UI.hgPNoAns;
     paint(head() + (d.ph === 'end' ? '<h1 style="margin-top:4vh">' + esc(UI.hgPEnd) + '</h1>' : '') +
       '<div class="res ' + (d.ph === 'end' ? 'na' : cl) + '">' +
@@ -617,7 +698,7 @@ function player() {
   }
 
   if (!CODE) return enter();
-  if (ME && ME.g === CODE) { LIVE = true; tick(); } else names();
+  if (ME && ME.g === CODE) start(); else names();
 }
 </script>
 </body>
