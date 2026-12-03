@@ -1,0 +1,48 @@
+# ============================================================
+# חידון חנוכה — חריג לכיתה: אילו שאלות הכיתה לא רואה.
+# השאלות מזוהות לפי MD5 של הנוסח (12 תווים) — הנוסח לא עובר בריפו או בלוג.
+# ברירת המחדל: ז׳1 בלי א׳16 וב׳1–ב׳8 ובונוס 4 (אחיאסף, 3.12). h ריק — מבטל את החריג; b=0 — את הבונוס.
+# ============================================================
+name: חידון חנוכה — חריג לכיתה
+
+on:
+  workflow_dispatch:
+    inputs:
+      g:
+        description: 'שכבה'
+        required: true
+        default: 'ז'
+      cl:
+        description: 'כיתה'
+        required: true
+        default: '1'
+      h:
+        description: 'השאלות המוסתרות (MD5 של הנוסח, 12 תווים, מופרדים בפסיק; ריק = ביטול)'
+        required: false
+        default: 'b8a40c32706d,c54b264aa465,9d2850fb15d4,40ee9b664165,25c8b9c6d798,2e16c8993942,645b75566b6e,fcfe5a0ace1d,8402ca0b42a0'
+      b:
+        description: 'בונוס לכיתה (נקודות; 0 = בלי)'
+        required: false
+        default: '4'
+
+jobs:
+  hide:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: חריג
+        env:
+          READ_KEY: ${{ secrets.READ_KEY }}
+          G: ${{ github.event.inputs.g }}
+          CL: ${{ github.event.inputs.cl }}
+          H: ${{ github.event.inputs.h }}
+          B: ${{ github.event.inputs.b }}
+        run: |
+          API=$(grep -oE "https://script.google.com/macros/s/[A-Za-z0-9_-]+/exec" data.js | head -1)
+          curl -sS -L --max-time 120 -G "$API" --data-urlencode "hq=hide" --data-urlencode "key=$READ_KEY" \
+            --data-urlencode "g=$G" --data-urlencode "cl=$CL" --data-urlencode "h=$H" -o h.json
+          python3 -c 'import json;d=json.load(open("h.json"));print("חריג:",d.get("status"),"מוסתרות (מספר בסדר):",d.get("hid",""),"רואים:",d.get("see",""),d.get("message",""),d.get("miss",""))'
+          curl -sS -L --max-time 120 -G "$API" --data-urlencode "hq=bonus" --data-urlencode "key=$READ_KEY" \
+            --data-urlencode "g=$G" --data-urlencode "cl=$CL" --data-urlencode "b=${B:-0}" -o bo.json
+          python3 -c 'import json;d=json.load(open("bo.json"));print("בונוס:",d.get("status"),d.get("b",""),d.get("message",""))'
+          curl -sS -L --max-time 60 "$API?hq=bdn" -o b.json; echo "מצב: $(cat b.json)"

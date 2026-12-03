@@ -98,6 +98,14 @@ body{background:var(--paper);color:var(--ink);line-height:1.5;padding-bottom:cal
 .sok{text-align:center;font-weight:900;font-size:1.1rem;color:var(--ok);padding:18px 8px}
 .sok.pend{color:var(--gold-d)}
 .sok small{display:block;font-size:.95rem;margin-top:6px;color:var(--ink)}
+.hj{text-align:center;padding:18px 16px 20px}
+.hj img{display:block;width:120px;height:auto;margin:0 auto 10px}
+.hj h3{font-size:1.2rem;font-weight:900;color:var(--navy);margin-bottom:14px}
+.hj-m{margin-top:12px;font-weight:800;color:var(--ink)}
+.hj-m.ok{font-size:1.15rem;color:var(--ok)}
+.hj-m.bad{color:var(--stop)}
+.hj a{display:block;padding:16px;border-radius:14px;font-weight:800;font-size:1.05rem;color:#fff;text-decoration:none;
+  background:linear-gradient(140deg,#467B1A,#3A6615);box-shadow:0 6px 18px rgba(74,130,28,.28)}
 .wt{text-align:center;padding:16px 8px}
 .wt-n{font-size:3.2rem;font-weight:900;color:var(--gold-d);line-height:1.1;font-variant-numeric:tabular-nums}
 .wt-t{font-weight:900;font-size:1.1rem;margin-top:4px}
@@ -234,7 +242,7 @@ function student() {
     get('hq=qs&k=' + encodeURIComponent(KEY)).then(function (d) {
       if (d && d.status === 'denied') return say(UI.hqDenied);
       if (!d || d.status !== 'ok') throw new Error('bad');
-      D = d;
+      D = d; D.all = d.qs || [];
       if (!d.open || !(d.qs || []).length) return say(UI.hqClosed);
       CUR = lj('df:hqCur');
       if (CUR && CUR.me && D.cls[CUR.me.g + '|' + CUR.me.c]) return begin(CUR.me);
@@ -297,7 +305,14 @@ function student() {
     for (i = n - 1; i > 0; i--) { j = Math.floor(Math.random() * (i + 1)); t = a[i]; a[i] = a[j]; a[j] = t; }
     return a;
   }
+  /* השאלות של הכיתה — אחרי החריג (כיתה שרואה רק חלק). המקסימום זהה לכולם: כל השאלות × HQ_PTS. */
+  function qsFor(m) {
+    var x = (D.hide || {})[m.g + '|' + m.c] || [];
+    D.qs = D.all.filter(function (q) { return x.indexOf(q.id) < 0; });
+    if (!D.qs.length) D.qs = D.all;
+  }
   function begin(m) {
+    qsFor(m);
     if (!CUR || sidOf(CUR.me) !== sidOf(m)) CUR = { me: m, i: 0, a: {}, ord: {} };
     /* מבחן שכבר התחיל (תשובה אחת לפחות) — בלי מסך הפתיחה. */
     if (CUR.seen == null) CUR.seen = Object.keys(CUR.a).length ? 1 : 0;
@@ -340,7 +355,8 @@ function student() {
   /* מסך נפרד לפני השאלה הראשונה: כמה שאלות, הציון המרבי ומה נותן 100, ו"הבנתי" (אחיאסף). */
   function introPaint() {
     var n = D.qs.length;
-    var v = { n: n, max: n * HQ_PTS, k: Math.ceil(100 / HQ_PTS) };
+    var mx = D.all.length * HQ_PTS, pt = mx / n, bn = +((D.bonus || {})[CUR.me.g + '|' + CUR.me.c]) || 0;
+    var v = { n: n, max: mx + bn, k: Math.max(0, Math.ceil((100 - bn) / pt - 1e-9)) };
     /* שורה — פסקה; אחרי שורה ריקה — פסקה מודגשת. המספרים — בהדגשה, בלי מסגרות. */
     var h = '', hl = false;
     String(UI.hqIntro).split('\n').forEach(function (ln) {
@@ -388,15 +404,70 @@ function student() {
   /* כרטיס המצב — השם, ומה קרה עם התשובות. */
   function minePaint(st) {
     var m = MINE || lj(QK) || {};
+    $('bar').hidden = true; /* אחרי השליחה אין מה לשלוח שוב — הסרגל התחתון יורד. */
     if (st === 'pend' || st === 'send') return waitPaint();
     clearInterval(WT); WT = 0;
     var t = st === 'saved' ? UI.hqSaved : st === 'done' ? UI.hqDone : st === 'pend' ? UI.hqPend : UI.hqSending;
     paint('<div class="card"><div class="sok' + (st === 'pend' || st === 'send' ? ' pend' : '') + '">' + (st === 'pend' || st === 'send' ? '' : '✓ ') + esc(t) +
       (m.n ? '<small>' + esc(m.n) + (m.g ? ' · ' + esc(clsD(m.g, m.c)) : '') + '</small>' : '') + '</div></div>');
+    /* הזמנה לדף השבועי — הטלפון של הדף האינטראקטיבי, שורה, והכפתור הירוק (אחיאסף). לשונית חדשה —
+       החידון נשאר פתוח לתלמיד הבא. */
+    if ((st === 'saved' || st === 'done') && UI.hqJoinH) {
+      $('scr').insertAdjacentHTML('beforeend', '<div class="card hj" id="hj"><img src="weekpics/phone.webp" alt="">' +
+        '<h3>' + esc(UI.hqJoinH) + '</h3><a id="hjGo" href="' + PageUrl('join') + '?inst=lapid&go=1" target="_blank" rel="noopener">' +
+        esc(JOIN.goBtn + ' ←') + '</a><p class="hj-m" id="hjM" hidden></p></div>');
+      $('hjGo').onclick = function (e) { return joinGo(m, e); };
+    }
+    /* מחשב משותף בכיתה: תלמיד סיים — הבא מתחיל מבחירת השם (אחיאסף). */
+    if ((st === 'saved' || st === 'done') && UI.hqAgain) {
+      $('go').textContent = UI.hqAgain;
+      $('go').disabled = false;
+      $('bk').hidden = true;
+      $('bar').hidden = false;
+      $('go').onclick = function () {
+        MINE = null; lset(MK, null); CUR = null; lset('df:hqCur', null);
+        S = { g: '', c: '', busy: '' }; window.scrollTo(0, 0);
+        load();
+      };
+    }
+  }
+  /* "אני מצטרף" (8.99.665): כל לחיצה נרשמת בשרת (שם·כיתה·מכשיר) — אחיאסף מוודא איתם. בטלפון — ההרשמה
+     נפתחת מיד (הקישור עצמו) והרישום יוצא ברקע. במחשב אין התקנה — לא נפתח דבר; "נשלח לך קישור
+     בוואטסאפ" רק אחרי שהשרת אישר את הרישום. */
+  function deskOn() {
+    var ua = navigator.userAgent || '';
+    var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    return !ios && !/Android|Mobi|Tablet|Silk|Kindle|KFAP|PlayBook|BB10/i.test(ua);
+  }
+  function joinSend(m, pc, n) {
+    return get('hq=join&' + enc({ k: KEY, g: m.g, cl: m.c, n: m.n, pc: pc ? '1' : '', tst: TST ? '1' : '' }), 20000).then(function (d) {
+      if (d && d.status === 'ok') return true;
+      throw new Error('bad');
+    })['catch'](function () {
+      if (n >= 2) return false;
+      return new Promise(function (r) { setTimeout(r, 3000); }).then(function () { return joinSend(m, pc, n + 1); });
+    });
+  }
+  function joinGo(m, e) {
+    if (!m || !m.n) return true;
+    if (!deskOn()) { joinSend(m, false, 0); return true; }
+    if (e && e.preventDefault) e.preventDefault();
+    var a = $('hjGo'), p = $('hjM');
+    if (a.getAttribute('data-busy')) return false;
+    a.setAttribute('data-busy', '1'); a.style.opacity = '.6';
+    p.hidden = false; p.className = 'hj-m'; p.textContent = UI.hqLoad;
+    joinSend(m, true, 0).then(function (ok) {
+      if (!$('hjGo')) return;
+      a.removeAttribute('data-busy');
+      if (ok) { a.style.display = 'none'; p.className = 'hj-m ok'; p.textContent = UI.hqJoinPc; }
+      else { a.style.opacity = ''; p.className = 'hj-m bad'; p.textContent = UI.hqJoinErr; }
+    });
+    return false;
   }
   /* ההמתנה: ספירה לאחור (HQ_WAIT) עד שהשרת מאשר. נגמרה הספירה בלי אישור — התשובות שמורות
      בטלפון וממשיכים לנסות; אין קליטה — אומרים את זה. האישור עצמו — רק מתשובת השרת. */
   function waitPaint() {
+    $('bar').hidden = true;
     var Q = lj(QK) || {}, left = Math.ceil(((Q.dl || 0) - Date.now()) / 1000), off = navigator.onLine === false;
     var me = Q.n ? '<div class="wt-me">' + esc(Q.n) + (Q.g ? ' · ' + esc(clsD(Q.g, Q.c)) : '') + '</div>' : '';
     var h = off ? '<div class="wt-t">' + esc(UI.hqOff) + '</div>' :
@@ -472,7 +543,7 @@ function rabbis() {
         var mk = '';
         for (var i = 0; i < s.m.length; i++) { var x = s.m.charAt(i); mk += x === '1' ? '<i>✓</i>' : x === '0' ? '<u>✗</u>' : '–'; }
         h += '<div class="row ch"><span class="t"><b>✓ ' + esc(s.n) + '</b><small><span class="mk">' + mk + '</span>' +
-          (s.t ? ' · ' + esc(s.t) : '') + '</small></span><span class="sc">' + (s.s * HQ_PTS) + '/' + (R.nq * HQ_PTS) + '</span></div>';
+          (s.t ? ' · ' + esc(s.t) : '') + '</small></span><span class="sc">' + (Math.round(s.s * R.nq * HQ_PTS / (c.nq || R.nq)) + (c.b || 0)) + '/' + (R.nq * HQ_PTS + (c.b || 0)) + '</span></div>';
       });
       h += '</div>';
     });
