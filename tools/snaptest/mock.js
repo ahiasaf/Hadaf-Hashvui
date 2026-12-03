@@ -28,6 +28,7 @@ var STATS = { reads: 0, readCells: 0 };
 function tx(v) { return typeof v === 'string' && v.charAt(0) === "'" ? v.slice(1) : v; }
 function Sheet(name, ss) { this.name = name; this.ss = ss; this.d = []; }
 Sheet.prototype = {
+  setRightToLeft: function () { return this; },
   getName: function () { return this.name; },
   getLastRow: function () { return this.d.length; },
   getLastColumn: function () { var m = 0; this.d.forEach(function (r) { if (r.length > m) m = r.length; }); return m; },
@@ -60,7 +61,7 @@ Range.prototype = {
   setValue: function (x) { return this.setValues([[x]]); },
   clearContent: function () { var b = []; for (var i = 0; i < this.nr; i++) { b.push(new Array(this.nc).fill('')); } return this.setValues(b); },
   getRow: function () { return this.r; }, getNumRows: function () { return this.nr; }, getColumn: function () { return this.c; },
-  setNumberFormat: function () { return this; }, setFontWeight: function () { return this; }, setBackground: function () { return this; }
+  setRightToLeft: function () { return this; }, setNumberFormat: function () { return this; }, setFontWeight: function () { return this; }, setBackground: function () { return this; }
 };
 function SS(id) { this.id = id; this.tabs = {}; }
 SS.prototype = {
@@ -85,7 +86,9 @@ function makeWorld() {
   var ctx = {
     console: console, JSON: JSON, Math: Math, Date: Date, Intl: Intl,
     SpreadsheetApp: fallback('SpreadsheetApp', { getActiveSpreadsheet: function () { return pub; },
-      openById: function (id) { if (id === 'PRIV') return priv; return pub; }, flush: function () {} }),
+      openById: function (id) { if (id === 'PRIV') return priv; if (W.made && W.made[id]) return W.made[id]; return pub; }, flush: function () {},
+      /* גיליון חדש בדרייב (hqTop_) — נשמר ב-W.made לפי מזהה. */
+      create: function (name) { var id = 'NEW' + Object.keys(W.made = W.made || {}).length, x = new SS(id); x.name = name; x.insertSheet('גיליון1'); W.made[id] = x; return x; } }),
     CacheService: fallback('CacheService', { getScriptCache: function () { return CacheObj; } }),
     PropertiesService: fallback('PropertiesService', { getScriptProperties: function () { return PropObj; } }),
     LockService: fallback('LockService', (function () {

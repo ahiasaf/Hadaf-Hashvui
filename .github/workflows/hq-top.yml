@@ -1,0 +1,21 @@
+# ============================================================
+# חידון חנוכה — הציונים הגבוהים בכל כיתה (?hq=top). נכתב לגיליון בדרייב של אחיאסף;
+# בלוג — מזהה הגיליון ומספרים בלבד, בלי שמות.
+# ============================================================
+name: חידון חנוכה — הציונים הגבוהים
+
+on:
+  workflow_dispatch:
+
+jobs:
+  top:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: בנייה
+        env:
+          READ_KEY: ${{ secrets.READ_KEY }}
+        run: |
+          API=$(grep -oE "https://script.google.com/macros/s/[A-Za-z0-9_-]+/exec" data.js | head -1)
+          curl -sS -L --max-time 300 "$API?hq=top&key=$READ_KEY" -o t.json
+          python3 -c 'import json;d=json.load(open("t.json"));print("מצב:",d.get("status"),"גיליון:",d.get("id",""),"שורות:",d.get("rows",""),"כיתות שענו:",d.get("cls",""),"ענו:",d.get("na",""),"עודכן:",d.get("at",""),d.get("message",""))'

@@ -23110,6 +23110,7 @@ function hqRoute_(P) {
     return r;
   }
   if (op === 'snap') return { status: 'ok', msg: hqSnapBuild_('ידני') };
+  if (op === 'top') return hqTop_();
   if (op === 'bonus') {
     var rb = hqBonusSet_(P);
     if (rb.status === 'ok') { hqProp_('HQ_QV', Date.now().toString(36)); hqSnapBuild_('בונוס'); }
@@ -23508,4 +23509,49 @@ function tvRoute_(P) {
   return { status: 'ok', inst: inst, at: S.at, s: st,
            rev: { on: on ? 1 : 0, now: tvRevNow_(inst) ? 1 : 0, from: TV_REV_FROM_, to: TV_REV_TO_ },
            lim: L ? { g: L.gr, c: L.kl } : undefined, adm: isAdm ? 1 : 0 };
+}
+
+
+/* ============================================================
+   חידון חנוכה — הציונים הגבוהים בכל כיתה (SCRIPT_VERSION 304) — `?hq=top&key=`.
+   ============================================================
+   בקשת אחיאסף (3.12): 5 נקודות לשאלה (HQ_PTS ב-data.js). חמשת הגבוהים בכל כיתה; ציון שווה למקום החמישי — כולם נכנסים.
+   מתמונה טרייה (hqSnapBuild_), נכתב לגיליון נפרד וקטן בדרייב של הבעלים (`HQ_TOP_SS`,
+   נוצר פעם אחת ונכתב מחדש בכל הרצה) — כדי שלא יעברו שמות דרך הריפו או הלוג.
+   בתשובה רק מזהה הגיליון ומספרים. */
+function hqTopRows_(S) {
+  var out = [];
+  (S.cls || []).forEach(function (c) {
+    var L = (c.st || []).filter(function (x) { return x.s != null; });
+    if (!L.length) return;
+    L.sort(function (a, b) { return b.s - a.s || a.n.localeCompare(b.n, 'he'); });
+    var cut = L[Math.min(4, L.length - 1)].s, nq = c.nq || S.nq, g = c.g;
+    var gd = g.length > 1 ? g.charAt(0) + '״' + g.charAt(1) : g + '׳';
+    L.forEach(function (x, i) {
+      if (x.s < cut) return;
+      var rk = 1;
+      for (var j = 0; j < L.length; j++) if (L[j].s > x.s) rk++;
+      out.push([gd, gd + c.c, rk, x.n, x.s * 5, x.s + '/' + nq, c.n + '/' + c.tot]);
+    });
+  });
+  return out;
+}
+function hqTop_() {
+  hqSnapBuild_('דוח הגבוהים');
+  var S = hqSnapCur_();
+  if (!S) return { status: 'none' };
+  var rows = hqTopRows_(S), id = hqProp_('HQ_TOP_SS'), ss = null;
+  if (id) { try { ss = SpreadsheetApp.openById(id); } catch (e) { ss = null; } }
+  if (!ss) { ss = SpreadsheetApp.create('חידון חנוכה — הציונים הגבוהים בכל כיתה'); hqProp_('HQ_TOP_SS', ss.getId()); }
+  var sh = ss.getSheets()[0];
+  sh.clear();
+  sh.setRightToLeft(true);
+  var head = [['שכבה', 'כיתה', 'מקום', 'שם', 'ציון', 'נכונות', 'ענו בכיתה']];
+  sh.getRange(1, 1, 1, head[0].length).setValues(head).setFontWeight('bold');
+  if (rows.length) sh.getRange(2, 1, rows.length, head[0].length).setValues(rows);
+  sh.getRange(rows.length + 3, 1).setValue('עודכן: ' + S.at + ' · ענו בסך הכול: ' + S.na);
+  SpreadsheetApp.flush();
+  var back = sh.getLastRow();
+  return { status: 'ok', id: ss.getId(), rows: rows.length, back: back, na: S.na, at: S.at,
+    cls: (S.cls || []).filter(function (c) { return c.n; }).length };
 }
