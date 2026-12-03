@@ -23,7 +23,10 @@ function daf(id, tr, d, when) { row(id, tr, d + '.', when); row(id, tr, d + ':',
 reg('S1', 'אבי', 'כהן', 'ט׳', '1'); reg('S2', 'בני', 'לוי', 'ט', '1'); reg('S3', 'גדי', 'מזרחי', 'ח׳', '2');
 reg('P1', 'אבא', 'כהן', 'ט׳', '1', [['תפקיד', 'הורה']]);
 reg('T1', 'טל', 'בודק', 'ט׳', '1', [['בדיקה', 'כן']]);
-c.appendCols_('לומדים', [['מזהה', 'X1'], ['שם', 'זר'], ['משפחה', 'אחר'], ['קוד ישיבה', 'lapid'], ['שכבה', 'ט'], ['כיתה', '1'], ['תפקיד', 'תלמיד']]);
+function regAt(id, f, l, code, g, k) {
+  c.appendCols_('לומדים', [['מזהה', id], ['שם', f], ['משפחה', l], ['קוד ישיבה', code], ['שכבה', g], ['כיתה', k], ['תפקיד', 'תלמיד']]);
+}
+regAt('X1', 'זר', 'אחר', 'lapid', 'ט', '1');
 // S1 — מגילה ב–ו לפני החופשה (מסלול נר תמיד), ובחנוכה חזר על ב, ג; על ד רק עמוד א.
 ['ב', 'ג', 'ד', 'ה', 'ו'].forEach(function (d) { daf('S1', 'megila-nertamid', d, BEFORE); });
 daf('S1', 'megila-nertamid', 'ב', IN); daf('S1', 'megila', 'ג', IN); row('S1', 'megila', 'ד.', IN);
@@ -80,7 +83,7 @@ ok(!has(s1, 6, 'megila', 'ד') && !has(s1, 6, 'megila', 'ה') && !has(s1, 6, 'me
 ok(has(s2, 6, 'megila', 'ז') && !has(s2, 6, 'megila', 'ח') && !has(s2, 6, 'megila', 'ב'), 'S2 window bounds', s2[6]);
 ok(has(s3, 6, 'megila', 'לב'), 'לב. alone in window', s3[6]);
 // --- ישיבה בלי חזרה
-c.appendCols_('לומדים', [['מזהה', 'Q1'], ['שם', 'קובי'], ['משפחה', 'רז'], ['קוד ישיבה', 'givat'], ['שכבה', 'ז'], ['כיתה', '1'], ['תפקיד', 'תלמיד']]);
+regAt('Q1', 'קובי', 'רז', 'givat', 'ז', '1');
 var G = get({ tavla: 'givat', key: 'K', f: '1' });
 ok(G.status === 'ok' && G.rev.on === 0 && G.s.length === 1 && JSON.stringify(G.s[0][6]) === '{}', 'other inst: table works, no review', G);
 // הפעלה מיד, בלי פריסה

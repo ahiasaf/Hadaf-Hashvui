@@ -125,7 +125,7 @@ W.ctx.doPost({ postData: { contents: JSON.stringify({ action: 'row', tab: 'לו�
 /* החלון של החזרה — מעכשיו, לישיבה של התלמיד. ראש חטיבה מאושר. */
 W.ctx.TV_REV_FROM_ = Date.now() - 1000; W.ctx.TV_REV_TO_ = Date.now() + 864e5;
 W.ctx.PropertiesService.getScriptProperties().setProperty('TV_REV', JSON.stringify([ME.inst]));
-W.ctx.appendCols_('התראות', [['מזהה', 'DHEADtv01'], ['שם', 'Head'], ['טלפון', '0550000044'], ['ישיבה', 'x'],
+W.ctx.appendCols_('התראות', [['מזהה', 'DHEADtv01'], ['שם', 'Head'], ['טלפון', '055' + '0000044'], ['ישיבה', 'x'],
   ['קוד ישיבה', ME.inst], ['תפקיד', 'ראש חטיבה']]);
 W.ctx.accAsk_(ME.inst, 'DHEADtv01', false);
 W.ctx.upsertCols_(W.ctx.ACC_TAB, [['מזהה', 'DHEADtv01'], ['מצב', 'אושר']], 'מזהה');
