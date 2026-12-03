@@ -182,6 +182,8 @@ async function ctxOf(b, W, opt) {
     await p.waitForFunction(function () { var e = document.querySelector('.sok'); return e && e.textContent.indexOf('כבר ענית') >= 0; });
     ok(true, 'already answered');
     // מחשב משותף: "מבחן חדש — לתלמיד אחר" → בחירת שם, ושם אחר מתחיל מבחן
+    ok(await p.isVisible('.hj img') && (await p.getAttribute('.hj a', 'href')).indexOf('join') >= 0 && (await p.getAttribute('.hj a', 'href')).indexOf('inst=lapid') > 0, 'join card');
+    if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT + '/hq-join.png' });
     ok(await p.isVisible('#go') && (await p.textContent('#go')).indexOf('תלמיד אחר') >= 0 && !(await p.isVisible('#bk')), 'again button');
     await p.click('#go');
     await p.waitForSelector('[data-g]');

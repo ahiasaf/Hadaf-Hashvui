@@ -98,6 +98,11 @@ body{background:var(--paper);color:var(--ink);line-height:1.5;padding-bottom:cal
 .sok{text-align:center;font-weight:900;font-size:1.1rem;color:var(--ok);padding:18px 8px}
 .sok.pend{color:var(--gold-d)}
 .sok small{display:block;font-size:.95rem;margin-top:6px;color:var(--ink)}
+.hj{text-align:center;padding:18px 16px 20px}
+.hj img{display:block;width:120px;height:auto;margin:0 auto 10px}
+.hj h3{font-size:1.2rem;font-weight:900;color:var(--navy);margin-bottom:14px}
+.hj a{display:block;padding:16px;border-radius:14px;font-weight:800;font-size:1.05rem;color:#fff;text-decoration:none;
+  background:linear-gradient(140deg,#467B1A,#3A6615);box-shadow:0 6px 18px rgba(74,130,28,.28)}
 .wt{text-align:center;padding:16px 8px}
 .wt-n{font-size:3.2rem;font-weight:900;color:var(--gold-d);line-height:1.1;font-variant-numeric:tabular-nums}
 .wt-t{font-weight:900;font-size:1.1rem;margin-top:4px}
@@ -394,6 +399,13 @@ function student() {
     var t = st === 'saved' ? UI.hqSaved : st === 'done' ? UI.hqDone : st === 'pend' ? UI.hqPend : UI.hqSending;
     paint('<div class="card"><div class="sok' + (st === 'pend' || st === 'send' ? ' pend' : '') + '">' + (st === 'pend' || st === 'send' ? '' : '✓ ') + esc(t) +
       (m.n ? '<small>' + esc(m.n) + (m.g ? ' · ' + esc(clsD(m.g, m.c)) : '') + '</small>' : '') + '</div></div>');
+    /* הזמנה לדף השבועי — הטלפון של הדף האינטראקטיבי, שורה, והכפתור הירוק (אחיאסף). לשונית חדשה —
+       החידון נשאר פתוח לתלמיד הבא. */
+    if ((st === 'saved' || st === 'done') && UI.hqJoinH) {
+      $('scr').insertAdjacentHTML('beforeend', '<div class="card hj"><img src="weekpics/phone.webp" alt="">' +
+        '<h3>' + esc(UI.hqJoinH) + '</h3><a href="' + PageUrl('join') + '?inst=lapid&go=1" target="_blank" rel="noopener">' +
+        esc(JOIN.goBtn + ' ←') + '</a></div>');
+    }
     /* מחשב משותף בכיתה: תלמיד סיים — הבא מתחיל מבחירת השם (אחיאסף). */
     if ((st === 'saved' || st === 'done') && UI.hqAgain) {
       $('go').textContent = UI.hqAgain;
