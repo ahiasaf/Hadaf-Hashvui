@@ -763,6 +763,7 @@ function loadRoster() {
     }
     roster = d.students || [];
     rosterMsg = '';
+    TVR = !!d.tvr;
     LSet('rosterCache:' + code, roster);
     if (ALL) { rosterAll = roster; PARENTS = d.parents || null; applyFilt(); selPrune(); }
     /* ההורים שלא חוברו — לספירה שבראש "התלמידים שלי" בניהול.
@@ -821,6 +822,21 @@ function waitTry() {
    ============================================================
    וכל רשימת שמות יורדת מהמכשיר ומהזיכרון, ומצויר מחדש. */
 var boardLocked = false, boardLim = false;
+/* ============================================================
+   טבלת הדפים · חזרה בחנוכה (8.99.661) — כניסה ל-tavla.html.
+   ============================================================
+   `TVR` — השרת אומר שהחזרה בחנוכה פעילה בישיבה הזו עכשיו (tvRevNow_):
+   הכפתור נפתח ישר על החזרה. אחרת — על טבלת הדפים להדפסה. בכל הישיבות
+   (בעלים) — רק כשנבחרה ישיבה אחת. */
+var TVR = false;
+function tvHtml() {
+  if (EMBED || !roster) return '';
+  var c = ALL ? FILT : code;
+  if (!c || c === '-') return '';
+  var u = PageUrl('tavla') + '?inst=' + (ALL ? 'all&filt=' : '') + encodeURIComponent(c) + (TVR ? '&tab=r' : '');
+  return '<a class="btn' + (TVR ? '' : ' b') + '" style="margin:0 0 14px" href="' + esc(u) + '">' +
+    esc(TVR ? UI.tvRevBtn : UI.tvBtn) + '</a>';
+}
 function lockNow() {
   if (!boardLocked) LOCK.reset();
   boardLocked = true;
@@ -2263,6 +2279,7 @@ function draw() {
     chipsHtml() + (EMBED ? lfiltHtml() : '') + sendHtml() +
     delMsgHtml() +
     (EMBED ? '' : heroHtml(daf, doneN, totN, weekOpen)) +
+    tvHtml() +
     /* **המשבצות מוצגות גם לר"ם.** הן באות מהמונים ולא מהרשימה
        השמית, ולכן הן קיימות גם לפני שהתוכנית התחילה — ובלעדיהן
        ר"ם שפתח את הלוח מוקדם ראה מסך ריק. */

@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="color-scheme" content="only light">
+<title>הדף השבועי של בני עקיבא</title>
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#0E2E63">
+<meta name="robots" content="noindex">
+<!-- ============================================================
+     טבלת הדפים · חזרה בחנוכה (8.99.661) — בריף 3.12.
+     ============================================================
+     `tavla?inst=<קוד>` — לצוות המאושר של הישיבה (המכשיר, כמו הלוח);
+     `tavla?inst=all&filt=<קוד>` — לבעלים (סיסמת הסקריפט שבמכשיר), עם
+     בחירת ישיבה. נכנסים מהלוח (board.html).
+     · "טבלת הדפים" — שורה לתלמיד, עמודה לדף, ✓ על דף שלם שלמד (השרת:
+       tvRoute_ → lrnKeys_). להדפסה ותלייה: עמוד לכל כיתה, A4 לרוחב, עיגול
+       ריק לכל דף — התלמיד מסמן את עצמו בעט.
+     · "חזרה בחנוכה" — רק בישיבה שהחזרה פעילה בה (`TV_REV` בשרת): הדפים
+       שהתלמיד השלים שוב באפליקציה בתוך חלון החופשה.
+     קריאה בלבד. שום דבר לא נכתב ושום הודעה לא נשלחת.
+     ============================================================ -->
+<style>
+@font-face{font-family:FrankDaf;src:url(fonts/frank-ruhl-hebrew.woff2) format("woff2");font-weight:300 900;font-display:swap}
+html,body{touch-action:manipulation;overflow-x:clip}
+:root{
+  --blue:#17468F; --blue-d:#0B2550; --gold:#C08F2B; --gold-l:#E5B854; --gold-t:#8C681F;
+  --green:#6FA83B; --green-d:#467B1A;
+  --paper:#F6F1E6; --surface:#FFFDF8; --sunk:#EFE6D3; --ink:#1B2A45; --ink-2:#5A6780;
+  --rule:#E5DAC3; --stop:#A5382D;
+}
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+img:not([src]){visibility:hidden}
+body{background:var(--paper);color:var(--ink);line-height:1.5;padding-bottom:calc(env(safe-area-inset-bottom) + 28px)}
+.masthead{display:flex;align-items:center;gap:13px;padding:calc(env(safe-area-inset-top) + 14px) 16px 10px;max-width:64rem;margin:0 auto}
+.masthead .m{width:58px;height:58px;border-radius:50%;background:#fff;flex:none;display:flex;align-items:center;justify-content:center;
+  box-shadow:0 2px 5px rgba(37,29,12,.07),0 8px 22px rgba(37,29,12,.09)}
+.masthead .m img{width:38px;height:38px;display:block;object-fit:contain}
+.masthead h1{font-size:1.24rem;font-weight:800;letter-spacing:-.035em;line-height:1.2;color:var(--blue-d)}
+.masthead .yr{font-size:.76rem;font-weight:800;color:var(--gold-t);letter-spacing:.05em;margin-top:3px}
+.wrap{max-width:64rem;margin:0 auto;padding:0 16px}
+.tabs{display:flex;gap:8px;margin:6px 0 12px}
+.tabs button{flex:1;border:1.5px solid var(--blue);border-radius:12px;background:#fff;color:var(--blue-d);
+  font:inherit;font-weight:800;font-size:1rem;padding:10px;cursor:pointer}
+.tabs button.on{background:var(--blue);color:#fff}
+.ctl{background:var(--surface);border:1px solid var(--rule);border-radius:16px;padding:12px 14px;margin-bottom:14px;
+  display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.ctl label{font-weight:800;font-size:.92rem;color:var(--ink-2);display:flex;align-items:center;gap:6px}
+.ctl select{border:1.5px solid var(--rule);border-radius:10px;background:#fff;padding:7px 9px;font:inherit;font-size:16px;color:var(--ink)}
+.btn{border:0;border-radius:12px;background:var(--blue);color:#fff;font:inherit;font-weight:800;padding:10px 18px;cursor:pointer}
+.btn.g{background:var(--gold-t)}
+.revc{flex-basis:100%;font-size:.9rem;font-weight:700;color:var(--ink-2);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.revc .btn{padding:6px 12px;font-size:.9rem}
+.msg{text-align:center;font-size:1.05rem;font-weight:800;padding:24px 8px}
+.st{text-align:center}
+.note{font-size:.92rem;font-weight:700;color:var(--ink-2);margin:-4px 2px 12px}
+
+/* ---------- הגיליון (מסך והדפסה) ---------- */
+.sheet{background:#fff;border:1px solid var(--rule);border-radius:18px;padding:18px 18px 22px;margin-bottom:18px;
+  box-shadow:0 2px 6px rgba(37,29,12,.05)}
+.sh-hd{display:flex;align-items:center;gap:14px;border-bottom:3px solid var(--gold);padding-bottom:12px;margin-bottom:12px}
+.sh-hd .m{width:54px;height:54px;border-radius:50%;background:#fff;flex:none;display:flex;align-items:center;justify-content:center;
+  border:1.5px solid var(--rule)}
+.sh-hd .m img{width:36px;height:36px;object-fit:contain}
+.sh-br{font-size:.82rem;font-weight:800;color:var(--blue-d);line-height:1.25}
+.sh-br .yr{color:var(--gold-t);font-size:.72rem;letter-spacing:.05em}
+.sh-t{flex:1;text-align:center}
+.sh-t h2{font-family:FrankDaf,serif;font-size:1.9rem;font-weight:900;color:var(--blue-d);line-height:1.15}
+.sh-t p{font-size:1rem;font-weight:800;color:var(--gold-t);margin-top:2px}
+.sh-cls{flex:none;min-width:84px;text-align:center;background:var(--blue-d);color:#fff;border-radius:14px;padding:8px 12px}
+.sh-cls b{display:block;font-family:FrankDaf,serif;font-size:1.8rem;font-weight:900;line-height:1}
+.sh-cls span{font-size:.72rem;font-weight:800;opacity:.85}
+.sh-ins{text-align:center;font-size:.95rem;font-weight:800;color:var(--ink-2);margin:0 0 10px}
+.tw{overflow-x:auto}
+table.t{width:100%;border-collapse:separate;border-spacing:0}
+table.t th,table.t td{padding:0;text-align:center}
+table.t thead th{background:var(--blue-d);color:#fff;font-family:FrankDaf,serif;font-weight:900;font-size:1.3rem;padding:8px 2px}
+table.t thead th:first-child{border-radius:0 12px 0 0;text-align:right;padding-right:12px;font-family:inherit;font-size:.95rem}
+table.t thead th:last-child{border-radius:12px 0 0 0}
+table.t td.nm{text-align:right;padding:7px 12px;font-weight:800;font-size:1.05rem;white-space:nowrap;
+  border-left:2px solid var(--rule)}
+table.t td.nm .nr{color:var(--ink-2);font-weight:600}
+table.t tbody tr:nth-child(even) td{background:#FBF7EE}
+table.t tbody td{border-bottom:1px solid #EFE6D3}
+.ck{display:inline-flex;width:30px;height:30px;border-radius:50%;border:2px solid #CDBF9F;align-items:center;justify-content:center;
+  margin:5px 3px;font-weight:900;font-size:1.05rem;line-height:1}
+.ck.y{background:var(--gold);border-color:var(--gold);color:#fff;box-shadow:0 1px 0 rgba(140,104,31,.5)}
+.ck.r{background:var(--green-d);border-color:var(--green-d);color:#fff}
+.sh-ft{display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:.9rem;font-weight:800;color:var(--ink-2)}
+.sh-ft .k{display:inline-flex;align-items:center;gap:6px}
+.sh-ft .ck{width:22px;height:22px;font-size:.8rem;margin:0}
+[hidden]{display:none!important}
+
+@media print{
+  body{background:#fff;padding:0}
+  .noprint{display:none!important}
+  .wrap{max-width:none;padding:0}
+  .sheet{border:0;border-radius:0;box-shadow:none;padding:0;margin:0;page-break-after:always;break-after:page}
+  .sheet:last-child{page-break-after:auto;break-after:auto}
+  .tw{overflow:visible}
+  table.t tr{break-inside:avoid}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  /* כיתה של שלושים בעמוד אחד: שורות צפופות יותר מעל המסך. */
+  table.t td.nm{padding:2px 10px;font-size:.98rem;line-height:1.2}
+  table.t td{line-height:1}
+  .ck{width:22px;height:22px;margin:2px;font-size:.85rem;border-width:1.6px;vertical-align:middle}
+  table.t thead th{padding:5px 2px}
+  .sh-hd{padding-bottom:8px;margin-bottom:8px}
+}
+</style>
+<!-- כיוון הדף בהדפסה — לפי מספר העמודות (paint). -->
+<style id="pg">@page{size:A4 portrait;margin:9mm}</style>
+</head>
+<body>
+<header class="noprint">
+  <div class="masthead">
+    <span class="m"><img id="hdr-mark" alt=""></span>
+    <div><h1 id="brand"></h1><div class="yr" id="yr"></div></div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="tabs noprint" id="tabs" hidden>
+    <button type="button" id="tbT" data-tab="t"></button>
+    <button type="button" id="tbR" data-tab="r"></button>
+  </div>
+  <div class="ctl noprint" id="ctl" hidden>
+    <label id="instL" hidden><span id="instT"></span><select id="instS"></select></label>
+    <label><span id="masT"></span><select id="masS"></select></label>
+    <label><span id="upT"></span><select id="upS"></select></label>
+    <label><span id="clsT"></span><select id="clsS"></select></label>
+    <button class="btn" type="button" id="prt"></button>
+    <div class="revc" id="revc" hidden><span id="revcT"></span><button class="btn g" type="button" id="revcB"></button></div>
+  </div>
+  <p class="note noprint" id="note" hidden></p>
+  <div class="msg noprint" id="msg" hidden></div>
+  <div class="st noprint" id="lerr" hidden><p class="msg" id="lerrT"></p><button class="btn" id="lre" type="button"></button></div>
+  <div id="out"></div>
+</main>
+<script src="data.js"></script>
+<script src="logo.js"></script>
+<script>
+function $(id) { return document.getElementById(id); }
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+function tp(t, v) { return String(t || '').replace(/\{(\w+)\}/g, function (m, k) { return v[k] != null ? v[k] : m; }); }
+function ls(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function qs(k) { try { return new URLSearchParams(location.search).get(k) || ''; } catch (e) { return ''; } }
+/* המלל שנערך בניהול. נוסח שהוחלף בקוד (TEXT_RETIRED) — אינו גובר. */
+function take(map) {
+  for (var k in (map || {})) {
+    var p = k.split('.'), v = map[k];
+    if (p.length !== 2 || p[0] !== 'ui' || typeof v !== 'string' || !v) continue;
+    var old = (typeof TEXT_RETIRED !== 'undefined' && TEXT_RETIRED[k]) || [];
+    if ([].concat(old).indexOf(v) >= 0) continue;
+    UI[p[1]] = v;
+  }
+}
+try { take(JSON.parse(ls('df:textCache') || 'null')); take((JSON.parse(ls('df:cfg') || '{}')).texts); } catch (e) {}
+
+var BRAND = esc(PROGRAM.short) + '<br>' + esc(PROGRAM.name.slice(PROGRAM.short.length).trim());
+$('hdr-mark').src = window.LOGO_MARK || '';
+$('brand').innerHTML = BRAND;
+$('yr').textContent = tp(UI.rstYear, { y: PROGRAM.year });
+document.title = UI.tvTabT || document.title;
+$('tbT').textContent = UI.tvTabT;
+$('tbR').textContent = UI.tvTabR;
+$('instT').textContent = UI.tvInst;
+$('masT').textContent = UI.tvMas;
+$('upT').textContent = UI.tvUpTo;
+$('clsT').textContent = UI.tvCls;
+$('prt').textContent = UI.tvPrint;
+$('lre').textContent = UI.tvRetry;
+
+/* ---------- מי פותח ---------- */
+var ALL = qs('inst') === 'all';
+var CODE = ALL ? (qs('filt') || '') : qs('inst');
+var KEY = ALL ? String((JSON.parse(ls('df:cfg') || '{}') || {}).readKey || '').trim() : '';
+function devId() {
+  var keys = ['df:head', 'df:ram'];
+  for (var i = 0; i < keys.length; i++) {
+    try {
+      var m = JSON.parse(ls(keys[i]) || 'null');
+      if (m && m.id && m.inst === CODE) return m.id;
+    } catch (e) {}
+  }
+  return '';
+}
+function instNm(c) {
+  for (var i = 0; i < INSTITUTIONS.length; i++) if (INSTITUTIONS[i].code === c) return INSTITUTIONS[i].name;
+  return '';
+}
+
+function api() { return String(ls('dfApi') || (typeof APPS_SCRIPT_URL !== 'undefined' ? APPS_SCRIPT_URL : '') || '').trim(); }
+function viaOk() { return typeof APPS_SCRIPT_URL !== 'undefined' && api() === APPS_SCRIPT_URL; }
+function get(q) {
+  var u = api();
+  var j = function (r) { if (!r.ok) throw new Error('http'); return r.json(); };
+  return fetch(u + (u.indexOf('?') < 0 ? '?' : '&') + q + '&t=' + Date.now()).then(j)['catch'](function () {
+    if (!viaOk() || /(^|&)key=/.test(q)) throw new Error('net');
+    return fetch('/api/gs?' + q + '&t=' + Date.now()).then(j);
+  });
+}
+function show(id) { ['msg', 'lerr'].forEach(function (x) { $(x).hidden = x !== id; }); }
+function say(t) { $('msg').textContent = t; show('msg'); $('out').innerHTML = ''; }
+
+/* ---------- הדפים, מהלוח של המסכת ---------- */
+function dk(d) { return String(d || '').replace(/["'׳״\s]/g, '').replace(/[.:]$/, ''); }
+function dShow(d) { return String(d || '').replace(/"/g, '״').replace(/'/g, '׳').replace(/[.:]$/, ''); }
+function trackOf(mas) {
+  for (var i = 0; i < TRACKS.length; i++) if (TRACKS[i].id === mas) return TRACKS[i];
+  return null;
+}
+function dafsOf(mas) {
+  var t = trackOf(mas), out = [], seen = {};
+  if (!t) return out;
+  t.cal.forEach(function (row) {
+    var d = row[2];
+    if (!d || d === 'סיום') return;
+    var k = dk(d);
+    if (seen[k]) return;
+    seen[k] = 1;
+    out.push({ k: k, t: dShow(d) });
+  });
+  return out;
+}
+/* ברירת המחדל של "עד דף" — הדף של השבוע האחרון שהסתיים בלוח הרגיל. */
+function upDef(mas) {
+  var t = trackOf(mas);
+  if (!t) return '';
+  var st = new Date(PROGRAM.startDate + 'T00:00:00'), now = new Date();
+  now.setHours(0, 0, 0, 0);
+  var w = Math.floor((now - st) / 864e5 / 7) - 1;
+  for (; w >= 0; w--) {
+    var row = t.cal[Math.min(w, t.cal.length - 1)];
+    if (row && row[2] && row[2] !== 'סיום') return dk(row[2]);
+  }
+  return dafsOf(mas).length ? dafsOf(mas)[0].k : '';
+}
+/* שכבה לתצוגה: ט → ט׳ · יא → י״א. */
+function gShow(g) {
+  g = String(g || '').replace(/["'׳״\s]/g, '');
+  if (!g) return '';
+  return g.length === 1 ? g + '׳' : g.slice(0, -1) + '״' + g.slice(-1);
+}
+var GR = ['ז', 'ח', 'ט', 'י', 'יא', 'יב'];
+function gK(g) { return String(g || '').replace(/["'׳״\s]/g, ''); }
+function cK(c) { var s = String(c || '').replace(/["'׳״`\s]/g, ''); return s.replace(/\D/g, '') || s; }
+
+/* ---------- המצב ---------- */
+var D = null, TAB = qs('tab') === 'r' ? 'r' : '', MAS = '', UP = '', CLS = '';
+try { MAS = ls('df:tvMas') || ''; } catch (e) {}
+
+function load(fresh) {
+  if (!CODE) { if (ALL) { paintCtl(); say(UI.tvPickInst); } else say(UI.tvDenied); return; }
+  say(UI.tvLoad);
+  var q = 'tavla=' + encodeURIComponent(CODE) + (KEY ? '&key=' + encodeURIComponent(KEY) : '&dev=' + encodeURIComponent(devId())) +
+          (fresh ? '&f=1' : '');
+  get(q).then(function (d) {
+    if (!d || d.status !== 'ok') {
+      $('ctl').hidden = true; $('tabs').hidden = true;
+      return say((d && d.message) || UI.tvDenied);
+    }
+    D = d;
+    if (!TAB) TAB = d.rev && d.rev.on && d.rev.now ? 'r' : 't';
+    if (TAB === 'r' && !(d.rev && d.rev.on)) TAB = 't';
+    if (!MAS || !trackOf(MAS)) MAS = masDef();
+    if (!UP) UP = upDef(MAS);
+    show('');
+    paintCtl();
+    paint();
+  })['catch'](function () {
+    $('out').innerHTML = '';
+    $('lerrT').textContent = UI.tvErr; show('lerr');
+  });
+}
+/* המסכת שהכי הרבה תלמידים כאן למדו בה. */
+function masDef() {
+  var n = {};
+  (D.s || []).forEach(function (x) { for (var m in (x[5] || {})) n[m] = (n[m] || 0) + 1; });
+  var best = TRACKS[0].id;
+  TRACKS.forEach(function (t) { if ((n[t.id] || 0) > (n[best] || 0)) best = t.id; });
+  return best;
+}
+function clsList() {
+  var m = {}, L = [];
+  (D.s || []).forEach(function (x) {
+    var k = gK(x[2]) + '|' + cK(x[3]);
+    if (!m[k]) { m[k] = 1; L.push({ k: k, g: gK(x[2]), c: cK(x[3]) }); }
+  });
+  L.sort(function (a, b) {
+    var ga = GR.indexOf(a.g), gb = GR.indexOf(b.g);
+    if (ga !== gb) return (ga < 0 ? 99 : ga) - (gb < 0 ? 99 : gb);
+    var na = parseInt(a.c, 10), nb = parseInt(b.c, 10);
+    if (!isNaN(na) && !isNaN(nb) && na !== nb) return na - nb;
+    return a.c < b.c ? -1 : a.c > b.c ? 1 : 0;
+  });
+  return L;
+}
+function clsName(o) {
+  if (!o.g && !o.c) return UI.tvNoCls;
+  return gShow(o.g) + (o.c ? o.c : '');
+}
+function opt(v, t, on) { return '<option value="' + esc(v) + '"' + (on ? ' selected' : '') + '>' + esc(t) + '</option>'; }
+function paintCtl() {
+  $('ctl').hidden = false;
+  $('instL').hidden = !ALL;
+  if (ALL) {
+    $('instS').innerHTML = opt('', UI.tvPickInst, !CODE) + INSTITUTIONS.filter(function (x) { return x.code !== 'other'; })
+      .map(function (x) { return opt(x.code, x.name, x.code === CODE); }).join('');
+  }
+  if (!D) return;
+  $('tabs').hidden = !(D.rev && D.rev.on);
+  $('tbT').className = TAB === 't' ? 'on' : '';
+  $('tbR').className = TAB === 'r' ? 'on' : '';
+  $('masS').innerHTML = TRACKS.map(function (t) { return opt(t.id, t.masechet, t.id === MAS); }).join('');
+  $('upS').innerHTML = dafsOf(MAS).map(function (x) { return opt(x.k, x.t, x.k === UP); }).join('');
+  var cl = clsList();
+  if (CLS && !cl.some(function (o) { return o.k === CLS; })) CLS = '';
+  $('clsS').innerHTML = (cl.length > 1 ? opt('', UI.tvAll, !CLS) : '') +
+    cl.map(function (o) { return opt(o.k, clsName(o), o.k === CLS); }).join('');
+  $('revc').hidden = !(D.adm);
+  if (D.adm) {
+    $('revcT').textContent = D.rev && D.rev.on ? UI.tvRevOn : UI.tvRevOff;
+    $('revcB').textContent = D.rev && D.rev.on ? UI.tvRevOffBtn : UI.tvRevOnBtn;
+  }
+  var nt = TAB === 'r' ? tp(UI.tvRevP, { from: dWhen(D.rev.from), to: dWhen(D.rev.to - 1) }) : '';
+  $('note').textContent = nt; $('note').hidden = !nt;
+}
+function dWhen(ms) {
+  var d = new Date(ms);
+  return d.getDate() + '.' + (d.getMonth() + 1);
+}
+
+/* ---------- הציור ---------- */
+function stuSort(a, b) {
+  var x = (a[1] || '') + ' ' + (a[0] || ''), y = (b[1] || '') + ' ' + (b[0] || '');
+  return x < y ? -1 : x > y ? 1 : 0;
+}
+function paint() {
+  if (!D) return;
+  var cols = [], all = dafsOf(MAS);
+  for (var i = 0; i < all.length; i++) { cols.push(all[i]); if (all[i].k === UP) break; }
+  /* עד 14 דפים — לאורך (יותר שורות בעמוד); יותר — לרוחב. */
+  $('pg').textContent = '@page{size:A4 ' + (cols.length > 14 ? 'landscape' : 'portrait') + ';margin:9mm}';
+  var rev = TAB === 'r', cl = clsList().filter(function (o) { return !CLS || o.k === CLS; });
+  var nm = instNm(CODE), tr = trackOf(MAS);
+  var html = cl.map(function (o) {
+    var L = D.s.filter(function (x) { return gK(x[2]) + '|' + cK(x[3]) === o.k; }).sort(stuSort);
+    var head = '<tr><th>' + esc(UI.tvName) + '</th>' + cols.map(function (c) {
+      return '<th>' + esc(c.t) + '</th>';
+    }).join('') + '</tr>';
+    var body = L.map(function (x) {
+      var got = ' ' + (((rev ? x[6] : x[5]) || {})[MAS] || '') + ' ';
+      return '<tr><td class="nm">' + esc(x[0]) + ' <span class="nr">' + esc(x[1]) + '</span></td>' + cols.map(function (c) {
+        var y = got.indexOf(' ' + c.k + ' ') >= 0;
+        return '<td><span class="ck' + (y ? (rev ? ' r' : ' y') : '') + '">' + (y ? '✓' : '') + '</span></td>';
+      }).join('') + '</tr>';
+    }).join('');
+    return '<section class="sheet">' +
+      '<div class="sh-hd"><span class="m"><img src="' + esc(window.LOGO_MARK || '') + '" alt=""></span>' +
+        '<div class="sh-br">' + BRAND + '<div class="yr">' + esc(tp(UI.rstYear, { y: PROGRAM.year })) + '</div></div>' +
+        '<div class="sh-t"><h2>' + esc(tp(rev ? UI.tvRevH : UI.tvPrH, { mas: tr ? tr.masechet : '' })) + '</h2>' +
+          '<p>' + esc(nm) + '</p></div>' +
+        '<div class="sh-cls"><span>' + esc(UI.tvCls) + '</span><b>' + esc(clsName(o)) + '</b></div></div>' +
+      '<div class="tw"><table class="t"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>' +
+      (rev ? '' : '<div class="sh-ft"><span>' + esc(UI.tvPrSub) + '</span>' +
+        '<span class="k"><span class="ck y">✓</span>' + esc(UI.tvKeyApp) + '</span></div>') +
+      '</section>';
+  }).join('');
+  $('out').innerHTML = html || '<div class="msg">' + esc(UI.tvEmpty) + '</div>';
+}
+
+/* ---------- אירועים ---------- */
+$('tabs').addEventListener('click', function (e) {
+  var b = e.target.closest('[data-tab]');
+  if (!b) return;
+  TAB = b.getAttribute('data-tab');
+  paintCtl(); paint();
+});
+$('masS').addEventListener('change', function () {
+  MAS = this.value; UP = upDef(MAS);
+  try { localStorage.setItem('df:tvMas', MAS); } catch (e) {}
+  paintCtl(); paint();
+});
+$('upS').addEventListener('change', function () { UP = this.value; paint(); });
+$('clsS').addEventListener('change', function () { CLS = this.value; paint(); });
+$('instS').addEventListener('change', function () {
+  CODE = this.value; D = null; CLS = ''; UP = ''; TAB = '';
+  try { history.replaceState(null, '', location.pathname + '?inst=all&filt=' + encodeURIComponent(CODE)); } catch (e) {}
+  load();
+});
+$('prt').addEventListener('click', function () { window.print(); });
+$('lre').addEventListener('click', function () { load(true); });
+$('revcB').addEventListener('click', function () {
+  if (!D || !D.adm) return;
+  var b = this;
+  b.disabled = true;
+  get('tavla=' + encodeURIComponent(CODE) + '&op=rev&on=' + (D.rev && D.rev.on ? '0' : '1') + '&key=' + encodeURIComponent(KEY))
+    .then(function (r) {
+      b.disabled = false;
+      if (r && r.status === 'ok') load(true);
+    })['catch'](function () { b.disabled = false; });
+});
+load();
+</script>
+</body>
+</html>

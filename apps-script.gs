@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 306;
+var SCRIPT_VERSION = 307;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -379,7 +379,7 @@ var TM_KEYS_ = ['file', 'help', 'setup', 'fire', 'helpdone', 'conflictdone', 'sa
   'parstat', 'ltime', 'amdaneed', 'test', 'sayCount', 'inbox', 'mark', 'funnel', 'trails', 'arrived', 'push',
   'pairHist', 'pair', 'pairok', 'pairSeen', 'pairFor', 'idFor', 'amdaFor', 'whoIs', 'wid', 'acc', 'accset',
   'netbaks', 'netrun', 'netuni', 'netmarks', 'board', 'ov', 'team', 'recount', 'delrow', 'contactSave', 'archived',
-  'dedupe', 'studioInv', 'sidStep', 'tm', 'read', 'dtime', 'alon', 'amdaok', 'lapid', 'hasaa', 'hlpq', 'acclim', 'chn', 'tzm', 'bus', 'prs', 'mechika', 'limme', 'live', 'hq', 'hqg'];
+  'dedupe', 'studioInv', 'sidStep', 'tm', 'read', 'dtime', 'alon', 'amdaok', 'lapid', 'hasaa', 'hlpq', 'acclim', 'chn', 'tzm', 'bus', 'prs', 'mechika', 'limme', 'live', 'hq', 'hqg', 'tavla'];
 /* שם הבקשה — המפתח הראשון ברשימה שקיים, ועם ערכו רק כשהוא מילה קצרה
    באנגלית (op של האתגר/ההגרלה). מזהה או מספר לעולם אינו נכנס. */
 function tmName_(e, post) {
@@ -1184,6 +1184,11 @@ function doGetMain_(e) {
   if (e && e.parameter && e.parameter.hqg) {
     try { return reply_(e, hqgRoute_(e.parameter)); }
     catch (eHg) { return reply_(e, { status: 'error' }); }
+  }
+  /* טבלת הדפים · חזרה בחנוכה — ראו tvRoute_. */
+  if (e && e.parameter && e.parameter.tavla) {
+    try { return reply_(e, tvRoute_(e.parameter)); }
+    catch (eTv) { return reply_(e, { status: 'error' }); }
   }
   /* חלוקת פרסים — אישור הגעה ונוכחות. ראו prsRoute_. */
   if (e && e.parameter && e.parameter.prs) {
@@ -4116,6 +4121,8 @@ function boardData_(inst, k, withTest, inner) {
   } catch (e2) {}
 
   var res = { status: 'ok', inst: inst, students: out };
+  /* החזרה בחנוכה פעילה בישיבה הזו עכשיו — הלוח מציג את הכניסה (tvRevNow_). */
+  if (!all) { try { if (tvRevNow_(inst)) res.tvr = 1; } catch (eTr) {} }
   if (inner) res.dads = dads;
   /* הורים שלא חוברו לאף תלמיד — כדי שגם הם יופיעו במסך "אנשים".
      הורה מחובר מופיע בשורה של הבן. */
@@ -23239,4 +23246,141 @@ function hqgRoute_(P) {
     return r;
   }
   return { status: 'error' };
+}
+
+/* ============================================================
+   טבלת הדפים · חזרה בחנוכה (8.99.661 · SCRIPT_VERSION 307) — בריף 3.12.
+   ============================================================
+   `?tavla=<קוד ישיבה>` — לכל תלמיד של הישיבה (לפי שכבה וכיתה): אילו דפים
+   שלמים למד בכל מסכת (lrnKeys_ — שני העמודים / לב. לבד / נוכחות, אחרי
+   איחוד החשבונות), ו**בחלון החזרה** — אילו דפים השלים שוב (שורות סיום ב"לימוד"
+   שהמועד שלהן בתוך החלון, שני העמודים בתוך החלון). אין סימון חדש: חזרה =
+   פתיחת דף ישן באפליקציה ולימוד עד הסוף, כמו מאז 8.99.579. הכרטיסים, הנקודות
+   וההגרלה לא נוגעים — קריאה בלבד.
+   התלמידים: הרשומים ("לומדים", לא הורה, לא בדיקה) + "תלמידי הרשת"/"בית הספר"
+   (netRosterRead_) — שם שאין לו רשום (nmFit_ מלא, שכבה וכיתה שאינן סותרות,
+   התאמה יחידה) נכנס בלי סימונים, כדי שהטבלה התלויה תכיל את כל הכיתה.
+   הגישה — כמו הלוח: מכשיר צוות מאושר לישיבה (accGate_), ר"ם רק הכיתה שלו
+   (accLim_), או סיסמת הסקריפט.
+   **החזרה בחנוכה** — רק בישיבות שב-`TV_REV` (מאפיין, JSON; ברירת מחדל נר תמיד).
+   הוספת ישיבה — `op=rev&on=1` בסיסמה (כפתור בעמוד, לבעלים), בלי פריסה. */
+var TV_REV_FROM_ = Date.parse('2026-12-03T16:00:00+02:00');
+var TV_REV_TO_   = Date.parse('2026-12-13T06:00:00+02:00');
+var TV_REV_DEF_  = ['nertamid'];
+function tvRevInsts_() {
+  try {
+    var a = JSON.parse(prop_('TV_REV', JSON.stringify(TV_REV_DEF_)));
+    return a && a.length != null ? a : TV_REV_DEF_.slice();
+  } catch (e) { return TV_REV_DEF_.slice(); }
+}
+/* הישיבה פעילה בחזרה, ואנחנו בתוך החלון — ללוח (כפתור הכניסה). */
+function tvRevNow_(inst) {
+  var t = Date.now();
+  return tvRevInsts_().indexOf(inst) >= 0 && t >= TV_REV_FROM_ && t < TV_REV_TO_;
+}
+function tvNorm_(d) { return String(d || '').replace(/["'׳״\s]/g, '').replace(/[.:]$/, ''); }
+function tvCalc_(inst, withRev) {
+  var P = rafPpl_(), ppl = P.ppl;
+  var canon = function (x) { var a = P.alias[x] || x; return a ? P.target[a] || a : ''; };
+  var K = lrnKeys_(false, canon), D = {};
+  Object.keys(K).forEach(function (k) {
+    var o = K[k];
+    if (!o.whole) return;
+    var m = (D[o.id] = D[o.id] || {});
+    (m[o.mas] = m[o.mas] || {})[o.base] = 1;
+  });
+  /* החזרה: שורות סיום בתוך החלון — לכל אדם·מסכת·דף, עמוד א ועמוד ב. */
+  var R = {};
+  if (withRev) {
+    var rows = lrnRows_(), ix = {}, H = {};
+    if (rows.length > 1) {
+      for (var h = 0; h < rows[0].length; h++) ix[String(rows[0][h]).trim()] = h;
+      var c = function (rw, k) { return ix[k] === undefined ? '' : String(rw[ix[k]] == null ? '' : rw[ix[k]]).trim(); };
+      for (var i = 1; i < rows.length; i++) {
+        var rw = rows[i], ms = +c(rw, RAF_MS_COL) || 0;
+        if (!(ms >= TV_REV_FROM_ && ms < TV_REV_TO_)) continue;
+        if (c(rw, 'בדיקה') === 'כן') continue;
+        var at = c(rw, 'קטע'), of = c(rw, 'מתוך');
+        if (at && parseInt(of, 10) > 0 && parseInt(at, 10) < parseInt(of, 10)) continue;
+        var id = canon(c(rw, 'מזהה')), mas = rafTrack_(c(rw, 'מסלול'));
+        var d = c(rw, 'דף').replace(/["'׳״\s]/g, ''), base = d.replace(/[.:]$/, '');
+        if (!id || !mas || !base) continue;
+        var hk = id + '|' + mas + '|' + base, o2 = H[hk] = H[hk] || { id: id, mas: mas, base: base };
+        if (!/:$/.test(d)) o2.a = 1;
+        if (!/\.$/.test(d)) o2.b = 1;
+      }
+    }
+    Object.keys(H).forEach(function (hk) {
+      var o = H[hk], sp = o.mas === 'taanit' ? SHIFT_TAANIT : SHIFT_MEGILA;
+      var one = !!(sp.wk[o.base + '.'] && !sp.wk[o.base + ':']);
+      if (!((o.a && o.b) || (o.a && one))) return;
+      var m = (R[o.id] = R[o.id] || {});
+      (m[o.mas] = m[o.mas] || {})[o.base] = 1;
+    });
+  }
+  var out = [], seen = {};
+  var join = function (m) {
+    var o = {};
+    Object.keys(m || {}).forEach(function (mas) { o[mas] = Object.keys(m[mas]).join(' '); });
+    return o;
+  };
+  Object.keys(ppl).forEach(function (id) {
+    var p = ppl[id];
+    if (p.test || p.role === 'הורה' || p.code !== inst) return;
+    var cn = canon(id);
+    if (cn !== id || seen[cn]) return;
+    seen[cn] = 1;
+    out.push({ f: p.name, l: p.last, g: p.grade, c: p.klass, r: 1, d: join(D[cn]), v: join(R[cn]) });
+  });
+  /* הרשימה של הישיבה — מי שאינו רשום נכנס בלי סימונים. */
+  var N = null;
+  try { N = netRosterRead_(inst); } catch (eN) { N = null; }
+  if (N) N.rows.forEach(function (x) {
+    var hit = out.filter(function (s) {
+      return s.r && gOk_(s.g, x[0]) && cOk_(s.c, x[1]) && nmFit_(x[2], s.f, s.l) === 2;
+    });
+    if (hit.length === 1) {
+      if (!hit[0].g) hit[0].g = x[0];
+      if (!hit[0].c) hit[0].c = x[1];
+      if (hit[0].net) hit[0].dup = 1;
+      hit[0].net = 1;
+      return;
+    }
+    var f = x[3], full = x[2], l = f && full.indexOf(f) >= 0 ? full.replace(f, '').replace(/\s+/g, ' ').trim() : full;
+    out.push({ f: f || '', l: f ? l : full, g: x[0], c: x[1], r: 0, d: {}, v: {} });
+  });
+  return out.map(function (s) {
+    return [s.f, s.l, s.g, s.c, s.r, s.d, s.v];
+  });
+}
+function tvRoute_(P) {
+  var inst = String(P.tavla || '').trim();
+  if (!/^[a-z]{2,20}$/.test(inst) || inst === 'other') return { status: 'error', message: 'לא נבחרה ישיבה' };
+  var isAdm = READ_KEY && String(P.key || '') === READ_KEY;
+  if (P.op === 'rev') {
+    if (!isAdm) return { status: 'denied' };
+    var a = tvRevInsts_().filter(function (x) { return x !== inst; });
+    if (String(P.on) === '1') a.push(inst);
+    PropertiesService.getScriptProperties().setProperty('TV_REV', JSON.stringify(a));
+    return { status: 'ok', on: tvRevInsts_().indexOf(inst) >= 0 ? 1 : 0 };
+  }
+  var L = null;
+  if (!isAdm) {
+    var g = accGate_(inst, P.dev, false);
+    if (g) return g;
+    L = accLim_(P.dev, inst);
+    if (L && L.bad) return limDeny_(L);
+  }
+  var on = tvRevInsts_().indexOf(inst) >= 0;
+  var rc = CacheService.getScriptCache(), key = 'tv:' + inst + (on ? ':r' : '');
+  var S = String(P.f || '') === '1' ? null : bigGet_(rc, key);
+  if (!S || !S.s) {
+    S = { s: tvCalc_(inst, on), at: new Date().toISOString() };
+    try { bigPut_(rc, key, S, 120); } catch (eC) {}
+  }
+  var st = S.s;
+  if (L) st = st.filter(function (x) { return limHit_(L, x[2], x[3]); });
+  return { status: 'ok', inst: inst, at: S.at, s: st,
+           rev: { on: on ? 1 : 0, now: tvRevNow_(inst) ? 1 : 0, from: TV_REV_FROM_, to: TV_REV_TO_ },
+           lim: L ? { g: L.gr, c: L.kl } : undefined, adm: isAdm ? 1 : 0 };
 }
