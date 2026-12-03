@@ -23110,7 +23110,7 @@ function hqRoute_(P) {
     return r;
   }
   if (op === 'snap') return { status: 'ok', msg: hqSnapBuild_('ידני') };
-  if (op === 'top') return hqTop_();
+  if (op === 'top') return hqTop_(P);
   if (op === 'bonus') {
     var rb = hqBonusSet_(P);
     if (rb.status === 'ok') { hqProp_('HQ_QV', Date.now().toString(36)); hqSnapBuild_('בונוס'); }
@@ -23519,14 +23519,18 @@ function tvRoute_(P) {
    מתמונה טרייה (hqSnapBuild_), נכתב לגיליון נפרד וקטן בדרייב של הבעלים (`HQ_TOP_SS`,
    נוצר פעם אחת ונכתב מחדש בכל הרצה) — כדי שלא יעברו שמות דרך הריפו או הלוג.
    בתשובה רק מזהה הגיליון ומספרים. */
-function hqTopRows_(S) {
+/* כיתות שלא בדוח (`ex=ז1,ח4`) — אחיאסף: "ז1 לא במשחק". */
+function hqTopCls_(S, ex) {
+  return (S.cls || []).filter(function (c) { return !ex[c.g + c.c]; });
+}
+function hqGd_(g) { return g.length > 1 ? g.charAt(0) + '״' + g.charAt(1) : g + '׳'; }
+function hqTopRows_(S, ex) {
   var out = [];
-  (S.cls || []).forEach(function (c) {
+  hqTopCls_(S, ex || {}).forEach(function (c) {
     var L = (c.st || []).filter(function (x) { return x.s != null; });
     if (!L.length) return;
     L.sort(function (a, b) { return b.s - a.s || a.n.localeCompare(b.n, 'he'); });
-    var cut = L[Math.min(4, L.length - 1)].s, nq = c.nq || S.nq, g = c.g;
-    var gd = g.length > 1 ? g.charAt(0) + '״' + g.charAt(1) : g + '׳';
+    var cut = L[Math.min(4, L.length - 1)].s, nq = c.nq || S.nq, gd = hqGd_(c.g);
     L.forEach(function (x, i) {
       if (x.s < cut) return;
       var rk = 1;
@@ -23536,11 +23540,26 @@ function hqTopRows_(S) {
   });
   return out;
 }
-function hqTop_() {
+/* לכל כיתה: כמה ענו מתוך כל תלמידי הכיתה, וממוצע הציון של מי שענה. רק שכבות שמישהו בהן ענה. */
+function hqClsRows_(S, ex) {
+  var C = hqTopCls_(S, ex), act = {}, out = [];
+  C.forEach(function (c) { if (c.n) act[c.g] = 1; });
+  C.forEach(function (c) {
+    if (!act[c.g]) return;
+    var sum = 0, k = 0, nq = c.nq || S.nq;
+    (c.st || []).forEach(function (x) { if (x.s != null) { sum += x.s * 5; k++; } });
+    out.push([hqGd_(c.g) + c.c, c.tot, c.n, c.tot ? Math.round(c.n / c.tot * 1000) / 10 + '%' : '',
+      k ? Math.round(sum / k * 10) / 10 : '', nq * 5]);
+  });
+  return out;
+}
+function hqTop_(P) {
   hqSnapBuild_('דוח הגבוהים');
   var S = hqSnapCur_();
   if (!S) return { status: 'none' };
-  var rows = hqTopRows_(S), id = hqProp_('HQ_TOP_SS'), ss = null;
+  var ex = {};
+  String((P && P.ex) || '').split(',').forEach(function (x) { x = x.replace(/['"׳״\s]/g, ''); if (x) ex[x] = 1; });
+  var rows = hqTopRows_(S, ex), crow = hqClsRows_(S, ex), id = hqProp_('HQ_TOP_SS'), ss = null;
   if (id) { try { ss = SpreadsheetApp.openById(id); } catch (e) { ss = null; } }
   if (!ss) { ss = SpreadsheetApp.create('חידון חנוכה — הציונים הגבוהים בכל כיתה'); hqProp_('HQ_TOP_SS', ss.getId()); }
   var sh = ss.getSheets()[0];
@@ -23550,8 +23569,13 @@ function hqTop_() {
   sh.getRange(1, 1, 1, head[0].length).setValues(head).setFontWeight('bold');
   if (rows.length) sh.getRange(2, 1, rows.length, head[0].length).setValues(rows);
   sh.getRange(rows.length + 3, 1).setValue('עודכן: ' + S.at + ' · ענו בסך הכול: ' + S.na);
+  var s2 = ss.getSheetByName('לפי כיתה') || ss.insertSheet('לפי כיתה');
+  s2.clear(); s2.setRightToLeft(true);
+  var h2 = [['כיתה', 'תלמידים בכיתה', 'השתתפו', 'אחוז השתתפות', 'ממוצע הציון (מהמשתתפים)', 'ציון מרבי']];
+  s2.getRange(1, 1, 1, h2[0].length).setValues(h2).setFontWeight('bold');
+  if (crow.length) s2.getRange(2, 1, crow.length, h2[0].length).setValues(crow);
   SpreadsheetApp.flush();
   var back = sh.getLastRow();
-  return { status: 'ok', id: ss.getId(), rows: rows.length, back: back, na: S.na, at: S.at,
+  return { status: 'ok', id: ss.getId(), rows: rows.length, crows: crow.length, back: back, na: S.na, at: S.at,
     cls: (S.cls || []).filter(function (c) { return c.n; }).length };
 }

@@ -6,6 +6,11 @@ name: חידון חנוכה — הציונים הגבוהים
 
 on:
   workflow_dispatch:
+    inputs:
+      ex:
+        description: "כיתות שלא בדוח, בפסיקים (למשל ז1)"
+        required: false
+        default: ""
 
 jobs:
   top:
@@ -15,7 +20,8 @@ jobs:
       - name: בנייה
         env:
           READ_KEY: ${{ secrets.READ_KEY }}
+          EX: ${{ github.event.inputs.ex }}
         run: |
           API=$(grep -oE "https://script.google.com/macros/s/[A-Za-z0-9_-]+/exec" data.js | head -1)
-          curl -sS -L --max-time 300 "$API?hq=top&key=$READ_KEY" -o t.json
-          python3 -c 'import json;d=json.load(open("t.json"));print("מצב:",d.get("status"),"גיליון:",d.get("id",""),"שורות:",d.get("rows",""),"כיתות שענו:",d.get("cls",""),"ענו:",d.get("na",""),"עודכן:",d.get("at",""),d.get("message",""))'
+          curl -sS -L --max-time 300 --get --data-urlencode "hq=top" --data-urlencode "key=$READ_KEY" --data-urlencode "ex=$EX" "$API" -o t.json
+          python3 -c 'import json;d=json.load(open("t.json"));print("מצב:",d.get("status"),"גיליון:",d.get("id",""),"שורות:",d.get("rows",""),"כיתות בטבלה:",d.get("crows",""),"כיתות שענו:",d.get("cls",""),"ענו:",d.get("na",""),"עודכן:",d.get("at",""),d.get("message",""))'
