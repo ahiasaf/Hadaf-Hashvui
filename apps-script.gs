@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 311;
+var SCRIPT_VERSION = 312;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -10241,6 +10241,8 @@ var RAF_TAB = 'הגרלות';
 var RAF_NEVER = ['lapid', 'other', ''];
 /* "סוג" של שורות ההגרלה הכללית (8.99.492). ריק = ההגרלה המוסדית. */
 var RAF_GEN_ = 'כללית';
+/* ההגרלה השבועית האוטומטית — `מבצע` בשורות שלה (rafAutoRaf_). */
+var RAF_AUTO_WHO_ = 'אוטומטי';
 var RAF_GEN_MAX_ = 200;
 /* ============================================================
    הדף של ההגרלה — מחושב, לא קבוע (8.99.324).
@@ -11869,14 +11871,17 @@ function rafRead_() {
   } };
 }
 /* ההגרלה האחרונה שלא בוטלה בשבוע `wk` (או של כל שבוע, בלי wk). */
-function rafLast_(T, wk) {
+function rafLast_(T, wk, inst) {
   if (!T.rows.length) return null;
   var rid = '';
   for (var r = T.rows.length - 1; r >= 1; r--) {
     if (T.c(r, 'סטטוס') === 'בוטל') continue;
-    /* הגרלה כללית (8.99.492) — לא "ההגרלה של השבוע": מועד החיתוך, כרטיסי אבא
-       על שבוע ישן ו"הגרלה אחת לשבוע" נשענים על ההגרלה המוסדית בלבד. */
-    if (T.c(r, 'סוג') === RAF_GEN_) continue;
+    /* הגרלה כללית (8.99.492) — לא "ההגרלה של השבוע", **חוץ מההגרלה השבועית
+       האוטומטית** (`מבצע` = אוטומטי, 8.99.552 — יום ראשון או "הגרלות השבוע"):
+       היא ההגרלה של השבוע — בית התלמיד (rafNext_), מועד החיתוך, כרטיסי אבא על
+       שבוע ישן, pairAuto_ והחלון של התמונה (8.99.669). בונוס/כללית ידנית — לא.
+       `inst` — ההגרלה המוסדית בלבד, כמו קודם (raffleDraw_, מסך המוסדות). */
+    if (T.c(r, 'סוג') === RAF_GEN_ && (inst || T.c(r, 'מבצע') !== RAF_AUTO_WHO_)) continue;
     if (wk && T.c(r, 'שבוע') !== String(wk)) continue;
     rid = T.c(r, 'מזהה הגרלה'); break;
   }
@@ -11991,7 +11996,7 @@ function raffleDraw_(P) {
   try {
     var T = rafRead_(), wk = progWeek_();
     /* **רענון ולחיצה כפולה אינם הגרלה נוספת.** יש הגרלה לשבוע — מחזירים אותה. */
-    var had = rafLast_(T, wk);
+    var had = rafLast_(T, wk, true);
     if (had) { had.status = 'ok'; had.again = 1; return had; }
     var E = raffleElig_(codes), nm = rafInstNm_();
     /* זכו בהגרלה כללית השבוע — בחוץ (8.99.493). */
@@ -12201,6 +12206,10 @@ function rafGenDraw_(P) {
     if (!W.length) return { status: 'error', message: 'אין זכאים במוסדות שנבחרו' };
     var nm = rafInstNm_(), rid = 'G' + wk + '-' + Utilities.getUuid().slice(0, 8);
     var who = String(P.who || 'רכז').slice(0, 40);
+    /* השבועית האוטומטית היא "ההגרלה של השבוע" (rafLast_) — התמונה השמורה לבית
+       מסומנת לפני הכתיבה ואחריה, כמו ב-raffleDraw_ (8.99.669). */
+    var wkly = who === RAF_AUTO_WHO_;
+    if (wkly) hsnapRafMark_();
     var ex = E.ex.map(function (x) { return x.text; });
     if (nx) ex.push(nx + ' זכו כבר השבוע — בחוץ');
     W.forEach(function (w, i) {
@@ -12212,6 +12221,7 @@ function rafGenDraw_(P) {
         ['חריגים', ex.join(' | ').slice(0, 4000)], ['סטטוס', 'הוגרל']
       ]);
     });
+    if (wkly) hsnapRafMark_();
     var d = rafById_(rafRead_(), rid);
     d.status = 'ok';
     return d;
@@ -14615,6 +14625,7 @@ var HSNAP_MAX_AGE_ = 26 * 3600000;
 /* למה אסור להגיש את התמונה עכשיו — '' כשמותר. בלי קריאה מהגיליון. */
 function hsnapBad_(S, rg) {
   if (!S || S.v !== 1) return 'אין תמונה תקינה';
+  if (!S.wg) return 'נבנתה לפני שההגרלה השבועית נחשבה';
   if ((S.rg || '') !== (rg == null ? hsnapProp_('HSNAP_RAF') : rg)) return 'נבנתה לפני רישום או ביטול של הגרלה';
   if (S.pw !== progWeek_()) return 'נבנתה בשבוע אחר';
   var age = Date.now() - Date.parse(S.at);
@@ -14655,7 +14666,8 @@ function hsnapBuild_(why, auto) {
     var pw = progWeek_(), nr = rafNext_(), W = nr && nr !== pw ? nr - 1 : null, RT = rafRead_(), rl = {};
     rl[pw] = !!rafLast_(RT, pw);
     rl[pw + 1] = !!rafLast_(RT, pw + 1);
-    var S = { v: 1, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    /* `wg` — נבנתה אחרי שההגרלה השבועית האוטומטית נחשבת להגרלה של השבוע (8.99.669). */
+    var S = { v: 1, wg: 1, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
               at: new Date().toISOString(), why: String(why || ''), pw: pw, nr: nr, W: W, rg: rg, rl: rl,
               daf: rafDaf_(), dafs: rafDafs_(), dafW: W == null ? rafDaf_() : rafDafW_(W),
               tk: rafMeMap_(null, null), pts: ptsAll_(null) };
@@ -14865,7 +14877,7 @@ function raffleRoute_(e) {
     if (op === 'elig') { rafSelSave_(rafCodes_(P.codes)); return reply_(e, raffleElig_(rafCodes_(P.codes))); }
     if (op === 'state') {
       /* gen=1 — ההגרלה הכללית של השבוע (8.99.492), באותו מבנה. */
-      var T = rafRead_(), d = String(P.gen || '') === '1' ? rafLastG_(T, progWeek_()) : rafLast_(T, progWeek_());
+      var T = rafRead_(), d = String(P.gen || '') === '1' ? rafLastG_(T, progWeek_()) : rafLast_(T, progWeek_(), true);
       if (d) { d.ex = T.c(d.lines[0], 'חריגים'); rafPrzAdm_(T, d); }
       return reply_(e, { status: 'ok', wk: progWeek_(), d: d, au: rafAuSt_() });
     }
@@ -18497,7 +18509,7 @@ function testDel_(tab, keep) {
 }
 function testEnd_(S) {
   var ids = testIds_(S), out = {}, mids = S.raf ? ['trf-' + S.raf.rid + '-w', 'trf-' + S.raf.rid + '-g'] : [];
-  var real0 = rafLast_(rafRead_(), progWeek_());
+  var real0 = rafLast_(rafRead_(), progWeek_(), true);
   var mineId = function (g) { return ids.indexOf(g('מזהה')) >= 0; };
   if (ids.length) {
     /* "לומדים" — רק שורה של מזהה מהסשן, ורק אם היא מסומנת כבדיקה. */
@@ -18521,7 +18533,7 @@ function testEnd_(S) {
   } catch (e) {}
   try { recount_(); } catch (e2) {}
   try { recountLearn_(true); } catch (e3) {}
-  var real1 = rafLast_(rafRead_(), progWeek_());
+  var real1 = rafLast_(rafRead_(), progWeek_(), true);
   var sig = function (d) { return d ? d.rid + '|' + d.st + '|' + d.lines.length : ''; };
   return { status: 'ok', del: out, realSame: sig(real0) === sig(real1), real: sig(real1) };
 }
