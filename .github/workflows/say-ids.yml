@@ -1,0 +1,30 @@
+# ============================================================
+# התראה חד-פעמית לרשימת מזהים (דרך fire=say — נרשמת ב"הודעות").
+# המזהים — קלט בהפעלה, לא בקובץ (הריפו ציבורי). בלי go=yes — בדיקה בלבד.
+# ============================================================
+name: התראה למזהים
+
+on:
+  workflow_dispatch:
+    inputs:
+      title: { description: 'כותרת', required: false, default: 'הדף השבועי' }
+      body:  { description: 'הטקסט (\n = שורה חדשה)', required: true }
+      link:  { description: 'קישור יחסי', required: false, default: '' }
+      ids:   { description: 'מזהים, מופרדים בפסיק', required: true }
+      to:    { description: 'למי (לרישום ביומן)', required: false, default: '' }
+      go:    { description: 'yes = לשלוח באמת', required: false, default: 'no' }
+
+permissions:
+  contents: read
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - name: שליחה
+        env:
+          READ_KEY: ${{ secrets.READ_KEY }}
+        run: node tools/say-ids.js
