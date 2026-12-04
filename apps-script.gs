@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 312;
+var SCRIPT_VERSION = 313;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -8350,6 +8350,8 @@ function autoRecount() {
   /* תלמיד שנרשם לאפליקציה אחרי שלמד בעמדה — משויך כאן. */
   try { amdaSyncLocked_(); } catch (ae) {}
   /* ההורה והבן למדו שניהם — כרטיס אבא אוטומטי (8.99.512). */
+  /* בן שרק ההורה רשם — שורת תלמיד משלו (8.99.670). לפני הכרטיס האוטומטי. */
+  try { parKidSync_(); } catch (ke) {}
   try { pairAuto_(); } catch (pe) {}
   /* שיעור חי שלא נסגר — נסגר לבד אחרי LIVE_MAX_H_ שעות, והחידון נכתב. */
   try { liveAutoEnd_(); } catch (le) {}
@@ -10836,6 +10838,9 @@ function pairWho_(P, kids, c, r) {
       var L2 = L.filter(function (id) { return nk_(ppl[id].name) === nm; });
       if (L2.length) L = L2;
     }
+    /* אין בן עם הטלפון הזה (8.99.670): בן שכתב בהרשמה את הטלפון של ההורה
+       תחת "עם אבא", באותו שם פרטי — כולל בן שההורה רשם (parKidSync_). */
+    if (!L.length) L = pairKidByDad_(P, dad, nk_(c(r, 'שם השותף') || pp.parFirst));
     kid = L.length ? L[L.length - 1] : '';
   } else {
     kid = rid;
@@ -10844,6 +10849,72 @@ function pairWho_(P, kids, c, r) {
   }
   var a = P.alias[kid] || kid, kc = a && ppl[a] ? (P.target[a] || a) : '';
   return kc ? { kid: kc, dad: dad, par: par ? (P.target[par] || par) : '' } : null;
+}
+/* תלמידים (לא הורים) שבשורה שלהם "טלפון ההורה" = `dad`, באותו שם פרטי
+   (`nm` מנורמל). בלי שם — רק כשיש אחד בלבד. האינדקס נבנה פעם אחת לכל P. */
+function pairKidByDad_(P, dad, nm) {
+  if (!dad) return [];
+  if (!P._bd) {
+    P._bd = {};
+    Object.keys(P.ppl).forEach(function (id) {
+      var p = P.ppl[id], k = phKey_(p.parPhone);
+      if (p.role !== 'הורה' && k) (P._bd[k] = P._bd[k] || []).push(id);
+    });
+  }
+  var L = P._bd[dad] || [];
+  if (!nm) return L.length === 1 ? L.slice() : [];
+  return L.filter(function (id) { return nk_(P.ppl[id].name) === nm; });
+}
+/* ============================================================
+   בן שרק ההורה רשם (8.99.670, החלטת אחיאסף).
+   ============================================================
+   אבא עם אפליקציה, ולבן אין טלפון/אפליקציה (מחשב אחד בבית). אבא כתב
+   בהרשמה את השם והטלפון של הבן — "האבא אישר שהבן קיים". כשהשרת אינו
+   מוצא את הבן (pairWho_ — לפי הטלפון של הבן, או לפי הטלפון של אבא
+   והשם), נכתבת לו שורת תלמיד ב"לומדים" דרך joinWrite_ (אותה הרשמה,
+   אותו איחוד לפי טלפון+שם). מזהה קבוע (KP…) — ריצה חוזרת אינה כותבת שוב.
+   מכאן הוא תלמיד לכל דבר: נספר ברשומים, בהגרלה, כרטיסי אבא שכבר ניתנו
+   נספרים לו (לפי הכללים הקיימים), והזכייה מגיעה לאבא (pairMap_ — "טלפון
+   ההורה"). בפנייה לזוכים — הטלפון של אבא (rafWadm_, PKID_COL_).
+   כשהבן נרשם בעצמו — כללי האיחוד הקיימים. רץ כל שעה, ובבית ההורה. */
+var PKID_COL_ = 'נרשם על ידי ההורה';
+function pkidId_(pid, nm, kp) { return 'KP' + hqH_(pid + '|' + nm + '|' + kp).slice(0, 12); }
+function parKidSync_(only) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(only ? 3000 : 10000)) return 0;
+  try { return parKidRun_(only); } finally { lock.releaseLock(); }
+}
+function parKidRun_(only) {
+  var t = joinTable_();
+  if (t.rows.length < 2) return 0;
+  var P = rafPpl_(), ppl = P.ppl, kids = pairKids_(ppl), n = 0;
+  var canon = function (x) { var a = P.alias[x] || x; return P.target[a] || a; };
+  for (var r = 1; r < t.rows.length; r++) {
+    var row = t.rows[r], cc = function (k) { return t.c(row, k); };
+    var pid = cc('מזהה'), first = cc('שם ההורה'), kp = phKey_(cc('טלפון ההורה'));
+    if (!pid || cc('תפקיד') !== 'הורה' || !first || cc(CH_DEMO_COL) || cc('ערוץ')) continue;
+    if (!phKey_(cc('טלפון')) || !cc('קוד ישיבה')) continue;
+    if (only && canon(pid) !== only) continue;
+    var g = { 'מזהה': pid, 'דיווח': 'ההורה', 'טלפון השותף': cc('טלפון ההורה'), 'שם השותף': first };
+    if (pairWho_(P, kids, function (z, k) { return g[k] || ''; }, null)) continue;
+    var id = pkidId_(canon(pid), nk_(first), kp);
+    if (ppl[id] || P.alias[id]) continue;
+    var last = cc('משפחת ההורה') || cc('משפחה');
+    var cols = [['מזהה', id], ['ישיבה', cc('ישיבה')], ['קוד ישיבה', cc('קוד ישיבה')],
+      ['שם', first], ['משפחה', last], ['שכבה', ''], ['כיתה', ''],
+      ['טלפון', cc('טלפון ההורה')], ['תפקיד', 'תלמיד'], ['לומד עם', 'אבא'],
+      ['שם ההורה', cc('שם')], ['משפחת ההורה', cc('משפחה')], ['טלפון ההורה', cc('טלפון')],
+      ['בדיקה', cc('בדיקה') === 'כן' ? 'כן' : ''], [PKID_COL_, canon(pid)]];
+    joinWrite_(cols);
+    /* בזיכרון — הורה שני של אותו בן (או שורת "בן נוסף" כפולה) ימצא אותו. */
+    ppl[id] = { id: id, reg: 1e9, ids: [id], name: first, last: last, code: cc('קוד ישיבה'),
+                inst: cc('ישיבה'), role: 'תלמיד', phone: cc('טלפון ההורה'), parPhone: cc('טלפון'), parFirst: cc('שם') };
+    if (kp) (kids[kp] = kids[kp] || []).push(id);
+    delete P._bd;
+    n++;
+  }
+  if (n) try { ptsBust_(); } catch (e) {}
+  return n;
 }
 /* מועד כל שורה ב"זוגות" במילישניות — "תאריך" (שעון השרת, מהערך עצמו),
    ובלעדיו "מתי" מהמכשיר. מקביל לשורות של `v`. */
@@ -11308,7 +11379,7 @@ function pairHist_(P0) {
      לכל היותר פעם בארבע דקות להורה. השורה נקראת למטה עם כל "זוגות". */
   try {
     var rc0 = CacheService.getScriptCache();
-    if (!rc0.get('pau:' + meC)) { rc0.put('pau:' + meC, '1', 240); pairAuto_(meC); }
+    if (!rc0.get('pau:' + meC)) { rc0.put('pau:' + meC, '1', 240); parKidSync_(meC); P = rafPpl_(); ppl = P.ppl; kids = pairKids_(ppl); pairAuto_(meC); }
   } catch (eAu) {}
   var W0 = progWeek_();
   /* מפתח הבן: מזהה היעד שלו, ובן שאינו מוכר — ההורה + הטלפון שבשורה. */
@@ -13341,7 +13412,8 @@ function rafWadm_(P) {
       var kr = rowOfId_(t, x.win), row = kr >= 1 ? t.rows[kr] : null;
       var o = { name: String(x.name || '').trim(), inst: x.inst || nm[x.code] || '', code: x.key, ic: x.code,
                 p: z.p, how: z.how, st: z.st, due: z.due,
-                ph: row ? t.c(row, 'טלפון') : '',
+                /* בן שרק ההורה רשם (8.99.670) — הפנייה לאבא, לטלפון שלו. */
+                ph: row ? t.c(row, PKID_COL_) ? t.c(row, 'טלפון ההורה') : t.c(row, 'טלפון') : '',
                 first: row ? t.c(row, 'שם') : String(x.name || '').split(/\s+/)[0] };
       var main = row ? t.c(row, 'מזהה') : x.win;
       var dev = row ? rowIds_(t, row).filter(function (k) { return !/^Am/.test(k); }) : [];
