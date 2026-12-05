@@ -3270,6 +3270,9 @@ $('go').onclick = function () {
   /* אבא אינו נשאל איך הוא לומד, ולכן אין מה לאמת אצלו. תנאי
      שנשאר על שדה מוסתר הוא כפתור שאינו עושה דבר ואינו מסביר. */
   if (role !== 'dad' && !way) return say('צריך לבחור איך אתה לומד.');
+  /* שם הבן — חובה בהרשמת הורה (8.99.671, אחיאסף). בלעדיו אין בן
+     שהכרטיסים של אבא נכנסים אליו (parKidSync_ בשרת). */
+  if (role === 'dad' && !val('dad-first')) return say(JOIN.errKidName);
   /* הטלפון של אבא הוא מה שמחבר בין השניים במערכת — בלעדיו
      האפליקציה אינה יודעת שהם לומדים יחד. ראו `JOIN.dadPhoneB`. */
   if (role !== 'dad' && way === 'dad' && invRel === 'dad' &&
@@ -6103,6 +6106,7 @@ function wzDetOk() {
     return no(role === 'dad'
       ? 'צריך מספר טלפון — הוא מה שמקשר ביניכם לבין הבן במערכת.'
       : 'צריך מספר טלפון — לשם נודיע אם זכית בהגרלה.');
+  if (role === 'dad' && $('dad').className.indexOf('on') >= 0 && !val('dad-first')) return no(JOIN.errKidName);
   return true;
 }
 
