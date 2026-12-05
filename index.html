@@ -3286,7 +3286,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.670';
+var APP_VERSION = '8.99.671';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -21513,7 +21513,7 @@ function dkDragEnd(ev) {
   dkList.splice(d.to, 0, f);
   dkStash(); admPane(); dkAutoSave_();
 }
-function dkDel(i)  { ANCH_OUT.push(dkPath(dkList[i])); dkList.splice(i, 1); dkStash(); admPane(); dkAutoSave_(); }
+function dkDel(i)  { dkPendSet([dkPath(dkList[i])], false); ANCH_OUT.push(dkPath(dkList[i])); dkList.splice(i, 1); dkStash(); admPane(); dkAutoSave_(); }
 /* נתיב מלא ולא שם: כך שקף מתיקייה אחרת יושב באותה רשימה, ואפשר
    לשזור שתי מצגות זו בזו. */
 /* ============================================================
@@ -21696,23 +21696,60 @@ function dkSetDir(v) {
 /* מה באמת יושב בתיקייה. GitHub עונה לכל אתר ובלי סיסמה, והריפו
    ציבורי ממילא. תשובה 404 = התיקייה עוד לא קיימת, וזה מצב חוקי
    של שבוע שטרם הועלתה לו מצגת. */
+/* שמות הקבצים בתיקייה: קודם GitHub ישירות, ואם לא ענה (מכסה של 60
+   בשעה לכתובת — ברשת סלולרית משותפת לרבים) — דרך הסקריפט, עם הטוקן
+   (8.99.671). מחזיר מערך שמות, [] לתיקייה שאינה קיימת, null בכישלון. */
+function dkLs(dir) {
+  var viaScript = function () {
+    if (!CFG.readKey) return null;
+    return scriptGet({ ghls: dir, key: (CFG.readKey || '').trim(), t: Date.now() })
+      .then(function (j) { return j && j.status === 'ok' && Array.isArray(j.files) ? j.files : null; })
+      .catch(function () { return null; });
+  };
+  return fetch('https://api.github.com/repos/' + REPO + '/contents/' +
+        dir.split('/').map(encodeURIComponent).join('/') + '?ref=main&t=' + Date.now())
+    .then(function (r) { return r.status === 404 ? [] : (r.ok ? r.json() : null); })
+    .then(function (j) {
+      if (!Array.isArray(j)) return viaScript();
+      return j.filter(function (f) { return f.type === 'file'; }).map(function (f) { return f.name; });
+    })
+    .catch(function () { return viaScript(); });
+}
+/* שקפים שנשלחו מהמכשיר הזה ועוד לא נכנסו למצגת. הבדיקה שאחרי ההעלאה
+   יכולה להיקטע (מכסה, יציאה מהמסך, רשת) — והשקף נשאר בתיקייה בלי
+   להיכנס למצגת. בפתיחה הבאה של השבוע הוא נכנס לבד. נתיב מלא → מתי. */
+var DK_PEND = 'dkUpPend';
+function dkPendSet(paths, on) {
+  var m = Store.get(DK_PEND, {}) || {};
+  paths.forEach(function (p) { if (on) m[p] = Date.now(); else delete m[p]; });
+  Store.set(DK_PEND, m);
+}
+function dkPendTake(names) {
+  var m = Store.get(DK_PEND, {}) || {}, now = Date.now(), add = [], ch = false;
+  for (var p in m) if (m.hasOwnProperty(p)) {
+    if (now - m[p] > 3 * 864e5) { delete m[p]; ch = true; continue; }
+    var i = p.lastIndexOf('/');
+    if (p.slice(0, i) !== dkDir || names.indexOf(p.slice(i + 1)) < 0) continue;
+    delete m[p]; ch = true;
+    if (dkList.indexOf(p) < 0) add.push(p);
+  }
+  if (ch) Store.set(DK_PEND, m);
+  if (!add.length) return;
+  add.forEach(function (p) { dkAddSilent_(p); });
+  dkStash(); dkAutoSave_();
+}
 function dkAsk() {
   if (!dkSel || dkBusy) return;
   dkBusy = true;
   var want = dkDir;
-  fetch('https://api.github.com/repos/' + REPO + '/contents/' +
-        want.split('/').map(encodeURIComponent).join('/') + '?ref=main')
-    .then(function (r) { return r.status === 404 ? [] : (r.ok ? r.json() : null); })
-    .then(function (j) {
+  dkLs(want).then(function (j) {
       dkBusy = false;
       if (want !== dkDir) return;          /* התיקייה הוחלפה בינתיים */
-      if (!j || !j.length && !Array.isArray(j)) { dkPool = null; admPane(); return; }
-      var out = [];
-      j.forEach(function (f) {
-        if (f.type === 'file' && /\.(jpe?g|png|webp)$/i.test(f.name)) out.push(f.name);
-      });
+      if (!j) { dkPool = null; admPane(); return; }
+      var out = j.filter(function (n) { return /\.(jpe?g|png|webp)$/i.test(n); });
       out.sort();
       dkPool = out;
+      dkPendTake(out);
       admPane();
     })
     .catch(function () { dkBusy = false; dkPool = null; admPane(); });
@@ -21931,6 +21968,7 @@ function dkPutAll(items, done, again) {
       return;
     }
     var it = items[i++];
+    dkPendSet([dkDir + '/' + it.name], true);
     dkPdfMsg('', 'שולח ' + i + ' מתוך ' + items.length + '…');
     fetch(API, { method:'POST', mode:'no-cors', body:JSON.stringify({
       action:'ghput', key:(CFG.readKey || ''),
@@ -21953,14 +21991,11 @@ function dkPutAll(items, done, again) {
 function dkAskUntil(want, tries, done, seen) {
   var max = Math.max(5, Math.ceil(want.length / 2));
   dkPdfMsg('', 'מעלה את השקפים…');
-  fetch('https://api.github.com/repos/' + REPO + '/contents/' +
-        dkDir.split('/').map(encodeURIComponent).join('/') +
-        '?ref=main&t=' + Date.now())
-    .then(function (r) { return r.status === 404 ? [] : (r.ok ? r.json() : null); })
+  dkLs(dkDir)
     .then(function (j) {
       if (j) seen = true;
       var have = {};
-      (j || []).forEach(function (f) { have[f.name] = 1; });
+      (j || []).forEach(function (n) { have[n] = 1; });
       var miss = want.filter(function (n) { return !have[n]; });
       if (j && !miss.length) { done(null); return; }
       if (tries < max) { setTimeout(function () { dkAskUntil(want, tries + 1, done, seen); }, 3000); return; }
@@ -22014,6 +22049,7 @@ function dkUpload(items) {
         if ((dkPool || []).indexOf(n) < 0) (dkPool = dkPool || []).push(n);
         dkAddSilent_(n);
       });
+      dkPendSet(got.map(function (n) { return dkDir + '/' + n; }), false);
       (dkPool || []).sort();
       (dkPdf || []).forEach(function (sl) { sl.sel = miss.indexOf(sl.name) >= 0; });
       dkBust = Date.now();
@@ -22037,6 +22073,7 @@ function dkUpload(items) {
          פעם "הוספה", ולפעמים זה נשכח — בדיוק ה"שקפים חדשים ולא
          רואה אותם" שדווח. שקף שהועלה כאן נועד להיכנס למצגת. */
       names.forEach(function (n) { dkAddSilent_(n); });
+      dkPendSet(names.map(function (n) { return dkDir + '/' + n; }), false);
       dkBust = Date.now();
       dkStash();
       admPane();

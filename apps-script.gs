@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 313;
+var SCRIPT_VERSION = 314;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -379,7 +379,7 @@ var TM_KEYS_ = ['file', 'help', 'setup', 'fire', 'helpdone', 'conflictdone', 'sa
   'parstat', 'ltime', 'amdaneed', 'test', 'sayCount', 'inbox', 'mark', 'funnel', 'trails', 'arrived', 'push',
   'pairHist', 'pair', 'pairok', 'pairSeen', 'pairFor', 'idFor', 'amdaFor', 'whoIs', 'wid', 'acc', 'accset',
   'netbaks', 'netrun', 'netuni', 'netmarks', 'board', 'ov', 'team', 'recount', 'delrow', 'contactSave', 'archived',
-  'dedupe', 'studioInv', 'sidStep', 'tm', 'read', 'dtime', 'alon', 'amdaok', 'lapid', 'hasaa', 'hlpq', 'acclim', 'chn', 'tzm', 'bus', 'prs', 'mechika', 'limme', 'live', 'hq', 'hqg', 'tavla'];
+  'dedupe', 'studioInv', 'sidStep', 'tm', 'read', 'dtime', 'alon', 'amdaok', 'lapid', 'hasaa', 'hlpq', 'acclim', 'chn', 'tzm', 'bus', 'prs', 'mechika', 'limme', 'live', 'hq', 'hqg', 'tavla', 'ghls'];
 /* שם הבקשה — המפתח הראשון ברשימה שקיים, ועם ערכו רק כשהוא מילה קצרה
    באנגלית (op של האתגר/ההגרלה). מזהה או מספר לעולם אינו נכנס. */
 function tmName_(e, post) {
@@ -1127,6 +1127,16 @@ function doGetMain_(e) {
   /* **רק נכסי הלמידה הציבוריים** (PUB_FILES — צורת הדף ופירוש
      החברותא מ-links.js). עד עכשיו כל מזהה של כל קובץ בדרייב שלך
      הוחזר לכל מי שביקש. עם סיסמת הסקריפט — כל קובץ, כמו קודם. */
+  /* ---- רשימת השקפים בתיקייה (8.99.671) ----
+     הטלפון שואל את GitHub ישירות, בלי סיסמה — 60 שאלות בשעה לכתובת
+     ה-IP, וברשת סלולרית הכתובת משותפת לרבים. כשהמכסה נגמרה, השקף
+     שהועלה לא נכנס למצגת ולא הופיע ב"שקפים שהוסרו". כאן — עם הטוקן. */
+  if (e && e.parameter && e.parameter.ghls) {
+    if (!READ_KEY || String(e.parameter.key || '') !== READ_KEY) {
+      return reply_(e, { status: 'denied' });
+    }
+    return reply_(e, ghLs_(String(e.parameter.ghls)));
+  }
   if (e && e.parameter && e.parameter.file) {
     var res, fid = String(e.parameter.file);
     var fKey = READ_KEY && String(e.parameter.key || '') === READ_KEY;
@@ -9484,6 +9494,28 @@ function ghCheck_() {
     return { ok: false, message: 'GitHub החזיר שגיאה (קוד ' + code + ').' };
   } catch (e) {
     return { ok: false, message: 'לא הצלחתי להתחבר ל-GitHub: ' + String(e) };
+  }
+}
+
+/* שמות הקבצים בתיקייה של שקפים. 404 = התיקייה עוד לא קיימת (ריקה). */
+function ghLs_(dir) {
+  dir = String(dir || '').replace(/^\/+|\/+$/g, '');
+  if (!/^slides\//.test(dir) || dir.indexOf('..') >= 0) return { status: 'error', message: 'נתיב לא חוקי' };
+  var tok = prop_('GH_TOKEN', ''), repo = prop_('GH_REPO', '');
+  if (!tok || !repo) return { status: 'error', message: 'חסר GH_TOKEN/GH_REPO' };
+  try {
+    var r = UrlFetchApp.fetch(GH_API + repo + '/contents/' +
+      dir.split('/').map(encodeURIComponent).join('/') + '?ref=main', {
+      headers: { Authorization: 'Bearer ' + tok, Accept: 'application/vnd.github+json',
+                 'X-GitHub-Api-Version': '2022-11-28' }, muteHttpExceptions: true });
+    var code = r.getResponseCode();
+    if (code === 404) return { status: 'ok', files: [] };
+    if (code !== 200) return { status: 'error', code: code };
+    var j = JSON.parse(r.getContentText()), out = [];
+    (Array.isArray(j) ? j : []).forEach(function (f) { if (f && f.type === 'file') out.push(f.name); });
+    return { status: 'ok', files: out };
+  } catch (err) {
+    return { status: 'error', message: String(err).slice(0, 200) };
   }
 }
 
