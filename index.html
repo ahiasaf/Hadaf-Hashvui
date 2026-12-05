@@ -3286,7 +3286,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.672';
+var APP_VERSION = '8.99.673';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -17723,12 +17723,71 @@ function admTest() {
   return h + msg + '</div>';
 }
 
+/* ============================================================
+   מבצע חנוכה — הכרטיס בראש ניהול ← ההגרלה (8.99.673).
+   ============================================================
+   ההגרלות עצמן אוטומטיות בשרת (hnkDue_). כאן: התראת הפתיחה לכולם (פעם אחת,
+   "ביטול · 4"), ולכל ערב — הזוכה הציבורי והזוכה מלפיד (שם, כיתה, טלפון — לאחיאסף
+   בלבד), ומצב ההתראה לכולם. בכל טעינה נשמר בשרת נוסח ההתראה על הזוכה (hnk=tx). */
+var HNKA = null, HNKA_BUSY = false, HNKA_MSG = '', HNKA_AT = 0;
+function hnkAdmLoad() {
+  var key = (CFG.readKey || '').trim();
+  if (!key || HNKA_BUSY) return;
+  HNKA_BUSY = true; HNKA_AT = Date.now();
+  scriptGet({ hnk: 'tx', key: key, at: UI.hnkWinT || '', ab: UI.hnkWinB || '' }).then(function () {}, function () {});
+  scriptGet({ hnk: 'adm', key: key }).then(function (d) {
+    HNKA_BUSY = false;
+    if (d && d.status === 'ok') { HNKA = d; HNKA_MSG = ''; } else HNKA_MSG = (d && d.message) || UI.rafNoAns;
+    admPane();
+  })['catch'](function () { HNKA_BUSY = false; HNKA_MSG = UI.rafNoAns; admPane(); });
+}
+function hnkLaunch() {
+  if (!SureLater(hnkLaunch, this, arguments)) return;
+  var key = (CFG.readKey || '').trim();
+  if (!key) return;
+  scriptGet({ hnk: 'push', key: key, t: UI.hnkLaunchT || '', b: UI.hnkLaunchB || '' }).then(function (d) {
+    if (d && d.status === 'ok') { if (HNKA) HNKA.lp = d.lp; }
+    else SayMsg((d && d.message) || UI.rafNoAns);
+    admPane();
+  })['catch'](function () { SayMsg(UI.rafNoAns); });
+}
+function hnkHm_(ms) {
+  var d = new Date(ms + 2 * 3600000), p = function (x) { return (x < 10 ? '0' : '') + x; };
+  return p(d.getUTCDate()) + '.' + p(d.getUTCMonth() + 1) + ' ' + p(d.getUTCHours()) + ':' + p(d.getUTCMinutes());
+}
+function hnkAdmHtml() {
+  if (Date.now() >= HNK_TO || !UI.hnkAdmH) return '';
+  if (!HNKA_BUSY && (!HNKA || Date.now() - HNKA_AT > 120000) && !HNKA_MSG) setTimeout(hnkAdmLoad, 0);
+  var h = '<div class="pp-h">' + esc(UI.hnkAdmH) + '</div><p class="h">' + esc(UI.hnkAdmP) + '</p>';
+  if (!HNKA) return h + '<p class="h">' + esc(HNKA_MSG || UI.rafBusy) + '</p>';
+  var lp = HNKA.lp;
+  h += lp && lp.st === 'sent' ? '<p class="h"><b>' + esc(UI.hnkAdmLaunched) + '</b> · ' + esc(hnkHm_(Date.parse(lp.at))) + '</p>'
+     : '<button class="btn p" style="margin-top:6px" onclick="hnkLaunch()">' + esc(UI.hnkAdmLaunch) + '</button>' +
+       '<p class="h">' + esc(UI.hnkLaunchT) + ' — ' + esc(UI.hnkLaunchB) + '</p>';
+  h += '<div class="plist" style="margin-top:8px">';
+  (HNKA.days || []).forEach(function (x) {
+    var s = x.s || {}, row = '<b>' + esc(x.n) + ' · ' + esc(x.d) + '</b> — ';
+    if (!s.rid) row += esc(fill(UI.hnkAdmWait, { h: hnkHm_(x.b) })) + (x.live != null ? ' · ' + esc(fill(UI.hnkAdmLive, { n: x.live })) : '');
+    else {
+      row += esc(UI.hnkAdmPub) + ': ' + (s.rid === 'none' ? esc(UI.hnkAdmNone) : esc(s.pn || '') + ' ' + esc(fill(UI.hnkAdmOf, { n: s.np || 0 })));
+      if (s.all) row += '<br>' + esc(fill(UI.hnkAdmAll, { s: s.all === 'sent' ? '✓' : s.all }));
+      var L = x.lap;
+      row += '<br>' + esc(UI.hnkAdmLap) + ': ' + (L ? esc(L.name) + ' · ' + esc(L.g + L.c) + ' · ' + esc(L.ph || L.pph || '') + ' ' + esc(fill(UI.hnkAdmOf, { n: L.n }))
+                                                  : esc(UI.hnkAdmNone));
+    }
+    if (s.err) row += '<br><span style="color:var(--stop)">' + esc(s.err) + '</span>';
+    h += '<p class="h">' + row + '</p>';
+  });
+  return h + '</div>';
+}
 function admRaffle() {
   var h = '<div class="adm-card"><h4>' + esc(UI.rafH) + '</h4>';
   var msg = rafMsg && rafMsg !== 'nokey' ? '<div class="cond" style="margin-top:10px">' + esc(rafMsg) + '</div>' : '';
   if (rafMsg === 'nokey') msg = '<div class="cond" style="margin-top:10px">' + esc(UI.rafNoKey) + '</div>';
   var dis = rafBusy ? ' disabled' : '';
   /* הגרלות השבוע בלחיצה (8.99.565): הכללית + השולחנות, ובלי האוטומטית של יום ראשון הקרוב. */
+  /* מבצע חנוכה (8.99.673) — ראשון, כל עוד המבצע לא נגמר. */
+  h += hnkAdmHtml();
   /* 8.99.569 (אחיאסף: "כפתור מפחיד, לחצתי בטעות"): בראש — שורת מצב בלבד. ההפעלה הידנית — ב"כלים מתקדמים". */
   h += '<div class="pp-h">' + esc(UI.rafAutoH) + '</div>' + (rafLoaded || RAFAU ? '<p class="h"><b>' + esc(rafAuLine()) + '</b></p>' : '');
   var auBtn = '<p class="h" style="margin-top:8px">' + esc(fill(UI.rafAutoP, { n: 10 })) + '</p>' +

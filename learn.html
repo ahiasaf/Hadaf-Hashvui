@@ -5041,7 +5041,14 @@ function posWeek() {
   var wk = LWeek();
   if (wk < 0 || typeof LDaf !== 'function') return -1;
   /* השבוע של מה שעל המסך — דף ועמוד. ב. וב: הם אותו דף ושני שבועות. */
-  return S.week >= 0 && S.week <= wk ? S.week : -1;
+  if (S.week >= 0 && S.week <= wk) return S.week;
+  /* מבצע חנוכה (8.99.673): דפי המבצע (ב–ח) נספרים גם כשבלוח של המסלול הם עוד לפניו
+     (נר תמיד — ז, ח). השרת סופר לפי המסכת והדף. */
+  if (S.week >= 0 && typeof HnkOn === 'function' && HnkOn()) {
+    var dk = String(S.daf || '').replace(/["'׳״\s.:]/g, '');
+    for (var i = 0; i < HNK_DAYS.length; i++) if (HNK_DAYS[i][1] === dk) return S.week;
+  }
+  return -1;
 }
 function savePos() {
   if (quiet() || ALON_ON) return; /* הדגמה ועלון אינם "מקום שעצרתי בו" */

@@ -811,6 +811,45 @@ body.prj #cards{display:grid;gap:10px;margin-top:14px}
 .myvch{display:flex;align-items:center;gap:12px;margin-top:12px;padding:13px 15px;border-radius:var(--r);
   background:var(--surface);box-shadow:var(--sh-1);border:2px solid #C9962E;color:var(--ink);text-decoration:none;text-align:right}
 .myvch[hidden]{display:none}
+/* ---------- מבצע חנוכה (8.99.673) — באנר במקום כרטיסי ההגרלה והשולחן ----------
+   חנוכייה: הנרות עד הערב דולקים, הנר של היום מודגש, מתחת לכל נר הדף שלו,
+   ומעל נר שבו התלמיד נכנס להגרלה — כרטיס. */
+.hnk{margin-top:12px;padding:16px 14px 16px;border-radius:var(--r);background:linear-gradient(180deg,#1c2756,#2d3f8e);
+  color:#fff;text-align:center;box-shadow:var(--sh-1);overflow:hidden}
+.hnk[hidden]{display:none}
+.hnk .hk-art{display:block;width:calc(100% + 28px);max-width:none;margin:-16px -14px 12px;height:auto}
+.hnk .hk-h{margin:0;font-size:1.3rem;font-weight:800;line-height:1.25}
+.hnk .hk-sub{margin:3px 0 0;font-weight:600;opacity:.92}
+.hnk .hk-men{display:flex;justify-content:center;align-items:flex-end;gap:3px;margin:16px 4px 34px;padding-top:24px;
+  border-bottom:5px solid #d8b24a;direction:rtl}
+.hnk .hk-c{position:relative;display:flex;flex-direction:column;align-items:center;width:30px}
+.hnk .hk-f{display:block;width:11px;height:17px;margin-bottom:3px;border-radius:50% 50% 50% 50%/62% 62% 38% 38%}
+.hnk .hk-c.on .hk-f{background:radial-gradient(circle at 50% 72%,#fff8c4,#ffb52e 58%,#ff7a1a);
+  box-shadow:0 0 12px 4px rgba(255,190,60,.55);animation:hkfl 1.7s ease-in-out infinite alternate}
+.hnk .hk-b{display:block;width:11px;height:36px;border-radius:3px 3px 0 0;background:#6e78a6}
+.hnk .hk-c.on .hk-b{background:#f4efe0}
+.hnk .hk-c.now .hk-b{background:#ffd76a}
+.hnk .hk-c.sh .hk-b{height:52px}
+.hnk .hk-c b{position:absolute;bottom:-28px;font-size:.92rem;font-weight:800;color:#c9cfe8}
+.hnk .hk-c.on b{color:#fff}
+.hnk .hk-c.now b{color:#ffd76a}
+.hnk .hk-tk{position:absolute;top:-24px;font-style:normal;font-size:1rem;line-height:1}
+@keyframes hkfl{from{transform:scaleY(1)}to{transform:scaleY(1.13) translateY(-1px)}}
+@media (prefers-reduced-motion:reduce){.hnk .hk-c.on .hk-f{animation:none}}
+.hnk .hk-t{margin:0;font-weight:700;font-size:1.05rem}
+.hnk .hk-any{margin:4px 0 14px;font-weight:800;font-size:1.08rem;color:#ffd76a}
+.hnk .hk-go{display:block;width:100%;font:inherit;font-weight:800;font-size:1.1rem;padding:13px;border:0;border-radius:14px;
+  background:#ffd76a;color:#1c2756;cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,.25)}
+.hnk .hk-oth{display:inline-block;margin-top:10px;font:inherit;font-weight:700;color:#fff;background:none;border:0;
+  text-decoration:underline;cursor:pointer;opacity:.9}
+.hnk .hk-in{margin:12px 0 0;font-weight:800}
+.hnk .hk-in.ok{color:#a8f0b8}
+/* צבעי הטקסט — לפי המזהה, כי כללי ה-p של מסך הבית גוברים על המחלקה. */
+#hnk p{color:#fff}
+#hnk .hk-h{font-size:1.4rem}
+#hnk .hk-sub{color:#dfe4f7}
+#hnk .hk-any{color:#ffd76a}
+#hnk .hk-in.ok{color:#a8f0b8}
 /* זוכה בלי התראות (8.99.557) — שורה וכפתור מתחת לשובר. */
 .przno{margin-top:12px;padding:13px 15px;border-radius:var(--r);background:var(--surface);box-shadow:var(--sh-1);text-align:right}
 .przno[hidden]{display:none}
@@ -1843,6 +1882,8 @@ body:not(.land) #gstx{display:none}
     <div id="tzinv" class="przno" hidden></div>
     <!-- חזרה בחנוכה — הזמנה לחזור על הדפים, בישיבה שהחזרה פעילה בה ובתוך החלון (tvRevDraw, 8.99.668). -->
     <div id="tvrev" class="przno" hidden></div>
+    <!-- מבצע חנוכה — במקום כרטיסי ההגרלה והשולחן, לתלמיד, בזמן המבצע (hnkDraw, 8.99.673). -->
+    <div id="hnk" class="hnk" hidden></div>
     <div id="mytk" class="mytk" hidden></div>
     <!-- בית ההורה — "כרטיסים שהענקת ל…" (parTkDraw). -->
     <div id="partk" class="mytk" hidden></div>
@@ -3940,6 +3981,8 @@ function drawPts() {
   var me = get('me', null);
   if (!me || !me.id || me.role === 'dad') { el.hidden = tb.hidden = true; parTkDraw(); return; }
   if ($('partk')) $('partk').hidden = true;
+  /* מבצע חנוכה — הבאנר במקום הכרטיסים (8.99.673). */
+  if (hnkHome()) { el.hidden = tb.hidden = true; return; }
   var c = get('ptsMe', null);
   if (c && c.id !== me.id) c = null;
   if ((!c || c.v !== 2 || !PTS_GOT || Date.now() - c.at > 2 * 60000) && !PTS_BUSY && API &&
@@ -4477,6 +4520,85 @@ function tzmInvPaint() {
       }, function () { TZI_BUSY = false; c.err = 1; set('tzmInv', c); tzmInvPaint(); });
   };
 }
+/* ============================================================
+   מבצע חנוכה (8.99.673, אחיאסף) — הגרלה כל ערב.
+   ============================================================
+   לתלמיד (לא הורה), בזמן המבצע (HnkOn): במקום כרטיסי ההגרלה השבועית, השולחן
+   וכרטיס החזרה. חנוכייה — הנרות עד הערב דולקים, הנר של היום מודגש, ומתחת לכל
+   נר הדף שמציעים בו; כרטיס מעל כל יום שבו נכנס להגרלה — **רק מהשרת**
+   (?hnk=me, נשמר במכשיר `df:hnkMe`). הכפתור פותח את הדף של היום במסלול שלו;
+   "לדף אחר" — המסלול (stTrail). כל דף שלם נחשב. */
+function hnkHome() {
+  var me = get('me', null);
+  return !!(me && me.id && me.role !== 'dad' && HnkOn() && UI.hnkH && !INTER && !demoOn() &&
+            !(window.TM && TM.on && TM.on()));
+}
+function hnkHm(ms) {
+  var d = new Date(ms + 2 * 3600000), p = function (x) { return (x < 10 ? '0' : '') + x; };
+  return p(d.getUTCHours()) + ':' + p(d.getUTCMinutes());
+}
+function hnkPaint() {
+  var el = $('hnk');
+  if (!el) return;
+  if (!hnkHome()) { el.hidden = true; el.innerHTML = ''; return; }
+  var me = get('me', null), c = get('hnkMe', null), tk = {};
+  if (c && c.id !== me.id) c = null;
+  if (c && c.days) c.days.forEach(function (x) { if (x.t > 0) tk[x.n] = 1; });
+  var cur = HnkCur(), n = cur < 0 ? 8 : HNK_DAYS[cur][0], d = cur < 0 ? '' : HNK_DAYS[cur][1];
+  var dafOf = {};
+  HNK_DAYS.forEach(function (x) { dafOf[x[0]] = x[1]; });
+  var cn = function (k) {
+    return '<span class="hk-c' + (k <= n ? ' on' : '') + (k === n && cur >= 0 ? ' now' : '') + '">' +
+      '<i class="hk-tk">' + (tk[k] ? '🎟' : '') + '</i><i class="hk-f"></i><i class="hk-b"></i>' +
+      '<b>' + esc(dafOf[k] || '') + '</b></span>';
+  };
+  var men = '';
+  for (var k = 1; k <= 4; k++) men += cn(k);
+  men += '<span class="hk-c on sh"><i class="hk-tk"></i><i class="hk-f"></i><i class="hk-b"></i><b></b></span>';
+  for (k = 5; k <= 8; k++) men += cn(k);
+  var h = '<img class="hk-art" src="chanuka-home.jpg" alt="" onerror="this.parentNode.removeChild(this)">' +
+    '<p class="hk-h">' + esc(UI.hnkH) + '</p>' + (UI.hnkSub ? '<p class="hk-sub">' + esc(UI.hnkSub) + '</p>' : '') +
+    '<div class="hk-men" aria-hidden="true">' + men + '</div>';
+  if (cur < 0) h += '<p class="hk-t">' + esc(UI.hnkEnd) + '</p>';
+  else {
+    h += '<p class="hk-t">' + esc(tpl(UI.hnkTonight, { n: n, d: d })) + '</p>' +
+      (UI.hnkAny ? '<p class="hk-any">' + esc(UI.hnkAny) + '</p>' : '') +
+      '<button type="button" class="hk-go" onclick="hnkGo(\'' + d + '\')">' + esc(tpl(UI.hnkGo, { d: d })) + '</button>' +
+      '<button type="button" class="hk-oth" onclick="stTrail()">' + esc(UI.hnkOther) + '</button>' +
+      (tk[n] ? '<p class="hk-in ok">' + esc(UI.hnkIn) + '</p>'
+             : '<p class="hk-in">' + esc(tpl(UI.hnkWhen, { h: hnkHm(HNK_DAYS[cur][2]) })) + '</p>');
+  }
+  el.innerHTML = h;
+  el.hidden = false;
+}
+var HNK_BUSY = false;
+function hnkDraw() {
+  hnkPaint();
+  if (!hnkHome() || !API || HNK_BUSY) return;
+  var me = get('me', null), c = get('hnkMe', null);
+  if (c && c.id === me.id && Date.now() - c.at < 90000) return;
+  HNK_BUSY = true;
+  LJsonp(API + (API.indexOf('?') < 0 ? '?' : '&') + 'hnk=me&id=' + encodeURIComponent(me.id) + '&t=' + Date.now(), 25000)
+    .then(function (r) {
+      HNK_BUSY = false;
+      if (!r || r.status !== 'ok' || !r.days) return;
+      set('hnkMe', { id: me.id, at: Date.now(), days: r.days });
+      hnkPaint();
+    }, function () { HNK_BUSY = false; });
+}
+/* הדף שמציעים היום, במסלול של התלמיד: השבוע הראשון בלוח שלו עם הדף הזה (ב — ב. ואז ב:).
+   לא נמצא — המסלול. */
+function hnkGo(d) {
+  var tr = myTrack(), t = TrackById(tr), cal = (t && t.cal) || [], w = -1;
+  for (var i = 0; i < cal.length; i++) {
+    if (cal[i][2] && String(cal[i][2]).replace(/["'׳״\s]/g, '') === d) { w = i; break; }
+  }
+  if (w < 0) { stTrail(); return; }
+  var am = LAmOf(cal[w]);
+  location.href = PageUrl('learn') + '?' + LLearnQ(tr) + '&daf=' + encodeURIComponent(cal[w][2]) +
+                  (am ? '&amud=' + am : '') + (instCode ? '&inst=' + encodeURIComponent(instCode) : '');
+}
+document.addEventListener('visibilitychange', function () { if (!document.hidden && $('hnk')) hnkDraw(); });
 /* חזרה בחנוכה (8.99.668, אחיאסף): תלמיד בישיבה שהחזרה פעילה בה (TV_REV בשרת), בתוך החלון —
    כרטיס שמזמין לחזור על הדפים, והכפתור פותח את המסלול (stTrail). מהשרת: ?tavla=<ישיבה>&op=on,
    נשמר במכשיר לחצי שעה. הנוסח ריק — לא מוצג. בלי התראה ובלי מעבר מעצמו. */
@@ -4484,7 +4606,7 @@ function tvRevPaint() {
   var el = $('tvrev'), me = get('me', null), c = get('tvRev', null);
   if (!el) return;
   var ok = me && me.role !== 'dad' && c && c.inst === me.inst && c.on && Date.now() < c.to && UI.tvRevHomeT;
-  if (!ok || INTER || demoOn()) { el.hidden = true; el.innerHTML = ''; return; }
+  if (!ok || INTER || demoOn() || hnkHome()) { el.hidden = true; el.innerHTML = ''; return; }
   el.innerHTML = '<p>' + esc(UI.tvRevHomeT) + '</p>' +
     (UI.tvRevHomeP ? '<p style="font-weight:600;color:var(--ink-2)">' + esc(UI.tvRevHomeP) + '</p>' : '') +
     '<button type="button" onclick="stTrail()">' + esc(UI.tvRevHomeBtn) + '</button>';
@@ -6165,10 +6287,12 @@ function showDone(me, how) {
   drawTell();
   tzmInvDraw();
   tvRevDraw();
+  hnkDraw();
   drawWeek();
   drawApp();
   drawPhNag();
-  if (window.CHAL && !INTER) CHAL.card($('chal'));
+  /* בזמן מבצע חנוכה — בלי השולחן (hnkHome, 8.99.673). */
+  if (window.CHAL && !INTER) { if (hnkHome()) $('chal').innerHTML = ''; else CHAL.card($('chal')); }
   if (window.QUAD && !INTER) QUAD.card($('quad'));
   interText();
   if (how !== 'quiet') window.scrollTo(0, 0);
