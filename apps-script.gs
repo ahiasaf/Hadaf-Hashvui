@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 313;
+var SCRIPT_VERSION = 314;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -1664,8 +1664,11 @@ function doGetMain_(e) {
     /* הרשימה בשמות, וההתראה למי שלמד ולא נתן (8.99.512). */
     if (e.parameter.parstat === 'list') return reply_(e, parList_());
     if (e.parameter.parstat === 'lpush') return reply_(e, parLpush_(e.parameter));
+    /* הורים שלא כתבו את שם הבן (8.99.671) — רק בלחיצה. */
+    if (e.parameter.parstat === 'nkpush') return reply_(e, parNkPush_(e.parameter));
     var ps = parStat_();
     try { ps.miss = parMiss_().n; } catch (pm) {}
+    try { ps.nokid = parNoKid_().n; } catch (pn) {}
     return reply_(e, ps);
   }
   /* כמה זמן לוקח ללמוד דף — ניהול בלבד (8.99.365). */
@@ -11335,6 +11338,43 @@ function parList_() {
   });
   return { status: 'ok', w: W0, L: L };
 }
+/* הורים שלא כתבו את שם הבן (8.99.671, אחיאסף) — אין שם, אין שורת "בן נוסף"
+   עם שם, ואינם מחוברים לבן (pairMap_). בלי בדיקה/הדגמה/ערוץ/ישיבה. `ids` —
+   כל המזהים של ההורה (אחרי איחוד), `n` — כמה הורים. */
+function parNoKid_() {
+  var t = joinTable_(), out = { n: 0, ids: [] };
+  if (t.rows.length < 2) return out;
+  var P = rafPpl_(), cn = parCanon_(P), pairs = parPairs_(P), has = {}, cand = {};
+  for (var r = 1; r < t.rows.length; r++) {
+    var row = t.rows[r], cc = function (k) { return t.c(row, k); };
+    var pid = cc('מזהה');
+    if (!pid || cc('תפקיד') !== 'הורה') continue;
+    var base = cn(pid.replace(/:k\d+$/, ''));
+    if (cc('שם ההורה')) { has[base] = 1; continue; }
+    if (/:k\d+$/.test(pid) || cc('בדיקה') === 'כן' || cc(CH_DEMO_COL) || cc('ערוץ') || !cc('קוד ישיבה')) continue;
+    cand[base] = 1;
+  }
+  Object.keys(cand).forEach(function (pc) {
+    var pp = P.ppl[pc];
+    if (has[pc] || pairs[pc] || !pp || pp.role !== 'הורה' || pp.test) return;
+    out.n++;
+    var add = function (x) { if (x && out.ids.indexOf(x) < 0) out.ids.push(x); };
+    (pp.ids || []).concat([pc]).forEach(add);
+    Object.keys(P.target).forEach(function (x) { if (P.target[x] === pc) (P.ppl[x] && P.ppl[x].ids || [x]).concat([x]).forEach(add); });
+  });
+  return out;
+}
+function parNkPush_(Q) {
+  var title = String(Q.title || '').trim().slice(0, 80), body = String(Q.body || '').trim().slice(0, 300);
+  if (!body) return { status: 'error', message: 'אין מה לשלוח' };
+  var M = parNoKid_();
+  if (!M.ids.length) return { status: 'empty', n: 0 };
+  var r = ghFire_(title, body, '', '', '', '', 'join', '', '', JSON.stringify({ ids: M.ids }),
+                  false, '', String(Q.to || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 160));
+  if (r && r.status === 'ok') r.n = M.n;
+  return r;
+}
+
 /* ההתראה למי שלמד השבוע ועוד לא נתן כרטיס לאחד מבניו (?parstat=lpush). רק בלחיצה. */
 function parLpush_(Q) {
   var title = String(Q.title || '').trim().slice(0, 80), body = String(Q.body || '').trim().slice(0, 300);
