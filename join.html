@@ -4587,6 +4587,33 @@ function hnkPaint() {
   el.innerHTML = hnkHtml(tk, false);
   el.hidden = false;
 }
+/* גלילה רכה לבאנר — כשנכנסים מהתראת המבצע (8.99.677): `?hnk=1` בכתובת (מהלחיצה),
+   או בסגירת חלון ההודעה המלאה שלה (inbox.js, מזהה hnk-launch). הבאנר עוד לא
+   צויר — עוד כמה ניסיונות. לא תלמיד / לא בזמן המבצע — כלום. */
+var HNK_GO = /[?&]hnk=1(&|$)/.test(location.search);
+if (HNK_GO) { try { history.replaceState(history.state, '', location.href.replace(/([?&])hnk=1(&|$)/, function (a, b, c) { return c ? b : ''; })); } catch (e) {} }
+function hnkFocus(k) {
+  k = k || 0;
+  var el = $('hnk');
+  if (!hnkHome()) return false;
+  if (!el || el.hidden || !el.innerHTML || $('done').className !== 'on') {
+    if (k < 20) setTimeout(function () { hnkFocus(k + 1); }, 300);
+    return true;
+  }
+  /* המקום נמדד ברגע הגלילה, ונבדק שוב אחריה: מה שמעליו עוד נטען ומזיז אותו. */
+  var rm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var go = function (n) {
+    var off = el.getBoundingClientRect().top - 12;
+    if (Math.abs(off) < 30 && n) return;
+    var y = Math.max(0, off + (window.pageYOffset || document.documentElement.scrollTop || 0));
+    try { window.scrollTo({ top: y, behavior: rm ? 'auto' : 'smooth' }); }
+    catch (e) { window.scrollTo(0, y); }
+    if (n < 3) setTimeout(function () { go(n + 1); }, 1100);
+  };
+  setTimeout(function () { go(0); }, 600);
+  return true;
+}
+window.hnkFocus = hnkFocus;
 var HNK_BUSY = false;
 function hnkDraw() {
   hnkPaint();
@@ -6304,6 +6331,7 @@ function showDone(me, how) {
   tzmInvDraw();
   tvRevDraw();
   hnkDraw();
+  if (HNK_GO) { HNK_GO = false; hnkFocus(); }
   drawWeek();
   drawApp();
   drawPhNag();

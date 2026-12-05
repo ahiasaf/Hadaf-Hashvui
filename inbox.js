@@ -166,6 +166,8 @@ var INBOX = (function () {
       markSeen(m.mid);
       if (bg.parentNode) bg.parentNode.removeChild(bg);
       OPEN = false;
+      /* פתיחת מבצע חנוכה — אחרי הסגירה, גלילה רכה לבאנר (join.html, 8.99.677). */
+      if (m.mid === 'hnk-launch' && typeof window.hnkFocus === 'function') { try { window.hnkFocus(); } catch (e) {} }
       next(first);
     };
   }

@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 318;
+var SCRIPT_VERSION = 319;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -23988,7 +23988,7 @@ function hnkRoute_(P) {
     if (L && L.st === 'sent') return { status: 'ok', again: 1, lp: L };
     var t = String(P.t || '').trim().slice(0, 120), b = String(P.b || '').trim().slice(0, 400);
     if (!b) return { status: 'error', message: 'חסר נוסח' };
-    var r = ghFire_(t || 'חנוכה', b, '', '', '', 'מבצע חנוכה', 'join', '', '',
+    var r = ghFire_(t || 'חנוכה', b, '', '', '', 'מבצע חנוכה', 'join?hnk=1', '', '',
                     JSON.stringify({ xids: testIds_(testSess_()) }), false, 'hnk-launch', 'כולם — מבצע חנוכה');
     L = { st: r && r.status === 'ok' ? 'sent' : 'fail', at: new Date().toISOString(), why: r && r.status !== 'ok' ? String(r.message || '') : '' };
     pr.setProperty('HNK_LP', JSON.stringify(L));
