@@ -4600,20 +4600,40 @@ function hnkFocus(k) {
     if (k < 20) setTimeout(function () { hnkFocus(k + 1); }, 300);
     return true;
   }
-  /* המקום נמדד ברגע הגלילה, ונבדק שוב אחריה: מה שמעליו עוד נטען ומזיז אותו. */
-  var rm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var go = function (n) {
-    var off = el.getBoundingClientRect().top - 12;
-    if (Math.abs(off) < 30 && n) return;
-    var y = Math.max(0, off + (window.pageYOffset || document.documentElement.scrollTop || 0));
-    try { window.scrollTo({ top: y, behavior: rm ? 'auto' : 'smooth' }); }
-    catch (e) { window.scrollTo(0, y); }
-    if (n < 3) setTimeout(function () { go(n + 1); }, 1100);
-  };
-  setTimeout(function () { go(0); }, 600);
+  /* אותה גלילה של עמוד הצוות (firstScroll/glide ב-tzevet.html): שתי שניות להתמצא, ואז
+     תנועה של שנייה וחצי שמתחילה לאט ונעצרת בעדינות. כל נגיעה עוצרת. בלי תנועה — לא גוללים.
+     המקום נמדד ברגע התנועה, ותיקון קטן אחריה אם מה שמעליו עוד נטען והזיז אותו. */
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return true;
+  var stop = function () { HNK_STOP = true; };
+  ['touchstart', 'wheel', 'keydown', 'pointerdown'].forEach(function (ev) { window.addEventListener(ev, stop, true); });
+  HNK_STOP = false;
+  var to = function () { return Math.max(0, el.getBoundingClientRect().top + window.pageYOffset - 12); };
+  setTimeout(function () {
+    if (HNK_STOP) return;
+    hnkGlide(to(), 1500, function () {
+      setTimeout(function () {
+        var t = to();
+        if (!HNK_STOP && Math.abs(t - window.pageYOffset) > 30) hnkGlide(t, 700);
+      }, 300);
+    });
+  }, 2000);
   return true;
 }
 window.hnkFocus = hnkFocus;
+var HNK_STOP = false;
+function hnkGlide(to, ms, done) {
+  var from = window.pageYOffset, dist = to - from, t0 = 0;
+  var step = function (ts) {
+    if (HNK_STOP) return;
+    if (!t0) t0 = ts;
+    var k = Math.min(1, (ts - t0) / ms);
+    var e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+    window.scrollTo(0, from + dist * e);
+    if (k < 1) requestAnimationFrame(step);
+    else if (done) done();
+  };
+  requestAnimationFrame(step);
+}
 var HNK_BUSY = false;
 function hnkDraw() {
   hnkPaint();
