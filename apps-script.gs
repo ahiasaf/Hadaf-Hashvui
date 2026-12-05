@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 316;
+var SCRIPT_VERSION = 317;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -10288,6 +10288,7 @@ var RAF_TAB = 'הגרלות';
 var RAF_NEVER = ['lapid', 'other', ''];
 /* "סוג" של שורות ההגרלה הכללית (8.99.492). ריק = ההגרלה המוסדית. */
 var RAF_GEN_ = 'כללית';
+var RAF_SKIP_DAYS_ = ['2026-12-13'];
 /* ההגרלה השבועית האוטומטית — `מבצע` בשורות שלה (rafAutoRaf_). */
 var RAF_AUTO_WHO_ = 'אוטומטי';
 var RAF_GEN_MAX_ = 200;
@@ -12646,6 +12647,8 @@ function rafAutoSun_(force) {
       }
     }
   }
+  /* שבוע חנוכה (8.99.674, אחיאסף): אין דף — אין ההגרלה השבועית הרגילה ב-13.12. השולחנות — כרגיל, בלי יציאות. */
+  if (!st.raf && RAF_SKIP_DAYS_.indexOf(day) >= 0) st.raf = 'אין הגרלה — שבוע חנוכה';
   if (st.raf && st.ch) { if (!force) pr.setProperty('RAF_AUTO_ST', JSON.stringify(st)); return st; }
   if (!st.raf) { try { st.raf = rafAutoRaf_(pr, st); } catch (e1) { st.rafErr = String(e1).slice(0, 200); } }
   if (!st.ch) { try { st.ch = chAutoSun_(pr, st); } catch (e2) { st.chErr = String(e2).slice(0, 200); } }
@@ -15720,6 +15723,7 @@ var CH_NR_ = 'אין מקום';
 var CH_NO_ = 'סירב';
 /* יצא בהגרלה השבועית — לא למד השבוע (8.99.441). */
 var CH_WK_OUT_ = 'לא למד בשבוע';
+var CH_FREEZE_TO_ = 1797220800000;   /* ראשון 14.12 06:00 — סוף הקפאת השולחנות בחנוכה */
 /* הוסר משולחן בניהול (8.99.459, ?challenge=tout) — רק השורה נסגרת; החשבון, הלימוד והכרטיסים לא זזים. */
 var CH_ADM_OUT_ = 'הוסר בניהול';
 var CH_MS_COLS_ = ['הגרלה', 'סף', 'מצב', 'נפתח', 'נסגר', 'הוקפא', 'זכאים', 'מועד הגרלה', 'נבחרה',
@@ -16628,7 +16632,8 @@ function chTables_(U, S, K, X) {
   }
   /* הגרלה בלחיצה (op=open): ההקפאה, ומיד אחריה האיפוס האישי. */
   /* בונוס (8.99.566, U.noOut): אותה הקפאה — בלי האיפוס האישי. */
-  if (U.drawNow && draw(X.now, 'ידני') && !U.noOut) weekOut(X.now);
+  /* חנוכה (8.99.674, אחיאסף): השולחנות קפואים — אין יציאות עד ראשון 14.12 06:00. */
+  if (U.drawNow && draw(X.now, 'ידני') && !U.noOut && !(X.now >= HNK_FROM_ && X.now < CH_FREEZE_TO_)) weekOut(X.now);
   /* **"+" — שולחן נוסף** (8.99.441, ?challenge=newt): רק כשאין לו שולחן משלו שיש בו מקום,
      ובתקרה (3 בסך הכול, כולל שולחן של חבר). השולחן החדש — הוא לבדו, עד שחברים בוחרים בו. */
   if (U.openFor && X.P[U.openFor] && !X.P[U.openFor].par && tablesOf(U.openFor).length < CH_MAX_T_ &&

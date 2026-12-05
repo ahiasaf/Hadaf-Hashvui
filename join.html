@@ -845,10 +845,10 @@ body.prj #cards{display:grid;gap:10px;margin-top:14px}
 .hnk .hk-in{margin:12px 0 0;font-weight:800}
 .hnk .hk-in.ok{color:#a8f0b8}
 /* צבעי הטקסט — לפי המזהה, כי כללי ה-p של מסך הבית גוברים על המחלקה. */
-#hnk p{color:#fff}
-#hnk .hk-h{font-size:1.4rem}
-#hnk .hk-sub{color:#dfe4f7}
-#hnk .hk-any{color:#ffd76a}
+#hnk p,#gst-hnk p{color:#fff}
+#hnk .hk-h,#gst-hnk .hk-h{font-size:1.4rem}
+#hnk .hk-sub,#gst-hnk .hk-sub{color:#dfe4f7}
+#hnk .hk-any,#gst-hnk .hk-any{color:#ffd76a;font-weight:600;font-size:.98rem}
 #hnk .hk-in.ok{color:#a8f0b8}
 /* זוכה בלי התראות (8.99.557) — שורה וכפתור מתחת לשובר. */
 .przno{margin-top:12px;padding:13px 15px;border-radius:var(--r);background:var(--surface);box-shadow:var(--sh-1);text-align:right}
@@ -4537,13 +4537,8 @@ function hnkHm(ms) {
   var d = new Date(ms + 2 * 3600000), p = function (x) { return (x < 10 ? '0' : '') + x; };
   return p(d.getUTCHours()) + ':' + p(d.getUTCMinutes());
 }
-function hnkPaint() {
-  var el = $('hnk');
-  if (!el) return;
-  if (!hnkHome()) { el.hidden = true; el.innerHTML = ''; return; }
-  var me = get('me', null), c = get('hnkMe', null), tk = {};
-  if (c && c.id !== me.id) c = null;
-  if (c && c.days) c.days.forEach(function (x) { if (x.t > 0) tk[x.n] = 1; });
+/* הבאנר עצמו. `guest` — מי שעוד לא נרשם (gstDraw): בלי כרטיסים, ו"אני מצטרף" במקום הכפתור. */
+function hnkHtml(tk, guest) {
   var cur = HnkCur(), n = cur < 0 ? 8 : HNK_DAYS[cur][0], d = cur < 0 ? '' : HNK_DAYS[cur][1];
   var dafOf = {};
   HNK_DAYS.forEach(function (x) { dafOf[x[0]] = x[1]; });
@@ -4559,16 +4554,23 @@ function hnkPaint() {
   var h = '<img class="hk-art" src="chanuka-home.jpg" alt="" onerror="this.parentNode.removeChild(this)">' +
     '<p class="hk-h">' + esc(UI.hnkH) + '</p>' + (UI.hnkSub ? '<p class="hk-sub">' + esc(UI.hnkSub) + '</p>' : '') +
     '<div class="hk-men" aria-hidden="true">' + men + '</div>';
-  if (cur < 0) h += '<p class="hk-t">' + esc(UI.hnkEnd) + '</p>';
-  else {
-    h += '<p class="hk-t">' + esc(tpl(UI.hnkTonight, { n: n, d: d })) + '</p>' +
-      (UI.hnkAny ? '<p class="hk-any">' + esc(UI.hnkAny) + '</p>' : '') +
-      '<button type="button" class="hk-go" onclick="hnkGo(\'' + d + '\')">' + esc(tpl(UI.hnkGo, { d: d })) + '</button>' +
-      '<button type="button" class="hk-oth" onclick="stTrail()">' + esc(UI.hnkOther) + '</button>' +
-      (tk[n] ? '<p class="hk-in ok">' + esc(UI.hnkIn) + '</p>'
-             : '<p class="hk-in">' + esc(tpl(UI.hnkWhen, { h: hnkHm(HNK_DAYS[cur][2]) })) + '</p>');
-  }
-  el.innerHTML = h;
+  if (cur < 0) return h + '<p class="hk-t">' + esc(UI.hnkEnd) + '</p>';
+  h += '<p class="hk-t">' + esc(tpl(UI.hnkTonight, { n: n, d: d })) + '</p>' +
+    (UI.hnkAny ? '<p class="hk-any">' + esc(UI.hnkAny) + '</p>' : '');
+  if (guest) return h + '<button type="button" class="hk-go" onclick="gstGo()">' + esc(JOIN.goBtn + ' ←') + '</button>';
+  return h + '<button type="button" class="hk-go" onclick="hnkGo(\'' + d + '\')">' + esc(tpl(UI.hnkGo, { d: d })) + '</button>' +
+    '<button type="button" class="hk-oth" onclick="stTrail()">' + esc(UI.hnkOther) + '</button>' +
+    (tk[n] ? '<p class="hk-in ok">' + esc(UI.hnkIn) + '</p>'
+           : '<p class="hk-in">' + esc(tpl(UI.hnkWhen, { h: hnkHm(HNK_DAYS[cur][2]) })) + '</p>');
+}
+function hnkPaint() {
+  var el = $('hnk');
+  if (!el) return;
+  if (!hnkHome()) { el.hidden = true; el.innerHTML = ''; return; }
+  var me = get('me', null), c = get('hnkMe', null), tk = {};
+  if (c && c.id !== me.id) c = null;
+  if (c && c.days) c.days.forEach(function (x) { if (x.t > 0) tk[x.n] = 1; });
+  el.innerHTML = hnkHtml(tk, false);
   el.hidden = false;
 }
 var HNK_BUSY = false;
@@ -6785,6 +6787,12 @@ function gstDraw() {
   /* "איך זוכים בכרטיסים?" — המסך יושב בתוך הבית (#done), שמוסתר בנחיתה. */
   var how = $('tkhow');
   if (how && how.parentNode !== document.body) document.body.appendChild(how);
+  /* מבצע חנוכה (8.99.674) — הבאנר במקום הכרטיסים והשולחן, כמו אצל הרשומים. */
+  if (HnkOn() && UI.hnkH) {
+    box.innerHTML = '<div class="hnk" id="gst-hnk">' + hnkHtml({}, true) + '</div>';
+    box.hidden = false;
+    return;
+  }
   var nx = gstTk();
   box.innerHTML = '<div class="mytk" id="gst-tk">' + tkCardHtml({ v: 2, nx: nx, n: 0, l: [] }) +
       (UI.gstTkNote ? '<p class="gst-nt">' + esc(UI.gstTkNote) + '</p>' : '') +
