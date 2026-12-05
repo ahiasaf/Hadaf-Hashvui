@@ -814,28 +814,18 @@ body.prj #cards{display:grid;gap:10px;margin-top:14px}
 /* ---------- מבצע חנוכה (8.99.673) — באנר במקום כרטיסי ההגרלה והשולחן ----------
    חנוכייה: הנרות עד הערב דולקים, הנר של היום מודגש, מתחת לכל נר הדף שלו,
    ומעל נר שבו התלמיד נכנס להגרלה — כרטיס. */
-.hnk{margin-top:12px;padding:16px 14px 16px;border-radius:var(--r);background:linear-gradient(180deg,#1c2756,#2d3f8e);
+.hnk{margin-top:12px;padding:16px 14px 16px;border-radius:var(--r);background:radial-gradient(1.5px 1.5px at 12% 18%,rgba(255,255,255,.8),transparent),radial-gradient(1px 1px at 82% 12%,rgba(255,255,255,.7),transparent),radial-gradient(1.5px 1.5px at 68% 30%,rgba(255,255,255,.55),transparent),radial-gradient(1px 1px at 30% 8%,rgba(255,255,255,.6),transparent),radial-gradient(1px 1px at 92% 40%,rgba(255,255,255,.5),transparent),radial-gradient(ellipse at 50% 38%,rgba(255,196,80,.18),transparent 60%),linear-gradient(180deg,#141c45,#2a3b86);
   color:#fff;text-align:center;box-shadow:var(--sh-1);overflow:hidden}
 .hnk[hidden]{display:none}
 .hnk .hk-art{display:block;width:calc(100% + 28px);max-width:none;margin:-16px -14px 12px;height:auto}
 .hnk .hk-h{margin:0;font-size:1.3rem;font-weight:800;line-height:1.25}
 .hnk .hk-sub{margin:3px 0 0;font-weight:600;opacity:.92}
-.hnk .hk-men{display:flex;justify-content:center;align-items:flex-end;gap:3px;margin:16px 4px 34px;padding-top:24px;
-  border-bottom:5px solid #d8b24a;direction:rtl}
-.hnk .hk-c{position:relative;display:flex;flex-direction:column;align-items:center;width:30px}
-.hnk .hk-f{display:block;width:11px;height:17px;margin-bottom:3px;border-radius:50% 50% 50% 50%/62% 62% 38% 38%}
-.hnk .hk-c.on .hk-f{background:radial-gradient(circle at 50% 72%,#fff8c4,#ffb52e 58%,#ff7a1a);
-  box-shadow:0 0 12px 4px rgba(255,190,60,.55);animation:hkfl 1.7s ease-in-out infinite alternate}
-.hnk .hk-b{display:block;width:11px;height:36px;border-radius:3px 3px 0 0;background:#6e78a6}
-.hnk .hk-c.on .hk-b{background:#f4efe0}
-.hnk .hk-c.now .hk-b{background:#ffd76a}
-.hnk .hk-c.sh .hk-b{height:52px}
-.hnk .hk-c b{position:absolute;bottom:-28px;font-size:.92rem;font-weight:800;color:#c9cfe8}
-.hnk .hk-c.on b{color:#fff}
-.hnk .hk-c.now b{color:#ffd76a}
-.hnk .hk-tk{position:absolute;top:-24px;font-style:normal;font-size:1rem;line-height:1}
-@keyframes hkfl{from{transform:scaleY(1)}to{transform:scaleY(1.13) translateY(-1px)}}
-@media (prefers-reduced-motion:reduce){.hnk .hk-c.on .hk-f{animation:none}}
+.hnk .hk-svg{display:block;width:100%;max-width:340px;height:auto;margin:6px auto 12px;overflow:visible}
+.hnk .hk-fl{transform-box:fill-box;transform-origin:50% 100%;animation:hkfl 1.6s ease-in-out infinite alternate}
+.hnk .hk-gl{transform-box:fill-box;transform-origin:50% 50%;animation:hkgl 2.2s ease-in-out infinite alternate}
+@keyframes hkfl{from{transform:scale(1,1) rotate(-2deg)}to{transform:scale(.94,1.12) rotate(2deg)}}
+@keyframes hkgl{from{opacity:.28;transform:scale(1)}to{opacity:.5;transform:scale(1.18)}}
+@media (prefers-reduced-motion:reduce){.hnk .hk-fl,.hnk .hk-gl{animation:none}}
 .hnk .hk-t{margin:0;font-weight:700;font-size:1.05rem}
 .hnk .hk-any{margin:4px 0 14px;font-weight:800;font-size:1.08rem;color:#ffd76a}
 .hnk .hk-go{display:block;width:100%;font:inherit;font-weight:800;font-size:1.1rem;padding:13px;border:0;border-radius:14px;
@@ -4537,23 +4527,47 @@ function hnkHm(ms) {
   var d = new Date(ms + 2 * 3600000), p = function (x) { return (x < 10 ? '0' : '') + x; };
   return p(d.getUTCHours()) + ':' + p(d.getUTCMinutes());
 }
+/* החנוכייה (8.99.675) — SVG: קנים מעוגלים מזהב, השמש באמצע וגבוה, הדף על כל נר,
+   להבה שמרצדת על הנרות שדלקו, והנר של היום בזהב. נר 1 מימין. */
+function hnkSvg(n, cur, tk) {
+  var dafOf = {};
+  HNK_DAYS.forEach(function (x) { dafOf[x[0]] = x[1]; });
+  var X = [0, 280, 250, 220, 190, 130, 100, 70, 40], s = '';
+  s += '<svg class="hk-svg" viewBox="0 0 320 206" aria-hidden="true"><defs>' +
+    '<linearGradient id="hkg" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#fff0b8"/>' +
+    '<stop offset=".5" stop-color="#e2b34a"/><stop offset="1" stop-color="#a87422"/></linearGradient>' +
+    '<radialGradient id="hkf" cx=".5" cy=".75" r=".7"><stop offset="0" stop-color="#fffde8"/>' +
+    '<stop offset=".4" stop-color="#ffd24a"/><stop offset="1" stop-color="#ff6a10"/></radialGradient></defs>';
+  [120, 90, 60, 30].forEach(function (r) {
+    s += '<path d="M' + (160 - r) + ' 92 A' + r + ' ' + Math.round(r * .62) + ' 0 0 0 ' + (160 + r) + ' 92" fill="none" ' +
+         'stroke="url(#hkg)" stroke-width="5.5" stroke-linecap="round"/>';
+  });
+  s += '<rect x="155.5" y="72" width="9" height="106" rx="4" fill="url(#hkg)"/>' +
+       '<path d="M118 198 C130 180 146 174 160 174 C174 174 190 180 202 198 Z" fill="url(#hkg)"/>' +
+       '<rect x="108" y="196" width="104" height="7" rx="3.5" fill="url(#hkg)"/>';
+  var cand = function (x, top, lit, now, txt, t) {
+    var bot = top + 30, o = '<rect x="' + (x - 10) + '" y="' + bot + '" width="20" height="6" rx="3" fill="url(#hkg)"/>' +
+      '<rect x="' + (x - 7) + '" y="' + top + '" width="14" height="30" rx="2.5" fill="' +
+      (now ? '#ffd76a' : lit ? '#fbf5e6' : '#4e5890') + '"/>';
+    if (txt) o += '<text x="' + x + '" y="' + (top + 20) + '" text-anchor="middle" font-size="12" font-weight="800" fill="' +
+      (lit ? '#1c2756' : '#b9c0e3') + '">' + esc(txt) + '</text>';
+    if (lit) o += '<circle class="hk-gl" cx="' + x + '" cy="' + (top - 10) + '" r="12" fill="#ffb52e" opacity=".35"/>' +
+      '<path class="hk-fl" d="M' + x + ' ' + (top - 1) + ' C' + (x - 7) + ' ' + (top - 7) + ' ' + (x - 3) + ' ' + (top - 15) + ' ' + x + ' ' + (top - 22) +
+      ' C' + (x + 3) + ' ' + (top - 15) + ' ' + (x + 7) + ' ' + (top - 7) + ' ' + x + ' ' + (top - 1) + ' Z" fill="url(#hkf)"/>';
+    else o += '<line x1="' + x + '" y1="' + top + '" x2="' + x + '" y2="' + (top - 5) + '" stroke="#2a2f4a" stroke-width="1.5"/>';
+    if (t) o += '<text x="' + x + '" y="' + (top - 28) + '" text-anchor="middle" font-size="14">🎟</text>';
+    return o;
+  };
+  for (var k = 1; k <= 8; k++) s += cand(X[k], 56, k <= n, k === n && cur >= 0, dafOf[k] || '', tk[k]);
+  s += cand(160, 36, true, false, '', false);
+  return s + '</svg>';
+}
 /* הבאנר עצמו. `guest` — מי שעוד לא נרשם (gstDraw): בלי כרטיסים, ו"אני מצטרף" במקום הכפתור. */
 function hnkHtml(tk, guest) {
   var cur = HnkCur(), n = cur < 0 ? 8 : HNK_DAYS[cur][0], d = cur < 0 ? '' : HNK_DAYS[cur][1];
-  var dafOf = {};
-  HNK_DAYS.forEach(function (x) { dafOf[x[0]] = x[1]; });
-  var cn = function (k) {
-    return '<span class="hk-c' + (k <= n ? ' on' : '') + (k === n && cur >= 0 ? ' now' : '') + '">' +
-      '<i class="hk-tk">' + (tk[k] ? '🎟' : '') + '</i><i class="hk-f"></i><i class="hk-b"></i>' +
-      '<b>' + esc(dafOf[k] || '') + '</b></span>';
-  };
-  var men = '';
-  for (var k = 1; k <= 4; k++) men += cn(k);
-  men += '<span class="hk-c on sh"><i class="hk-tk"></i><i class="hk-f"></i><i class="hk-b"></i><b></b></span>';
-  for (k = 5; k <= 8; k++) men += cn(k);
   var h = '<img class="hk-art" src="chanuka-home.jpg" alt="" onerror="this.parentNode.removeChild(this)">' +
     '<p class="hk-h">' + esc(UI.hnkH) + '</p>' + (UI.hnkSub ? '<p class="hk-sub">' + esc(UI.hnkSub) + '</p>' : '') +
-    '<div class="hk-men" aria-hidden="true">' + men + '</div>';
+    hnkSvg(n, cur, tk);
   if (cur < 0) return h + '<p class="hk-t">' + esc(UI.hnkEnd) + '</p>';
   h += '<p class="hk-t">' + esc(tpl(UI.hnkTonight, { n: n, d: d })) + '</p>' +
     (UI.hnkAny ? '<p class="hk-any">' + esc(UI.hnkAny) + '</p>' : '');

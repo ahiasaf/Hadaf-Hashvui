@@ -62,6 +62,9 @@ ok(m0.S5 && m0.S5.f === 1 && m0.S5.t === 1, 'S5 dad grant → ticket', m0.S5);
 var me = c.hnkMe_({ id: 'S1' });
 ok(me.on === 1 && me.days[0].t === 1 && me.days[1].t === undefined, 'me S1 day 0 ticket, future day untouched', me.days.slice(0, 2));
 ok(c.hnkMe_({ id: 'S2' }).days[0].t === 0, 'me S2 → 0');
+// זוכה ההגרלה השבועית של השבוע — נשאר בהגרלת חנוכה (8.99.675)
+c.appendCols_(c.RAF_TAB, [['מזהה הגרלה', 'Gw'], ['שבוע', 10], ['מבצע', 'אוטומטי'], ['סוג', c.RAF_GEN_], ['קוד ישיבה', 'givat'],
+  ['זוכה', 'S1'], ['מזהי הזוכה', 'S1'], ['סטטוס', 'פורסם']]);
 // לפני המועד — אין הגרלה
 c.hnkDue_();
 ok(!Object.keys(c.hnkSt_()).length, 'no draw before 19:00');
@@ -82,7 +85,8 @@ var win = d && d.rows[0].win;
 ok(['S1', 'S3', 'S5', 'S8'].indexOf(win) >= 0, 'public winner from eligible non-lapid', win);
 ok(d.st === 'פורסם' && d.gen === 1 && T.c(d.lines[0], 'מבצע') === 'חנוכה', 'raffle row = general, חנוכה, published');
 ok(st.lap === 'L1', 'lapid winner L1', st.lap);
-ok(!c.rafLast_(T), 'rafLast_ ignores the Chanuka row');
+var C2 = c.hnkCalc_(false); ok(C2.w[0].S1, 'weekly winner S1 still eligible');
+ok(c.rafLast_(T).rid === 'Gw', 'rafLast_ ignores the Chanuka row');
 var all = PUSH.filter(function (p) { return p.to && /כולם/.test(p.to); });
 ok(all.length === 1 && /נר 2/.test(all[0].t) && all[0].b.indexOf('פ' + win) >= 0, 'broadcast names winner', all[0]);
 ok(JSON.parse(all[0].flt).xids.indexOf(win) >= 0, 'broadcast excludes winner (gets own message)');
