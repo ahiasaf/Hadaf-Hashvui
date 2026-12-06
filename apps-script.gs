@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 323;
+var SCRIPT_VERSION = 324;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -1747,7 +1747,7 @@ function doGetMain_(e) {
 
   if (e && e.parameter && e.parameter.mark) {
     var mid = String(e.parameter.mark), mtag = String(e.parameter.wk || '');
-    var mAt = 0, mDone = false;
+    var mAt = 0, mDone = false, mSy = false;
     try {
       var mr = learnSlice_().rows;
       if (mr.length > 1) {
@@ -1761,12 +1761,16 @@ function doGetMain_(e) {
           var vAt = mi['קטע']  === undefined ? '' : String(mr[mz][mi['קטע']]  || '').trim();
           var vOf = mi['מתוך'] === undefined ? '' : String(mr[mz][mi['מתוך']] || '').trim();
           var q1 = parseInt(vAt, 10), q2 = parseInt(vOf, 10);
-          if (!vAt || !(q2 > 0) || q1 >= q2) { mDone = true; mAt = q2 > 0 ? q2 : 1; }
+          if (!vAt || !(q2 > 0) || q1 >= q2) {
+            mDone = true; mAt = q2 > 0 ? q2 : 1;
+            /* `sy` — שורת סיום עם "נספר: כן" (8.99.688) — התור במכשיר מחכה לה. */
+            if (mi[SEG_COL_] !== undefined && String(mr[mz][mi[SEG_COL_]] || '').trim() === 'כן') mSy = true;
+          }
           else if (q1 > mAt) mAt = q1;
         }
       }
     } catch (me) {}
-    return reply_(e, { status: 'ok', at: mAt, done: mDone });
+    return reply_(e, { status: 'ok', at: mAt, done: mDone, sy: mSy });
   }
 
   /* ============================================================
@@ -8737,6 +8741,9 @@ function idx_(sh, head, name) {
   for (var i = 0; i < head.length; i++) if (head[i] === name) return i;
   head.push(name);
   var col = head.length;
+  /* עמודה מעבר לרוחב הלשונית — getRange זורק (הלקח של צמאה, 8.99.590). */
+  var mx = sh.getMaxColumns();
+  if (col > mx) sh.insertColumnsAfter(mx, col - mx);
   sh.getRange(1, col).setValue(name)
     .setFontWeight('bold').setBackground('#17468F').setFontColor('#FFFFFF');
   sh.setFrozenRows(1);
@@ -9949,7 +9956,9 @@ var PUB_ROW = {
   'לימוד': ['מזהה', 'קוד ישיבה', 'מסלול', 'שבוע', 'דף', 'קטע', 'מתוך', 'בדיקה',
             'זמן בדף (דקות)', 'מכשיר',
             /* הכניסה העצמאית — לא נספרת במוני הלימוד (noChanRows_). */
-            'ערוץ'],
+            'ערוץ',
+            /* "כן"/"לא" — ההכרעה של המכשיר על הדף (8.99.688, SEG_COL_). */
+            'נספר'],
   /* פרטי השותף — עד 8.99.323 חסרו כאן, ונזרקו: הבקשות הגיעו בלי הטלפון
      של אבא, ולכן לא נמצא אבא לשלוח לו (pendingFor/pairSeen) ולא בן לתת
      לו כרטיס (rafGrants_). "אושר" מהלקוח נשמר רק בשורה שאבא כתב — ראו
@@ -10717,8 +10726,21 @@ function hashBulk_(P) {
    ובשורת החידון. לכל מכשיר — הגבוה שהגיע; ובין המכשירים — סכום.
    סיום בלי מזהה מכשיר (לפני העדכון, עמדת לימוד, "דף ב שלם בהרצה")
    — הזמן לא ידוע, ואז לא פוסלים: לימוד שנרשם לפני העדכון כשר. */
-function rafTmAdd_(tm, k, dev, v, fin) {
+/* **לימוד לפי קטעים (8.99.688 · SCRIPT_VERSION 324).** המכשיר מכריע בעצמו אם הדף
+   "נספר" (learn.html, sg*) ושולח "כן"/"לא" בעמודה SEG_COL_ של שורת הסיום — אותה
+   כתיבה, בלי קריאה נוספת. לכל מכשיר — ההכרעה בשורה האחרונה שלו (סדר הגיליון).
+   יש הכרעה: נספר אם מכשיר כלשהו אמר "כן"; אחרת — רק לפי הזמן של מכשירים בלי
+   הכרעה (גרסה ישנה) או שורה בלי זמן (`old` — נוכחות, ישנה). אין הכרעה בכלל — עשר
+   הדקות כמו קודם. שורה מלפני SEG_FROM_ — ההכרעה בה אינה נקראת. */
+var SEG_COL_ = 'נספר';
+var SEG_FROM_ = 1796508000000;   /* ראשון 6.12.2026 00:00 שעון ישראל — יום העלייה */
+function rafTmAdd_(tm, k, dev, v, fin, sv, ms) {
   var o = tm[k] = tm[k] || { old: 0, dev: {} };
+  sv = String(sv || '').trim();
+  if (fin && dev && (sv === 'כן' || sv === 'לא') && !(ms > 0 && ms < SEG_FROM_)) {
+    o.sv = o.sv || {};
+    o.sv[dev] = sv === 'כן' ? 1 : 0;
+  }
   var n = parseFloat(String(v || '').replace(',', '.'));
   if (!dev || !(n >= 0)) { if (fin) o.old = 1; return; }
   if (!(o.dev[dev] >= n)) o.dev[dev] = n;
@@ -10729,7 +10751,23 @@ function rafTmSum_(o) {
   Object.keys(o.dev).forEach(function (d) { s += o.dev[d]; any = 1; });
   return any ? s : -1;
 }
-function rafTmOk_(o) { return !o || o.old || rafTmSum_(o) < 0 || rafTmSum_(o) >= RAF_MIN; }
+/* 1 — מכשיר אמר "כן"; 0 — יש הכרעה ואין "כן"; -1 — אין הכרעה (הכלל הישן). */
+function rafTmSeg_(o) {
+  if (!o || !o.sv) return -1;
+  for (var d in o.sv) if (o.sv[d]) return 1;
+  return 0;
+}
+function rafTmOk_(o) {
+  if (!o || o.old) return true;
+  var sg = rafTmSeg_(o);
+  if (sg === 1) return true;
+  if (sg === 0) {
+    var s = 0, any = 0;
+    Object.keys(o.dev).forEach(function (d) { if (o.sv[d] === undefined) { s += o.dev[d]; any = 1; } });
+    return any && s >= RAF_MIN;
+  }
+  return rafTmSum_(o) < 0 || rafTmSum_(o) >= RAF_MIN;
+}
 
 /* החישוב המשותף לזכאים בניהול (raffleElig_) ולתלמיד עצמו (rafMe_) —
    אותה לוגיקה בדיוק: אנשים, איחוד חשבונות, מי סיים איזה עמוד,
@@ -10771,7 +10809,8 @@ function rafCalc_(hsAdd) {
       side[k] = side[k] || {};
       if (s !== 'b') side[k].a = 1;
       if (s !== 'a') side[k].b = 1;
-      rafTmAdd_(tm, k, c(rows[i], 'מכשיר'), c(rows[i], 'זמן בדף (דקות)'), true);
+      rafTmAdd_(tm, k, c(rows[i], 'מכשיר'), c(rows[i], 'זמן בדף (דקות)'), true,
+                c(rows[i], SEG_COL_), +c(rows[i], RAF_MS_COL) || 0);
       if (rafSatWin_(+c(rows[i], RAF_MS_COL) || 0)) {
         sat[k] = sat[k] || {};
         if (s !== 'b') sat[k].a = 1;
@@ -10853,6 +10892,8 @@ function rafCalc_(hsAdd) {
     if (cur && cur.l) return;
     var satOk = !!(sat[k] && sat[k].a && sat[k].b && qp[k]);
     if (rafTmOk_(tm[k]) || satOk) { tk(pr[0], pr[1]).l = 1; return; }
+    /* המכשיר הכריע "לא נספר" — התלמיד אינו רואה ✓ (8.99.688). */
+    if (rafTmSeg_(tm[k]) === 0) return;
     lack[k] = Math.max(1, Math.ceil(RAF_MIN - rafTmSum_(tm[k])));
   });
   /* **כרטיס אבא על שבוע ישן — רק כשהבן למד את הדף של ההגרלה הקרובה**
@@ -16249,7 +16290,8 @@ function chRuleOf_(S) {
    (LPosMile), והבנייה חרגה מזמן ההמתנה של הטלפון. כאן — עמודה אחרי
    עמודה, רק מה שנחוץ, פעם אחת לביצוע; `RAF_MS_COL` כמו ב-rafWithMs_.
    נקרא מחדש אם נוספה שורה באמצע הביצוע. */
-var LRN_COLS_ = ['מזהה', 'בדיקה', 'קטע', 'מתוך', 'מסלול', 'שבוע', 'דף', 'מפתח', 'מכשיר', 'זמן בדף (דקות)'];
+var LRN_COLS_ = ['מזהה', 'בדיקה', 'קטע', 'מתוך', 'מסלול', 'שבוע', 'דף', 'מפתח', 'מכשיר', 'זמן בדף (דקות)',
+                 'נספר'];
 var LRN_ROWS_ = null;
 function lrnRows_() {
   var sh = sheet_(LEARN_TAB), last = sh.getLastRow();
@@ -16304,7 +16346,7 @@ function lrnKeys_(test, canon) {
       var ms = +c(rw, RAF_MS_COL) || 0, sat = rafSatWin_(ms);
       if (!/:$/.test(d)) { o.a = o.a ? Math.min(o.a, ms || 1) : ms || 1; if (sat) o.sa = 1; }
       if (!/\.$/.test(d)) { o.b = o.b ? Math.min(o.b, ms || 1) : ms || 1; if (sat) o.sb = 1; }
-      rafTmAdd_(TM, k, c(rw, 'מכשיר'), c(rw, 'זמן בדף (דקות)'), true);
+      rafTmAdd_(TM, k, c(rw, 'מכשיר'), c(rw, 'זמן בדף (דקות)'), true, c(rw, SEG_COL_), ms);
     }
   }
   /* החידון: הזמן שבשורה, והציון (לחריג מוצ"ש) — כמו quizBest_: שתי
@@ -16347,6 +16389,7 @@ function lrnKeys_(test, canon) {
     o.whole = !!((o.a && o.b) || (o.a && one) || o.att);
     o.at = o.whole ? Math.max(o.a || 0, o.b || 0) || 1 : 0;
     o.min = rafTmSum_(TM[k]);
+    o.sg = rafTmSeg_(TM[k]);
     o.ok = o.whole && (o.att || rafTmOk_(TM[k]) || !!(o.sa && o.sb && (quizPass_(quizDaf_(Q, o.id, o.mas, o.base)) ||
                                                               quizHalves_(Q, o.id, o.mas, o.base))));
   });
@@ -16365,6 +16408,8 @@ function chReal_(U, canon, t0) {
     var r = get(o.id);
     if (o.min > r.m) r.m = o.min;
     r.v.push(o.at);
+    /* `sn` — דף שלם שהמכשיר הכריע עליו "לא נספר" (לניהול, 8.99.688). */
+    if (!o.ok && o.sg === 0) r.sn = 1;
     if (!o.ok) return;
     r.w.push(o.at);
     if (!r.e || o.at < r.e) r.e = o.at;
@@ -16644,7 +16689,7 @@ function chSync_(U) {
     out.ppl[id] = { f: p.first, l: p.last, i: p.inst, n: p.instName, by: p.inv || '', at: p.at || 0,
                     ob: p.ob || '', c: lrnAt(id), e: E[id] || 0, q: Math.round((Q[id] || 0) * 100) / 100,
                     k: Object.keys(L[id] || {}).length, fr: FR[id] || [], s: ST[id] ? 1 : 0,
-                    vc: rl.c ? 1 : 0, ve: rl.e ? 1 : 0, mn: rl.m >= 0 ? Math.round(rl.m) : -1,
+                    vc: rl.c ? 1 : 0, ve: rl.e ? 1 : 0, mn: rl.m >= 0 ? Math.round(rl.m) : -1, sg: rl.sn ? 1 : 0,
                     /* `w` — ✓ של השבוע: דף שלם בשבעת הימים האחרונים (8.99.442). זה ה-✓ שבכיסא. */
                     w: wkSeen(id, now - 7 * 864e5, now) ? 1 : 0,
                     /* `wr` — למד באמת בשבעת הימים האחרונים: מה שייכנס ל"הגרלה עכשיו" (ניהול). */
@@ -17620,7 +17665,7 @@ function chAdm_(M, U) {
     return { id: id, f: p.f || '', l: p.l || '', i: p.i || '', n: p.n || '', at: p.at || 0,
              c: wk ? (p.w ? p.c || p.e || 1 : 0) : p.c || (by ? p.e || 0 : 0),
              v: wk ? (p.wr ? 1 : 0) : chOkRole_(M, id, old) ? 1 : 0,
-             mn: p.mn == null ? -1 : p.mn, o: p.ob && !by ? 1 : 0, ph: phById(id),
+             mn: p.mn == null ? -1 : p.mn, sg: p.sg ? 1 : 0, o: p.ob && !by ? 1 : 0, ph: phById(id),
              /* התחיל / כמה התקדם — לכיסא בניהול (8.99.394). */
              s: p.s || 0, q: p.q || 0 };
   };
@@ -24107,11 +24152,14 @@ function hnkCalc_(keepP) {
       var ms = +c(rw, RAF_MS_COL) || 0;
       if (!id || !mas || !base || !(ms > 0) || ms >= HNK_TO_) continue;
       var k = id + '|' + mas + '|' + base, o = K[k];
-      if (!o) o = K[k] = { id: id, mas: mas, base: base, A: {}, B: {}, att: {}, unk: {}, tm: [] };
+      if (!o) o = K[k] = { id: id, mas: mas, base: base, A: {}, B: {}, att: {}, unk: {}, tm: [], sv: {} };
       var dev = c(rw, 'מכשיר'), n = parseFloat(c(rw, 'זמן בדף (דקות)').replace(',', '.'));
       if (dev && n >= 0) o.tm.push([ms, dev, n]);
       var i = wOf(ms);
       if (i < 0) continue;
+      /* ההכרעה של המכשיר בחלון (8.99.688) — האחרונה לכל מכשיר, כמו rafTmAdd_. */
+      var sv = c(rw, SEG_COL_);
+      if (dev && (sv === 'כן' || sv === 'לא') && ms >= SEG_FROM_) (o.sv[i] = o.sv[i] || {})[dev] = sv === 'כן' ? 1 : 0;
       if (!/:$/.test(d)) o.A[i] = 1;
       if (!/\.$/.test(d)) o.B[i] = 1;
       if (c(rw, 'מפתח') || c(rw, 'מקור') === 'עמדת לימוד') o.att[i] = 1;
@@ -24123,7 +24171,8 @@ function hnkCalc_(keepP) {
     var one = !!(sp.wk[o.base + '.'] && !sp.wk[o.base + ':']);
     for (var i = 0; i < nW; i++) {
       if (!((o.A[i] && o.B[i]) || (o.A[i] && one) || o.att[i])) continue;
-      var ok = !!(o.att[i] || o.unk[i]);
+      var ok = !!(o.att[i] || o.unk[i]), svw = o.sv[i];
+      if (!ok && svw) for (var dv0 in svw) if (svw[dv0]) ok = true;
       if (!ok) {
         var pre = {}, inw = {};
         o.tm.forEach(function (x) {
@@ -24131,7 +24180,8 @@ function hnkCalc_(keepP) {
           else if (x[0] < W[i].b) { if (!(inw[x[1]] >= x[2])) inw[x[1]] = x[2]; }
         });
         var s = 0;
-        Object.keys(inw).forEach(function (dv) { s += Math.max(0, inw[dv] - (pre[dv] || 0)); });
+        /* יש הכרעה בחלון — רק מכשירים בלעדיה נספרים לפי הזמן. */
+        Object.keys(inw).forEach(function (dv) { if (!svw || svw[dv] === undefined) s += Math.max(0, inw[dv] - (pre[dv] || 0)); });
         ok = s >= RAF_MIN;
       }
       if (ok) get(i, o.id).l = 1;

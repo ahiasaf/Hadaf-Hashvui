@@ -1527,6 +1527,8 @@ body.alon .qfab,body.alon .qhint,body.alon #chtog,body.alon #dktog,body.alon #si
   <!-- כמה דקות למד — מספר גדול ובולט (dnTimePaint_). אותו מראה גם
        מתחת לעשר דקות: אין הודעת פסילה, התלמיד רואה בעצמו. -->
   <div id="done-tm" class="dn-tm" style="display:none"></div>
+  <!-- האם הלימוד נספר (sgPaint_). -->
+  <p id="done-sg" class="dn-tkl" style="display:none"></p>
   <!-- כרטיס הלימוד על הדף הזה — מהשרת (dnTkPaint_): נרשם, או כמה דקות חסרות. -->
   <p id="done-tk" class="dn-tkl" style="display:none"></p>
   <!-- **החידון קודם, ואחריו הבקשה מאבא** (8.99.354). -->
@@ -5073,7 +5075,7 @@ function quietMark(wk) {
     if (LDone(S.tr, wk)) return;
     var p = LPos(S.tr, wk);
     var far = Math.max(IDX, (p && p.n === FLAT.length) ? p.i : 0);
-    if (far >= FLAT.length - 1 || far / (FLAT.length - 1) >= LEARN_MOST) LMark(S.tr, wk, tmMin_());
+    if (far >= FLAT.length - 1 || far / (FLAT.length - 1) >= LEARN_MOST) LMark(S.tr, wk, tmMin_(), sgVerdict_());
   } catch (e) {}
 }
 /* נשלח ביציאה. `visibilitychange` הוא האירוע היחיד שנורה באמת
@@ -5324,6 +5326,7 @@ function go(i) {
   /* מעבר לעמוד אחר שעוד מצויר (TURNING) — לחיצות נוספות בזמן ההמתנה אינן
      נספרות. קודם כל לחיצה כזו קידמה קטע, ובעמוד החדש התלמיד "דילג" קטעים. */
   IDX = i;
+  sgTick_();
   var st = FLAT[IDX];
   var turn = SHOWN !== st.p;
   if (turn) {
@@ -5651,7 +5654,7 @@ function finish() {
   doneQPaint_();
   /* מי שלמד בלי להירשם — המסך נפתח גם בשביל כפתור ההצטרפות (8.99.543). */
   if (!pq.length && !qOpen && !soon && !pairOn && !dnGuest_()) {
-    if (doneMarked_) toast(JOIN.markedOk);
+    if (doneMarked_) toast(SG_LAST === 'לא' && UI.segNo ? UI.segNo : JOIN.markedOk);
     bar();
     return;
   }
@@ -5665,6 +5668,7 @@ function finish() {
   if (hnkJoin_() && !isWeekDaf() && JOIN.weekDoneDaf) sub = fillT(JOIN.weekDoneDaf, { daf: S.daf });
   $('done-sub').textContent = sub;
   dnTimePaint_();
+  sgPaint_();
   dnTkPaint_(0);
   dnJoinPaint_();
   var a = $('to-quiz'), sn = $('done-soon');
@@ -6134,6 +6138,91 @@ function tmMin_() {
   return Math.round(v / 6000) / 10;
 }
 document.addEventListener('visibilitychange', tmTick_);
+
+/* ---------- ראו docs/handoff-session.md, "לימוד לפי קטעים" ---------- */
+var SG_MIN = 4000, SG_CPS = 15, SG_EASE = 0.35, SG_REQ_MAX = 90000;
+var SG_CAP = 180000, SG_IDLE = 90000, SG_PASS = 0.8;
+var SG_AT = 0, SG_ACT = Date.now(), SG_ID = '', SG_REQ = 0, SG_LAST = '';
+function sgKey_() {
+  var me = (typeof LMe === 'function') ? LMe() : null;
+  return 'df:sg:' + ((me && me.id) || '') + ':' + dmKey(S.mas, S.daf);
+}
+function sgGet_() { try { return JSON.parse(localStorage.getItem(sgKey_()) || '{}') || {}; } catch (e) { return {}; } }
+function sgId_(v) { return v ? String(v.id || ('n' + v.n)) : ''; }
+function sgReq_(v) {
+  var len = 0;
+  try {
+    if (ownShown_(v.n)) ownPieces_(v.n).forEach(function (p) {
+      len += String((p && p.text) || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').length;
+    });
+  } catch (e) {}
+  return Math.max(SG_MIN, Math.min(SG_REQ_MAX, Math.round(len / SG_CPS * 1000 * SG_EASE)));
+}
+function sgTick_() {
+  var now = Date.now();
+  if (SG_AT && SG_ID) {
+    var dv = Math.min(now, SG_ACT + SG_IDLE) - SG_AT;
+    if (dv > 0) {
+      try {
+        var st = sgGet_(), e = st[SG_ID] || [0, SG_REQ];
+        e[0] = Math.min(SG_CAP, (+e[0] || 0) + dv); e[1] = SG_REQ;
+        st[SG_ID] = e;
+        localStorage.setItem(sgKey_(), JSON.stringify(st));
+      } catch (e2) {}
+    }
+  }
+  var v = FLAT[IDX], dn = $('done');
+  var on = !document.hidden && !quiet() && !ALON_ON && v && !v.peek && S.daf &&
+           !(dn && dn.className.indexOf('on') >= 0);
+  SG_ID = on ? sgId_(v) : '';
+  SG_REQ = on ? sgReq_(v) : 0;
+  SG_AT = on ? now : 0;
+}
+function sgAct_() {
+  var now = Date.now();
+  if (now - SG_ACT < 1000) return;
+  sgTick_();
+  SG_ACT = now;
+}
+['pointerdown', 'touchstart', 'keydown', 'wheel', 'scroll'].forEach(function (ev) {
+  window.addEventListener(ev, sgAct_, { passive: true, capture: true });
+});
+document.addEventListener('visibilitychange', function () {
+  if (!document.hidden) SG_ACT = Date.now();
+  sgTick_();
+});
+setInterval(function () { if (!document.hidden) sgTick_(); }, 15000);
+/* "כן" / "לא" / '' לדף שעל המסך — שני העמודים כשהעמוד האחר כבר סומן כאן. */
+function sgVerdict_() {
+  sgTick_();
+  if (quiet() || !FLAT.length) return '';
+  var units = [FLAT];
+  try {
+    if (S.am && BUILT && typeof LWeekOf === 'function') {
+      var oa = S.am === 1 ? 2 : 1, ow = LWeekOf(S.tr, S.daf, oa);
+      if (ow >= 0 && ow !== S.week && LDone(S.tr, ow)) units.push(amudCut(BUILT, oa).flat);
+    }
+  } catch (e) {}
+  var st = sgGet_(), seen = {}, n = 0, ok = 0;
+  units.forEach(function (fl) {
+    fl.forEach(function (v) {
+      var id = sgId_(v);
+      if (v.peek || !id || seen[id]) return;
+      seen[id] = 1; n++;
+      var x = st[id];
+      if (x && +x[0] >= +x[1]) ok++;
+    });
+  });
+  if (!n) return '';
+  return ok >= SG_PASS * n ? 'כן' : 'לא';
+}
+function sgPaint_() {
+  var box = $('done-sg');
+  if (!box) return;
+  var t = SG_LAST === 'כן' ? UI.segYes : SG_LAST === 'לא' ? UI.segNo : '';
+  box.textContent = t || '';
+  box.style.display = t ? '' : 'none';
+}
 window.addEventListener('pagehide', function () {
   tmTick_();
   if (typeof LDtSend === 'function') LDtSend();
@@ -6861,6 +6950,7 @@ function qbSyncVerify_(tries, id, want, okMsg) {
 var doneMarked_ = false;
 function markThisDaf() {
   doneMarked_ = false;
+  SG_LAST = '';
   var pb = $('done-pair');
   if (pb) { pb.innerHTML = ''; pb.style.display = 'none'; }
   if (typeof LWeek !== 'function') return;
@@ -6874,8 +6964,10 @@ function markThisDaf() {
   /* עם הזמן שהמכשיר צבר לדף — לכרטיס הלימוד בהגרלה. מי שכבר סומן
      (ב-80% של הדף) — הזמן המעודכן נשלח שוב (LMarkTime). */
   tmTick_();
-  if (fresh) LMark(S.tr, wk, tmMin_());
-  else if (typeof LMarkTime === 'function') LMarkTime(S.tr, wk, tmMin_());
+  var me = (typeof LMe === 'function') ? LMe() : null;
+  SG_LAST = me && me.id && !quiet() ? sgVerdict_() : '';
+  if (fresh) LMark(S.tr, wk, tmMin_(), SG_LAST);
+  else if (typeof LMarkTime === 'function') LMarkTime(S.tr, wk, tmMin_(), SG_LAST);
   doneMarked_ = true;
   /* הגיע לסוף הדף — וזה הרגע לשאול עם מי למד.
 

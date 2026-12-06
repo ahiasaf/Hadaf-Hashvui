@@ -176,14 +176,15 @@ function LStreak(track) {
    אצלו במכשיר, והתור מנסה שוב בפתיחה הבאה. */
 /* `mins` — דקות הלימוד המצטברות במכשיר הזה לדף (tmMin_ ב-learn.html),
    לכרטיס הלימוד בהגרלה (rafTmAdd_ ב-apps-script.gs). בלי — לא נשלח. */
-function LMark(track, wk, mins) {
+/* `sg` — "כן"/"לא" לעמודה "נספר" (8.99.688); ריק — בלי העמודה. */
+function LMark(track, wk, mins, sg) {
   var all = LGet('learned', {});
   var k = LKey(track, wk);
   if (all[k]) return false;                 /* כבר סומן — לא שולחים שוב */
   all[k] = new Date().toISOString();
   LSet('learned', all);
 
-  LDoneRow(track, wk, mins);
+  LDoneRow(track, wk, mins, false, sg);
   return true;
 }
 /* הכניסה העצמאית לדף האינטראקטיבי (InterOn ב-data.js) — עמודת `ערוץ`
@@ -196,32 +197,51 @@ function LChanCol() {
    מבדיל בינה לבין שורת התקדמות באמצע, בלי לנחש לפי מה שחסר. */
 /* `hold` — בלי LFlush (LPreJoin מוסיף כמה שורות ושולח פעם אחת: שתי
    הוצאות במקביל היו מוחקות שורה שלא נשלחה). */
-function LDoneRow(track, wk, mins, hold) {
+function LDoneRow(track, wk, mins, hold, sg) {
   var me = LMe();
   if (me && me.id) {
     var q = LGet('learn-q', []) || [];
     var pz = LPos(track, wk);
-    q.push({ action:'row', tab:'לימוד', cols: JSON.stringify([
+    var cols = [
       ['מזהה', me.id], ['קוד ישיבה', me.inst || ''],
       ['מסלול', track], ['שבוע', wk + 1], ['דף', LDafName(track, wk) || ''],
       ['קטע', pz ? pz.n : ''], ['מתוך', pz ? pz.n : ''],
       ['בדיקה', LTester() ? 'כן' : ''],
       ['זמן בדף (דקות)', mins >= 0 ? mins : ''], ['מכשיר', mins >= 0 ? LDev() : '']
-    ].concat(LChanCol())) });
+    ];
+    if ((sg === 'כן' || sg === 'לא') && mins >= 0) cols.push(['נספר', sg]);
+    /* שורת סיום של אותו שבוע שעוד ממתינה בתור (לא הראשונה — היא אולי בדרך)
+       מוחלפת בחדשה, שנושאת את המעודכן: פחות שורות כפולות בגיליון. */
+    var tag = track + '|' + (wk + 1);
+    for (var qi = q.length - 1; qi >= 1; qi--) if (LQDoneTag(q[qi], me.id) === tag) q.splice(qi, 1);
+    q.push({ action:'row', tab:'לימוד', cols: JSON.stringify(cols.concat(LChanCol())) });
     LSet('learn-q', q);
     if (mins >= 0) { var ts = LGet('tm-sent', {}) || {}; ts[LKey(track, wk)] = mins; LSet('tm-sent', ts); }
+    if (sg === 'כן' || sg === 'לא') { var gs = LGet('sg-sent', {}) || {}; gs[LKey(track, wk)] = sg; LSet('sg-sent', gs); }
     if (!hold) LFlush();
   }
+}
+/* מסלול|שבוע של שורת סיום בתור (של אותו מזהה), אחרת ''. */
+function LQDoneTag(item, id) {
+  if (!item || item.tab !== 'לימוד') return '';
+  var c = {};
+  try { (JSON.parse(item.cols || '[]') || []).forEach(function (p) { c[p[0]] = p[1]; }); } catch (e) { return ''; }
+  var at = parseInt(c['קטע'], 10), of = parseInt(c['מתוך'], 10);
+  if (String(c['מזהה']) !== String(id) || (c['קטע'] !== '' && of > 0 && at < of)) return '';
+  return c['מסלול'] + '|' + c['שבוע'];
 }
 /* מי שסומן כבר (למשל ב-80% של הדף, quietMark) והמשיך ללמוד — בסיום
    נשלחת שוב שורת הסיום עם הזמן המעודכן, כשגדל לפחות בדקה מאז הפעם
    הקודמת. השרת לוקח לכל מכשיר את הערך הגבוה, ולכן שורה נוספת אינה
    מזיקה; בלעדיה הזמן נעצר במקום שבו הסימון קרה. */
-function LMarkTime(track, wk, mins) {
+/* וגם כשההכרעה (`sg`) השתנתה מאז השורה הקודמת (8.99.688). */
+function LMarkTime(track, wk, mins, sg) {
   if (!(mins >= 0) || !LDone(track, wk)) return;
   var ts = LGet('tm-sent', {}) || {}, was = ts[LKey(track, wk)];
-  if (was >= 0 && mins < was + 1) return;
-  LDoneRow(track, wk, mins);
+  var gs = LGet('sg-sent', {}) || {}, sgWas = gs[LKey(track, wk)];
+  var sgNew = (sg === 'כן' || sg === 'לא') && sg !== sgWas;
+  if (!sgNew && was >= 0 && mins < was + 1) return;
+  LDoneRow(track, wk, mins, false, sg);
 }
 /* מזהה המכשיר עצמו — לא מזהה האדם (`me.id` מתחלף במזהה הקבוע כשאותו
    אדם נרשם בכמה מכשירים, LAdopt). הזמן נצבר בכל מכשיר לחוד, ולכן השרת
@@ -384,7 +404,7 @@ function LArrived(item) {
   if (!c['מסלול'] || !c['שבוע']) return Promise.resolve(false);
   var tag = c['מסלול'] + '|' + c['שבוע'];
   var at  = parseInt(c['קטע'], 10), of = parseInt(c['מתוך'], 10);
-  var isDone = !c['קטע'] || !(of > 0) || at >= of;
+  var isDone = !c['קטע'] || !(of > 0) || at >= of, sy = c['נספר'] === 'כן';
 
   return LJsonp(url + '?mark=' + encodeURIComponent(me.id) +
                       '&wk=' + encodeURIComponent(tag))
@@ -392,6 +412,8 @@ function LArrived(item) {
       if (!r || r.status !== 'ok') return false;
       /* שורת סיום — צריך שהשרת יאשר סיום. שורת התקדמות — מספיק
          שהוא הגיע לפחות עד לאן שדיווחנו. */
+      /* שורה עם "נספר: כן" — עד שהשרת רואה אותה (`sy`; שרת ישן — בלי). */
+      if (isDone && sy && r.sy !== undefined) return !!r.sy;
       return isDone ? !!r.done : (r.done || r.at >= at);
     })
     .catch(function () { return false; });

@@ -3286,7 +3286,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.687';
+var APP_VERSION = '8.99.688';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -20106,7 +20106,7 @@ function chaTile(n, lbl) {
 }
 function chaWho(p, role) {
   /* ✓ אצל התלמיד, אבל לא עמד בכלל של ההגרלה (8.99.365) — גלוי כאן בלבד. */
-  var low = p.c && p.v === 0 ? (p.mn >= 0 && p.mn < 10 ? fill(UI.chaLow, { m: p.mn }) : UI.chaLowHalf) : '';
+  var low = p.c && p.v === 0 ? (p.sg && UI.chaLowSeg ? UI.chaLowSeg : p.mn >= 0 && p.mn < 10 ? fill(UI.chaLow, { m: p.mn }) : UI.chaLowHalf) : '';
   return '<div class="prow2"><div style="flex:1"><b>' + esc((p.f + ' ' + p.l).trim()) + '</b>' +
     '<span>' + esc((role ? role + ' · ' : '') + (p.n || admInstName(p.i))) + '</span><span>' +
     esc([p.at ? fill(UI.chaRowAt, { t: chaT(p.at) }) : '', p.c > 1 ? fill(UI.chaRowC, { t: chaT(p.c) }) : p.c ? UI.chLearned : UI.chNotYet]
