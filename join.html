@@ -840,6 +840,32 @@ body.prj #cards{display:grid;gap:10px;margin-top:14px}
 #hnk .hk-sub,#gst-hnk .hk-sub{color:#dfe4f7}
 #hnk .hk-any,#gst-hnk .hk-any{color:#ffd76a;font-weight:600;font-size:.98rem}
 #hnk .hk-in.ok{color:#a8f0b8}
+/* 8.99.682 (אחיאסף) — לילה חגיגי: מעברי אור כחולים ונקודות אור, אור חם מאחורי החנוכייה,
+   כותרת בזהב, והכפתור כמוקד — עומק והילה. תוספתי; הכללים שלמעלה לא נמחקו. */
+#hnk,#gst-hnk{position:relative;background:
+  radial-gradient(2px 2px at 8% 14%,rgba(255,255,255,.9),transparent),radial-gradient(1.5px 1.5px at 22% 6%,rgba(255,236,170,.8),transparent),
+  radial-gradient(1px 1px at 36% 20%,rgba(255,255,255,.7),transparent),radial-gradient(2px 2px at 61% 9%,rgba(255,255,255,.8),transparent),
+  radial-gradient(1.5px 1.5px at 78% 22%,rgba(255,236,170,.75),transparent),radial-gradient(1px 1px at 90% 8%,rgba(255,255,255,.75),transparent),
+  radial-gradient(1.5px 1.5px at 6% 52%,rgba(255,255,255,.55),transparent),radial-gradient(1px 1px at 95% 58%,rgba(255,255,255,.6),transparent),
+  radial-gradient(1.5px 1.5px at 14% 80%,rgba(255,236,170,.5),transparent),radial-gradient(1px 1px at 88% 86%,rgba(255,255,255,.5),transparent),
+  radial-gradient(1px 1px at 48% 94%,rgba(255,255,255,.45),transparent),
+  radial-gradient(ellipse 60% 34% at 50% 40%,rgba(255,205,96,.34),transparent 72%),
+  radial-gradient(ellipse 70% 55% at 0% 0%,rgba(92,128,255,.38),transparent 70%),
+  radial-gradient(ellipse 70% 55% at 100% 100%,rgba(70,104,230,.4),transparent 70%),
+  radial-gradient(ellipse 80% 40% at 50% 100%,rgba(40,62,160,.5),transparent 75%),
+  linear-gradient(170deg,#0f1640,#1d2a6e 55%,#2c3f92)}
+#hnk .hk-h,#gst-hnk .hk-h{font-size:1.9rem;font-weight:900;letter-spacing:.3px;color:#ffd970;
+  text-shadow:0 1px 0 #a8741c,0 2px 0 rgba(90,60,10,.45),0 0 14px rgba(255,200,90,.55)}
+#hnk .hk-sub,#gst-hnk .hk-sub{color:#fff;font-weight:800;font-size:1.08rem;margin-top:4px}
+#hnk .hk-svg,#gst-hnk .hk-svg{filter:drop-shadow(0 0 14px rgba(255,200,90,.45)) brightness(1.08)}
+#hnk .hk-t,#gst-hnk .hk-t{font-size:1.12rem;font-weight:800}
+#hnk .hk-go,#gst-hnk .hk-go{position:relative;background:linear-gradient(180deg,#ffe692,#ffcf4a 55%,#f0b52c);color:#1c2756;
+  border-bottom:3px solid #c38a1c;box-shadow:0 0 0 4px rgba(255,215,106,.18),0 0 26px rgba(255,205,90,.55),0 8px 18px rgba(0,0,0,.35),
+  inset 0 1px 0 rgba(255,255,255,.7);animation:hkgo 2.4s ease-in-out infinite alternate}
+#hnk .hk-go:active,#gst-hnk .hk-go:active{transform:translateY(2px);border-bottom-width:1px}
+@keyframes hkgo{from{box-shadow:0 0 0 4px rgba(255,215,106,.14),0 0 18px rgba(255,205,90,.4),0 8px 18px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.7)}
+  to{box-shadow:0 0 0 6px rgba(255,215,106,.22),0 0 32px rgba(255,205,90,.7),0 8px 18px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.7)}}
+@media (prefers-reduced-motion:reduce){#hnk .hk-go,#gst-hnk .hk-go{animation:none}}
 /* זוכה בלי התראות (8.99.557) — שורה וכפתור מתחת לשובר. */
 .przno{margin-top:12px;padding:13px 15px;border-radius:var(--r);background:var(--surface);box-shadow:var(--sh-1);text-align:right}
 .przno[hidden]{display:none}
@@ -4569,7 +4595,8 @@ function hnkHtml(tk, guest) {
     '<p class="hk-h">' + esc(UI.hnkH) + '</p>' + (UI.hnkSub ? '<p class="hk-sub">' + esc(UI.hnkSub) + '</p>' : '') +
     hnkSvg(n, cur, tk);
   if (cur < 0) return h + '<p class="hk-t">' + esc(UI.hnkEnd) + '</p>';
-  h += '<p class="hk-t">' + esc(tpl(UI.hnkTonight, { n: n, d: d })) + '</p>' +
+  var nn = String(UI.hnkOrd || '').split(',')[n - 1] || n;
+  h += '<p class="hk-t">' + esc(tpl(UI.hnkTonight, { nn: nn.trim ? nn.trim() : nn, n: n, d: d })) + '</p>' +
     (UI.hnkAny ? '<p class="hk-any">' + esc(UI.hnkAny) + '</p>' : '');
   if (guest) return h + '<button type="button" class="hk-go" onclick="gstGo()">' + esc(JOIN.goBtn + ' ←') + '</button>';
   return h + '<button type="button" class="hk-go" onclick="hnkGo(\'' + d + '\')">' + esc(tpl(UI.hnkGo, { d: d })) + '</button>' +
