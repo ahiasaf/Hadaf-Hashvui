@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 320;
+var SCRIPT_VERSION = 321;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -9518,7 +9518,7 @@ function ghCheck_() {
 /* שמות הקבצים בתיקייה של שקפים. 404 = התיקייה עוד לא קיימת (ריקה). */
 function ghLs_(dir) {
   dir = String(dir || '').replace(/^\/+|\/+$/g, '');
-  if (!/^slides\//.test(dir) || dir.indexOf('..') >= 0) return { status: 'error', message: 'נתיב לא חוקי' };
+  if (!/^(slides|audio)\//.test(dir) || dir.indexOf('..') >= 0) return { status: 'error', message: 'נתיב לא חוקי' };
   var tok = prop_('GH_TOKEN', ''), repo = prop_('GH_REPO', '');
   if (!tok || !repo) return { status: 'error', message: 'חסר GH_TOKEN/GH_REPO' };
   try {
