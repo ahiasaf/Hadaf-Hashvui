@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 322;
+var SCRIPT_VERSION = 323;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -18854,6 +18854,16 @@ function challengeRoute_(e) {
       });
       return reply_(e, { status: 'ok', on: !!Md.on, left: chLeft_(Md), rd: rd,
         busy: Md.ms.some(function (m) { return [CH_M_.open, CH_M_.zero, CH_M_.ready, CH_M_.pend].indexOf(m.st) >= 0; }) ? 1 : 0 });
+    }
+    /* מצב הגרלות השולחנות (8.99.684) — קריאה בלבד, בלי שמות ובלי מזהי תלמידים: מספר, מצב, מתי נפתחה,
+       אופן, יום ההגרלה, הקבוצה שנבחרה. לבדיקה החיה בפריסה. */
+    if (op === 'msst') {
+      var MR = chTab_(CH_MS_, CH_MS_COLS_).rows.filter(chMine_(U)).slice(-8).map(function (m) {
+        return { k: m['הגרלה'], st: m['מצב'], open: m['נפתח'], how: m['אופן'], sun: rafDayOf_(m[RAF_DAY_COL_]),
+                 sel: m['נבחרה'], ok: m['אושר ב'], none: m['נסגרה ללא זוכה'] ? 1 : 0 };
+      });
+      var S0 = chSetRead_(U), K0 = chConf_(U, S0);
+      return reply_(e, { status: 'ok', on: K0.on ? 1 : 0, ms: MR });
     }
     if (op === 'adm') {
       var M1 = chModel_(U, true);

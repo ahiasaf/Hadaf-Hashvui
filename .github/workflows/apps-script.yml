@@ -284,6 +284,8 @@ jobs:
           if [ -n "${READ_KEY:-}" ]; then
             curl -sL -m 60 -o ast.txt "$U?raffle=autost&key=$READ_KEY&fill=1&t=$(date +%s)" || true
             echo "הגרלות אוטומטיות: $(head -c 400 ast.txt)"
+            curl -sL -m 60 -o mss.txt "$U?challenge=msst&key=$READ_KEY&t=$(date +%s)" || true
+            echo "הגרלות השולחנות: $(head -c 1500 mss.txt)"
           fi
           # צמאה (SCRIPT_VERSION 261): תווית "הדף השבועי" — מספרים בלבד, בלי שמות.
           if [ -n "${READ_KEY:-}" ]; then
