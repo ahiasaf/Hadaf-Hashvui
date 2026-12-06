@@ -5405,7 +5405,7 @@ function bar() {
   /* בקטע האחרון — תמיד "סיום", גם בדף של שבוע שעבר: הלימוד של
      השבוע נגמר כאן, גם כשהוא גולש לעמוד הבא. "דף ב:" על מסך שכבר
      מראה את ב: נראה כמו טעות. אחרי מסך הסיום — הדף הבא. */
-  var nd = last && DONE_SEEN && !qPend_() ? nextDaf() : null;
+  var nd = last && DONE_SEEN && !qPend_() ? nextDaf() : last ? hnkAm1_() : null;
   $('next').textContent = last
     ? (nd ? nextLabel(nd, UI.lrnNextSame, UI.lrnNext) : UI.lrnFin)
     : (st && st.part < st.parts ? 'המשך ◂' : 'הבא ◂');
@@ -5494,22 +5494,32 @@ function quizJump_() {
 /* לקטע הראשון שיש בו חידה, והחידה פתוחה. `open` — הראשון שיש בו
    שאלה שעוד לא נענתה (אם יש). גם מ"חזרה לדף" שבמסך הסיום. */
 function qGoFirst_(wantOpen) {
-  var first = -1, open = -1;
-  for (var i = 0; i < FLAT.length; i++) {
-    if (FLAT[i].part > 1) continue;
-    var l = qVisible_(FLAT[i].n);
+  var first = -1, open = -1, F = qFlat_(), k0 = QF_PRE;
+  for (var i = 0; i < F.length; i++) {
+    if (F[i].part > 1) continue;
+    var l = qVisible_(F[i].n);
     if (!l.length) continue;
     if (first < 0) first = i;
     if (!wantOpen) break;
-    for (var j = 0; j < l.length; j++) if (qAns_(FLAT[i].n, l[j]) < 0) { open = i; break; }
+    for (var j = 0; j < l.length; j++) if (qAns_(F[i].n, l[j]) < 0) { open = i; break; }
     if (open >= 0) break;
   }
   var at = open >= 0 ? open : first;
   if (at < 0) return;
-  go(at);
-  QUIZ_OPEN = true; QHINT_VIA = false;
-  if (!document.body.classList.contains('chav-on')) drawer(true);
-  else paintChavArea();
+  /* במבצע חנוכה — השאלה בעמוד האחר: עוברים אליו, ואז לקטע (qFlat_). */
+  var pre = k0;
+  if (at < pre) { if (!unitSwap(prevDaf())) return; }
+  else if (at - pre >= FLAT.length) { at -= pre + FLAT.length; if (!unitSwap(nextDaf())) return; }
+  else at -= pre;
+  /* אחרי מעבר עמוד (unitSwap) — מחכים שהעמוד יצויר; go בזמן TURNING אינו נספר. */
+  var tries = 0;
+  (function land() {
+    if (TURNING && tries++ < 60) { setTimeout(land, 50); return; }
+    go(at);
+    QUIZ_OPEN = true; QHINT_VIA = false;
+    if (!document.body.classList.contains('chav-on')) drawer(true);
+    else paintChavArea();
+  })();
 }
 function segIdx_(v) {
   if (!v) return -1;
@@ -5587,7 +5597,27 @@ function isWeekDaf() {
   var wk = LWeek();
   return wk >= 0 && wk === S.week;
 }
+/* מבצע חנוכה (8.99.687, אחיאסף): האתגר הוא דף ולא עמוד. דף שנלמד בלוח בשני שבועות
+   (ב. ואז ב:) — בלי מסך סיום אחרי ע״א: הסימון של ע״א נעשה בשקט וממשיכים ל-ע״ב, ומסך
+   הסיום (והחידון של שני העמודים) — בסוף הדף. רק בזמן המבצע (HnkOn); אחריו — כמו תמיד. */
+function hnkJoin_() { return typeof HnkOn === 'function' && HnkOn() && S.week >= 0 && !quiet(); }
+function hnkAm1_() {
+  if (!hnkJoin_() || S.am !== 1) return null;
+  var u = nextDaf();
+  return u && u.am === 2 && dafKey(u.daf) === dafKey(S.daf) ? u : null;
+}
+function hnkAm2_() {
+  if (!hnkJoin_() || S.am !== 2 || !BUILT) return false;
+  var u = prevDaf();
+  return !!(u && u.am === 1 && dafKey(u.daf) === dafKey(S.daf));
+}
 function finish() {
+  var j1 = hnkAm1_();
+  if (j1) {
+    markThisDaf();
+    DONE_SEEN = true;
+    if (unitSwap(j1)) return;
+  }
   /* דף שאינו של השבוע — אין מסך סיום ואין סימון. ממשיכים בשקט
      לדף הבא, כמו דפדוף בגמרא. אין דף הבא — נשארים במקום. */
   /* הלימוד של השבוע נגמר — מסך הסיום, גם בדף של שבוע שעבר (ושם גם
@@ -5631,6 +5661,8 @@ function finish() {
   /* וכמה זמן הדף היה פתוח — מספר גדול מתחת לשורה (dnTimePaint_) */
   var sub = isWeekDaf() || !par ? JOIN.weekDone
     : String(JOIN.weekDoneOf || JOIN.weekDone).replace('{par}', String(par).trim());
+  /* בזמן מבצע חנוכה — הדף, לא הפרשה של השבוע שלו (8.99.687). */
+  if (hnkJoin_() && !isWeekDaf() && JOIN.weekDoneDaf) sub = fillT(JOIN.weekDoneDaf, { daf: S.daf });
   $('done-sub').textContent = sub;
   dnTimePaint_();
   dnTkPaint_(0);
@@ -5660,14 +5692,29 @@ function finish() {
    נכונות מתוך כמה (שאלה בלי תשובה = טעות), ו"נכון" = "נכון"
    מ-80% ומעלה — זו השורה שמכניסה להגרלה. */
 function pageQs_() {
-  var out = [], seen = {};
-  for (var i = 0; i < FLAT.length; i++) {
-    var n = FLAT[i].n;
+  var out = [], seen = {}, F = qFlat_();
+  for (var i = 0; i < F.length; i++) {
+    var n = F[i].n;
     if (seen[n]) continue;
     seen[n] = 1;
     qVisible_(n).forEach(function (q) { out.push({ n: n, q: q }); });
   }
   return out;
+}
+/* הקטעים של החידון: אלה שעל המסך, ובמבצע חנוכה בדף מפוצל — שני העמודים יחד (ע״א ואז
+   ע״ב), כך שהמספור "שאלה 3 מתוך 7" והשליחה הם של הדף כולו. QF_PRE — כמה קטעים לפני FLAT. */
+var QF_PRE = 0;
+function qFlat_() {
+  QF_PRE = 0;
+  var c;
+  if (hnkAm2_()) {
+    c = amudCut(BUILT, 1);
+    if (c && c.flat && c.flat.length) { QF_PRE = c.flat.length; return c.flat.concat(FLAT); }
+  } else if (BUILT && hnkAm1_()) {
+    c = amudCut(BUILT, 2);
+    if (c && c.flat && c.flat.length) return FLAT.concat(c.flat);
+  }
+  return FLAT;
 }
 /* `df:qsent:` — הניסיון הנוכחי נשלח והתשובות נעולות. "מתחילים מחדש"
    (qAgain_) מסיר אותו. `df:qtry:` — כמה פעמים נשלח (עד QZ_TRIES).
