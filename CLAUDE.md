@@ -2750,3 +2750,17 @@ node scratchpad/smoke.js     # כל המסכים, שתי רזולוציות
   הורה — אין באנר, אין גלילה.
 * **8.99.678 (אחיאסף):** הגלילה לבאנר — המנגנון של עמוד הצוות (firstScroll/glide ב-tzevet.html): שתי שניות המתנה,
   תנועה של 1.5 שנ' שמתחילה לאט ונעצרת בעדינות (`hnkGlide`), נגיעה עוצרת, בלי תנועה (reduced-motion) — לא גוללים.
+
+## HappyGift — הפקת שוברים דרך ה-API (8.99.679 · SCRIPT_VERSION 320)
+
+* **בריף 6.12.** ניהול ← ההגרלה ← "HappyGift — הפקת שוברים" (`hgCard` ב-index.html). כל פנייה ל-HappyGift — רק
+  ב-**`api/hg.js`** (Vercel), פעולות `coupons` · `order` · `list` · `stock`, רק עם READ_KEY (הסקריפט מאמת לפני כל פנייה).
+  **רק `create_order_without_sms`**, שובר אחד בכל הזמנה; `chargeAmount` רק לקופון נטען. טוקן חדש לכל הזמנה.
+* **משתני סביבה ב-Vercel (לא בריפו):** `HAPPYGIFT_USER` · `HAPPYGIFT_APP_PASSWORD` · `HAPPYGIFT_PURCHASE_ORDER` (13992) ·
+  `HAPPYGIFT_BASE_URL` (לא חובה; ברירת מחדל — כתובת ה-dev מהתיעוד). חסר — המסך אומר מה חסר.
+* **סדר מחייב:** UUID → שורה בלשונית הפרטית `HappyGift — הזמנות` ונקראת חזרה (`action:'hg'`, op `pre`, hgRoute_) → רק אז
+  ההזמנה עם `External-Transaction-Id` → `save` (קוד · תוקף · קישור) מיד. שמירה שנכשלה — הקוד חוזר למסך, ו"ניסיון חוזר"
+  באותו מזהה (עד 3 שעות; אחרי — הכפתור נעלם) מחזיר מ-HappyGift את אותה הזמנה. 409 — "עדיין מעבד", אותו מזהה.
+* **לתלמיד — רק אחרי "הכנסה למלאי"** (op `stock`, hgStock_ → vchAdd_): שורה "זמין" ב"שוברים" עם הפרס שנבחר; משם המסלול
+  הקיים (ממתין לאותו פרס מקבל — vchFill_). אין שליחה ישירה לתלמיד מכאן.
+* קודים ולינקים — רק בלשונית הפרטית ובמסך הניהול; אין console.log ב-api/hg.js. בדיקה: `node tools/hgtest/run.js` (24).
