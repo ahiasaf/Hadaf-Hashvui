@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 321;
+var SCRIPT_VERSION = 322;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -152,6 +152,8 @@ var PRIVATE_TABS = ['HappyGift — הזמנות', 'הגרלת חנוכה', 'מא
                     'זוגות',
                     /* ההגרלה השבועית — זכאים, זוכים ומזהים. ראו raffleRoute_. */
                     'הגרלות',
+                    /* הרצה שנייה של הגרלה באותו שבוע שנחסמה (8.99.683) — מזהי הגרלות ומי הפעיל. ראו rafDupLog_. */
+                    'הגרלות — חסימות',
                     /* הגרלת סכום חיה (8.99.649) — הזוכה והסכום. ראו sumDraw_. */
                     'הגרלת סכום',
                     /* בחירת הפרס של הזוכה (מזהה + הגרלה + פרס). ראו rafPrz_. */
@@ -10298,6 +10300,80 @@ var RAF_SKIP_DAYS_ = ['2026-12-13'];
 var RAF_AUTO_WHO_ = 'אוטומטי';
 var RAF_GEN_MAX_ = 200;
 /* ============================================================
+   הגרלה אחת בשבוע — לפי הגיליון (8.99.683 · SCRIPT_VERSION 322).
+   ============================================================
+   ב-29.11 ההגרלה השבועית רצה פעמיים (16:33, 17:32): ההרצה הראשונה הגרילה ופרסמה,
+   ונעצרה (זמן הריצה) לפני ש-RAF_AUTO_ST נכתב — והשעה הבאה לא ידעה שהיא קרתה.
+   עכשיו **הגיליון הוא הסמכות**: כל הגרלה שבועית (השבועית הכללית ושל השולחנות — מיום ראשון
+   או מ"הפעלת ההגרלות עכשיו") נושאת "יום ההגרלה" (יום ראשון שהיא שלו, rafSunNext_), והבדיקה
+   והכתיבה — באותה נעילה. יש כבר אחת שלא בוטלה: שלא פורסמה — ממשיכים אותה; שפורסמה —
+   **נחסמת**: בלי הגרלה ובלי הודעה, שורה ב"הגרלות — חסימות" ובחריגים, ופריט ב"דחוף" בניהול.
+   שורות ישנות בלי העמודה — לפי השבוע. RAF_AUTO_ST נשאר רק כקיצור דרך. */
+var RAF_DAY_COL_ = 'יום ההגרלה';
+var RAF_DUP_TAB_ = 'הגרלות — חסימות';
+var RAF_DUP_COLS_ = ['מזהה', 'מתי', 'סוג', 'יום ההגרלה', 'שבוע', 'הגרלה קיימת', 'מי', 'פרטים', 'נראה'];
+/* "יום ההגרלה" כפי שנקרא מהגיליון → yyyy-MM-dd (נכתב כטקסט, אבל תא שהפך לתאריך — גם הוא). */
+function rafDayOf_(v) {
+  var x = String(v == null ? '' : v).replace(/^'/, '').trim();
+  if (!x || /^\d{4}-\d\d-\d\d$/.test(x)) return x;
+  var t = v instanceof Date ? v.getTime() : Date.parse(x);
+  return isNaN(t) ? x : Utilities.formatDate(new Date(t), 'Asia/Jerusalem', 'yyyy-MM-dd');
+}
+/* ההגרלה השבועית הכללית (`מבצע` = אוטומטי) של יום ראשון `sun` שלא בוטלה — null אם אין. */
+function rafWkOf_(T, sun, wk) {
+  var rid = '';
+  for (var r = 1; r < T.rows.length && !rid; r++) {
+    if (T.c(r, 'סוג') !== RAF_GEN_ || T.c(r, 'מבצע') !== RAF_AUTO_WHO_ || T.c(r, 'סטטוס') === 'בוטל') continue;
+    var dy = rafDayOf_(T.c(r, RAF_DAY_COL_));
+    if (dy ? dy === sun : T.c(r, 'שבוע') === String(wk)) rid = T.c(r, 'מזהה הגרלה');
+  }
+  return rid ? rafById_(T, rid) : null;
+}
+/* הרצה שנחסמה: שורה בלשונית הפרטית (הפריט ב"דחוף" — rafDupOpen_), ובחריגים של ההגרלה הקיימת. */
+function rafDupLog_(kind, sun, wk, rid, who, det, T) {
+  var now = new Date().toISOString();
+  try {
+    var o = { 'מזהה': 'D' + Utilities.getUuid().slice(0, 8), 'מתי': now, 'סוג': kind, 'שבוע': String(wk || ''),
+              'הגרלה קיימת': String(rid || ''), 'מי': String(who || '').slice(0, 40), 'פרטים': String(det || '').slice(0, 500) };
+    o[RAF_DAY_COL_] = sun ? "'" + sun : '';
+    chPut_(chTab_(RAF_DUP_TAB_, RAF_DUP_COLS_), o);
+  } catch (e0) {}
+  if (T && rid) {
+    try {
+      var d = rafById_(T, rid);
+      if (d) {
+        var ex = T.c(d.lines[0], 'חריגים');
+        rafSet_(T, d, [['חריגים', ((ex ? ex + ' | ' : '') + 'נחסמה הרצה שנייה באותו שבוע · ' + now + ' · ' +
+                                   String(who || '')).slice(0, 4000)]]);
+      }
+    } catch (e1) {}
+  }
+}
+/* חסימות שאחיאסף עוד לא ראה — לפריט ב"דחוף" (rafWadm_ מחזיר `dup`). */
+function rafDupOpen_() {
+  var out = [];
+  try {
+    var T = chTab_(RAF_DUP_TAB_, RAF_DUP_COLS_);
+    T.rows.forEach(function (o) {
+      if (o['נראה'] || !o['מזהה']) return;
+      out.push({ id: o['מזהה'], at: o['מתי'], kind: o['סוג'], sun: o[RAF_DAY_COL_], wk: o['שבוע'],
+                 rid: o['הגרלה קיימת'], who: o['מי'], det: o['פרטים'] });
+    });
+  } catch (e) { return null; }
+  return out.slice(-30);
+}
+/* ?raffle=dupok&key=&id= — "ראיתי". */
+function rafDupOk_(P) {
+  var id = String(P.id || '');
+  if (!/^D[\w\-]{4,20}$/.test(id)) return { status: 'error', message: 'חסר מזהה' };
+  var T = chTab_(RAF_DUP_TAB_, RAF_DUP_COLS_), hit = null;
+  T.rows.forEach(function (o) { if (o['מזהה'] === id) hit = o; });
+  if (!hit) return { status: 'error', message: 'לא נמצא' };
+  hit['נראה'] = new Date().toISOString();
+  chPut_(T, hit);
+  return { status: 'ok' };
+}
+/* ============================================================
    הדף של ההגרלה — מחושב, לא קבוע (8.99.324).
    ============================================================
    ההגרלה של שבוע N בתוכנית (progWeek_) היא על הדף של שבוע N-1:
@@ -12320,6 +12396,17 @@ function rafGenDraw_(P) {
   if (!lock.tryLock(20000)) return { status: 'error', message: 'הגרלה אחרת רצה כרגע — נסו שוב בעוד דקה' };
   try {
     var T = rafRead_(), wk = progWeek_();
+    /* ההגרלה השבועית (8.99.683): אחת ליום ראשון, לפי הגיליון, באותה נעילה של הכתיבה. */
+    var wk0 = String(P.who || '') === RAF_AUTO_WHO_, sun = wk0 ? (/^\d{4}-\d\d-\d\d$/.test(String(P.sun || '')) ? String(P.sun) : rafSunNext_(new Date())) : '';
+    if (wk0) {
+      var ex0 = rafWkOf_(T, sun, wk);
+      if (ex0 && ex0.st === 'הוגרל') { ex0.status = 'ok'; ex0.again = 1; return ex0; }
+      if (ex0) {
+        rafDupLog_('ההגרלה השבועית', sun, wk, ex0.rid, P.via || RAF_AUTO_WHO_,
+                   'כבר ' + ex0.st + ' · ' + ex0.rows.length + ' זוכים · ' + (ex0.pubAt || ''), T);
+        return { status: 'dup', rid: ex0.rid, st: ex0.st, sun: sun };
+      }
+    }
     var had = rafLastG_(T, wk);
     if (had && had.st === 'הוגרל') {
       /* האוטומטית לא מפרסמת הגרלה שהרכז עוד לא החליט עליה — ננסה בשעה הבאה. */
@@ -12377,9 +12464,10 @@ function rafGenDraw_(P) {
         ['סוג', RAF_GEN_], ['מוסדות', only.join(',')], ['קוד ישיבה', w.code], ['ישיבה', w.inst || nm[w.code] || ''],
         ['מקום', 'g' + (i + 1)], ['מבוקש', n], ['זכאים', ne], ['כרטיסים', nt], ['דף', E.daf || ''],
         ['זוכה', w.id], ['מזהי הזוכה', w.ids.join(' ')], ['שם הזוכה', (w.name + ' ' + w.last).trim()],
-        ['חריגים', ex.join(' | ').slice(0, 4000)], ['סטטוס', 'הוגרל']
+        ['חריגים', ex.join(' | ').slice(0, 4000)], ['סטטוס', 'הוגרל'], [RAF_DAY_COL_, sun ? "'" + sun : '']
       ]);
     });
+    SpreadsheetApp.flush();
     if (wkly) hsnapRafMark_();
     var d = rafById_(rafRead_(), rid);
     d.status = 'ok';
@@ -12655,9 +12743,25 @@ function rafAutoSun_(force) {
   /* שבוע חנוכה (8.99.674, אחיאסף): אין דף — אין ההגרלה השבועית הרגילה ב-13.12. השולחנות — כרגיל, בלי יציאות. */
   if (!st.raf && RAF_SKIP_DAYS_.indexOf(day) >= 0) st.raf = 'אין הגרלה — שבוע חנוכה';
   if (st.raf && st.ch) { if (!force) pr.setProperty('RAF_AUTO_ST', JSON.stringify(st)); return st; }
-  if (!st.raf) { try { st.raf = rafAutoRaf_(pr, st); } catch (e1) { st.rafErr = String(e1).slice(0, 200); } }
-  if (!st.ch) { try { st.ch = chAutoSun_(pr, st); } catch (e2) { st.chErr = String(e2).slice(0, 200); } }
-  pr.setProperty('RAF_AUTO_ST', JSON.stringify(st));
+  /* יום ראשון שההגרלות שייכות לו — היום (יום ראשון), או הקרוב בהפעלה ידנית. הגיליון בודק לפיו (8.99.683). */
+  var sun = rafSunNext_(now), via = force ? 'הפעלה ידנית' : 'יום ראשון';
+  /* הרצה אחת בכל פעם (טריגר + כפתור, או שתי הרצות חופפות). ההגנה האמיתית — הגיליון בנעילה. */
+  var rc = CacheService.getScriptCache();
+  if (rc.get('rafAutoRun')) return force ? { raf: '', ch: '', rafWhy: 'ההגרלות כבר רצות — רגע' } : null;
+  rc.put('rafAutoRun', '1', 600);
+  /* המצב נשמר **אחרי כל שלב** (8.99.683) — ב-29.11 הוא נכתב רק בסוף, וההרצה נעצרה לפני כן.
+     מיזוג עם מה שבמאפיין עכשיו: הרצה מקבילה לא מוחקת שלב שהאחרת סיימה. */
+  var save = function () {
+    var cur = {};
+    try { cur = JSON.parse(pr.getProperty('RAF_AUTO_ST') || '{}') || {}; } catch (e3) { cur = {}; }
+    if (cur.day === st.day) Object.keys(cur).forEach(function (k) { if (cur[k] && !st[k]) st[k] = cur[k]; });
+    pr.setProperty('RAF_AUTO_ST', JSON.stringify(st));
+  };
+  try {
+    if (!st.raf) { try { st.raf = rafAutoRaf_(pr, st, sun, via); } catch (e1) { st.rafErr = String(e1).slice(0, 200); } save(); }
+    if (!st.ch) { try { st.ch = chAutoSun_(pr, st, sun, via, save); } catch (e2) { st.chErr = String(e2).slice(0, 200); } }
+    save();
+  } finally { rc.remove('rafAutoRun'); }
   if (force) {
     var m0 = null, sun = rafSunNext_(now);
     try { m0 = JSON.parse(pr.getProperty('RAF_MANUAL') || 'null'); } catch (em2) {}
@@ -12709,11 +12813,13 @@ function rafAutoGo_() {
   } finally { rc.remove('rafAutoGo'); }
 }
 /* '' — לנסות שוב בשעה הבאה; אחרת — התוצאה הסופית ליום הזה. */
-function rafAutoRaf_(pr, st) {
+function rafAutoRaf_(pr, st, sun, via) {
   var tx = null;
   try { tx = JSON.parse(pr.getProperty('RAF_AUTO_TX') || 'null'); } catch (e) {}
   if (!tx || !tx.wb) { st.rafWhy = 'אין נוסח — נכנסים לניהול'; return ''; }
-  var d = rafGenDraw_({ n: RAF_AUTO_N_, who: 'אוטומטי' });
+  var d = rafGenDraw_({ n: RAF_AUTO_N_, who: RAF_AUTO_WHO_, sun: sun || '', via: via || '' });
+  /* כבר הוגרלה ופורסמה ליום ראשון הזה — נחסם ונרשם (rafGenDraw_), בלי הגרלה ובלי הודעה. */
+  if (d.status === 'dup') return 'כבר הוגרלה · ' + d.rid;
   if (d.status !== 'ok') return rafBusy_(d) ? '' : 'לא הוגרל: ' + (d.message || d.status);
   var d2 = rafById_(rafRead_(), d.rid);
   if (d2.st === 'פורסם') return 'פורסם · ' + d.rid;
@@ -12723,17 +12829,28 @@ function rafAutoRaf_(pr, st) {
   if (p.status === 'error') return 'לא פורסם: ' + p.message;
   return 'פורסם · ' + d.rid;
 }
-function chAutoSun_(pr, st) {
+function chAutoSun_(pr, st, sun, via, save) {
   var U = { test: false };
+  sun = sun || st.day;
   if (!st.chk) {
-    var o = chAct_(U, {}, 'open');
-    if (o.status !== 'ok') return rafBusy_(o) || /לא הוכרעה/.test(String(o.message || '')) ? '' : 'לא נפתחה: ' + (o.message || o.status);
-    st.chk = String(o.ms);
+    /* `sun` — הגרלת השולחנות השבועית (8.99.683): אחת ליום ראשון, לפי "אתגר-הגרלות". */
+    var o = chAct_(U, { sun: sun, via: via || '' }, 'open');
+    if (o.status === 'dup') {
+      /* נפתחה ולא הוכרעה (ההרצה הקודמת נעצרה באמצע) — ממשיכים אותה. הוכרעה — נחסם ונרשם. */
+      if (o.done) return 'כבר הוגרלה · הגרלה ' + o.ms;
+      st.chk = String(o.ms);
+      if (o.sel) st.chsel = o.sel;
+    } else {
+      if (o.status !== 'ok') return rafBusy_(o) || /לא הוכרעה/.test(String(o.message || '')) ? '' : 'לא נפתחה: ' + (o.message || o.status);
+      st.chk = String(o.ms);
+    }
+    if (save) save();
   }
   if (!st.chsel) {
-    var d = chAct_(U, { ms: st.chk, rq: 'auto' + st.day.replace(/-/g, '') }, 'draw');
+    var d = chAct_(U, { ms: st.chk, rq: 'auto' + sun.replace(/-/g, '') }, 'draw');
     if (d.status !== 'ok') return rafBusy_(d) ? '' : 'לא הוגרל: ' + (d.message || d.status);
     st.chsel = d.sel;
+    if (save) save();
   }
   var tx = {};
   try { tx = JSON.parse(pr.getProperty('CH_AUTO_TX') || '{}') || {}; } catch (e) {}
@@ -13543,7 +13660,8 @@ function rafWadm_(P) {
     if (hit0) { hit0.w = e0.w.concat(hit0.w); hit0.day = e0.day; }
     else out.push(e0);
   }
-  return { status: 'ok', list: out, von: vchOn_() ? 1 : 0, vs: V ? vchStock_(V).a : {} };
+  /* הרצות כפולות שנחסמו ואחיאסף עוד לא ראה — הפריט ב"דחוף" (8.99.683). */
+  return { status: 'ok', list: out, von: vchOn_() ? 1 : 0, vs: V ? vchStock_(V).a : {}, dup: rafDupOpen_() };
 }
 /* ?raffle=vadm&key= — לרכז: המתג, המלאי לפי פרס, הנמוכים, והשיוכים האחרונים.
    "פג תוקף" נכתב כאן לשוברים זמינים שעבר זמנם (תחת נעילה). bid — תוצאת הזנה. */
@@ -13816,14 +13934,80 @@ function hgStock_(u, p) {
 function raffleVoid_(P) {
   var why = String(P.why || '').trim().slice(0, 300);
   if (!why) return { status: 'error', message: 'חסרה סיבה לביטול' };
-  var T = rafRead_(), d = rafById_(T, String(P.rid || ''));
-  if (!d) return { status: 'error', message: 'ההגרלה לא נמצאה' };
-  if (d.st === 'פורסם') return { status: 'error', message: 'התוצאה כבר פורסמה — אין ביטול מכאן' };
-  hsnapRafMark_();
-  rafSet_(T, d, [['סטטוס', 'בוטל'], ['סיבת ביטול', why],
-                 ['בוטל', new Date().toISOString() + ' · ' + String(P.who || 'רכז').slice(0, 40)]]);
-  hsnapRafMark_();
-  return { status: 'ok' };
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return { status: 'error', message: 'פעולה אחרת רצה כרגע — נסו שוב בעוד דקה' };
+  try {
+    var T = rafRead_(), d = rafById_(T, String(P.rid || ''));
+    if (!d) return { status: 'error', message: 'ההגרלה לא נמצאה' };
+    if (d.st === 'בוטל') return { status: 'ok', again: 1 };
+    /* ביטול אחרי פרסום (8.99.683) — רק במפורש (`pub=1`, מ"הגרלות שנערכו" בניהול). */
+    var pub = d.st === 'פורסם';
+    if (pub && String(P.pub || '') !== '1') return { status: 'error', message: 'התוצאה כבר פורסמה — אין ביטול מכאן' };
+    var now = new Date().toISOString();
+    hsnapRafMark_();
+    var cols = [['סטטוס', 'בוטל'], ['סיבת ביטול', why], ['בוטל', now + ' · ' + String(P.who || 'רכז').slice(0, 40)]];
+    if (pub) cols.push(['בוטל אחרי פרסום', now]);
+    rafSet_(T, d, cols);
+    SpreadsheetApp.flush();
+    hsnapRafMark_();
+    var out = { status: 'ok', pub: pub ? 1 : 0, vch: 0 };
+    if (pub) {
+      /* הזוכים יוצאים מכל ספירה (rafLast_, rafGenWon_, "זכו השבוע", הזכיות של התלמיד) — כולן מדלגות על "בוטל".
+         **השוברים לא זזים** — אולי כבר נראו; מחזירים את המספר, וההחלטה בניהול. */
+      try { CacheService.getScriptCache().removeAll(['raf:pub', 'raf:all'].concat(rafMeKeys_())); } catch (xc) {}
+      rafPrzBump_();
+      try {
+        var V = vchTbl_(false);
+        if (V) for (var q = 1; q < V.rows.length; q++) {
+          if (V.c(q, 'הגרלה') === d.rid && ['זמין', 'בוטל'].indexOf(V.c(q, 'סטטוס')) < 0) out.vch++;
+        }
+      } catch (xv) {}
+      var T2 = rafRead_(), d2 = rafById_(T2, d.rid);
+      if (!d2 || d2.st !== 'בוטל') return { status: 'error', message: 'הביטול לא נשמר — נסו שוב' };
+    }
+    return out;
+  } finally { lock.releaseLock(); }
+}
+/* ?raffle=pfix&key=&rid=&t=&b= — הודעת תיקון לזוכים (ולהוריהם) של הגרלה שבוטלה אחרי פרסום (8.99.683).
+   רק אם אחיאסף מחליט לשלוח; פעם אחת ("הודעת תיקון" בשורות ההגרלה). */
+function rafPFix_(P) {
+  var b = String(P.b || '').trim().slice(0, 400), t = String(P.t || '').trim().slice(0, 120);
+  if (!b) return { status: 'error', message: 'חסר נוסח' };
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return { status: 'error', message: 'פעולה אחרת רצה כרגע — נסו שוב בעוד דקה' };
+  try {
+    var T = rafRead_(), d = rafById_(T, String(P.rid || ''));
+    if (!d) return { status: 'error', message: 'ההגרלה לא נמצאה' };
+    if (d.st !== 'בוטל' || !T.c(d.lines[0], 'בוטל אחרי פרסום')) return { status: 'error', message: 'רק להגרלה שבוטלה אחרי פרסום' };
+    var was = rafPartGet_(T.c(d.lines[0], 'הודעת תיקון'));
+    if (was && was.st === 'sent') return { status: 'ok', again: 1, fx: was };
+    var a = rafAud_(d), ids = a.wids.concat(a.dads.filter(function (x) { return a.wids.indexOf(x) < 0; }));
+    if (!ids.length) return { status: 'error', message: 'אין למי לשלוח' };
+    var r = ghFire_(t || 'הגרלה', b, '', '', '', 'הגרלה', 'join', '', '', JSON.stringify({ ids: ids, xids: a.tx }), false,
+                    'raf-fix-' + d.rid, 'תיקון — זוכי הגרלה שבוטלה');
+    var fx = { st: r && r.status === 'ok' ? 'sent' : 'fail', at: new Date().toISOString(), n: ids.length,
+               why: r && r.status !== 'ok' ? String(r.message || '') : '' };
+    rafSet_(T, d, [['הודעת תיקון', JSON.stringify(fx)]]);
+    return { status: fx.st === 'sent' ? 'ok' : 'error', message: fx.why, fx: fx };
+  } finally { lock.releaseLock(); }
+}
+/* ?raffle=plist&key= — ההגרלות של ששת השבועות האחרונים, לביטול אחרי פרסום (8.99.683). */
+function rafPList_() {
+  var T = rafRead_(), by = {}, L = [], w0 = progWeek_() - 5;
+  for (var r = 1; r < T.rows.length; r++) {
+    var rid = T.c(r, 'מזהה הגרלה');
+    if (!rid || by[rid] || (parseInt(T.c(r, 'שבוע'), 10) || 0) < w0) continue;
+    var d = rafById_(T, rid), r0 = d.lines[0], who = d.by;
+    var o = { rid: rid, wk: d.wk, st: d.st, pubAt: d.pubAt, at: T.c(r0, 'תאריך'), sun: rafDayOf_(T.c(r0, RAF_DAY_COL_)),
+              kind: who === HNK_WHO_ ? 'hnk' : d.gen ? (who === RAF_AUTO_WHO_ ? 'wk' : 'bn') : 'inst',
+              n: d.rows.filter(function (x) { return x.win; }).length,
+              names: d.rows.filter(function (x) { return x.win; }).map(function (x) { return x.name; }).slice(0, 20),
+              late: T.c(r0, 'בוטל אחרי פרסום') ? 1 : 0, why: T.c(r0, 'סיבת ביטול'),
+              fx: rafPartGet_(T.c(r0, 'הודעת תיקון')), dup: /נחסמה הרצה שנייה/.test(T.c(r0, 'חריגים')) ? 1 : 0 };
+    by[rid] = o; L.push(o);
+  }
+  L.reverse();
+  return { status: 'ok', list: L, dup: rafDupOpen_() };
 }
 
 /* ============================================================
@@ -15188,6 +15372,11 @@ function raffleRoute_(e) {
     if (op === 'sum4') return reply_(e, sum4List_(P, String(P.f || '') === '1'));
     if (op === 'sumdraw') return reply_(e, sumDraw_(P));
     if (op === 'void') return reply_(e, raffleVoid_(P));
+    /* הגרלה אחת בשבוע · ביטול אחרי פרסום (8.99.683). */
+    if (op === 'plist') return reply_(e, rafPList_());
+    if (op === 'pvoid') { P.pub = '1'; return reply_(e, raffleVoid_(P)); }
+    if (op === 'pfix') return reply_(e, rafPFix_(P));
+    if (op === 'dupok') return reply_(e, rafDupOk_(P));
     if (op === 'redo') return reply_(e, rafRedo_(P));
     if (op === 'prizeset') return reply_(e, rafPrzSet_(P));
     if (op === 'vadm') return reply_(e, vchAdm_(P));
@@ -15880,7 +16069,9 @@ var CH_MS_COLS_ = ['הגרלה', 'סף', 'מצב', 'נפתח', 'נסגר', 'הו
                    'הודעת שובר',
                    /* "ידני" — נפתחה בלחיצת הבעלים ולא בסף (chOpenMan_, 8.99.352).
                       אינה נספרת בספים של 50, אבל צורכת ארוחה מהמלאי. */
-                   'אופן'];
+                   'אופן',
+                   /* יום ראשון שההגרלה השבועית שייכת לה (8.99.683) — אחת ליום. ריק = לא שבועית. */
+                   'יום ההגרלה'];
 var CH_REF_COLS_ = ['קוד', 'מזהה', 'נוצר', 'בדיקה'];
 /* חבר ותיק (8.99.350): כבר רשום, וביקש לשבת בשולחן של מזמין — בכפתור,
    או בהרשמה חוזרת מהקישור שזוהתה כאדם קיים. שורה ריקה במצב — chSync_
@@ -16736,6 +16927,8 @@ function chTables_(U, S, K, X) {
     });
     var row = { 'הגרלה': k, 'סף': '', 'מצב': CH_M_.ready, 'נפתח': iso(D), 'נסגר': iso(D), 'הוקפא': iso(D),
                 'זכאים': ids.join(' '), 'מועד הגרלה': iso(D), 'בדיקה': U.test ? 'כן' : '', 'אופן': how };
+    /* הגרלת השולחנות השבועית — יום ראשון שהיא שלו (8.99.683, chAct_ open). */
+    if (U.drawSun) row[RAF_DAY_COL_] = "'" + U.drawSun;
     chPut_(X.M, row);
     X.ms0.push(row);
     return true;
@@ -17596,6 +17789,20 @@ function chAct_(U, P, op) {
        הגרלה שנפתחת ונסגרת עכשיו, הסנכרון מקפיא את השולחנות שהושלמו, ומשם
        הגרלה ← אישור ← הודעה ← מסירה כרגיל. צורכת ארוחה; הספים לא זזים. */
     if (op === 'open') {
+      /* הגרלת השולחנות השבועית (8.99.683): `sun` — יום ראשון שהיא שלו. כבר יש אחת ליום הזה ב"אתגר-הגרלות":
+         לא הוכרעה — מחזירים אותה להמשך; הוכרעה — נחסם, בלי הקפאה, בלי יציאות ובלי הודעה. בדיקה ראשונה,
+         לפני "יש הגרלה שעוד לא הוכרעה" — כדי שהמשך של הרצה שנעצרה לא ייתקע. */
+      var sun = /^\d{4}-\d\d-\d\d$/.test(String(P.sun || '')) ? String(P.sun) : '';
+      if (sun) {
+        var ws = chTab_(CH_MS_, CH_MS_COLS_).rows.filter(chMine_(U)).filter(function (r) { return rafDayOf_(r[RAF_DAY_COL_]) === sun; });
+        if (ws.length) {
+          var w0 = ws[ws.length - 1], dn0 = [CH_M_.open, CH_M_.zero, CH_M_.ready, CH_M_.pend].indexOf(w0['מצב']) < 0;
+          if (dn0) rafDupLog_('הגרלת השולחנות', sun, progWeek_(), '', P.via || RAF_AUTO_WHO_,
+                              'הגרלה ' + w0['הגרלה'] + ' · ' + w0['מצב'] + (w0['נבחרה'] ? ' · ' + w0['נבחרה'] : ''));
+          return { status: 'dup', ms: +w0['הגרלה'], done: dn0 ? 1 : 0, st: w0['מצב'],
+                   sel: w0['מצב'] === CH_M_.pend ? w0['נבחרה'] : '' };
+        }
+      }
       if (chLeft_(M) <= 0) return { status: 'error', message: 'אין ארוחות פנויות במלאי' };
       if (M.ms.some(function (m) { return [CH_M_.open, CH_M_.zero, CH_M_.ready, CH_M_.pend].indexOf(m.st) >= 0; })) {
         return { status: 'error', message: 'יש הגרלה שעוד לא הוכרעה — מסיימים אותה קודם' };
@@ -17604,7 +17811,7 @@ function chAct_(U, P, op) {
          בחירת זוכה; הבחירה — op=draw, בלחיצה נפרדת. */
       if (M.v2) {
         var n1 = M.ms.length;
-        M = chSync_({ test: U.test, drawNow: 1, noOut: P.bonus ? 1 : 0 });
+        M = chSync_({ test: U.test, drawNow: 1, noOut: P.bonus ? 1 : 0, drawSun: sun });
         var m1 = M.ms.length > n1 ? M.ms[M.ms.length - 1] : null;
         if (!m1) return { status: 'error', message: 'אין שולחן שכל הארבעה בו למדו השבוע — אין על מה להגריל' };
         return { status: 'ok', ms: m1.k, n: m1.el.length, sel: m1.sel || '' };
@@ -17612,8 +17819,10 @@ function chAct_(U, P, op) {
       var dn = M.grp.filter(function (g) { return g.st === CH_G_.done; });
       if (!dn.length) return { status: 'error', message: 'אין עדיין שולחן מושלם — אין על מה להגריל' };
       var MT = chTab_(CH_MS_, CH_MS_COLS_), n0 = MT.rows.filter(chMine_(U)).length, at0 = new Date(Date.now() - 1000).toISOString();
-      chPut_(MT, { 'הגרלה': String(n0 + 1), 'סף': '', 'מצב': CH_M_.open, 'נפתח': at0, 'נסגר': at0,
-                   'בדיקה': U.test ? 'כן' : '', 'אופן': 'ידני' });
+      var row0 = { 'הגרלה': String(n0 + 1), 'סף': '', 'מצב': CH_M_.open, 'נפתח': at0, 'נסגר': at0,
+                   'בדיקה': U.test ? 'כן' : '', 'אופן': 'ידני' };
+      row0[RAF_DAY_COL_] = sun ? "'" + sun : '';
+      chPut_(MT, row0);
       SpreadsheetApp.flush();
       M = chSync_(U);
       var mo = null;
@@ -24009,9 +24218,34 @@ function hnkDraw_(i) {
         (T.c(r, 'מזהי הזוכה') + ' ' + T.c(r, 'זוכה')).split(/\s+/).forEach(function (x) { if (x) won[x] = 1; });
       }
       var hs = sheet_(HNK_TAB_);
+      /* כבר הוגרל לנר הזה (8.99.683) — לפי הגיליון, גם אם HNK_ST אבד: לא מגרילים שוב, ונרשם. */
+      var gotP = '', gotL = '';
+      for (var r0 = 1; r0 < T.rows.length; r0++) {
+        if (T.c(r0, 'מבצע') === HNK_WHO_ && T.c(r0, 'סטטוס') !== 'בוטל' && T.c(r0, 'מזהה הגרלה').indexOf('H' + W.n + '-') === 0) gotP = T.c(r0, 'מזהה הגרלה');
+      }
       if (hs.getLastRow() > 1) {
-        var hv = hs.getDataRange().getDisplayValues(), hc = hv[0].map(function (x) { return String(x).trim(); }).indexOf('מזהי הזוכה');
+        var hv = hs.getDataRange().getDisplayValues(), hh = hv[0].map(function (x) { return String(x).trim(); }), hc = hh.indexOf('מזהי הזוכה');
         if (hc >= 0) for (var q = 1; q < hv.length; q++) String(hv[q][hc]).split(/\s+/).forEach(function (x) { if (x) won[x] = 1; });
+        var hn = hh.indexOf('נר'), hk = hh.indexOf('סוג'), hz = hh.indexOf('זוכה'), hr = hh.indexOf('מזהה הגרלה');
+        if (hn >= 0 && hk >= 0) for (var q2 = 1; q2 < hv.length; q2++) {
+          if (String(hv[q2][hn]) !== String(W.n)) continue;
+          if (hv[q2][hk] === 'לפיד') gotL = (hz >= 0 && hv[q2][hz]) || 'none';
+          if (hv[q2][hk] === 'ציבורית' && !gotP) gotP = (hr >= 0 && hv[q2][hr]) || 'none';
+        }
+      }
+      if (!s.rid && gotP) {
+        rafDupLog_('חנוכה · נר ' + W.n, '', wk, gotP === 'none' ? '' : gotP, 'חנוכה', 'ההגרלה הציבורית כבר נערכה — HNK_ST לא ידע', gotP === 'none' ? null : T);
+        s.rid = gotP;
+        var dP = gotP === 'none' ? null : rafById_(T, gotP);
+        if (dP && dP.rows[0]) {
+          s.pn = dP.rows[0].name + (dP.rows[0].inst ? ' · ' + dP.rows[0].inst : '');
+          s.pf = String(dP.rows[0].name || '').split(' ')[0]; s.pi = dP.rows[0].inst || '';
+        }
+        hnkStPut_(st);
+      }
+      if (!s.lap && gotL) {
+        rafDupLog_('חנוכה · נר ' + W.n + ' · לפיד', '', wk, '', 'חנוכה', 'ההגרלה של לפיד כבר נערכה — HNK_ST לא ידע');
+        s.lap = gotL; hnkStPut_(st);
       }
       var pub = [], lap = [], np = 0, nl = 0;
       Object.keys(m).forEach(function (id) {

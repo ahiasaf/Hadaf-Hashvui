@@ -97,6 +97,16 @@ ok(hs.length === 3, 'two log rows (public + lapid)', hs.length);
 // שוב — בלי כלום חדש
 var np = PUSH.length; exec(); c.hnkDue_();
 ok(PUSH.length === np && c.sheet_('הגרלת חנוכה').getLastRow() === 3, 'idempotent');
+// HNK_ST אבד (8.99.683) — לפי הגיליון: אין הגרלה שנייה לנר הזה, ונרשם
+var stK = c.hnkSt_(), sv0 = JSON.stringify(stK), rows0 = c.rafRead_().rows.length;
+c.PropertiesService.getScriptProperties().deleteProperty('HNK_ST');
+exec(); c.hnkDue_();
+var stL = c.hnkSt_()[0] || {};
+ok(stL.rid === st.rid && stL.lap === 'L1' && c.rafRead_().rows.length === rows0 && c.sheet_('הגרלת חנוכה').getLastRow() === 3,
+   'lost HNK_ST → same winners, no new draw', stL);
+ok(PUSH.filter(function (p) { return p.to === 'הזוכים בהגרלה'; }).length === 1, 'winner not notified twice');
+ok(c.chTab_(c.RAF_DUP_TAB_, c.RAF_DUP_COLS_).rows.length === 2, 'both blocks logged');
+c.PropertiesService.getScriptProperties().setProperty('HNK_ST', sv0);
 // היום הבא: רק הזוכה הקודם ו-L1 לומדים → אין זוכה (זכה כבר)
 var in1 = w0b + 3600000;
 lrn(win, 'ו', in1, 'DW', 100);
