@@ -2,7 +2,8 @@
   "cleanUrls": true,
   "functions": {
     "api/pts.js": { "maxDuration": 30 },
-    "api/chal.js": { "maxDuration": 30 }
+    "api/chal.js": { "maxDuration": 30 },
+    "api/hg.js": { "maxDuration": 60 }
   },
   "rewrites": [
     { "source": "/admin", "destination": "/" }

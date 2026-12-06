@@ -3286,7 +3286,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.679';
+var APP_VERSION = '8.99.680';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -13625,7 +13625,7 @@ function admPane() {
   if (sub === 'amda')    return admAmda(body);
   if (sub === 'amdawa')  return admAmdaWa(body);
   if (sub === 'net')     return admNet(body);
-  if (sub === 'lottery') { body.innerHTML = admRaffle() + vchCard() + admPairs(); return; }
+  if (sub === 'lottery') { body.innerHTML = admRaffle() + vchCard() + hgCard() + admPairs(); return; }
   if (sub === 'test')    { body.innerHTML = admTest(); return; }
   if (sub === 'chal')    return admChal(body);
   if (sub === 'prz')     return admPrz(body);
@@ -17354,6 +17354,136 @@ function vchCard() {
       }).join('') + '</div></details>';
   }
   return h + msg + '</div>';
+}
+/* ============================================================
+   HappyGift — הפקת שוברים (8.99.679). כל הפניות דרך api/hg.js (צד שרת);
+   כאן רק המסך של אחיאסף. השובר מופק ונשמר; לזוכה הוא מגיע רק אחרי
+   "הכנסה למלאי" — משם המסלול הקיים של השוברים.
+   ============================================================ */
+var HG = { cp: null, sel: -1, amt: '', list: null, busy: false, msg: '', tech: '' };
+function hgCall(o) {
+  o.key = (CFG.readKey || '').trim();
+  return fetch('/api/hg', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o) })
+    .then(function (r) { return r.json(); });
+}
+function hgSay(d) {
+  if (!d) return fill(UI.hgErr, { m: '' });
+  if (d.status === 'noenv') return fill(UI.hgNoEnv, { list: (d.miss || []).join(', ') });
+  if (d.status === 'denied') return UI.rafNoKey;
+  if (d.status === 'busy') return UI.hgBusyS;
+  return fill(UI.hgErr, { m: d.message || d.status || '' });
+}
+function hgListGo() {
+  if (HG.busy) return;
+  HG.busy = true; admPane();
+  hgCall({ op: 'list' }).then(function (d) {
+    HG.busy = false;
+    if (d && d.status === 'ok') HG.list = d.list || []; else HG.msg = hgSay(d);
+    admPane();
+  }, function () { HG.busy = false; HG.msg = hgSay(null); admPane(); });
+}
+function hgCpGo() {
+  if (HG.busy) return;
+  HG.busy = true; HG.msg = ''; admPane();
+  hgCall({ op: 'coupons' }).then(function (d) {
+    HG.busy = false;
+    if (d && d.status === 'ok') {
+      HG.cp = d.coupons || []; HG.sel = -1;
+      HG.tech = 'base: ' + (d.base || '') + ' · top: ' + (d.top || []).join(', ') + ' · token: ' + (d.hasToken ? 'yes' : 'no') +
+        (HG.cp[0] ? ' · fields: ' + (HG.cp[0].keys || []).join(', ') : '');
+    } else HG.msg = hgSay(d);
+    admPane();
+  }, function () { HG.busy = false; HG.msg = hgSay(null); admPane(); });
+}
+function hgSel(i) { HG.sel = i; HG.amt = ''; admPane(); }
+function hgLd(o) { return o && (o.isLoaded === true || o.isLoaded === 1 || o.isLoaded === '1' || o.isLoaded === 'true'); }
+function hgOrderGo(u) {
+  if (HG.busy) return;
+  var o = HG.cp && HG.cp[HG.sel];
+  if (!u && !o) return;
+  if (!u && hgLd(o) && !(+HG.amt > 0)) { HG.msg = UI.hgAmtNeed; admPane(); return; }
+  if (!SureLater(hgOrderGo, this, arguments)) return;
+  var q = { op: 'order' };
+  if (u) {
+    var r = (HG.list || []).filter(function (x) { return x.u === u; })[0];
+    if (!r) return;
+    q.u = u; q.cid = r.cid; q.cn = r.cn; q.amt = r.amt;
+  } else { q.cid = o.id; q.cn = o.name || ''; q.amt = hgLd(o) ? +HG.amt : ''; }
+  HG.busy = true; HG.msg = ''; admPane();
+  hgCall(q).then(function (d) {
+    HG.busy = false;
+    if (d && d.status === 'ok') {
+      HG.msg = d.saved ? UI.hgDone : fill(UI.hgNotSaved, { c: (d.codes || []).map(function (x) { return x.code; }).join(', ') });
+      if (d.extra && d.extra.length) HG.tech = 'data: ' + d.extra.join(', ');
+    } else if (d && d.status === 'processing') HG.msg = UI.hgProc;
+    else if (d && d.status === 'unknown') HG.msg = UI.hgUnknown;
+    else HG.msg = hgSay(d);
+    hgListGo();
+  }, function () { HG.busy = false; HG.msg = UI.hgUnknown; hgListGo(); });
+}
+function hgStockGo(u) {
+  if (HG.busy) return;
+  var el = document.getElementById('hg-p-' + u), p = el ? el.value : '';
+  if (!p) { HG.msg = UI.hgPrzL; admPane(); return; }
+  HG.busy = true; HG.msg = ''; admPane();
+  hgCall({ op: 'stock', u: u, p: p }).then(function (d) {
+    HG.busy = false;
+    HG.msg = d && d.status === 'ok' ? UI.hgStocked : hgSay(d);
+    VCH.d = null;
+    hgListGo();
+  }, function () { HG.busy = false; HG.msg = hgSay(null); hgListGo(); });
+}
+function hgCopy(c) {
+  try { navigator.clipboard.writeText(c).then(function () { SayMsg(UI.vchCopied); }); } catch (e) {}
+}
+function hgCard() {
+  var dis = HG.busy ? ' disabled' : '', h = '<div class="adm-card"><h4>' + esc(UI.hgH) + '</h4><p class="h">' + esc(UI.hgP) + '</p>';
+  if (HG.list === null && !HG.busy) setTimeout(hgListGo, 0);
+  h += '<button class="btn g" type="button"' + dis + ' onclick="hgCpGo()">' + esc(HG.busy ? UI.hgBusy : UI.hgCoupons) + '</button>';
+  if (HG.cp) {
+    h += '<div class="pp-h">' + esc(fill(UI.hgCouponsH, { n: HG.cp.length })) + '</div><div class="plist">' + HG.cp.map(function (o, i) {
+      var meta = [hgLd(o) ? UI.hgLoaded : UI.hgFixed, 'id ' + o.id, o.makat ? 'makat ' + o.makat : '',
+        o.price != null && o.price !== '' ? '₪' + o.price : '',
+        o.from != null || o.until != null ? fill(UI.hgRange, { a: o.from == null ? '?' : o.from, b: o.until == null ? '?' : o.until }) : ''].filter(Boolean).join(' · ');
+      return '<label class="prow2 ' + (HG.sel === i ? 'ok' : '') + '" style="cursor:pointer"><input type="radio" name="hg-cp"' +
+        (HG.sel === i ? ' checked' : '') + ' onchange="hgSel(' + i + ')"><div style="flex:1"><b>' + esc(o.name || '') + '</b><span>' + esc(meta) + '</span></div></label>';
+    }).join('') + '</div>';
+    var o = HG.cp[HG.sel];
+    if (o) {
+      if (hgLd(o)) h += '<div class="fld" style="margin-top:10px"><div class="label">' + esc(UI.hgAmtL) + '</div>' +
+        '<input id="hg-amt" type="number" inputmode="decimal" dir="ltr" value="' + esc(HG.amt) + '" oninput="HG.amt=this.value"></div>';
+      h += '<button class="btn p" type="button" style="margin-top:10px"' + dis + ' onclick="hgOrderGo()">' + esc(UI.hgOrder) + '</button>';
+    }
+  }
+  if (HG.msg) h += '<div class="cond" style="margin-top:10px">' + esc(HG.msg) + '</div>';
+  h += '<div class="pp-h">' + esc(UI.hgListH) + '</div>';
+  if (!HG.list) h += '<p class="h">' + esc(UI.hgBusy) + '</p>';
+  else if (!HG.list.length) h += '<p class="h">' + esc(UI.hgNoList) + '</p>';
+  else h += '<div class="plist">' + HG.list.map(function (r) {
+    var st = r.st === 'הופק' ? UI.hgStOk : r.st === 'נכנס למלאי' ? UI.hgStIn : r.st === 'שגיאה' ? UI.hgStErr : UI.hgStSent;
+    var old = Date.now() - Date.parse(r.at) > 3 * 3600000, b = '';
+    if (r.c) {
+      b += '<span dir="ltr" style="text-align:right">' + esc(r.c) + '</span>' +
+        '<span>' + esc([r.x ? fill(UI.hgExp, { x: vchDmy(r.x) || r.x }) : '', r.p ? vchPz(r.p) : ''].filter(Boolean).join(' · ')) + '</span>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">' +
+        '<button class="btn g" type="button" style="width:auto;padding:6px 12px;margin:0" onclick="hgCopy(\'' + esc(r.c) + '\')">' + esc(UI.hgCopy) + '</button>' +
+        (r.l ? '<a class="btn g" style="width:auto;padding:6px 12px;margin:0" target="_blank" rel="noopener" href="' + esc(r.l) + '">' + esc(UI.hgOpen) + '</a>' : '') + '</div>';
+      if (r.st === 'הופק') b += '<div class="fld" style="margin-top:8px"><div class="label">' + esc(UI.hgPrzL) + '</div>' +
+        '<select class="ct-sel" id="hg-p-' + esc(r.u) + '"><option value="">' + esc(UI.vchMapPick) + '</option>' +
+        VCH_PRZ.map(function (k) { return '<option value="' + k + '">' + esc(vchPz(k)) + '</option>'; }).join('') + '</select></div>' +
+        '<button class="btn p" type="button" style="width:auto;padding:6px 12px;margin:6px 0 0"' + dis + ' onclick="hgStockGo(\'' + esc(r.u) + '\')">' + esc(UI.hgStockBtn) + '</button>';
+    } else {
+      if (r.m) b += '<span>' + esc(r.m) + '</span>';
+      if (r.u.indexOf('#') < 0) b += old ? '<span>' + esc(UI.hgRetryOld) + '</span>' :
+        '<button class="btn g" type="button" style="width:auto;padding:6px 12px;margin:6px 0 0"' + dis +
+        ' onclick="hgOrderGo(\'' + esc(r.u) + '\')">' + esc(UI.hgRetry) + '</button>';
+    }
+    return '<div class="prow2 ' + (r.c ? 'ok' : 'warn') + '"><span class="pm">🎁</span><div style="flex:1"><b>' + esc(r.cn || r.cid) +
+      (r.amt ? ' · ₪' + esc(r.amt) : '') + '</b><span>' + esc(st + ' · ' + vchDmy(r.at)) + '</span>' + b + '</div></div>';
+  }).join('') + '</div>';
+  if (HG.list) h += '<button class="btn g" type="button" style="margin-top:8px"' + dis + ' onclick="hgListGo()">' + esc(UI.hgListLoad) + '</button>';
+  if (HG.tech) h += '<details class="hx" style="margin-top:10px"><summary>' + esc(UI.hgRaw) + '</summary><p class="h" dir="ltr">' + esc(HG.tech) + '</p></details>';
+  return h + '</div>';
 }
 function vchBackGo(vid) {
   if (VCH.busy || !SureLater(vchBackGo, this, arguments)) return;

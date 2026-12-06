@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 319;
+var SCRIPT_VERSION = 320;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -146,7 +146,7 @@ var PRIVATE_ID_FALLBACK = '';
 /* `נשלחו` — מה שכבר יצא: מפתח אחד לכל שליחה מתוזמנת שהצליחה.
    הוא מה שמונע שליחה כפולה כשהרצה משלימה משבצות שנפספסו, והוא
    נושא מזהי מכשירים — ולכן פרטי כמו השאר. ראו tools/sched.js. */
-var PRIVATE_TABS = ['הגרלת חנוכה', 'מאגר — לטיפול ידני', 'שיעור חי', 'תמונת בית א', 'תמונת בית ב', 'עלונים להורדה', 'סקירה — אנשי קשר', 'סקירה — קשר', 'סבבים', 'זמני שרת', 'לומדים', 'לימוד', 'זמן יומי', 'הרשמות', 'חידות', 'קודים', 'התראות',
+var PRIVATE_TABS = ['HappyGift — הזמנות', 'הגרלת חנוכה', 'מאגר — לטיפול ידני', 'שיעור חי', 'תמונת בית א', 'תמונת בית ב', 'עלונים להורדה', 'סקירה — אנשי קשר', 'סקירה — קשר', 'סבבים', 'זמני שרת', 'לומדים', 'לימוד', 'זמן יומי', 'הרשמות', 'חידות', 'קודים', 'התראות',
                     'הודעות', 'תקועים', 'תזכורות', 'נשלחו',
                     /* הלימוד המשותף — אבא ובן. שמות וטלפונים, ולכן פרטית. */
                     'זוגות',
@@ -550,6 +550,11 @@ function doPostMain_(e) {
     var hqr = hqQSave_(hd);
     if (hqr.status === 'ok') hqProp_('HQ_QV', Date.now().toString(36));
     return json_(hqr);
+  }
+  /* HappyGift (8.99.679): השמירה לפני ההזמנה ואחריה — רק מ-api/hg.js, בסיסמה. נעילה משלה. ראו hgRoute_. */
+  if (hd && hd.action === 'hg') {
+    if (!READ_KEY || String(hd.key || '') !== READ_KEY) return json_({ status: 'denied' });
+    return json_(hgRoute_(hd));
   }
   if (hd && hd.action === 'aldlput') {
     if (!READ_KEY || String(hd.key || '') !== READ_KEY) return json_({ status: 'denied', message: 'דורש את סיסמת הסקריפט' });
@@ -13666,6 +13671,146 @@ function vchAdd_(d) {
   /* מלאי חדש — מיד לזוכים שממתינים (8.99.546). */
   if (res && res.add) { try { res.fill = vchFill_(); } catch (ef) {} }
   return res;
+}
+
+/* ============================================================
+   HappyGift — שוברים שמופקים דרך ה-API (8.99.679 · SCRIPT_VERSION 320)
+   ============================================================
+   הקריאות ל-HappyGift — רק מ-api/hg.js (Vercel, הסיסמה במשתני הסביבה שם).
+   כאן — המסד: לשונית פרטית `HappyGift — הזמנות`, שורה לכל הזמנה.
+   **סדר מחייב:** `pre` כותב את מזהה העסקה (UUID) ונקרא חזרה **לפני** שהבקשה
+   יוצאת; `save` כותב קוד, תוקף וקישור מיד כשהתשובה חוזרת. `fail` — שגיאה
+   (בלי קודים). `stock` — אחיאסף מכניס שובר שהופק למלאי "שוברים" (vchAdd_);
+   משם — המסלול הקיים (שיוך לזוכה). אין שליחה לתלמיד מכאן.
+   ============================================================ */
+var HG_TAB_ = 'HappyGift — הזמנות';
+var HG_COLS_ = ['מזהה עסקה', 'נוצר', 'קופון', 'שם קופון', 'סכום', 'סטטוס', 'קוד', 'תוקף', 'קישור',
+                'מצב תשובה', 'עודכן', 'שובר במלאי', 'פרס'];
+function hgTbl_() {
+  var sh = sheet_(HG_TAB_);
+  if (sh.getLastRow() < 1) sh.getRange(1, 1, 1, HG_COLS_.length).setValues([HG_COLS_]);
+  var v = sh.getDataRange().getValues(), ix = {};
+  for (var i = 0; i < v[0].length; i++) ix[String(v[0][i]).trim()] = i;
+  HG_COLS_.forEach(function (k) {
+    if (ix[k] !== undefined) return;
+    var at = sh.getLastColumn();
+    sh.getRange(1, at + 1).setValue(k); ix[k] = at;
+    for (var r = 0; r < v.length; r++) v[r][at] = r ? '' : k;
+  });
+  return { sh: sh, ix: ix, rows: v, c: function (r, k) {
+    var x = v[r][ix[k]];
+    if (k === 'תוקף') return vchDay_(x) || String(x == null ? '' : x).trim();
+    return x instanceof Date ? x.toISOString() : String(x == null ? '' : x).trim();
+  } };
+}
+function hgFind_(T, u) { for (var r = 1; r < T.rows.length; r++) if (T.c(r, 'מזהה עסקה') === u) return r; return -1; }
+function hgPut_(T, r, k, val) { T.sh.getRange(r + 1, T.ix[k] + 1).setValue(val === '' ? '' : "'" + val); }
+function hgTx_(v, n) { return String(v == null ? '' : v).replace(/[\r\n\t]+/g, ' ').trim().slice(0, n || 200); }
+function hgRoute_(d) {
+  var op = String(d.op || ''), u = String(d.u || '').toLowerCase();
+  if (op === 'ok') return { status: 'ok' };
+  if (op !== 'list' && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(u)) return { status: 'error', message: 'מזהה עסקה לא תקין' };
+  if (op === 'stock') return hgStock_(u, String(d.p || ''));
+  var lock = busLock_();
+  if (!lock.tryLock(20000)) return { status: 'busy' };
+  try {
+    var T = hgTbl_(), r = op === 'list' ? -1 : hgFind_(T, u), now = new Date().toISOString();
+    if (op === 'list') {
+      var out = [];
+      for (var q = T.rows.length - 1; q >= 1; q--) {
+        if (!T.c(q, 'מזהה עסקה')) continue;
+        out.push({ u: T.c(q, 'מזהה עסקה'), at: T.c(q, 'נוצר'), cid: T.c(q, 'קופון'), cn: T.c(q, 'שם קופון'),
+                   amt: T.c(q, 'סכום'), st: T.c(q, 'סטטוס'), c: T.c(q, 'קוד'), x: T.c(q, 'תוקף'), l: T.c(q, 'קישור'),
+                   m: T.c(q, 'מצב תשובה'), up: T.c(q, 'עודכן'), vid: T.c(q, 'שובר במלאי'), p: T.c(q, 'פרס') });
+      }
+      return { status: 'ok', list: out.slice(0, 300) };
+    }
+    if (op === 'pre') {
+      if (r > 0) return { status: 'ok', again: 1, st: T.c(r, 'סטטוס') };
+      var row = [];
+      Object.keys(T.ix).forEach(function (h) { row[T.ix[h]] = ''; });
+      for (var f = 0; f < row.length; f++) if (row[f] === undefined) row[f] = '';
+      row[T.ix['מזהה עסקה']] = u; row[T.ix['נוצר']] = now;
+      row[T.ix['קופון']] = "'" + hgTx_(d.cid, 40); row[T.ix['שם קופון']] = hgTx_(d.cn, 120);
+      row[T.ix['סכום']] = "'" + hgTx_(d.amt, 20); row[T.ix['סטטוס']] = 'נשלח'; row[T.ix['עודכן']] = now;
+      T.sh.getRange(T.sh.getLastRow() + 1, 1, 1, row.length).setValues([row]);
+      SpreadsheetApp.flush();
+      return hgFind_(hgTbl_(), u) > 0 ? { status: 'ok' } : { status: 'error', message: 'לא נשמר' };
+    }
+    if (r < 0) return { status: 'error', message: 'העסקה לא נמצאה' };
+    if (op === 'save') {
+      var cs = (Array.isArray(d.codes) ? d.codes : []).filter(function (o) { return o && o.code; }).slice(0, 50);
+      if (!cs.length) return { status: 'error', message: 'אין קוד בתשובה' };
+      var had = T.c(r, 'קוד');
+      if (had && had !== hgTx_(cs[0].code)) return { status: 'error', message: 'כבר נשמר קוד אחר לעסקה הזו' };
+      var put = function (rr, o) {
+        hgPut_(T, rr, 'קוד', hgTx_(o.code)); hgPut_(T, rr, 'תוקף', hgTx_(o.validity, 40));
+        var l = hgTx_(o.link, 500); hgPut_(T, rr, 'קישור', /^https?:\/\//i.test(l) ? l : '');
+        T.sh.getRange(rr + 1, T.ix['סטטוס'] + 1).setValue('הופק');
+        hgPut_(T, rr, 'מצב תשובה', hgTx_(d.m || 'success'));
+        T.sh.getRange(rr + 1, T.ix['עודכן'] + 1).setValue(now);
+      };
+      if (!had) put(r, cs[0]);
+      /* כמה קודים בתשובה אחת — שורה לכל קוד נוסף, אותו מזהה עם #n. */
+      for (var k = 1; k < cs.length; k++) {
+        var uk = u + '#' + (k + 1);
+        if (hgFind_(T, uk) > 0) continue;
+        var nr = T.sh.getLastRow() + 1;
+        T.sh.getRange(nr, T.ix['מזהה עסקה'] + 1).setValue(uk);
+        T.sh.getRange(nr, T.ix['נוצר'] + 1).setValue(now);
+        ['קופון', 'שם קופון', 'סכום'].forEach(function (h) { hgPut_(T, nr - 1, h, T.c(r, h)); });
+        put(nr - 1, cs[k]);
+      }
+      SpreadsheetApp.flush();
+      var B = hgTbl_(), rb = hgFind_(B, u);
+      return rb > 0 && B.c(rb, 'קוד') === hgTx_(cs[0].code) ? { status: 'ok', n: cs.length } : { status: 'error', message: 'לא נשמר' };
+    }
+    if (op === 'fail') {
+      if (T.c(r, 'קוד')) return { status: 'ok', had: 1 };
+      T.sh.getRange(r + 1, T.ix['סטטוס'] + 1).setValue('שגיאה');
+      hgPut_(T, r, 'מצב תשובה', hgTx_(d.m, 300));
+      T.sh.getRange(r + 1, T.ix['עודכן'] + 1).setValue(now);
+      SpreadsheetApp.flush();
+      return { status: 'ok' };
+    }
+    return { status: 'error', message: 'פעולה לא מוכרת' };
+  } finally { lock.releaseLock(); }
+}
+/* שובר שהופק → מלאי "שוברים" (זמין, לפי הפרס שנבחר). vchAdd_ לוקח נעילה משלו,
+   ומשם — המסלול הקיים: ממתינים לאותו פרס מקבלים אותו (vchFill_). */
+function hgStock_(u, p) {
+  if (VCH_PRIZES_.indexOf(p) < 0) return { status: 'error', message: 'בחרו פרס' };
+  var lock = busLock_();
+  if (!lock.tryLock(20000)) return { status: 'busy' };
+  var T, r;
+  try {
+    T = hgTbl_(); r = hgFind_(T, u);
+    if (r < 0) return { status: 'error', message: 'העסקה לא נמצאה' };
+    if (T.c(r, 'שובר במלאי')) return { status: 'ok', vid: T.c(r, 'שובר במלאי'), same: 1 };
+    if (T.c(r, 'סטטוס') !== 'הופק' || !T.c(r, 'קוד')) return { status: 'error', message: 'אין שובר שהופק' };
+    if (!vchDay_(T.rows[r][T.ix['תוקף']])) return { status: 'error', message: 'אין תאריך תוקף לשובר' };
+  } finally { lock.releaseLock(); }
+  var code = T.c(r, 'קוד');
+  var res = vchAdd_({ rows: [{ t: T.c(r, 'שם קופון') || 'HappyGift', p: p, c: code, u: T.c(r, 'קישור'),
+                               x: T.c(r, 'תוקף'), cost: T.c(r, 'סכום') }] });
+  if (!res || (res.status !== 'ok' && res.status !== 'busy') || !(res.add || res.dup)) {
+    return { status: res && res.status === 'busy' ? 'busy' : 'error', message: 'לא נכנס למלאי' };
+  }
+  var V = vchTbl_(false), vid = '';
+  if (V) for (var q = 1; q < V.rows.length; q++) if (V.c(q, 'קוד') === code) { vid = V.c(q, 'מזהה'); break; }
+  if (!vid) return { status: 'error', message: 'לא נמצא במלאי' };
+  var l2 = busLock_();
+  if (!l2.tryLock(20000)) return { status: 'ok', vid: vid, mark: 0 };
+  try {
+    var T2 = hgTbl_(), r2 = hgFind_(T2, u);
+    if (r2 > 0) {
+      T2.sh.getRange(r2 + 1, T2.ix['סטטוס'] + 1).setValue('נכנס למלאי');
+      hgPut_(T2, r2, 'שובר במלאי', vid); hgPut_(T2, r2, 'פרס', p);
+      T2.sh.getRange(r2 + 1, T2.ix['עודכן'] + 1).setValue(new Date().toISOString());
+      SpreadsheetApp.flush();
+    }
+  } finally { l2.releaseLock(); }
+  return { status: 'ok', vid: vid, fill: res.fill || null };
 }
 
 function raffleVoid_(P) {
