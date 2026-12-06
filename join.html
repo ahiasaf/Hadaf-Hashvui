@@ -3765,7 +3765,7 @@ function drawHero() {
      (`noDeckAlt`). הבאנר עצמו — אותו באנר בדיוק. */
   box.innerHTML = StageHtml({ track:myTrack(), pick:'setTrack',
                               deck:'stDeck', week:'stWeek', trail:'stTrail',
-                              noDeckAlt: PRJ });
+                              noDeckAlt: PRJ, off: stOff(true) });
 }
 
 /* ============================================================
@@ -3862,7 +3862,7 @@ function drawWeek() {
      במכוון: תלמיד שרואה שיש עוד מסכת מבין שהוא חלק ממשהו
      גדול. ברירת המחדל היא מה שהצוות שלו בחר בהרשמה. */
   box.innerHTML = StageHtml({ track:tr, pick:'setTrack',
-                              deck:'stDeck', week:'stWeek', trail:'stTrail' });
+                              deck:'stDeck', week:'stWeek', trail:'stTrail', off: stOff(false) });
 
   var rail = $('rail');
   /* השבוע של היום — השורה שלו מתוך המסלול (trail.js), כמו שהיא במסלול
@@ -4852,6 +4852,42 @@ function appUrl(hash) {
 /* **הכפתור הגדול בבאנר מוביל ישר לדף האינטראקטיבי.** הוא
    הוביל עד עכשיו למסך השבוע — שהוא תחנה, ומי שלחץ "פתיחת
    הדף" ציפה לדף. תחנה בדרך אל מה שביקשו היא מקום לנשור בו. */
+/* ============================================================
+   שבוע בלי דף בלוח (8.99.679, אחיאסף) — הבאנר הכחול (StageHtml, o.off).
+   ============================================================
+   רשום: הדף הראשון בלוח שעבר בלי ✓ במכשיר (LDone — כולל נוכחות ואבא) → "להשלים את דף X";
+   אין כזה → "לחזור על" הדף הראשון. שורת ההפוגה — הדף הבא בלוח ופרשתו. מי שעוד לא נרשם —
+   "מתחילים מדף X" ו"אני מצטרף" (אותו כפתור שמעל הבאנר). שבוע עם דף — null, הבאנר כמו תמיד. */
+function stOff(guest) {
+  var tr = myTrack(), t = TrackById(tr), cal = (t && t.cal) || [], wi = LWeek();
+  if (wi < 0 || !cal[wi] || cal[wi][2]) return null;
+  var nm = OffName(cal[wi]), first = -1, miss = -1, nx = -1, i;
+  for (i = 0; i < cal.length; i++) {
+    if (!cal[i][2] || cal[i][2] === 'סיום') continue;
+    if (first < 0) first = i;
+    if (i < wi && miss < 0 && !guest && typeof LDone === 'function' && !LDone(tr, i)) miss = i;
+    if (i > wi && nx < 0) nx = i;
+  }
+  if (first < 0) return null;
+  if (guest) {
+    return { h: nm ? tpl(UI.offGuestH, { n: nm }) : UI.offGuestH0,
+             p: tpl(UI.offGuestP, { d: cal[first][2] }),
+             go: 'stOffJoin()', lbl: UI.offGuestGo, alt: 1 };
+  }
+  var w = miss >= 0 ? miss : first;
+  return { h: nm ? tpl(UI.offH, { n: nm }) : UI.offH0, p: UI.offP,
+           go: 'stOffGo(' + w + ')', lbl: tpl(miss >= 0 ? UI.offFill : UI.offRev, { d: cal[w][2] }), alt: 1,
+           rest: nx < 0 ? '' : tpl(nx === wi + 1 ? UI.offRest1 : UI.offRestL, { d: cal[nx][2], p: cal[nx][1] }) };
+}
+function stOffGo(w) {
+  var tr = myTrack(), t = TrackById(tr), cal = (t && t.cal) || [], row = cal[w];
+  if (!row || !row[2]) { stTrail(); return; }
+  var am = LAmOf(row);
+  location.href = PageUrl('learn') + '?' + LLearnQ(tr) + '&daf=' + encodeURIComponent(row[2]) +
+                  (am ? '&amud=' + am : '') + (instCode ? '&inst=' + encodeURIComponent(instCode) : '') +
+                  (role === 'dad' ? '&for=dad' : '') + (PRJ ? '&show=1' : '');
+}
+function stOffJoin() { var b = $('hero-go'); if (b) b.click(); }
 function stWeek() {
   var wi = LWeek(), tr = myTrack();
   var d = (typeof LDaf === 'function') ? LDaf(tr, wi < 0 ? 0 : wi) : '';

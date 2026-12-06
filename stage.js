@@ -98,6 +98,20 @@ function StageHtml(o) {
     s += '</div>';
   }
 
+  /* שבוע בלי דף בלוח (חופשה, 8.99.679) — כרטיס "שבוע חופשי" במקום המצגת והכפתור שנוחת על
+     מסך ריק. o.off נבנה בעמוד (join.html, stOff): { h, p, go, lbl, rest }. בלי o.off — כמו קודם. */
+  if (o.off && wi >= 0 && row && !row[2]) {
+    var of = o.off;
+    s += '<div class="eyebrow">' + StEsc(when) + '<s></s></div>' +
+         '<h2>' + StEsc(of.h) + '</h2>' +
+         (of.p ? '<div class="meta" style="opacity:.85">' + StEsc(of.p) + '</div>' : '') +
+         '<div class="acts' + (of.alt ? '' : ' solo') + '">' +
+         (of.go ? '<button class="go" onclick="' + of.go + '">' + StEsc(of.lbl) + '</button>' : '') +
+         (of.alt ? '<button class="alt" onclick="' + call(o.trail) + '">' + StEsc(UI.trackBtn) + '</button>' : '') +
+         '</div>' +
+         (of.rest ? '<div class="meta" style="margin-top:14px">' + StEsc(of.rest) + '</div>' : '');
+    return s + '</div>';
+  }
   s += '<div class="eyebrow">' + StEsc(when) + '<s></s>' +
        (row[2] && row[2] !== 'סיום' ? 'דף ' + StEsc(CalDaf(row)) : '') + '</div>' +
        '<h2>' + StEsc(DeckTitle(tr.id, i + 1) ||
