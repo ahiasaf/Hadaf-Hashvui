@@ -204,6 +204,10 @@ var TRAIL_CSS =
 '.trl.t-b .trl-step.now .trl-dot{border-color:var(--t-blue);color:var(--t-blue)}' +
 '.trl.t-g .trl-step.now .trl-dot{border-color:var(--t-green-d);color:var(--t-green-d)}' +
 '.trl-step.off{cursor:default;opacity:.6}' +
+/* השבוע הנוכחי כשהוא חופשה (8.99.686) — לא דהוי; מספיק שכתוב "חופשה", והמילה נכנסת בעיגול. */
+'.trl-step.off.cur{opacity:1}' +
+'.trl .trl-step.off.cur .trl-dot{font-size:.7rem;font-weight:800}' +
+'.trl-step.off.cur .trl-p{color:var(--t-ink)}' +
 '.trl-step.off .trl-dot{border-style:dashed;font-size:.62rem;font-weight:700;' +
   'width:34px;height:34px;margin-inline-start:5px}' +
 '.trl-step.siyum .trl-dot{border-color:var(--t-gold);color:var(--t-gold);font-size:.6rem;' +

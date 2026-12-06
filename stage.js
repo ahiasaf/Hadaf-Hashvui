@@ -161,20 +161,17 @@ function StOffArt(kind, t) {
     '<rect width="320" height="180" fill="url(#'+u+'bg)"/>';
   [[22,20,1.2],[58,44,.8],[96,16,1],[140,30,.7],[178,14,1.1],[292,24,1],[306,70,.7],[30,150,.8],[150,162,.7],[118,128,.6],[300,150,.9]]
     .forEach(function (c) { s += '<circle cx="' + c[0] + '" cy="' + c[1] + '" r="' + c[2] + '" fill="#fff" opacity=".7"/>'; });
-  /* הכיתוב למעלה; מתחתיו הטלפון של הדף האינטראקטיבי (8.99.682, phone-t — בלי הרקע הלבן) והסביבון. */
-  s += '<circle cx="232" cy="112" r="60" fill="url(#'+u+'l)"/><circle cx="92" cy="112" r="58" fill="url(#'+u+'l)" opacity=".7"/>' +
-       '<image href="weekpics/phone-t.webp" x="52" y="50" width="80" height="121" preserveAspectRatio="xMidYMid meet"/>' +
-       '<ellipse cx="236" cy="168" rx="24" ry="4" fill="#000" opacity=".35"/>' +
-       '<g transform="translate(232 112) rotate(-14) scale(.68)">' +
+  s += '<circle cx="226" cy="88" r="78" fill="url(#'+u+'l)"/>' +
+       '<ellipse cx="232" cy="160" rx="34" ry="5" fill="#000" opacity=".35"/>' +
+       '<g transform="translate(226 86) rotate(-14)">' +
        '<rect x="-6" y="-74" width="12" height="30" rx="5" fill="url(#'+u+'g)"/>' +
        '<path d="M-36 -48 H36 Q42 -48 42 -42 V12 L0 64 L-42 12 V-42 Q-42 -48 -36 -48 Z" fill="url(#'+u+'g)"/>' +
        '<path d="M24 -48 H36 Q42 -48 42 -42 V12 L0 64 L24 16 Z" fill="url(#'+u+'d)" opacity=".85"/>' +
        '<path d="M-34 -40 V8" stroke="#fff8dc" stroke-width="3" stroke-linecap="round" opacity=".6"/>' +
        '<text x="-8" y="10" text-anchor="middle" font-size="46" font-weight="900" fill="#1c2756">\u05e0</text></g>' +
-       '<path d="M290 62 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3 Z" fill="#ffe28a"/>' +
-       '<path d="M150 70 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2 Z" fill="#ffe28a" opacity=".8"/>' +
-       '<path d="M30 132 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2 Z" fill="#ffe28a" opacity=".7"/>';
-  if (t) s += '<text x="160" y="36" text-anchor="middle" direction="rtl" font-size="24" font-weight="800" fill="url(#'+u+'g)">' +
+       '<path d="M282 46 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3 Z" fill="#ffe28a"/>' +
+       '<path d="M170 58 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2 Z" fill="#ffe28a" opacity=".8"/>';
+  if (t) s += '<text x="92" y="98" text-anchor="middle" direction="rtl" font-size="25" font-weight="800" fill="url(#'+u+'g)">' +
               StEsc(t) + '</text>';
   return s + '</svg>';
 }

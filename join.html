@@ -4593,6 +4593,7 @@ function hnkHtml(tk, guest) {
   var cur = HnkCur(), n = cur < 0 ? 8 : HNK_DAYS[cur][0], d = cur < 0 ? '' : HNK_DAYS[cur][1];
   var h = '<img class="hk-art" src="chanuka-home.jpg" alt="" onerror="this.parentNode.removeChild(this)">' +
     '<p class="hk-h">' + esc(UI.hnkH) + '</p>' + (UI.hnkSub ? '<p class="hk-sub">' + esc(UI.hnkSub) + '</p>' : '') +
+    (UI.hnkSub2 ? '<p class="hk-sub">' + esc(UI.hnkSub2) + '</p>' : '') +
     hnkSvg(n, cur, tk);
   if (cur < 0) return h + '<p class="hk-t">' + esc(UI.hnkEnd) + '</p>';
   var nn = String(UI.hnkOrd || '').split(',')[n - 1] || n;
