@@ -284,6 +284,8 @@ jobs:
           if [ -n "${READ_KEY:-}" ]; then
             curl -sL -m 60 -o ast.txt "$U?raffle=autost&key=$READ_KEY&fill=1&t=$(date +%s)" || true
             echo "הגרלות אוטומטיות: $(head -c 400 ast.txt)"
+            curl -sL -m 60 -o mss.txt "$U?challenge=msst&key=$READ_KEY&t=$(date +%s)" || true
+            echo "הגרלות השולחנות: $(head -c 1500 mss.txt)"
           fi
           # צמאה (SCRIPT_VERSION 261): תווית "הדף השבועי" — מספרים בלבד, בלי שמות.
           if [ -n "${READ_KEY:-}" ]; then
@@ -308,6 +310,10 @@ jobs:
           C=$(ask "hq=bdn"); echo "חידון חנוכה: $(head -c 200 out.txt)"
           C=$(ask "raffle=autost"); echo "autost בלי סיסמה → $(head -c 80 out.txt)"
           grep -q '"status":"denied"' out.txt || { echo "::error::autost בלי סיסמה לא נדחה"; FAIL=1; }
+          # הגרלה אחת בשבוע · ביטול אחרי פרסום (8.99.683): בלי סיסמה — נדחה.
+          for q in "raffle=plist" "raffle=pvoid&rid=x&why=x" "raffle=pfix&rid=x&b=x" "raffle=dupok&id=Dx1234"; do
+            C=$(ask "$q"); grep -q '"status":"denied"' out.txt || { echo "::error::$q בלי סיסמה לא נדחה"; FAIL=1; }
+          done
           # המאגר הציבורי (8.99.465): רשימה בלי זיהוי, וכתיבה בלי סיסמה נדחית.
           C=$(ask "alon=list")
           echo "alon=list בלי זיהוי → HTTP $C · $(head -c 200 out.txt | tr '\n' ' ')"

@@ -3853,20 +3853,19 @@ function ownB64FromBuf_(buf) {
   return btoa(bin);
 }
 function ownUploadVerify_(path, tries, cb) {
+  /* 8.99.682: דרך הסקריפט, עם הטוקן — לא GitHub ישירות בלי סיסמה. */
   var slash = path.lastIndexOf('/'), dir = path.slice(0, slash), name = path.slice(slash + 1);
-  fetch('https://api.github.com/repos/' + REPO + '/contents/' +
-        dir.split('/').map(encodeURIComponent).join('/') + '?ref=main&t=' + Date.now())
-    .then(function (r) { return r.ok ? r.json() : []; })
+  var again = function () {
+    if (tries < 5) { setTimeout(function () { ownUploadVerify_(path, tries + 1, cb); }, 2200); return; }
+    cb(false);
+  };
+  jsonp(API + (API.indexOf('?') < 0 ? '?' : '&') + 'ghls=' + encodeURIComponent(dir) +
+        '&key=' + encodeURIComponent(cfgReadKey_()) + '&t=' + Date.now())
     .then(function (j) {
-      var have = (j || []).some(function (f) { return f.name === name; });
-      if (have) { cb(true); return; }
-      if (tries < 5) { setTimeout(function () { ownUploadVerify_(path, tries + 1, cb); }, 2200); return; }
-      cb(false);
+      if (j && j.status === 'ok' && Array.isArray(j.files) && j.files.indexOf(name) >= 0) { cb(true); return; }
+      again();
     })
-    .catch(function () {
-      if (tries < 5) { setTimeout(function () { ownUploadVerify_(path, tries + 1, cb); }, 2200); return; }
-      cb(false);
-    });
+    .catch(again);
 }
 function ownUploadNext_(n, list, i, failed, done) {
   if (i >= list.length) { done(failed); return; }

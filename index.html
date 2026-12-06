@@ -3286,7 +3286,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.682';
+var APP_VERSION = '8.99.685';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -14847,12 +14847,22 @@ function vtLoad() {
         if (v && v.st === 'in' && v.c && !v.sn && !v.snt) send.push(x);
       });
     });
-    VT = { send: send, wait: wait };
+    VT = { send: send, wait: wait, dup: d.dup || [] };
     admBell();
     if (admTab === 'hot') pplSet('hot-body', admHotHtml());
   }, function () {});
 }
-function vtItems() { return VT && (VT.send.length || VT.wait.length) ? VT : null; }
+function vtItems() { return VT && (VT.send.length || VT.wait.length || (VT.dup || []).length) ? VT : null; }
+/* הגרלה שנחסמה — "ראיתי" (8.99.683). */
+function dupOk(id) {
+  var key = (CFG.readKey || '').trim();
+  if (!key || !VT) return;
+  VT.dup = (VT.dup || []).filter(function (x) { return x.id !== id; });
+  admBell();
+  scriptGet({ raffle: 'dupok', key: key, id: id }).then(function () {}, function () {});
+  if (admTab === 'hot') pplSet('hot-body', admHotHtml());
+}
+function rplDupGo() { RPL.open = true; RPL.list = null; rplLoad(); admSubGo('lottery'); }
 function vtDmy(iso) {
   var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
   return m ? (+m[3]) + '.' + (+m[2]) + '.' + m[1] : '';
@@ -14908,6 +14918,15 @@ function vtCpTx(vid) {
 }
 function vtHtml(L) {
   var h = '';
+  if ((L.dup || []).length) {
+    h += '<div class="adm-card hot-sec" id="hot-dup" style="margin-bottom:11px"><h4>' + esc(UI.hotDup) + '</h4><p>' + esc(UI.hotDupP) + '</p>' +
+      L.dup.map(function (x) {
+        return '<div class="need"><div class="need-m"><b>' + esc(fill(UI.hotDupLine, { kind: x.kind, sun: vtDmy(x.sun) || fill(UI.hotDupWk, { wk: x.wk }), at: sheetAgo(x.at) || '', who: x.who })) +
+          '</b></div>' + (x.det ? '<div class="need-t">' + esc(x.det) + '</div>' : '') +
+          '<div class="yr-ch" style="margin-top:8px"><button class="yr-c on" type="button" onclick="rplDupGo()">' + esc(UI.hotDupGo) + '</button>' +
+          '<button class="yr-c" type="button" onclick="dupOk(\'' + esc(x.id) + '\')">✓ ' + esc(UI.hotDupOk) + '</button></div></div>';
+      }).join('') + '</div>';
+  }
   if (L.send.length) {
     h += '<div class="adm-card hot-sec" id="hot-vt" style="margin-bottom:11px"><h4>' + esc(fill(UI.hotVch, { n: L.send.length })) + '</h4>' +
       L.send.map(function (x) {
@@ -14961,7 +14980,7 @@ function chDueLine(x) {
 /* המספר האדום על הפעמון — כמה דברים מחכים ב"דחוף". */
 function admBell() {
   var L = admHotList(), n = L.fail.length + L.help.length + L.acc.length + L.calls.length + (L.ch ? 1 : 0) +
-    (L.vt ? L.vt.send.length + (L.vt.wait.length ? 1 : 0) : 0);
+    (L.vt ? L.vt.send.length + (L.vt.wait.length ? 1 : 0) + (L.vt.dup || []).length : 0);
   var e = document.getElementById('adm-bell-n');
   if (!e) return;
   var t = n ? String(n) : '';
@@ -16922,6 +16941,75 @@ function rafAutoGo() {
     if (rafLoaded) { rafD = null; rafA = null; rafPs = null; rafTx = null; rafP = null; setTimeout(rafLoad, 0); }
   });
 }
+/* ============================================================
+   הגרלות שנערכו — ביטול אחרי פרסום והודעת תיקון (8.99.683).
+   ============================================================
+   ששת השבועות האחרונים (?raffle=plist). "ביטול" — רק במפורש, עם סיבה ו"ביטול · 4":
+   הזוכים יוצאים מהספירה, השוברים שכבר שויכו לא זזים. הודעת התיקון — רק אם אחיאסף כותב
+   ושולח, פעם אחת. */
+var RPL = { open: false, list: null, busy: false, msg: '', vo: '', why: '', ft: '', fb: '', vch: {} };
+function rplCall(p, then) {
+  var key = (CFG.readKey || '').trim();
+  if (!key) { RPL.msg = UI.rafNoKey; admPane(); return; }
+  p.key = key; RPL.busy = true; RPL.msg = ''; admPane();
+  scriptGet(p).then(function (d) {
+    RPL.busy = false;
+    if (!d || d.status !== 'ok') { RPL.msg = (d && d.message) || UI.rafNoAns; admPane(); return; }
+    then(d); admPane();
+  }, function () { RPL.busy = false; RPL.msg = UI.rafNoAns; admPane(); });
+}
+function rplLoad() { rplCall({ raffle: 'plist' }, function (d) { RPL.list = d.list || []; if (VT) { VT.dup = d.dup || VT.dup; admBell(); } }); }
+function rplGo() { RPL.open = !RPL.open; if (RPL.open && !RPL.list) rplLoad(); else admPane(); }
+function rplVo(rid) { RPL.vo = RPL.vo === rid ? '' : rid; RPL.why = ''; admPane(); }
+function rplVoid(rid) {
+  if (!RPL.why.trim()) return;
+  if (!SureLater(rplVoid, this, arguments)) return;
+  rplCall({ raffle: 'pvoid', rid: rid, why: RPL.why.trim(), who: 'רכז' }, function (d) {
+    RPL.vch[rid] = d.vch || 0; RPL.why = ''; rplLoad();
+  });
+}
+function rplFix(rid) {
+  if (!RPL.fb.trim()) return;
+  if (!SureLater(rplFix, this, arguments)) return;
+  rplCall({ raffle: 'pfix', rid: rid, t: RPL.ft.trim(), b: RPL.fb.trim() }, function () { RPL.ft = ''; RPL.fb = ''; rplLoad(); });
+}
+function rplHtml(dis) {
+  var h = '<button class="btn g" style="margin-top:8px" onclick="rplGo()">' + esc(UI.rplOpen) + '</button>';
+  if (!RPL.open) return h;
+  h += '<p class="h">' + esc(UI.rplP) + '</p>';
+  if (RPL.msg) h += '<div class="cond" style="margin-top:8px">' + esc(RPL.msg) + '</div>';
+  if (!RPL.list) return h + '<p class="h">' + esc(UI.rplLoad) + '</p>';
+  if (!RPL.list.length) return h + '<p class="h">' + esc(UI.rplNone) + '</p>';
+  var bz = RPL.busy ? ' disabled' : '';
+  return h + RPL.list.map(function (x) {
+    var r = '<div class="need"><div class="need-m"><b>' + esc(fill(UI.rplRow, { wk: x.wk, k: UI['rplK' + x.kind] || x.kind, n: x.n, st: x.st })) + '</b>' +
+      (x.pubAt ? ' · ' + esc(vtDmy(x.pubAt)) : '') + '</div>' +
+      '<div class="need-t">' + esc(x.names.join(' · ')) + '</div>';
+    if (x.dup) r += '<div class="need-w">' + esc(UI.rplDup) + '</div>';
+    if (x.st === 'פורסם') {
+      r += '<button class="lnk" style="display:block;margin-top:6px;color:var(--stop);font-weight:700;background:none;border:0;padding:0"' + bz +
+        ' onclick="rplVo(\'' + esc(x.rid) + '\')">' + esc(UI.rplVoid) + '</button>';
+      if (RPL.vo === x.rid) {
+        r += '<div class="fld" style="margin-top:8px"><div class="label">' + esc(UI.rplWhy) + '</div>' +
+          '<input id="rpl-why" type="text" value="' + esc(RPL.why) + '" oninput="RPL.why=this.value;var b=document.getElementById(\'rpl-vg\');if(b)b.disabled=!this.value.trim()"></div>' +
+          '<button id="rpl-vg" class="btn p" style="background:var(--stop)"' + (RPL.why.trim() ? bz : ' disabled') +
+          ' onclick="rplVoid(\'' + esc(x.rid) + '\')">' + esc(UI.rplVoidGo) + '</button>';
+      }
+    }
+    if (x.st === 'בוטל' && x.late) {
+      r += '<div class="need-w">' + esc(fill(UI.rplVoided, { why: x.why || '' })) + '</div>';
+      if (RPL.vch[x.rid]) r += '<p class="h">' + esc(fill(UI.rplVch, { n: RPL.vch[x.rid] })) + '</p>';
+      if (x.fx && x.fx.st === 'sent') r += '<p class="h"><b>' + esc(fill(UI.rplFixSent, { n: x.fx.n || '' })) + '</b></p>';
+      else {
+        r += '<div class="pp-h">' + esc(UI.rplFixH) + '</div>' +
+          '<div class="fld"><div class="label">' + esc(UI.rplFixT) + '</div><input id="rpl-ft-' + esc(x.rid) + '" type="text" value="' + esc(RPL.ft) + '" oninput="RPL.ft=this.value"></div>' +
+          '<div class="fld"><div class="label">' + esc(UI.rplFixB) + '</div><textarea id="rpl-fb-' + esc(x.rid) + '" rows="3" oninput="RPL.fb=this.value;var b=document.getElementById(\'rpl-fg-' + esc(x.rid) + '\');if(b)b.disabled=!this.value.trim()">' + esc(RPL.fb) + '</textarea></div>' +
+          '<button id="rpl-fg-' + esc(x.rid) + '" class="btn p"' + (RPL.fb.trim() ? bz : ' disabled') + ' onclick="rplFix(\'' + esc(x.rid) + '\')">' + esc(UI.rplFixGo) + '</button>';
+      }
+    }
+    return r + '</div>';
+  }).join('');
+}
 /* הגרלה כללית: `n` זוכים מכל הזכאים (rafGenDraw_ בשרת). */
 function rafGenDraw() {
   var n = parseInt(rafGenN, 10);
@@ -17375,12 +17463,14 @@ function hgSay(d) {
 }
 function hgListGo() {
   if (HG.busy) return;
-  HG.busy = true; admPane();
+  HG.busy = true; HG.lf = 0; admPane();
+  /* כישלון אינו "לא נטען עדיין" (8.99.683): קודם כל ציור טען שוב, ונכשל שוב — מאות פעמים בשנייה
+     כש-/api/hg לא ענה, והשדות במסך ההגרלה לא היו ניתנים להקלדה. עכשיו — "טעינה מחדש" בלחיצה. */
   hgCall({ op: 'list' }).then(function (d) {
     HG.busy = false;
-    if (d && d.status === 'ok') HG.list = d.list || []; else HG.msg = hgSay(d);
+    if (d && d.status === 'ok') HG.list = d.list || []; else { HG.msg = hgSay(d); HG.lf = 1; }
     admPane();
-  }, function () { HG.busy = false; HG.msg = hgSay(null); admPane(); });
+  }, function () { HG.busy = false; HG.msg = hgSay(null); HG.lf = 1; admPane(); });
 }
 function hgCpGo() {
   if (HG.busy) return;
@@ -17438,7 +17528,7 @@ function hgCopy(c) {
 }
 function hgCard() {
   var dis = HG.busy ? ' disabled' : '', h = '<div class="adm-card"><h4>' + esc(UI.hgH) + '</h4><p class="h">' + esc(UI.hgP) + '</p>';
-  if (HG.list === null && !HG.busy) setTimeout(hgListGo, 0);
+  if (HG.list === null && !HG.busy && !HG.lf) setTimeout(hgListGo, 0);
   h += '<button class="btn g" type="button"' + dis + ' onclick="hgCpGo()">' + esc(HG.busy ? UI.hgBusy : UI.hgCoupons) + '</button>';
   if (HG.cp) {
     h += '<div class="pp-h">' + esc(fill(UI.hgCouponsH, { n: HG.cp.length })) + '</div><div class="plist">' + HG.cp.map(function (o, i) {
@@ -17457,7 +17547,7 @@ function hgCard() {
   }
   if (HG.msg) h += '<div class="cond" style="margin-top:10px">' + esc(HG.msg) + '</div>';
   h += '<div class="pp-h">' + esc(UI.hgListH) + '</div>';
-  if (!HG.list) h += '<p class="h">' + esc(UI.hgBusy) + '</p>';
+  if (!HG.list) h += HG.lf ? '' : '<p class="h">' + esc(UI.hgBusy) + '</p>';
   else if (!HG.list.length) h += '<p class="h">' + esc(UI.hgNoList) + '</p>';
   else h += '<div class="plist">' + HG.list.map(function (r) {
     var st = r.st === 'הופק' ? UI.hgStOk : r.st === 'נכנס למלאי' ? UI.hgStIn : r.st === 'שגיאה' ? UI.hgStErr : UI.hgStSent;
@@ -17481,7 +17571,7 @@ function hgCard() {
     return '<div class="prow2 ' + (r.c ? 'ok' : 'warn') + '"><span class="pm">🎁</span><div style="flex:1"><b>' + esc(r.cn || r.cid) +
       (r.amt ? ' · ₪' + esc(r.amt) : '') + '</b><span>' + esc(st + ' · ' + vchDmy(r.at)) + '</span>' + b + '</div></div>';
   }).join('') + '</div>';
-  if (HG.list) h += '<button class="btn g" type="button" style="margin-top:8px"' + dis + ' onclick="hgListGo()">' + esc(UI.hgListLoad) + '</button>';
+  if (HG.list || HG.lf) h += '<button class="btn g" type="button" style="margin-top:8px"' + dis + ' onclick="hgListGo()">' + esc(UI.hgListLoad) + '</button>';
   if (HG.tech) h += '<details class="hx" style="margin-top:10px"><summary>' + esc(UI.hgRaw) + '</summary><p class="h" dir="ltr">' + esc(HG.tech) + '</p></details>';
   return h + '</div>';
 }
@@ -17954,7 +18044,7 @@ function admRaffle() {
        '<p class="h">' + esc(UI.rafZchNote) + '</p>' +
        /* תצוגת הרכז (8.99.485) — אותו עמוד, עם פרס, מצב שובר ווואטסאפ לכל זוכה. */
        '<a class="btn g" style="margin-top:6px" href="' + esc(zu + (zu.indexOf('?') < 0 ? '?' : '&') + 'r=1') + '">' + esc(UI.zchCoBtn) + '</a>';
-  h += '<details class="hx" style="margin-top:14px"><summary>' + esc(UI.rafAdvH) + '</summary>' + auBtn +
+  h += '<details class="hx" style="margin-top:14px"' + (RPL.open ? ' open' : '') + '><summary>' + esc(UI.rafAdvH) + '</summary>' + auBtn + rplHtml(dis) +
     '<button class="btn g" style="margin-top:8px"' + dis + ' onclick="rafModeGo(\'i\')">' + esc(UI.rafAdvOld) + '</button></details>';
   return h + msg + '</div>';
 }
@@ -21793,25 +21883,19 @@ function dkRmGo_(path, f, anch) {
   });
 }
 function dkRmCheck(path, f, tries, after) {
-  fetch('https://api.github.com/repos/' + REPO + '/contents/' +
-        path.split('/').map(encodeURIComponent).join('/') + '?ref=main&t=' + Date.now())
-    .then(function (r) {
-      if (r.status === 404) {
-        dkPool = (dkPool || []).filter(function (x) { return x !== f; });
-        /* קובץ שנמחק אינו יכול להישאר בבאנר. */
-        if (dkCover === path) { dkCover = ''; dkStash(); dkAutoSave_(); }
-        dkGoneStrip(path);
-        admPane(); dkRmMsg('ok', UI.dkRmOk);
-        if (after) after();
-        return;
-      }
-      if (tries < 5) { setTimeout(function () { dkRmCheck(path, f, tries + 1, after); }, 2200); return; }
-      dkRmMsg('bad', UI.dkRmBad);
-    })
-    .catch(function () {
-      if (tries < 5) { setTimeout(function () { dkRmCheck(path, f, tries + 1, after); }, 2200); return; }
-      dkRmMsg('bad', UI.dkRmBad);
-    });
+  dkHas(path).then(function (has) {
+    if (has === false) {
+      dkPool = (dkPool || []).filter(function (x) { return x !== f; });
+      /* קובץ שנמחק אינו יכול להישאר בבאנר. */
+      if (dkCover === path) { dkCover = ''; dkStash(); dkAutoSave_(); }
+      dkGoneStrip(path);
+      admPane(); dkRmMsg('ok', UI.dkRmOk);
+      if (after) after();
+      return;
+    }
+    if (tries < 5) { setTimeout(function () { dkRmCheck(path, f, tries + 1, after); }, 2200); return; }
+    dkRmMsg('bad', UI.dkRmBad);
+  });
 }
 function dkAdd(f) {
   dkAddSilent_(f);
@@ -21855,14 +21939,10 @@ function dkMissChk(img) {
   var p = img.getAttribute('data-p');
   if (!p || DK_MISS.hasOwnProperty(p)) return;
   DK_MISS[p] = 0;
-  fetch('https://api.github.com/repos/' + REPO + '/contents/' +
-        p.split('/').map(encodeURIComponent).join('/') + '?ref=main&t=' + Date.now())
-    .then(function (r) {
-      if (r.status === 404) { DK_MISS[p] = 1; admPane(); return; }
-      DK_MISS[p] = r.ok ? false : undefined;
-      if (DK_MISS[p] === undefined) delete DK_MISS[p];
-    })
-    .catch(function () { delete DK_MISS[p]; });
+  dkHas(p).then(function (has) {
+    if (has === false) { DK_MISS[p] = 1; admPane(); return; }
+    if (has === true) DK_MISS[p] = false; else delete DK_MISS[p];
+  });
 }
 /* אחרי מחיקה לצמיתות: הקובץ יוצא גם מהגיבויים של "↶ ביטול" ומהטיוטות
    שבמכשיר. אחרת "ביטול" (או טיוטה ישנה של שבוע אחר) מחזיר למצגת
@@ -21901,27 +21981,19 @@ function dkSetDir(v) {
   dkPool = null; dkStash(); admPane(); dkAsk();
 }
 
-/* מה באמת יושב בתיקייה. GitHub עונה לכל אתר ובלי סיסמה, והריפו
-   ציבורי ממילא. תשובה 404 = התיקייה עוד לא קיימת, וזה מצב חוקי
-   של שבוע שטרם הועלתה לו מצגת. */
-/* שמות הקבצים בתיקייה: קודם GitHub ישירות, ואם לא ענה (מכסה של 60
-   בשעה לכתובת — ברשת סלולרית משותפת לרבים) — דרך הסקריפט, עם הטוקן
-   (8.99.672). מחזיר מערך שמות, [] לתיקייה שאינה קיימת, null בכישלון. */
+/* שמות הקבצים בתיקייה — מערך, [] לתיקייה שאינה קיימת, null בכישלון. */
 function dkLs(dir) {
-  var viaScript = function () {
-    if (!CFG.readKey) return null;
-    return scriptGet({ ghls: dir, key: (CFG.readKey || '').trim(), t: Date.now() })
-      .then(function (j) { return j && j.status === 'ok' && Array.isArray(j.files) ? j.files : null; })
-      .catch(function () { return null; });
-  };
-  return fetch('https://api.github.com/repos/' + REPO + '/contents/' +
-        dir.split('/').map(encodeURIComponent).join('/') + '?ref=main&t=' + Date.now())
-    .then(function (r) { return r.status === 404 ? [] : (r.ok ? r.json() : null); })
-    .then(function (j) {
-      if (!Array.isArray(j)) return viaScript();
-      return j.filter(function (f) { return f.type === 'file'; }).map(function (f) { return f.name; });
-    })
-    .catch(function () { return viaScript(); });
+  /* 8.99.682: רק דרך הסקריפט, עם הטוקן — לא GitHub ישירות בלי סיסמה.
+     כך זה עובד גם כשהריפו פרטי, ובלי מכסת 60 בשעה. */
+  if (!CFG.readKey) return Promise.resolve(null);
+  return scriptGet({ ghls: dir, key: (CFG.readKey || '').trim(), t: Date.now() })
+    .then(function (j) { return j && j.status === 'ok' && Array.isArray(j.files) ? j.files : null; })
+    .catch(function () { return null; });
+}
+/* קובץ אחד: true קיים · false אינו · null — לא ידוע (רשת/סיסמה). */
+function dkHas(path) {
+  var k = path.lastIndexOf('/'), dir = path.slice(0, k), name = path.slice(k + 1);
+  return dkLs(dir).then(function (l) { return l ? l.indexOf(name) >= 0 : null; });
 }
 /* שקפים שנשלחו מהמכשיר הזה ועוד לא נכנסו למצגת. הבדיקה שאחרי ההעלאה
    יכולה להיקטע (מכסה, יציאה מהמסך, רשת) — והשקף נשאר בתיקייה בלי
