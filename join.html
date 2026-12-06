@@ -4869,14 +4869,15 @@ function stOff(guest) {
     if (i > wi && nx < 0) nx = i;
   }
   if (first < 0) return null;
+  var art = nm === 'חנוכה' ? 'dreidel' : '';
   if (guest) {
     return { h: nm ? tpl(UI.offGuestH, { n: nm }) : UI.offGuestH0,
              p: tpl(UI.offGuestP, { d: cal[first][2] }),
-             go: 'stOffJoin()', lbl: UI.offGuestGo, alt: 1 };
+             go: 'stOffJoin()', lbl: UI.offGuestGo, alt: 1, art: art, artT: UI.offArtHnk };
   }
   var w = miss >= 0 ? miss : first;
   return { h: nm ? tpl(UI.offH, { n: nm }) : UI.offH0, p: UI.offP,
-           go: 'stOffGo(' + w + ')', lbl: tpl(miss >= 0 ? UI.offFill : UI.offRev, { d: cal[w][2] }), alt: 1,
+           go: 'stOffGo(' + w + ')', lbl: tpl(miss >= 0 ? UI.offFill : UI.offRev, { d: cal[w][2] }), alt: 1, art: art, artT: UI.offArtHnk,
            rest: nx < 0 ? '' : tpl(nx === wi + 1 ? UI.offRest1 : UI.offRestL, { d: cal[nx][2], p: cal[nx][1] }) };
 }
 function stOffGo(w) {

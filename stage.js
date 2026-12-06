@@ -105,6 +105,7 @@ function StageHtml(o) {
     s += '<div class="eyebrow">' + StEsc(when) + '<s></s></div>' +
          '<h2>' + StEsc(of.h) + '</h2>' +
          (of.p ? '<div class="meta" style="opacity:.85">' + StEsc(of.p) + '</div>' : '') +
+         (of.art ? '<div class="showcase"><div class="frame">' + StOffArt(of.art, of.artT) + '</div></div>' : '') +
          '<div class="acts' + (of.alt ? '' : ' solo') + '">' +
          (of.go ? '<button class="go" onclick="' + of.go + '">' + StEsc(of.lbl) + '</button>' : '') +
          (of.alt ? '<button class="alt" onclick="' + call(o.trail) + '">' + StEsc(UI.trackBtn) + '</button>' : '') +
@@ -142,6 +143,40 @@ function StageHtml(o) {
   }
   return s + '</div>';
 }
+
+/* ציור לשבוע חופשי (8.99.681) — במקום השקף. 'dreidel' = סביבון זהב (חנוכה), באותו סגנון של
+   החנוכייה בבאנר המבצע (hnkSvg ב-join.html). t = הכיתוב (UI.offArtHnk, ריק = בלי). */
+function StOffArt(kind, t) {
+  if (kind !== 'dreidel') return '';
+  /* מזהים ייחודיים לכל ציור: הבמה נבנית פעמיים בעמוד (אחת מוסתרת), והגרדיאנט של העותק
+     המוסתר לא מצויר — עם אותו מזהה גם הגלוי נשאר בלי צבע. */
+  var u = 'so' + (++StOffArt.n) + '_';
+  var s = '<svg viewBox="0 0 320 180" style="display:block;width:100%;aspect-ratio:16/9" aria-hidden="true"><defs>' +
+    '<linearGradient id="'+u+'bg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#26357a"/><stop offset="1" stop-color="#0f1638"/></linearGradient>' +
+    '<linearGradient id="'+u+'g" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#fff0b8"/>' +
+    '<stop offset=".5" stop-color="#e2b34a"/><stop offset="1" stop-color="#a87422"/></linearGradient>' +
+    '<linearGradient id="'+u+'d" x1="0" x2="1"><stop offset="0" stop-color="#b8862e"/><stop offset="1" stop-color="#7a5418"/></linearGradient>' +
+    '<radialGradient id="'+u+'l" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd76a" stop-opacity=".45"/>' +
+    '<stop offset="1" stop-color="#ffd76a" stop-opacity="0"/></radialGradient></defs>' +
+    '<rect width="320" height="180" fill="url(#'+u+'bg)"/>';
+  [[22,20,1.2],[58,44,.8],[96,16,1],[140,30,.7],[178,14,1.1],[292,24,1],[306,70,.7],[30,150,.8],[150,162,.7],[118,128,.6],[300,150,.9]]
+    .forEach(function (c) { s += '<circle cx="' + c[0] + '" cy="' + c[1] + '" r="' + c[2] + '" fill="#fff" opacity=".7"/>'; });
+  s += '<circle cx="226" cy="88" r="78" fill="url(#'+u+'l)"/>' +
+       '<ellipse cx="232" cy="160" rx="34" ry="5" fill="#000" opacity=".35"/>' +
+       '<g transform="translate(226 86) rotate(-14)">' +
+       '<rect x="-6" y="-74" width="12" height="30" rx="5" fill="url(#'+u+'g)"/>' +
+       '<path d="M-36 -48 H36 Q42 -48 42 -42 V12 L0 64 L-42 12 V-42 Q-42 -48 -36 -48 Z" fill="url(#'+u+'g)"/>' +
+       '<path d="M24 -48 H36 Q42 -48 42 -42 V12 L0 64 L24 16 Z" fill="url(#'+u+'d)" opacity=".85"/>' +
+       '<path d="M-34 -40 V8" stroke="#fff8dc" stroke-width="3" stroke-linecap="round" opacity=".6"/>' +
+       '<text x="-8" y="10" text-anchor="middle" font-size="46" font-weight="900" fill="#1c2756">\u05e0</text></g>' +
+       '<path d="M282 46 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3 Z" fill="#ffe28a"/>' +
+       '<path d="M170 58 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2 Z" fill="#ffe28a" opacity=".8"/>';
+  if (t) s += '<text x="92" y="98" text-anchor="middle" direction="rtl" font-size="25" font-weight="800" fill="url(#'+u+'g)">' +
+              StEsc(t) + '</text>';
+  return s + '</svg>';
+}
+
+StOffArt.n = 0;
 
 /* פס המסלול השנתי — אותו אחד שמתחת לבמה במסך הראשי.
    o.go — שם פונקציה, או כתובת כשמדובר בקישור בין עמודים.
