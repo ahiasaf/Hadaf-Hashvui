@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 325;
+var SCRIPT_VERSION = 326;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -499,6 +499,25 @@ function tmRows_(wins) {
 }
 var TM_COLS_ = ['חלון (10 דק\')', 'נתיב', 'בקשות', 'ממוצע (שנ\')', 'מקסימום (שנ\')', 'מעל 10 שנ\'',
                 'מעל 20 שנ\'', 'המתנה לנעילה (ממוצע שנ\')'];
+function tmHist_(f) {
+  var rows = [];
+  try {
+    var sh = sheet_(TM_TAB_), n = sh.getLastRow();
+    if (n > 1) rows = sh.getRange(2, 1, n - 1, TM_COLS_.length).getValues().map(function (r) {
+      var w = r[0] instanceof Date ? Utilities.formatDate(r[0], 'Asia/Jerusalem', 'yyyy-MM-dd HH:mm') : String(r[0]);
+      return [w].concat(r.slice(1));
+    });
+  } catch (x) {}
+  rows = rows.concat(tmRows_(tmWins_(false)));
+  var tot = {}, hit = {}, out = [];
+  rows.forEach(function (r) {
+    tot[r[0]] = (tot[r[0]] || 0) + (+r[2] || 0);
+    if (String(r[1]).indexOf(f) === 0) { hit[r[0]] = 1; out.push(r); }
+  });
+  var T = [];
+  for (var w in hit) T.push([w, tot[w]]);
+  return { status: 'ok', cols: TM_COLS_, rows: out, tot: T };
+}
 /* בטריגר השעתי: חלונות שנסגרו ועוד לא נכתבו — ללשונית הפרטית. */
 function tmFlush_() {
   var P = PropertiesService.getScriptProperties(), last = +(P.getProperty('TM_LAST') || 0);
@@ -1676,6 +1695,10 @@ function doGetMain_(e) {
   /* מדידת הזמנים — ניהול בלבד (tmNote_). */
   if (e && e.parameter && e.parameter.tm) {
     if (!READ_KEY || String(e.parameter.key || '') !== READ_KEY) return reply_(e, { status: 'denied', message: 'אין הרשאה' });
+    /* `f=hqg` (8.99.690) — גם ההיסטוריה מהלשונית "זמני שרת": השורות שהנתיב שלהן מתחיל ב-f, ולכל
+       חלון כזה סך כל הבקשות לשרת (העומס הכללי באותן דקות). קריאה בלבד. */
+    var tf = String(e.parameter.f || '');
+    if (/^[a-z:]{2,20}$/.test(tf)) return reply_(e, tmHist_(tf));
     return reply_(e, { status: 'ok', cols: TM_COLS_, rows: tmRows_(tmWins_(false)) });
   }
   /* הורים — כמה רשומים, למדו ונתנו כרטיס (8.99.412). ניהול בלבד. */
@@ -23845,6 +23868,13 @@ function hqgAns_(code, qi, ids) {
 function hqgTop_(G, sc, n) {
   return hqgRank_(sc).slice(0, n).map(function (x) { return { n: G.names[x.i], p: x.p }; });
 }
+/* מדידה מהטלפון (8.99.690): בדיקות מצב שנכשלו (`nf`) והפער הארוך בלי מצב (`mg`, שניות) — ספירות בלבד. */
+function hqgFe_(P) {
+  var nf = Math.min(+P.nf || 0, 999), mg = +P.mg || 0, o = {};
+  if (nf > 0) { o['hqgfe:nf'] = nf; o['hqgfe:dev'] = 1; }
+  if (mg >= 5) o['hqgfe:gap' + (mg < 10 ? '5-9' : mg < 20 ? '10-19' : mg < 60 ? '20-59' : '60+')] = 1;
+  if (Object.keys(o).length) tmBump_(o);
+}
 function hqgRoute_(P) {
   var op = String(P.hqg || ''), code = String(P.g || '').replace(/\D/g, '').slice(0, 6);
   if (op === 'bdn') return { status: 'ok', np: hqPubQs_().length };
@@ -23941,6 +23971,7 @@ function hqgRoute_(P) {
   }
   var mine = hqgC_().get(jk);
   if (mine !== tok) return { status: 'kick' };
+  if (op === 'ans' || op === 'ps') hqgFe_(P);
   var now2 = Date.now();
   if (op === 'ans') {
     if (G2.ph !== 'q' || +P.q !== G2.qi) return { status: 'late' };

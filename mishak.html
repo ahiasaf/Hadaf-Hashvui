@@ -154,10 +154,18 @@ h1{font-size:1.6rem;font-weight:900;color:var(--gold-l);text-align:center}
 .spin{display:inline-block;width:36px;height:36px;border:4px solid rgba(255,255,255,.25);border-top-color:var(--gold);border-radius:50%;animation:sp 1s linear infinite;margin-top:14px}
 @keyframes sp{to{transform:rotate(360deg)}}
 .who{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:.95rem;opacity:.9}
+/* הזמנה לדף האינטראקטיבי (8.99.690) — בכל מסך של התלמיד, ובמסך הפתיחה של המארח. לשונית חדשה: המשחק ממשיך. */
+.hj{display:flex;align-items:center;gap:14px;background:#fff;color:var(--ink);border-radius:18px;padding:12px 14px;margin:24px auto 0;max-width:32rem;text-align:right}
+.hj img{flex:none;width:72px;height:auto}
+.hj-b{flex:1;min-width:0}
+.hj-b b{display:block;font-size:1.02rem;font-weight:900;color:var(--navy);line-height:1.3}
+.hj-go{display:block;margin-top:8px;padding:12px;border-radius:12px;text-align:center;font-weight:800;color:#fff;text-decoration:none;
+  background:linear-gradient(140deg,#467B1A,#3A6615);box-shadow:0 4px 12px rgba(74,130,28,.3)}
+.hj-w{display:block;margin-top:6px;padding:4px;text-align:center;font-size:.92rem;font-weight:700;color:var(--ink-2);text-decoration:underline}
 </style>
 </head>
 <body>
-<main class="wrap"><div id="scr"></div></main>
+<main class="wrap"><div id="scr"></div><div id="hj"></div></main>
 <div class="net" id="net" hidden></div>
 <div class="yt" id="ytw" hidden><div class="box"><div id="yt"></div></div><button type="button" id="ytb"></button></div>
 <script src="data.js"></script>
@@ -201,12 +209,18 @@ function tmo(p, ms) {
     p.then(function (v) { clearTimeout(t); ok(v); }, function (e) { clearTimeout(t); no(e); });
   });
 }
+/* 8.99.690: טלפון שהפנייה הישירה לגוגל נכשלה אצלו (סינון, רשת) — מכאן והלאה קודם דרך האתר
+   (/api/gs, `df:gsVia` המשותף לכל האפליקציה), ולא מחכה שוב לזמן הקצוב בכל בקשה. */
 function get(q, ms) {
   var u = api();
   var j = function (r) { if (!r.ok) throw new Error('http'); return r.json(); };
-  return tmo(fetch(u + (u.indexOf('?') < 0 ? '?' : '&') + q + '&t=' + Date.now()).then(j), ms || 15000)['catch'](function () {
-    if (!viaOk()) throw new Error('net');
-    return tmo(fetch('/api/gs?' + q + '&t=' + Date.now()).then(j), ms || 15000);
+  var d = function () { return tmo(fetch(u + (u.indexOf('?') < 0 ? '?' : '&') + q + '&t=' + Date.now()).then(j), ms || 15000); };
+  if (!viaOk()) return d();
+  var v = function () { return tmo(fetch('/api/gs?' + q + '&t=' + Date.now()).then(j), ms || 15000); };
+  var via = /(^|&)(key|vk)=/.test(q) ? false : (typeof GsViaOn === 'function' && GsViaOn());
+  return (via ? v : d)()['catch'](function () {
+    if (!/(^|&)(key|vk)=/.test(q) && typeof GsViaSet === 'function') GsViaSet(!via);
+    return (via ? d : v)();
   });
 }
 function enc(o) {
@@ -239,6 +253,15 @@ function menorah(lit) {
     h += '<path class="fl' + (j < lit ? '' : ' off') + '" style="animation-delay:' + (j * 0.13) + 's" d="M' + x + ' 32c-6-6-4-12 0-16 4 4 6 10 0 16z"/>';
   }
   return h + '</svg>';
+}
+
+/* הזמנה לדף האינטראקטיבי — הטלפון, שורה, "אני מצטרף", ומתחתיו קישור להדגמה (/hatzaga?from=hg). */
+function hjHtml() {
+  if (!UI.hgJoinApp) return '';
+  return '<div class="hj"><img src="weekpics/phone.webp" alt=""><div class="hj-b"><b>' + esc(UI.hgJoinApp) + '</b>' +
+    '<a class="hj-go" href="' + PageUrl('join') + '?inst=lapid&go=1" target="_blank" rel="noopener">' + esc(JOIN.goBtn + ' ←') + '</a>' +
+    (UI.hgJoinWhat ? '<a class="hj-w" href="' + PageUrl('hatzaga') + '?from=hg" target="_blank" rel="noopener">' + esc(UI.hgJoinWhat) + '</a>' : '') +
+    '</div></div>';
 }
 
 if (HOST) host(); else player();
@@ -311,7 +334,7 @@ function host() {
       return '<button type="button" data-n="' + n + '"' + (n === H.n ? ' class="on"' : '') + '>' + (n === NQ && ns.length > 1 ? esc(tp(UI.hgAll, { n: n })) : n) + '</button>';
     }).join('') + '</div></div>' +
       '<button class="big" id="mk" type="button"' + (H.gr && H.cl ? '' : ' disabled') + '>' + esc(UI.hgCreate) + '</button>' +
-      (err ? '<p class="err">' + esc(err) + '</p>' : '') + '</div>';
+      (err ? '<p class="err">' + esc(err) + '</p>' : '') + hjHtml() + '</div>';
     paint(h);
     each('[data-g]', function (b) { b.onclick = function () { var g = b.getAttribute('data-g'); if (g !== H.gr) { H.gr = g; H.cl = ''; } setPaint(); }; });
     each('[data-c]', function (b) { b.onclick = function () { H.cl = b.getAttribute('data-c'); setPaint(); }; });
@@ -490,6 +513,7 @@ function player() {
   var CODE = String(QS.g || '').replace(/\D/g, ''), ME = lj('df:hgMe'), PT = 0, TK = 0, ST = null, LIVE = false;
   if (ME && ME.g !== CODE) ME = null;
   function stop() { clearTimeout(PT); clearInterval(TK); }
+  $('hj').innerHTML = hjHtml();
 
   function enter(err) {
     stop(); LIVE = false;
@@ -503,7 +527,7 @@ function player() {
   }
   function names() {
     stop(); LIVE = false; say(UI.hqLoad);
-    get('hqg=pj&g=' + CODE).then(function (d) {
+    get('hqg=pj&g=' + CODE, 8000).then(function (d) {
       if (d && d.status === 'none') return enter(UI.hgPBad);
       if (!d || d.status !== 'ok') throw new Error('bad');
       try { history.replaceState(null, '', '?g=' + CODE); } catch (e) {}
@@ -516,7 +540,7 @@ function player() {
   }
   function join(i, n) {
     var tk = (ME && ME.tk) || (Date.now().toString(36) + Math.random().toString(36).slice(2, 10));
-    get('hqg=join&' + enc({ g: CODE, i: i, tk: tk })).then(function (d) {
+    get('hqg=join&' + enc({ g: CODE, i: i, tk: tk }), 8000).then(function (d) {
       if (d && d.status === 'none') return enter(UI.hgPBad);
       if (!d || d.status !== 'ok') throw new Error('bad');
       ME = { g: CODE, i: i, tk: tk, n: d.n || n };
@@ -534,6 +558,20 @@ function player() {
      הזמנים מוחלטים בשעון השרת; הטלפון מתקן לפי ההפרש מהשעון שלו (OFFS). */
   var SEQ = 0, INF = 0, LASTNOW = 0, OFFS = [], CACHED = false, VIABAD = 0, SCRK = '', PEND = -1, LATE = -1;
   var MYA = {};
+  /* מדידה (8.99.690): כמה בדיקות מצב נכשלו, והפער הארוך ביותר בלי מצב — יוצאים רק עם התשובה /
+     הבדיקה האישית הבאה (בלי בקשה נוספת), ונספרים בשרת ב"זמני שרת" (hqgfe:*). */
+  var FE = { nf: 0, mg: 0, ok: 0, sent: null };
+  function feQ(o) {
+    var g = FE.ok ? Date.now() - FE.ok : 0, mg = Math.max(FE.mg, g);
+    if (FE.nf) o.nf = FE.nf;
+    if (mg >= 5000) o.mg = Math.round(mg / 1000);
+    FE.sent = { nf: FE.nf, mg: FE.mg };
+    return o;
+  }
+  function feSent(d) {
+    if (!d || !FE.sent || (d.status !== 'ok' && d.status !== 'late')) return;
+    FE.nf = Math.max(0, FE.nf - FE.sent.nf); if (FE.mg <= FE.sent.mg) FE.mg = 0; FE.sent = null;
+  }
   function myKey() { return 'df:hgA:' + CODE + ':' + (ME ? ME.i : ''); }
   function off() { return OFFS.length ? Math.max.apply(null, OFFS) : 0; }
   function sample(srvNow, ageS) {
@@ -568,10 +606,13 @@ function player() {
       if (d.status === 'none') { LIVE = false; lset('df:hgMe', null); return enter(UI.hgPBad); }
       if (d.status !== 'ok') throw new Error('bad');
       sample(d.now, d._age);
+      var tn = Date.now();
+      if (FE.ok && tn - FE.ok > FE.mg) FE.mg = tn - FE.ok;
+      FE.ok = tn;
       netOk();
       if (d.now < LASTNOW) return;
       LASTNOW = d.now; ST = d; render(d);
-    })['catch'](netBad).then(function () {
+    })['catch'](function () { FE.nf++; netBad(); }).then(function () {
       if (my !== SEQ) return;
       INF = 0;
       if (LIVE && (!ST || ST.ph !== 'end')) soon(gap());
@@ -579,7 +620,8 @@ function player() {
   }
   /* בדיקה אישית (מי בשם הזה, ומה ענית) — בכניסה ובחזרה למסך בלבד. */
   function check() {
-    get('hqg=ps&' + enc({ g: CODE, i: ME.i, tk: ME.tk }), 6000).then(function (d) {
+    get('hqg=ps&' + enc(feQ({ g: CODE, i: ME.i, tk: ME.tk })), 6000).then(function (d) {
+      feSent(d);
       if (d && d.status === 'kick') return kick();
       if (!d || d.status !== 'ok') return;
       sample(d.now, 0);
@@ -592,7 +634,7 @@ function player() {
   }
   var WK = 0;
   function wakeSoft() { if (Date.now() - WK < 1000) return; WK = Date.now(); wake(); }
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) wakeSoft(); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) FE.ok = 0; else wakeSoft(); });
   window.addEventListener('online', wakeSoft);
   window.addEventListener('focus', wakeSoft);
   window.addEventListener('pageshow', wakeSoft);
@@ -659,7 +701,8 @@ function player() {
     function fin() { done = true; clearInterval(iv); PEND = -1; }
     function fire() {
       tries++;
-      get('hqg=ans&' + enc({ g: CODE, i: ME.i, tk: ME.tk, q: qi, o: o }), 8000).then(function (d) {
+      get('hqg=ans&' + enc(feQ({ g: CODE, i: ME.i, tk: ME.tk, q: qi, o: o })), 6000).then(function (d) {
+        feSent(d);
         if (done) return;
         netOk();
         if (d && d.status === 'kick') { fin(); return kick(); }

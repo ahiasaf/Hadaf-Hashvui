@@ -15,8 +15,11 @@
 <script>
 (function () {
   try {
-    ['prj:ls', 'prj:ss', 'prj:st'].forEach(function (k) { sessionStorage.removeItem(k); });
+    ['prj:ls', 'prj:ss', 'prj:st', 'prj:src'].forEach(function (k) { sessionStorage.removeItem(k); });
     sessionStorage.setItem('prj:on', '1');
+    /* מהמשחק בכיתה (8.99.690): בטלפון של תלמיד — בלי ברקוד, העתקה והתחלה מחדש, ו"אני מצטרף" יוצא להרשמה האמיתית. */
+    if (/[?&]from=hg(&|$)/.test(location.search)) sessionStorage.setItem('prj:src', 'hg');
+    else sessionStorage.removeItem('prj:src');
   } catch (e) {}
   location.replace((/\.html$/.test(location.pathname) ? 'join.html' : 'join') + '?prj=1');
 })();
