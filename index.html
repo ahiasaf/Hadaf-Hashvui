@@ -3286,7 +3286,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.688';
+var APP_VERSION = '8.99.689';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -19057,6 +19057,15 @@ function ltmLoad() {
     ltmPaint();
   }, function () { LTM.busy = false; LTM.msg = UI.hsaFail; ltmPaint(); });
 }
+/* נספר / לא נספר — לפי שבוע (8.99.689): דפים שלמים שהטלפון הכריע עליהם. */
+function ltmSg(L) {
+  if (!L || !L.length || !UI.ltSgH) return '';
+  return '<h4 style="margin-top:14px">' + esc(UI.ltSgH) + '</h4><div class="plist">' +
+    L.map(function (x) {
+      return '<div class="prow2"><div style="flex:1"><b>' + esc(fill(UI.ltSgW, { w: x.w })) +
+        '</b><span>' + esc(fill(UI.ltSgRow, { y: x.y, n: x.n })) + '</span></div></div>';
+    }).join('') + '</div>';
+}
 /* לפי דף — בלחיצה. */
 function ltmBy(L) {
   if (!L.length) return '';
@@ -19076,7 +19085,7 @@ function ltmPaint() {
     (d ? (d.n ? '<p class="ltm-big">' + esc(fill(UI.ltAvg, { m: d.avg })) + '</p>' +
                 (d.med != null ? '<p class="h"><b>' + esc(fill(UI.ltMed, { m: d.med })) + '</b></p>' : '') +
                 '<p class="h">' + esc(fill(UI.ltN, { n: d.n })) + '</p>' + ltmBy(d.by || [])
-              : '<p class="h">' + esc(UI.ltNone) + '</p>') : '') +
+              : '<p class="h">' + esc(UI.ltNone) + '</p>') + ltmSg(d.sg) : '') +
     '<button class="btn g" type="button"' + (LTM.busy ? ' disabled' : '') + ' onclick="ltmLoad()">' +
     esc(LTM.busy ? UI.chaLoading : UI.chaReload) + '</button></div>';
 }

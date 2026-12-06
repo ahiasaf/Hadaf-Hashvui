@@ -6219,7 +6219,7 @@ function sgVerdict_() {
 function sgPaint_() {
   var box = $('done-sg');
   if (!box) return;
-  var t = SG_LAST === 'כן' ? UI.segYes : SG_LAST === 'לא' ? UI.segNo : '';
+  var t = SG_LAST === 'לא' ? UI.segNo : '';
   box.textContent = t || '';
   box.style.display = t ? '' : 'none';
 }

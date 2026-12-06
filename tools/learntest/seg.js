@@ -179,7 +179,7 @@ function read(ctx, base, w, fast) {
 function check(label, r, want) {
   var shown = r.sheet ? r.sg : r.toast;
   ok(r.last === want, label + ': ההכרעה במכשיר "' + r.last + '" (צפוי "' + want + '")');
-  ok(shown === (want === 'כן' ? (r.sheet ? C.UI.segYes : C.JOIN.markedOk) : C.UI.segNo),
+  ok(shown === (want === 'כן' ? (r.sheet ? '' : C.JOIN.markedOk) : C.UI.segNo),
      label + ': מה שהתלמיד רואה — "' + shown + '"');
   ok(r.q === 0, label + ': התור התרוקן (' + r.q + ')');
   ok(!r.errs.length, label + ': בלי שגיאות' + (r.errs.length ? ' — ' + r.errs.join(' | ') : ''));
@@ -239,6 +239,14 @@ serve().then(function (srv) {
           check('ד', r, 'לא');
           var s = srvOk(WS[3]);
           ok(s && !s.ok, 'ד: השרת אינו סופר (' + JSON.stringify(s) + ')');
+          /* השולחן (chReal_): "לא נספר" אינו ✓ שנראה (8.99.689). */
+          var R = W.ctx.chReal_({ test: false }, function (x) { return x; }, 0)[ME.id] || {};
+          ok((R.v || []).length === 2 && (R.w || []).length === 2 && R.sn === 1,
+             'שולחן: ✓ רק על שני הדפים שנספרו (v=' + (R.v || []).length + ' w=' + (R.w || []).length + ')');
+          /* הניהול (lrnTime_): נספרו 2 · לא נספרו 2. */
+          var LT = W.ctx.lrnTime_(), sy = 0, sn = 0;
+          (LT.sg || []).forEach(function (x) { sy += x.y; sn += x.n; });
+          ok(sy === 2 && sn === 2, 'ניהול: נספרו ' + sy + ' · לא נספרו ' + sn);
           return read(ctx, base, WS[1], function () { return false; });
         })
         .then(function (r) {

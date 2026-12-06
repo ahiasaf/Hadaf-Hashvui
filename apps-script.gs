@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 324;
+var SCRIPT_VERSION = 325;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -16407,7 +16407,8 @@ function chReal_(U, canon, t0) {
     if (!o.whole) return;
     var r = get(o.id);
     if (o.min > r.m) r.m = o.min;
-    r.v.push(o.at);
+    /* "לא נספר" — אינו ✓ גם בשולחן (8.99.689). */
+    if (o.ok || o.sg !== 0) r.v.push(o.at);
     /* `sn` — דף שלם שהמכשיר הכריע עליו "לא נספר" (לניהול, 8.99.688). */
     if (!o.ok && o.sg === 0) r.sn = 1;
     if (!o.ok) return;
@@ -16449,9 +16450,15 @@ function lrnStat_(L) {
 function lrnTime_() {
   var P = rafPpl_();
   var canon = function (x) { var a = P.alias[x] || x; return a ? P.target[a] || a : ''; };
-  var K = lrnKeys_(false, canon), all = [], per = {};
+  var K = lrnKeys_(false, canon), all = [], per = {}, SG = {};
+  var wk0 = Date.parse(PROG_START + 'T00:00:00Z'), off = chOff_(Date.now());
   Object.keys(K).forEach(function (k) {
     var o = K[k];
+    /* נספר / לא נספר — דף שלם שהמכשיר הכריע עליו, לפי שבוע התוכנית של ההשלמה (8.99.689). */
+    if (o.whole && o.sg >= 0 && o.at > 1) {
+      var w = Math.floor((o.at + off - wk0) / 6048e5) + 1, x = SG[w] = SG[w] || { w: w, y: 0, n: 0 };
+      if (o.sg === 1) x.y++; else x.n++;
+    }
     if (!o.whole || !(o.min > 0)) return;
     all.push(o.min);
     (per[o.mas + '|' + o.base] = per[o.mas + '|' + o.base] || []).push(o.min);
@@ -16466,6 +16473,7 @@ function lrnTime_() {
     x.mas = pr[0]; x.daf = pr[1]; x.w = wk(pr[0], pr[1]);
     return x;
   }).sort(function (a, b) { return a.mas < b.mas ? 1 : a.mas > b.mas ? -1 : a.w - b.w; });
+  out.sg = Object.keys(SG).map(function (w) { return SG[w]; }).sort(function (a, b) { return b.w - a.w; });
   return out;
 }
 
@@ -16545,6 +16553,8 @@ function chSync_(U) {
         ST[lid] = 1;
         continue;
       }
+      /* שורת סיום שהמכשיר הכריע עליה "לא נספר" — בשולחן "עוד לא למד" (התחיל), לא ✓ (8.99.689). */
+      if (lc(lv[i], SEG_COL_) === 'לא') { ST[lid] = 1; continue; }
       var tag = lc(lv[i], 'מסלול') + '|' + lc(lv[i], 'שבוע') + '|' + lc(lv[i], 'דף');
       (L[lid] = L[lid] || {})[tag] = 1;
       var ms = ad;
@@ -16562,6 +16572,11 @@ function chSync_(U) {
   var RL = chReal_(U, function (x) { var c0 = canon(x); return P[c0] && !P[c0].par ? c0 : ''; }, K.t0);
   Object.keys(RL).forEach(function (id) {
     var g = RL[id];
+    /* דף שנספר בדרך אחרת (מוצ"ש עם חידון) אף שהמכשיר אמר "לא" — ✓ (8.99.689). */
+    if (g.sn) g.v.forEach(function (t) {
+      if (!E[id] || t < E[id]) E[id] = t;
+      if (t >= K.t0 && (!C[id] || t < C[id])) C[id] = t;
+    });
     if (!g.g) return;
     if (!E[id] || g.g < E[id]) E[id] = g.g;
     if (g.gc && (!C[id] || g.gc < C[id])) C[id] = g.gc;
