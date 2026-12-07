@@ -88,7 +88,7 @@ function srv() {
   ok((await hp.textContent('[data-pm="1"]')).indexOf('בטלפון') > 0, 'phones option explained');
   await hp.click('[data-pm="1"]');
   ok(await hp.evaluate(function () { return document.querySelector('[data-pm="1"]').className === 'on'; }), 'phones selected');
-  await hp.screenshot({ path: '/tmp/claude-0/s/255632988400/scratchpad/pm-setup.png' });
+  await hp.screenshot({ path: '/tmp/claude-0/s/343886924369/scratchpad/pm-setup.png' });
   await hp.click('#mk');
   await hp.waitForSelector('.qrb svg', { timeout: 15000 });
   var code = await hp.evaluate(function () { return JSON.parse(sessionStorage.getItem('df:hgHostO')).code; });
@@ -114,7 +114,7 @@ function srv() {
   ok((await P[0].textContent('.me-h')).indexOf('הלוח') < 0, 'lobby: no "look at the board"');
   await hp.waitForFunction(function () { return document.querySelectorAll('#lp span').length === 4; }, null, { timeout: 15000 });
   await hp.waitForSelector('#men:not([hidden]):not([disabled])', { timeout: 5000 });
-  await hp.screenshot({ path: '/tmp/claude-0/s/255632988400/scratchpad/pm-me.png' });
+  await hp.screenshot({ path: '/tmp/claude-0/s/343886924369/scratchpad/pm-me.png' });
   await hp.click('#men');
   for (var q = 0; q < 3; q++) {
     await P[0].waitForSelector('.pq', { timeout: 15000 });
@@ -133,7 +133,7 @@ function srv() {
       ok(L1.h === L2.h && L1.n === 4, 'image same size reading→answers q' + q, [L1, L2]);
     }
     var L3 = await P[0].evaluate(lay);
-    if (q === 0) { await P[0].screenshot({ path: '/tmp/claude-0/s/255632988400/scratchpad/pm-q-se.png' }); await P[1].screenshot({ path: '/tmp/claude-0/s/255632988400/scratchpad/pm-q-13.png' }); }
+    if (q === 0) { await P[0].screenshot({ path: '/tmp/claude-0/s/343886924369/scratchpad/pm-q-se.png' }); await P[1].screenshot({ path: '/tmp/claude-0/s/343886924369/scratchpad/pm-q-13.png' }); }
     ok(L3.h >= 110 && L3.bot <= L3.vh, 'image + all answers fit the screen q' + q, L3);
     for (var k = 0; k < P.length; k++) {
       await P[k].waitForSelector('[data-o]', { timeout: 15000 });
@@ -148,7 +148,7 @@ function srv() {
     ok(true, 'phone shows right answer q' + q);
     var tp = await P[0].$$eval('.pmr', function (a) { return a.length; });
     ok(tp === 4, 'phone shows leaders q' + q, tp);
-    if (q === 0) await P[0].screenshot({ path: '/tmp/claude-0/s/255632988400/scratchpad/pm-rev.png' });
+    if (q === 0) await P[0].screenshot({ path: '/tmp/claude-0/s/343886924369/scratchpad/pm-rev.png' });
     if (q === 0) { await fr.locator('.pmk').waitFor({ timeout: 20000 }); ok(true, 'operator sees answer in own game'); }
     await hp.waitForSelector('#nx', { state: 'attached', timeout: 20000 });
     await hp.waitForSelector('#men:not([hidden])', { timeout: 5000 });
@@ -165,10 +165,10 @@ function srv() {
   var vs = YL.filter(function (x) { return x.indexOf('vol:') === 0; }).map(function (x) { return +x.slice(4); });
   ok(vs.some(function (v) { return v > 0 && v < 100; }), 'volume fades between songs');
   var t0 = Date.now();
-  await P[1].waitForSelector('.hj', { timeout: 8000 });
+  await P[1].waitForSelector('.hband.end', { timeout: 8000 });
   ok(Date.now() - t0 < 6000, 'end: no announcement wait on phones', Date.now() - t0);
   ok(!!(await P[1].$('.pmt')) && (await P[1].textContent('.pmt')).indexOf('הסופית') > 0, 'end: final table on phone');
-  await P[1].screenshot({ path: '/tmp/claude-0/s/255632988400/scratchpad/pm-end.png', fullPage: true });
+  await P[1].screenshot({ path: '/tmp/claude-0/s/343886924369/scratchpad/pm-end.png', fullPage: true });
   ok(errs === 0, 'no page errors', errs);
   await b.close(); s.close();
   console.log(n - fails + '/' + n);

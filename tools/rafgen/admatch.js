@@ -47,16 +47,22 @@ var WM = { status: 'ok', none: [], list: [M('R2', 'g1', 'יהודה כהן', '20
     var cg = [].filter.call(document.querySelectorAll('#res .cg'), function (e) { return e.innerText.indexOf('חדרה') >= 0; })[0];
     if (!cg) return null;
     var names = [].map.call(cg.querySelectorAll('.cgw .nm'), function (e) { return e.innerText; });
+    var lines = [].map.call(cg.querySelectorAll('.cgw > li'), function (e) { return e.innerText; });
     var got = null; window.adMake = function (o) { got = o.ppl.map(function (q) { return q.name; }); };
     var bt = [].filter.call(cg.querySelectorAll('button'), function (e) { return e.innerText === UI.zchCoAd; })[0];
     if (bt) bt.click();
-    return { names: names, ad: got, btn: !!bt };
+    return { names: names, ad: got, btn: !!bt, lines: lines };
   });
   ok(t && t.names.length === 5, 'הכרטיס — חמש שורות (שתי זכיות של אחיה)', t);
   ok(t && t.btn, 'יש כפתור "מודעה לרכז"', t);
   var u = t ? t.names.filter(function (n, i, a) { return a.indexOf(n) === i; }).sort() : [];
   ok(t && t.ad && JSON.stringify(t.ad.slice().sort()) === JSON.stringify(u), 'המודעה — אותם תלמידים כמו בכרטיס, כל אחד פעם אחת', t);
   ok(t && t.ad && t.ad.indexOf('בלי הודעה') < 0, 'זוכה ישן בלי הודעה — לא בכרטיס ולא במודעה', t);
+  var P = function (wk) { return C.TRACKS[0].cal[wk - 2][1]; };
+  var ln = t ? t.lines : [];
+  ok(ln.length === 5 && ln.every(function (l) { return l.indexOf('זכה בפרשת') >= 0; }), 'ליד כל זוכה — באיזו פרשה זכה', ln);
+  ok(ln.filter(function (l) { return l.indexOf('אחיה') >= 0 && l.indexOf(P(10)) >= 0; }).length === 1 &&
+     ln.filter(function (l) { return l.indexOf('אחיה') >= 0 && l.indexOf(P(9)) >= 0; }).length === 1, 'אחיה — שתי שורות, שתי פרשות', ln);
   await b.close(); srv.close();
   console.log(fails ? fails + ' נכשלו' : 'הכול עבר'); process.exit(fails ? 1 : 0);
 })();
