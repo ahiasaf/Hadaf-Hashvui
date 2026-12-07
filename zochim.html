@@ -114,6 +114,9 @@ main.wait{visibility:hidden}
 .cgw li .nm{color:var(--ink);font-weight:700}
 .cg > .cob{margin-top:10px}
 .cg > .cob a,.cg > .cob button{font-size:1rem;padding:10px 16px}
+.rp{margin-top:6px;padding:8px;border:1px solid #D9CBAE;border-radius:10px;background:#FBF7EE}
+.rp input{font:inherit;font-size:.9rem;padding:6px 10px;border:1px solid #D9CBAE;border-radius:10px;min-width:10em}
+.cob .pu{background:#1D4E9E;border-color:#1D4E9E;color:#fff}
 .cm summary{display:inline-block;font-size:.8rem;font-weight:600;color:var(--ink-2);cursor:pointer;margin-top:2px}
 .cdone{margin-top:14px}
 .cdone > summary{font-size:1rem;font-weight:800;color:var(--ink-2);cursor:pointer;margin-bottom:8px}
@@ -321,7 +324,7 @@ function coGroups() {
     /* מה שפותח את הכרטיס בשביל המודעה — רק זוכה מההגרלה האחרונה או מתקופת הודעת הזכייה (wmOf), שלא קיבל מודעה.
        כך כרטיסים ישנים (מלפני שהמודעה נרשמה) לא נפתחים מחדש. */
     g.ad = g.A.some(function (x) { return !x.cad && (x._wi === 0 || !!wmOf(x)); });
-    g.open = g.wi === 0 ? !!(g.ad || g.wa || g.kid.length || g.vch.length || g.vno.length || g.pk.length || g.wm.length) : !!(g.ad || g.vch.length || g.vno.length || g.pk.length || g.wm.length);
+    g.open = g.S.some(rpPend) || (g.wi === 0 ? !!(g.ad || g.wa || g.kid.length || g.vch.length || g.vno.length || g.pk.length || g.wm.length) : !!(g.ad || g.vch.length || g.vno.length || g.pk.length || g.wm.length));
     CO_G[g.k] = g;
   });
   return G;
@@ -357,7 +360,7 @@ function wmLoad() {
   }, function () {});
 }
 function wmCount() {
-  var n = { all: 0, p: 0, v: 0, w: 0, s: 0, d: 0, c: 0, n: 0 };
+  var n = { all: 0, p: 0, v: 0, w: 0, r: 0, s: 0, d: 0, c: 0, n: 0 };
   for (var k in WMM) { var o = WMM[k]; if (o.sent) continue; n.all++; n[o.st]++; n[o.to]++; }
   WMN = n;
 }
@@ -405,7 +408,63 @@ function wmBtn(o) {
   return '<a class="wa ic' + (o.sent ? ' sent' : '') + '" target="_blank" rel="noopener" aria-label="' + esc(lbl) +
     '" title="' + esc(lbl) + '" onclick="wmGo(\'' + k + '\')" href="' + esc(wmUrl(o)) + '">' + WA_SVG + '</a>';
 }
+/* מה המצב של הזוכה ומה ישלח (8.99.720) — שורה אחת מתחת לשם. */
+function wmStL(o) {
+  if (o.st !== 'r') return UI[{ p: 'wmStP', v: 'wmStV', w: 'wmStW' }[o.st]] || '';
+  return [tp(UI.wmStR, { d: o.days }), o.seen ? tp(UI.wmSeenAt, { t: when(o.seen) }) : UI.wmNoSeen,
+          o.msg ? tp(UI.wmFirstAt, { t: when(o.msg) }) : ''].filter(function (v) { return v; }).join(' · ');
+}
 function wmToL(o) { return o.to === 's' ? UI.wmToS : o.to === 'd' ? UI.wmToD : o.to === 'c' ? tp(UI.wmToC, { n: (o.co && o.co.n) || '' }) : UI.wmNoneH; }
+/* מה ישלח — שם ההודעה לפי המצב (בלי פרטי התזכורת). */
+function wmStL0(o) { return o.st === 'r' ? tp(UI.wmStR, { d: o.days }).split(':')[0] : wmStL(o); }
+/* החלפת זוכה (8.99.720): חיפוש תלמיד → בחירה ("ביטול · 4") → השורה מתחלפת ומתנקה. ההתראה לזוכה
+   החדש — כפתור נפרד בשורה, רק בלחיצה, עם מספר המכשירים שהיא תגיע אליהם. */
+var RP = {};
+function rpK(x) { return x.rid + '|' + x.code; }
+function rpPend(x) { return !!x.rp && !/^נשלח/.test(x.rpu || '') && !!x.rpn && !!(x.rpn.w || x.rpn.d); }
+function rpOpen(k) { RP[k] = RP[k] || { q: '', list: null }; draw(); setTimeout(function () { var e = $('rpq-' + k.replace(/[^\w]/g, '_')); if (e) e.focus(); }, 50); }
+function rpClose(k) { delete RP[k]; draw(); }
+function rpPanel(x) {
+  var k = rpK(x), s = RP[k], kq = esc(k).replace(/'/g, ''), id = 'rpq-' + k.replace(/[^\w]/g, '_');
+  if (!s) return '';
+  var L = s.list === null ? '' : !s.list.length ? '<span class="co">' + esc(UI.wrepNone) + '</span>' :
+    s.list.map(function (p) {
+      return '<span class="co">' + esc(p.n) + ' · ' + esc(p.inst) + (p.gc ? ' ' + esc(p.gc) : '') + ' · ' + esc(p.app ? UI.wrepApp : UI.wrepNoApp) + '</span>' +
+        '<span class="cob"><button type="button" onclick="rpGo(\'' + kq + '\',\'' + esc(p.id).replace(/'/g, '') + '\')">' + esc(tp(UI.wrepPick, { n: p.n })) + '</button></span>';
+    }).join('');
+  return '<div class="rp"><span class="co">' + esc(UI.wrepHint) + '</span><span class="cob"><input id="' + id + '" type="text" placeholder="' + esc(UI.wrepQ) +
+    '" value="' + esc(s.q) + '" onkeydown="if(event.key===\'Enter\')rpFind(\'' + kq + '\')"><button type="button" onclick="rpFind(\'' + kq + '\')">' + esc(UI.wrepFind) +
+    '</button><button type="button" onclick="rpClose(\'' + kq + '\')">' + esc(UI.wrepClose) + '</button></span>' + L + '</div>';
+}
+function rpFind(k) {
+  var s = RP[k], e = $('rpq-' + k.replace(/[^\w]/g, '_'));
+  if (!s || !e) return;
+  s.q = e.value;
+  coCall({ raffle: 'wfind', q: s.q }).then(function (d) { s.list = d && d.list ? d.list : []; draw(); }, function () { SayMsg(UI.zchErr); });
+}
+function rpGo(k, id) {
+  if (!SureLater(rpGo, this, arguments)) return;
+  var p = k.split('|');
+  coCall({ raffle: 'wrep', rid: p[0], code: p[1], id: id }).then(function (d) {
+    if (d && d.status === 'ok') delete RP[k];
+    coDone(d);
+  }, function () { SayMsg(UI.zchErr); load(); });
+}
+function rpLine(x) {
+  if (!x.rp) return '';
+  var t = tp(UI.wrepDone, { t: when(x.rp) }), b = '';
+  if (/^נשלח/.test(x.rpu || '')) t += ' · ' + tp(UI.wrepPushed, { t: when(String(x.rpu).split(' · ')[1]) });
+  else if (x.rpn && (x.rpn.w || x.rpn.d)) {
+    t += ' · ' + UI.wrepPushNo;
+    b = '<span class="cob"><button type="button" class="pu" onclick="rpPush(\'' + esc(rpK(x)).replace(/'/g, '') + '\')">' + esc(tp(UI.wrepPushBtn, x.rpn)) + '</button></span>';
+  } else t += ' · ' + UI.wrepNoDev;
+  return '<span class="co">' + esc(t) + '</span>' + b;
+}
+function rpPush(k) {
+  if (!SureLater(rpPush, this, arguments)) return;
+  var p = k.split('|');
+  coCall({ raffle: 'wpush', rid: p[0], code: p[1] }).then(coDone, function () { SayMsg(UI.zchErr); load(); });
+}
 function coKidKey(x) { return x.rid + '|' + x.code + '|kid'; }
 function coGHtml(g) {
   var c = g.co, kq = esc(g.k).replace(/'/g, ''), b = '';
@@ -423,7 +482,7 @@ function coGHtml(g) {
 }
 /* בכרטיס: הזוכים של ההגרלה של הכרטיס, ומהגרלות קודמות — רק מי שיש לו הודעה או פעולה. */
 function coShow(x, g) {
-  return x._wi === g.wi || !!wmOf(x) || g.vch.indexOf(x) >= 0 || g.pk.indexOf(x) >= 0 || g.vno.indexOf(x) >= 0;
+  return rpPend(x) || x._wi === g.wi || !!wmOf(x) || g.vch.indexOf(x) >= 0 || g.pk.indexOf(x) >= 0 || g.vno.indexOf(x) >= 0;
 }
 function coXHtml(x, g) {
   var pz = x.st === 'dlv' ? tp(UI.zchDlv, { p: przNm(x.p) }) : x.st === 'arr' ? UI.rafPrzArr : x.p ? przNm(x.p) : UI.zchNoPick0;
@@ -441,9 +500,11 @@ function coXHtml(x, g) {
     if (g.open && g.vch.indexOf(x) >= 0) b += coVchBtn(x, g.co, coVchDue(x));
     if (g.open && g.pk.indexOf(x) >= 0) b += coPkBtn(x, g.co);
   }
-  if (wm) pz += ' · ' + wmToL(wm) + (wm.sent ? ' · ' + tp(UI.vchStSent, { t: when(wm.sent) }) : '');
-  return '<li><span class="nm">' + esc(coWho(x)) + '</span> <span>· ' + esc(pz) + '</span>' +
-    (b ? '<span class="cob">' + b + '</span>' : '') + coMoreHtml(x) + '</li>';
+  var ln2 = '';
+  if (wm) ln2 = '<span class="co">' + esc(wmStL(wm)) + '<br>' + esc(wm.sent ? tp(UI.vchStSent, { t: when(wm.sent) }) + ' · ' + wmToL(wm) :
+    tp(UI.wmWill, { s: wmStL0(wm), to: wmToL(wm) })) + '</span>';
+  return '<li><span class="nm">' + esc(coWho(x)) + '</span> <span>· ' + esc(pz) + '</span>' + ln2 + rpLine(x) +
+    (b ? '<span class="cob">' + b + '</span>' : '') + rpPanel(x) + coMoreHtml(x) + '</li>';
 }
 /* "עוד" — הפעולות הנדירות והמצב המפורט, רק בלחיצה. */
 function coMoreHtml(x) {
@@ -464,6 +525,7 @@ function coMoreHtml(x) {
   if (v && v.st !== 'used' && !lk.length) b += '<select onchange="coSwap(' + a + ',this)"><option value="">' + esc(UI.rafPrzSwap) + '</option>' +
     PRZK.filter(function (k) { return k !== (v.p || x.p); }).map(function (k) { return '<option value="' + k + '">' + esc(przNm(k)) + '</option>'; }).join('') + '</select>';
   var wm = wmOf(x);
+  if (!v && !lk.length && x.st !== 'arr') b += '<button type="button" onclick="rpOpen(\'' + esc(x.rid + '|' + x.code).replace(/'/g, '') + '\')">' + esc(UI.wrepBtn) + '</button>';
   if (wm && (wm.to === 's' || wm.to === 'd') && wm.co) b += '<a target="_blank" rel="noopener" onclick="wmGo(\'' + esc(wm.rid + '|' + wm.code).replace(/'/g, '') +
     '\',\'c\')" href="' + esc(wmUrl(wm, 'c')) + '">' + esc(tp(UI.wmSendCo, { n: wm.co.n || '' })) + '</a>';
   return '<details class="cm"><summary>' + esc(UI.zchMore) + '</summary><span class="co">' + esc(vs) + '</span>' +

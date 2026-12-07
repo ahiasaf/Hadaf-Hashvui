@@ -51,7 +51,7 @@ ok(by.g4 && by.g4.to === 'c' && by.g4.co.ph === F(9), 'D: no phone → coordinat
 ok(L.none.length === 1 && L.none[0].code === 'g5', 'E: nowhere to send', L.none);
 ok(by.g7 && by.g7.to === 'd' && by.g7.ph === F(4), 'parent registered, kid without app → parent', by.g7);
 ok(by.g8 && by.g8.to === 's' && by.g8.ph === F(5), 'parent registered, kid with app → kid', by.g8);
-ok(JSON.stringify(L.n) === JSON.stringify({ all: 7, p: 5, v: 1, w: 1, s: 4, d: 1, c: 1, n: 1, sent: 0 }), 'numbers', L.n);
+ok(JSON.stringify(L.n) === JSON.stringify({ all: 7, p: 5, v: 1, w: 1, r: 0, s: 4, d: 1, c: 1, n: 1, sent: 0 }), 'numbers', L.n);
 
 // הנוסח לפי המצב
 var base = 'https://x/';
