@@ -9,11 +9,12 @@ function post(d) { return JSON.parse(c.doPost({ postData: { contents: JSON.strin
 var dc = {}; vm.createContext(dc);
 vm.runInContext(fs.readFileSync(__dirname + '/../../data.js', 'utf8') + ';this.U=UI;this.T=WmText', dc);
 c.ghFire_ = function () { return { status: 'ok' }; };
-c.rafCoords_ = function () { return { m: { lapid: { n: 'רכז לפיד', ph: '0500000009' }, givat: { n: 'רכז גבעת', ph: '0500000008' } } }; };
+function F(d) { return '05' + '0' + new Array(8).join(String(d)); }   // טלפון מומצא
+c.rafCoords_ = function () { return { m: { lapid: { n: 'רכז לפיד', ph: F(9) }, givat: { n: 'רכז גבעת', ph: F(8) } } }; };
 var now = new Date().toISOString(), old = '2026-11-15T10:00:00Z';
 // A לבחור · B שובר מוכן · C ממתין לשובר · D בלי טלפון → רכז · E בלי טלפון ובלי רכז · F ראה · G הגרלה ישנה
-[['DWA1', 'givat', '0501111111'], ['DWB2', 'givat', '0502222222'], ['DWC3', 'givat', '0503333333'],
- ['DWD4', 'lapid', ''], ['DWE5', 'rishon', '12'], ['DWF6', 'givat', '0506666666'], ['DWG7', 'givat', '0507777777']].forEach(function (x, i) {
+[['DWA1', 'givat', F(1)], ['DWB2', 'givat', F(2)], ['DWC3', 'givat', F(3)],
+ ['DWD4', 'lapid', ''], ['DWE5', 'rishon', '12'], ['DWF6', 'givat', F(6)], ['DWG7', 'givat', F(7)]].forEach(function (x, i) {
   c.appendCols_('לומדים', [['מזהה', x[0]], ['שם', 'פ' + i], ['משפחה', 'מ'], ['קוד ישיבה', x[1]], ['תפקיד', 'תלמיד'], ['טלפון', x[2]]]);
 });
 function win(rid, key, code, id, pub, extra) {
@@ -39,7 +40,7 @@ ok(!Object.keys(by).some(function (k) { return by[k].rid === 'R8'; }), 'raffle b
 ok(by.g1 && by.g1.st === 'p' && by.g1.to === 's', 'A: pick, to student', by.g1);
 ok(by.g2 && by.g2.st === 'v' && by.g2.to === 's', 'B: voucher ready', by.g2);
 ok(by.g3 && by.g3.st === 'w' && by.g3.to === 's', 'C: waiting for voucher', by.g3);
-ok(by.g4 && by.g4.to === 'c' && by.g4.co.ph === '0500000009', 'D: no phone → coordinator', by.g4);
+ok(by.g4 && by.g4.to === 'c' && by.g4.co.ph === F(9), 'D: no phone → coordinator', by.g4);
 ok(L.none.length === 1 && L.none[0].code === 'g5', 'E: nowhere to send', L.none);
 ok(JSON.stringify(L.n) === JSON.stringify({ all: 5, p: 3, v: 1, w: 1, s: 3, c: 1, n: 1 }), 'numbers', L.n);
 
@@ -54,7 +55,7 @@ ok(/^c[0-9a-f]{24}$/.test(by.g1.ct), 'personal link token');
 
 // "שלח" — מסמן פעם אחת
 var G = raf({ raffle: 'wmsgo', key: 'k', rid: 'R9', code: 'g1' });
-ok(G.status === 'ok' && G.w && G.w.st === 'p' && G.w.ph === '0501111111', 'send A', G);
+ok(G.status === 'ok' && G.w && G.w.st === 'p' && G.w.ph === F(1), 'send A', G);
 ok(raf({ raffle: 'wmsgo', key: 'k', rid: 'R9', code: 'g1' }).out === 'msg', 'second send refused');
 var G2 = raf({ raffle: 'wmsgo', key: 'k', rid: 'R9', code: 'g2' });
 var V = c.vchTbl_(false), snt = '';
