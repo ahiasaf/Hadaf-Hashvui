@@ -179,7 +179,7 @@ function read(ctx, base, w, fast) {
 function check(label, r, want) {
   var shown = r.sheet ? r.sg : r.toast;
   ok(r.last === want, label + ': ההכרעה במכשיר "' + r.last + '" (צפוי "' + want + '")');
-  ok(shown === (want === 'כן' ? (r.sheet ? '' : C.JOIN.markedOk) : C.UI.segNo),
+  ok(shown === (want === 'כן' ? (r.sheet ? '' : C.JOIN.markedOk) : (r.sheet ? C.UI.segNoP : C.UI.segNo)),
      label + ': מה שהתלמיד רואה — "' + shown + '"');
   ok(r.q === 0, label + ': התור התרוקן (' + r.q + ')');
   ok(!r.errs.length, label + ': בלי שגיאות' + (r.errs.length ? ' — ' + r.errs.join(' | ') : ''));

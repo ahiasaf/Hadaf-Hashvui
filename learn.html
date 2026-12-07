@@ -1527,7 +1527,7 @@ body.alon .qfab,body.alon .qhint,body.alon #chtog,body.alon #dktog,body.alon #si
   <!-- כמה דקות למד — מספר גדול ובולט (dnTimePaint_). אותו מראה גם
        מתחת לעשר דקות: אין הודעת פסילה, התלמיד רואה בעצמו. -->
   <div id="done-tm" class="dn-tm" style="display:none"></div>
-  <!-- האם הלימוד נספר (sgPaint_). -->
+  <!-- רק כשלא נספר (sgPaint_). -->
   <p id="done-sg" class="dn-tkl" style="display:none"></p>
   <!-- כרטיס הלימוד על הדף הזה — מהשרת (dnTkPaint_): נרשם, או כמה דקות חסרות. -->
   <p id="done-tk" class="dn-tkl" style="display:none"></p>
@@ -6219,7 +6219,10 @@ function sgVerdict_() {
 function sgPaint_() {
   var box = $('done-sg');
   if (!box) return;
-  var t = SG_LAST === 'לא' ? UI.segNo : '';
+  var no = SG_LAST === 'לא';
+  /* "לא נספר" — גם הכותרת, שלא יהיה "כל הכבוד" מעל ההודעה (8.99.690). */
+  $('done-h').textContent = (no && UI.segNoH) || UI.dnHead || '';
+  var t = no ? (UI.segNoP || UI.segNo) : '';
   box.textContent = t || '';
   box.style.display = t ? '' : 'none';
 }
