@@ -3056,3 +3056,10 @@ node scratchpad/smoke.js     # כל המסכים, שתי רזולוציות
   הודעה ראשונה) ו"ישלח: … · למי" (`wmWill`).
 * **בדיקה בקריאה בלבד:** `?raffle=rowchk&key=&rows=` (rafRowChk_) — בלי שמות/מזהים/טלפונים; workflow `raf-rowchk.yml`.
 * בדיקה: `node tools/rafgen/wrep.js` (35) · `NODE_PATH=$(npm root -g) node tools/rafgen/wrepui.js`.
+
+## חידון חנוכה — אותה רצועה גם בסוף המשחק (8.99.721)
+
+* **אחיאסף (7.12):** "את זה בדיוק נשים גם בסוף החידון" — `bandHtml(true, op, qr)` (`.hband.end`, כרטיס באמצע המסך) במקום
+  ההזמנה הישנה: בטלפון מתחת לתוצאה (hjHtml הוסר), ובמסך המפעיל מתחת לזוכים, עם ברקוד בצד (`.hb-q`). הקישורים — `src=hge`
+  (במשחק של לפיד `?inst=lapid`), `data-ck` ej/ed/w. **הזוכים לא מתכווצים יותר** — שלב `#scr.pr` של 8.99.700 ירד; המסך גולל
+  רק כמה שצריך כדי שהרצועה תהיה מעל "משחק חדש". `ui.hgJoinApp`/`hgJoinScan` — לא בשימוש.

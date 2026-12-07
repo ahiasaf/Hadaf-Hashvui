@@ -68,7 +68,7 @@ function srv() {
   hp.on('pageerror', function (e) { errs++; console.log('HOSTERR', e.message); });
   await hp.goto(base + '/mishak.html');
   await hp.waitForSelector('[data-n]', { timeout: 15000 });
-  ok(!(await hp.$('[data-g]')) && !(await hp.$('.hj')), 'open setup: no grades, no promo');
+  ok(!(await hp.$('[data-g]')) && !(await hp.$('.hband.end')), 'open setup: no grades, no promo');
   await hp.click('#mk');
   await hp.waitForSelector('.qrb svg', { timeout: 15000 });
   var code = await hp.evaluate(function () { return JSON.parse(sessionStorage.getItem('df:hgHostO')).code; });
@@ -78,7 +78,7 @@ function srv() {
     pp.on('pageerror', function (e) { errs++; console.log('PHONEERR', e.message); });
     await pp.goto(base + '/mishak.html?g=' + code);
     await pp.waitForSelector('#nm', { timeout: 15000 });
-    ok(!(await pp.$('.hj')), 'phone ' + i + ': no promo before end');
+    ok(!(await pp.$('.hband.end')), 'phone ' + i + ': no promo before end');
     await pp.fill('#nm', i === 3 ? 'יוסי' : NM[i]);
     await pp.click('#ng');
     if (i === 3) {
@@ -99,7 +99,7 @@ function srv() {
     if (q === 0) {
       await hp.waitForFunction(function () { var i = document.getElementById('qim'); return i && i.complete; }, null, { timeout: 10000 });
       var im0 = await bx('#qim'), rv0 = await bx('#rv');
-      await hp.screenshot({ path: '/tmp/claude-0/s/255632988400/scratchpad/host-read.png' });
+      await hp.screenshot({ path: '/tmp/claude-0/s/343886924369/scratchpad/host-read.png' });
     }
     for (var k = 0; k < P.length; k++) {
       await P[k].waitForSelector('[data-o]', { timeout: 15000 });
@@ -107,25 +107,25 @@ function srv() {
         /* מקרן — כמו קהוט: בטלפון רק האותיות, בלי השאלה ובלי התמונה. */
         ok(!(await P[k].$('.pimg')) && !(await P[k].$('.pq')), 'projector: no question/image on phone q' + q);
         ok((await P[k].$$('.pbtn.kh [data-o]')).length === 4, 'projector: 4 letter buttons q' + q);
-        if (q === 0) await P[k].screenshot({ path: '/tmp/claude-0/s/255632988400/scratchpad/kh-phone.png' });
+        if (q === 0) await P[k].screenshot({ path: '/tmp/claude-0/s/343886924369/scratchpad/kh-phone.png' });
       }
       await P[k].click('[data-o="' + (k % 4) + '"]');
       if (q === 0 && k === 0) {
         await P[0].waitForSelector('#pt', { timeout: 8000 });
         await wait(600);
         ok(/^\d+$/.test((await P[0].textContent('#pt')) || ''), 'phone: timer still runs after answering', await P[0].textContent('#pt'));
-        await P[0].screenshot({ path: '/tmp/claude-0/s/255632988400/scratchpad/phone-sent.png' });
+        await P[0].screenshot({ path: '/tmp/claude-0/s/343886924369/scratchpad/phone-sent.png' });
       }
     }
     if (q === 0) {
       ok(await bx('#qim') === im0, 'host: image same size reading→answers', [im0, await bx('#qim')]);
-      await hp.screenshot({ path: '/tmp/claude-0/s/255632988400/scratchpad/host-ans.png' });
+      await hp.screenshot({ path: '/tmp/claude-0/s/343886924369/scratchpad/host-ans.png' });
     }
     await hp.waitForSelector('#nx', { timeout: 20000 });
-    if (q === 0) { ok(await bx('#nx') === rv0, 'host: reveal button where reveal-now was', [rv0, await bx('#nx')]); await wait(300); ok(await bx('.himg') === im0, 'host: image same size at reveal', [im0, await bx('.himg')]); await hp.screenshot({ path: '/tmp/claude-0/s/255632988400/scratchpad/host-rev.png' }); }
+    if (q === 0) { ok(await bx('#nx') === rv0, 'host: reveal button where reveal-now was', [rv0, await bx('#nx')]); await wait(300); ok(await bx('.himg') === im0, 'host: image same size at reveal', [im0, await bx('.himg')]); await hp.screenshot({ path: '/tmp/claude-0/s/343886924369/scratchpad/host-rev.png' }); }
     await hp.click('#nx');
     await hp.waitForSelector('.lead h2', { timeout: 10000 });
-    if (q === 0) { await wait(400); ok(await bx('#nx') === rv0, 'host: lead button same place', [rv0, await bx('#nx')]); await hp.screenshot({ path: '/tmp/claude-0/s/255632988400/scratchpad/host-lead.png' }); }
+    if (q === 0) { await wait(400); ok(await bx('#nx') === rv0, 'host: lead button same place', [rv0, await bx('#nx')]); await hp.screenshot({ path: '/tmp/claude-0/s/343886924369/scratchpad/host-lead.png' }); }
     await hp.click('#nx');
   }
   await hp.waitForSelector('.pod', { timeout: 15000 });
@@ -142,18 +142,17 @@ function srv() {
   await till(5600);
   st = await hp.evaluate(function () { return [/\bin\b/.test(document.getElementById('pd1').className), !!document.querySelector('.cf')]; });
   ok(st[0] && st[1], '1st with confetti', st);
-  await P[0].waitForSelector('.hj', { timeout: 8000 });
+  await P[0].waitForSelector('.hband.end', { timeout: 8000 });
   ok(Date.now() - t0 > 4500, 'phone rank only after 1st revealed', Date.now() - t0);
-  ok(/join(\.html)?\?go=1&src=hge$/.test(await P[0].getAttribute('.hj-go', 'href')), 'open game: join without lapid', await P[0].getAttribute('.hj-go', 'href'));
+  ok(/join(\.html)?\?go=1&src=hge$/.test(await P[0].getAttribute('.hband.end .hb-go', 'href')), 'open game: join without lapid', await P[0].getAttribute('.hband.end .hb-go', 'href'));
   await till(8000);
-  ok(await hp.evaluate(function () { return document.getElementById('scr').className !== 'pr'; }), 'winners alone first');
-  await hp.screenshot({ path: '/tmp/claude-0/s/255632988400/scratchpad/host-win.png' });
+  await hp.screenshot({ path: '/tmp/claude-0/s/343886924369/scratchpad/host-win.png' });
   await till(11800);
-  ok(await hp.evaluate(function () { return document.getElementById('scr').className === 'pr'; }), 'then winners shrink, promo big');
-  await hp.screenshot({ path: '/tmp/claude-0/s/255632988400/scratchpad/host-end.png' });
+  ok(await hp.evaluate(function () { return document.getElementById('scr').className !== 'pr' && !!document.querySelector('.pod'); }), 'winners stay full size');
+  await hp.screenshot({ path: '/tmp/claude-0/s/343886924369/scratchpad/host-end.png' });
   ok(await hp.evaluate(function () { var e = document.getElementById('he'); return !!e && /\bin\b/.test(e.className) && !!e.querySelector('svg'); }), 'host: join QR at the end');
   ok(errs === 0, 'no page errors', errs);
-  await hp.screenshot({ path: process.env.SHOT || '/tmp/claude-0/s/255632988400/scratchpad/hg-end.png' });
+  await hp.screenshot({ path: process.env.SHOT || '/tmp/claude-0/s/343886924369/scratchpad/hg-end.png' });
   await b.close(); s.close();
   console.log(n - fails + '/' + n);
   process.exit(fails ? 1 : 0);
