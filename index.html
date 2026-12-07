@@ -1903,7 +1903,7 @@ select:focus,input:focus,textarea:focus{border-color:var(--blue)}
 .mo-t button i{font-style:normal;font-size:1.25rem;flex:none}
 .mo-f summary{font-size:.95rem}
 .mo-f[open] summary{margin-bottom:2px}
-/* 8.99.710 — כפתור משני בניהול: היה לבן על כרטיס לבן ("לא רואים שזה כפתור").
+/* 8.99.711 — כפתור משני בניהול: היה לבן על כרטיס לבן ("לא רואים שזה כפתור").
    עכשיו מסגרת ורקע כחלחל, וקצת פחות גבוה — פחות גלילה. */
 #v-admin .btn.g{background:#F3F6FC;color:var(--blue-d);border:1.5px solid rgba(23,70,143,.32);
   box-shadow:none;padding:11px 12px}
@@ -3304,7 +3304,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.710';
+var APP_VERSION = '8.99.711';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -12273,7 +12273,7 @@ function admScr() {
    ============================================================ */
 var admLiveT = null;
 function admPushTab(el) {
-  /* 8.99.710 — השליחה ראשונה; הנתונים (שימוש, מצב ההתראות) — במגירה בתחתית. */
+  /* 8.99.711 — השליחה ראשונה; הנתונים (שימוש, מצב ההתראות) — במגירה בתחתית. */
   el.innerHTML = '<div id="adm-send"></div><div class="sec" style="margin-top:16px"><b>' +
     esc(UI.sendTmpl) + '</b><i></i></div><div id="adm-tmpl"></div>' +
     '<details class="adm-card mo-g mo-f" style="margin-top:14px"><summary>' + esc(UI.pushStatsH) + '</summary>' +
@@ -18076,7 +18076,7 @@ function hnkAdmHtml() {
   return h + '</div>';
 }
 /* ============================================================
-   ניהול ← הגרלה — לשוניות (8.99.710).
+   ניהול ← הגרלה — לשוניות (8.99.711).
    ============================================================
    אחיאסף: "אני גולל וגולל וגולל". ארבעה כרטיסים ארוכים זה מתחת
    לזה — ההגרלות, השוברים, HappyGift והלימוד עם אבא — הם עכשיו
@@ -18122,7 +18122,7 @@ function admRaffle() {
   var dis = rafBusy ? ' disabled' : '';
   /* הגרלות השבוע בלחיצה (8.99.565): הכללית + השולחנות, ובלי האוטומטית של יום ראשון הקרוב. */
   /* מבצע חנוכה (8.99.673) — ראשון, כל עוד המבצע לא נגמר. */
-  /* (8.99.710: מבצע חנוכה — בלשונית משלו, rafTabsHtml.) */
+  /* (8.99.711: מבצע חנוכה — בלשונית משלו, rafTabsHtml.) */
   /* 8.99.569 (אחיאסף: "כפתור מפחיד, לחצתי בטעות"): בראש — שורת מצב בלבד. ההפעלה הידנית — ב"כלים מתקדמים". */
   h += '<div class="pp-h">' + esc(UI.rafAutoH) + '</div>' + (rafLoaded || RAFAU ? '<p class="h"><b>' + esc(rafAuLine()) + '</b></p>' : '');
   var auBtn = '<p class="h" style="margin-top:8px">' + esc(fill(UI.rafAutoP, { n: 10 })) + '</p>' +
@@ -19049,7 +19049,7 @@ function przPaint() {
   var h = PRZ.msg ? '<div class="cond" style="margin-bottom:12px">' + esc(PRZ.msg) + '</div>' : '';
   if (d) {
     var L = d.list.filter(function (x) { return !x.out; }), O = d.list.filter(function (x) { return x.out; });
-    /* 8.99.710 — שלוש לשוניות במקום שלושה כרטיסים ארוכים זה מתחת לזה. */
+    /* 8.99.711 — שלוש לשוניות במקום שלושה כרטיסים ארוכים זה מתחת לזה. */
     var tb = PRZ.tab || 'w';
     h += '<div class="tabs sub adm-tb" style="margin-bottom:12px">' + [['w', 'przTabW'], ['s', 'przTabS'], ['l', 'przTabL']].map(function (t) {
       return '<button class="' + (tb === t[0] ? 'on' : '') + '" onclick="PRZ.tab=\'' + t[0] + '\';przPaint()">' + esc(UI[t[1]]) + '</button>';
@@ -20046,7 +20046,7 @@ function anePaint() {
     .concat(INSTITUTIONS.filter(function (i) { return !m[i.code]; }));
   h += L.map(function (i) {
     var v = +m[i.code] || 0, dis = ANE.busy ? ' disabled' : '';
-    /* 8.99.710 — שורה אחת לישיבה: השם ושלושת הכפתורים, קטנים. */
+    /* 8.99.711 — שורה אחת לישיבה: השם ושלושת הכפתורים, קטנים. */
     return '<div class="ane-r"><span>' + esc(i.name) + (ANE.busy === i.code ? ' · ' + esc(UI.chaLoading) : '') + '</span>' +
       '<div class="am-sl am-rp-c">' + [[0, UI.amNeedAll], [3, UI.amNeed3], [4, UI.amNeed4]].map(function (o) {
         return '<button type="button" class="' + (o[0] === v ? 'on' : '') + '"' + dis +
@@ -20187,7 +20187,7 @@ function hsaPaint() {
   h += '<div class="adm-card"><h4>' + esc(UI.hsaInstH) + '</h4>' + insts.map(function (c) {
     return '<p class="h" dir="rtl"><b dir="ltr">' + esc(c) + '</b> = ' + esc(name(c)) + '</p>';
   }).join('') + '</div>';
-  /* 8.99.710 — הלוח (36 שורות) במגירה; פותחים כשרוצים לבדוק. */
+  /* 8.99.711 — הלוח (36 שורות) במגירה; פותחים כשרוצים לבדוק. */
   h += '<details class="adm-card mo-g mo-f"><summary>' + esc(UI.hsaTblH) + '</summary><p class="h">' + esc(UI.hsaTblP) + '</p>' + hsaTable() + '</details>';
   if ((CFG.readKey || '').trim()) h += hsbCard(name, dis);
   h += '<div class="adm-card"><h4>' + esc(UI.hsaStuH) + '</h4><p class="h">' + esc(UI.hsaStuP) + '</p>';
