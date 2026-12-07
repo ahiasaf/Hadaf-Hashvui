@@ -58,11 +58,11 @@ var WM = { status: 'ok', none: [], list: [M('R2', 'g1', 'יהודה כהן', '20
   var u = t ? t.names.filter(function (n, i, a) { return a.indexOf(n) === i; }).sort() : [];
   ok(t && t.ad && JSON.stringify(t.ad.slice().sort()) === JSON.stringify(u), 'המודעה — אותם תלמידים כמו בכרטיס, כל אחד פעם אחת', t);
   ok(t && t.ad && t.ad.indexOf('בלי הודעה') < 0, 'זוכה ישן בלי הודעה — לא בכרטיס ולא במודעה', t);
-  var P = function (wk) { return C.TRACKS[0].cal[wk - 2][1]; };
+  var P = function (wk) { return 'זכה בדף ' + C.TRACKS[0].cal[wk - 2][2]; };
   var ln = t ? t.lines : [];
-  ok(ln.length === 5 && ln.every(function (l) { return l.indexOf('זכה בפרשת') >= 0; }), 'ליד כל זוכה — באיזו פרשה זכה', ln);
+  ok(ln.length === 5 && ln.every(function (l) { return l.indexOf('זכה בדף') >= 0; }), 'ליד כל זוכה — על איזה דף זכה', ln);
   ok(ln.filter(function (l) { return l.indexOf('אחיה') >= 0 && l.indexOf(P(10)) >= 0; }).length === 1 &&
-     ln.filter(function (l) { return l.indexOf('אחיה') >= 0 && l.indexOf(P(9)) >= 0; }).length === 1, 'אחיה — שתי שורות, שתי פרשות', ln);
+     ln.filter(function (l) { return l.indexOf('אחיה') >= 0 && l.indexOf(P(9)) >= 0; }).length === 1, 'אחיה — שתי שורות, שני דפים', ln);
   await b.close(); srv.close();
   console.log(fails ? fails + ' נכשלו' : 'הכול עבר'); process.exit(fails ? 1 : 0);
 })();
