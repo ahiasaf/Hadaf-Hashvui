@@ -4582,7 +4582,6 @@ function hnkSvg(n, cur, tk) {
       '<path class="hk-fl" d="M' + x + ' ' + (top - 1) + ' C' + (x - 7) + ' ' + (top - 7) + ' ' + (x - 3) + ' ' + (top - 15) + ' ' + x + ' ' + (top - 22) +
       ' C' + (x + 3) + ' ' + (top - 15) + ' ' + (x + 7) + ' ' + (top - 7) + ' ' + x + ' ' + (top - 1) + ' Z" fill="url(#hkf)"/>';
     else o += '<line x1="' + x + '" y1="' + top + '" x2="' + x + '" y2="' + (top - 5) + '" stroke="#2a2f4a" stroke-width="1.5"/>';
-    if (t) o += '<text x="' + x + '" y="' + (top - 28) + '" text-anchor="middle" font-size="14">🎟</text>';
     return o;
   };
   for (var k = 1; k <= 8; k++) s += cand(X[k], 56, k <= n, k === n && cur >= 0, dafOf[k] || '', tk[k]);
