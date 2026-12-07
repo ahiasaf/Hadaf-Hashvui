@@ -27,8 +27,8 @@ var WADM = { status: 'ok', vs: {}, list: [
   { day: '6.12', wk: '10', rid: 'R2', w: [W('R2', 'g1', 'נתן חדש', { rp: '2026-12-07T10:00:00Z', rpu: '', rpn: { w: 2, d: 1 } })] },
   { day: '22.11', wk: '8', rid: 'R1', w: [W('R1', 'g1', 'אבי כהן')] }] };
 var WM = { status: 'ok', none: [], list: [
-  { rid: 'R2', code: 'g1', name: 'נתן חדש', inst: 'גבעת', st: 'p', to: 's', ph: '0501234567', ct: 'c' + '0'.repeat(24) },
-  { rid: 'R1', code: 'g1', name: 'אבי כהן', inst: 'גבעת', st: 'r', days: 15, seen: '2026-11-23T08:00:00Z', msg: '2026-11-22T20:00:00Z', to: 's', ph: '0507654321', ct: 'c' + '1'.repeat(24) }] };
+  { rid: 'R2', code: 'g1', name: 'נתן חדש', inst: 'גבעת', st: 'p', to: 's', ph: '0500000000', ct: 'c' + '0'.repeat(24) },
+  { rid: 'R1', code: 'g1', name: 'אבי כהן', inst: 'גבעת', st: 'r', days: 15, seen: '2026-11-23T08:00:00Z', msg: '2026-11-22T20:00:00Z', to: 's', ph: '0500000000', ct: 'c' + '1'.repeat(24) }] };
 var CALLS = [];
 (async function () {
   var srv = await serve(), base = 'http://127.0.0.1:' + srv.address().port, b = await chromium.launch();
