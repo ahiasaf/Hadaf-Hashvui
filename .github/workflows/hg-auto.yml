@@ -6,6 +6,11 @@ name: HappyGift — הזמנה אוטומטית עכשיו
 
 on:
   workflow_dispatch:
+    inputs:
+      n:
+        description: "כמה ריצות (0 = רק מצב)"
+        required: false
+        default: "4"
 
 jobs:
   run:
@@ -14,10 +19,11 @@ jobs:
       - name: ריצה
         env:
           READ_KEY: ${{ secrets.READ_KEY }}
+          N: ${{ github.event.inputs.n }}
         run: |
           python3 - <<'PY'
           import json, os, urllib.request
-          for i in range(4):
+          for i in range(int(os.environ.get("N", "4"))):
               b = json.dumps({"op": "auto", "key": os.environ["READ_KEY"]}).encode()
               r = urllib.request.urlopen(urllib.request.Request("https://hadaf-hashvui.vercel.app/api/hg", b, {"Content-Type": "application/json"}), timeout=90)
               d = json.loads(r.read())
@@ -29,4 +35,5 @@ jobs:
           d = json.loads(urllib.request.urlopen(urllib.request.Request("https://hadaf-hashvui.vercel.app/api/hg", b, {"Content-Type": "application/json"}), timeout=60).read())
           a = d.get("auto") or {}
           print("יתרה:", a.get("bud"), "נעצר:", a.get("stop"), "אין תקציב:", a.get("nobud"))
+          print("ממתינים לפי פרס:", (a.get("nd") or {}).get("wait"), "במלאי:", (a.get("nd") or {}).get("stock"), "חסר:", (a.get("nd") or {}).get("need"))
           PY

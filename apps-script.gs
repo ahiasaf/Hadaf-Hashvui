@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 330;
+var SCRIPT_VERSION = 331;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -14056,7 +14056,9 @@ function hgRoute_(d) {
                    m: T.c(q, 'מצב תשובה'), up: T.c(q, 'עודכן'), vid: T.c(q, 'שובר במלאי'), p: T.c(q, 'פרס'),
                    pr: T.c(q, 'מחיר'), how: T.c(q, 'אופן') });
       }
-      return { status: 'ok', list: out.slice(0, 300), auto: hgAutoSt_(T) };
+      var AS = hgAutoSt_(T);
+      try { var ND = hgNeed_(T); AS.nd = { need: ND.need, wait: ND.wait, stock: vchStock_(vchTbl_(false)).a }; } catch (en) {}
+      return { status: 'ok', list: out.slice(0, 300), auto: AS };
     }
     if (op === 'need') {
       var NN = hgNeed_(T), A0 = hgAutoSt_(T);
