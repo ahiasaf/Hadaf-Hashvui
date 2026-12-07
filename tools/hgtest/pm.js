@@ -6,6 +6,15 @@ var pw = require('playwright');
 var ROOT = path.join(__dirname, '..', '..'), n = 0, fails = 0;
 function ok(cond, label, x) { n++; if (!cond) { fails++; console.log('FAIL', label, x === undefined ? '' : JSON.stringify(x)); } else console.log('ok  ', label); }
 function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+/* נגן יוטיוב מדומה: שיר של 12 שניות שעובר פי 10 מהר; כל קריאה נרשמת ב-window.__yt. */
+var FAKEYT = "window.__yt=[];window.YT={Player:function(el,o){var me=this,id=o.videoId,t=0,st=-1,last=Date.now();" +
+  "function tick(){var n=Date.now();if(st===1){t+=(n-last)/100;if(t>=12){t=12;st=0;o.events.onStateChange&&o.events.onStateChange({data:0});}}last=n;}" +
+  "setInterval(tick,50);" +
+  "me.playVideo=function(){tick();if(st!==1)__yt.push('play:'+id);st=1;};me.pauseVideo=function(){tick();if(st===1)__yt.push('pause:'+id);st=2;};" +
+  "me.loadVideoById=function(v){id=v;t=0;st=1;__yt.push('load:'+v);};me.seekTo=function(x){t=x;};" +
+  "me.getDuration=function(){return 12;};me.getCurrentTime=function(){tick();return t;};" +
+  "me.setVolume=function(v){me.vol=v;__yt.push('vol:'+v);};" +
+  "setTimeout(function(){o.events.onReady();},30);}};setTimeout(function(){window.onYouTubeIframeAPIReady&&onYouTubeIframeAPIReady();},10);";
 var JPG = Buffer.from('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=', 'base64');
 function srv() {
   return new Promise(function (res) {
@@ -60,6 +69,7 @@ function srv() {
     });
     await ctx.route(/\/api\/gs/, function (rt) { rt.abort(); });
     await ctx.route(/youtube\.com/, function (rt) { rt.abort(); });
+    await ctx.route(/youtube\.com\/iframe_api/, function (rt) { rt.fulfill({ status: 200, contentType: 'text/javascript', body: FAKEYT }); });
     await ctx.route(/\/hq-imgs\/v\.json/, function (rt) { rt.fulfill({ status: 200, contentType: 'application/json', body: '{"at":5,"n":[1,2,3]}' }); });
     await ctx.route(/\/hq-imgs\/\d+\.jpg/, function (rt) { rt.fulfill({ status: 200, contentType: 'image/jpeg', body: require('fs').readFileSync(__dirname + '/../../hq-imgs/01.jpg') }); });
     return ctx;
@@ -147,6 +157,13 @@ function srv() {
     await wait(400);
     await hp.click('#men');
   }
+  var YL = await hp.evaluate(function () { return window.__yt || []; });
+  var ev = YL.filter(function (x) { return x.indexOf('vol:') !== 0; });
+  ok(ev.indexOf('pause:YlEAlLIfDRM') < 0 && ev.indexOf('pause:SfxNQPhEnM8') < 0, 'music never paused during the game', ev.slice(0, 12));
+  var ld = ev.filter(function (x) { return x.indexOf('load:') === 0; });
+  ok(ld[0] === 'load:SfxNQPhEnM8' && ld[1] === 'load:YlEAlLIfDRM', 'second song after first, then back to first', ld);
+  var vs = YL.filter(function (x) { return x.indexOf('vol:') === 0; }).map(function (x) { return +x.slice(4); });
+  ok(vs.some(function (v) { return v > 0 && v < 100; }), 'volume fades between songs');
   var t0 = Date.now();
   await P[1].waitForSelector('.hj', { timeout: 8000 });
   ok(Date.now() - t0 < 6000, 'end: no announcement wait on phones', Date.now() - t0);
