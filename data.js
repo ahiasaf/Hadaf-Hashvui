@@ -90,6 +90,18 @@ function PageUrl(n) {
 function asStuOn() {
   try { return sessionStorage.getItem('df:asStu') === '1'; } catch (e) { return false; }
 }
+/* צורת הדף מטקסט — ניסוי (tools/tzura/app.py → daf-auto/<מסכת>/<דף>.json).
+   נדלק במכשיר שפתח learn עם ?tz=1 (df:tz), ?tz=0 מכבה. רק בדפים שברשימה. */
+var TZ_AUTO = { megila: ['י'] };
+function TzOn(mas, daf) {
+  try {
+    var m = /[?&]tz=([01])/.exec(location.search);
+    if (m) localStorage.setItem('df:tz', m[1]);
+    if (localStorage.getItem('df:tz') !== '1') return false;
+  } catch (e) { return false; }
+  var d = String(daf == null ? '' : daf).replace(/["'׳״\s]/g, '');
+  return (TZ_AUTO[mas] || []).indexOf(d) >= 0;
+}
 function isAdminView() {
   if (asStuOn()) return false;
   try { return localStorage.getItem('df:admOk') === '1'; } catch (e) { return false; }
@@ -461,7 +473,7 @@ var SHEET_TAB = 'מוסדות';
    במטמון, ולכן היא נמשכת מהרשת מיד — גם תחת ה-Worker הישן.
 
    חייבת להיות זהה ל-APP_VERSION. `tools/preflight.py` בודק. */
-var DAF_REV = '8.99.726';
+var DAF_REV = '8.99.727';
 /* חידון חנוכה — נקודות לשאלה (אחיאסף, 30.11). */
 var HQ_PTS = 5;
 /* חידון חנוכה — הספירה לאחור אחרי השליחה, בשניות. בבדיקת העומס: 100 שליחות באותה שנייה — האחרונה נקלטה תוך 20. */

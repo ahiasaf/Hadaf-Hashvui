@@ -2324,6 +2324,12 @@ var QUIZ_OPEN = false;
 var YR_N = -1;
 
 function loadOwnMap() {
+  if (TZA_ON) return tzGet_().then(function (a) {
+    if (!a) return false;
+    OMAP = {}; OMAP[dmKey(S.mas, S.daf)] = a.own;
+    OWN = a.own;
+    return true;
+  });
   return sheetCsv(OWN_TAB).then(function (rows) {
     var m = dmapFromRows(rows);
     if (!m) return false;
@@ -7138,7 +7144,17 @@ var DEMO_T = null;
 
 /* "בלי עקבות ובלי מסכים שממתינים" — נכון לניגון ולהקלטה כאחד,
    ומפסיק לחול ברגע שההדגמה נמסרה לידיים. */
-function quiet() { return DEMO || REC; }
+/* צורת הדף מטקסט — ניסוי (tools/tzura/app.py, daf-auto/). רק במכשיר שפתח learn עם ?tz=1,
+   ורק בדף שברשימה (TZ_AUTO ב-data.js). הסימונים והפירוש מהקובץ, לא מהגיליון; שקט — בלי
+   שורות לימוד, בלי כלי עריכה (שום דבר לא נכתב לגיליון). */
+var TZA_ON = false, TZA_P = null;
+function tzGet_() {
+  if (!TZA_P) TZA_P = fetch('daf-auto/' + S.mas + '/' + encodeURIComponent(dafKey(S.daf)) + '.json?t=' + Date.now(),
+    { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; })
+    .catch(function () { return null; });
+  return TZA_P;
+}
+function quiet() { return DEMO || REC || TZA_ON; }
 
 /* ============================================================
    שיעור חי (8.99.605 · SCRIPT_VERSION 279) — המארח.
@@ -7862,10 +7878,12 @@ function hasMine(rows) {
 }
 function loadMarks() {
   var q = marksQuery();
-  var pre = markPreTake(q);
-  return (pre ? Promise.resolve(pre) : sheetCsv(MARK_TAB, q)).then(function (rows) {
-    MARKS_FILTERED = !!(q && rows && rows.length >= 2);
-    if (q && !hasMine(rows)) return sheetCsv(MARK_TAB);
+  var pre = TZA_ON ? null : markPreTake(q);
+  var src = TZA_ON ? tzGet_().then(function (a) { return a ? a.rows : []; })
+    : (pre ? Promise.resolve(pre) : sheetCsv(MARK_TAB, q));
+  return src.then(function (rows) {
+    MARKS_FILTERED = !TZA_ON && !!(q && rows && rows.length >= 2);
+    if (!TZA_ON && q && !hasMine(rows)) return sheetCsv(MARK_TAB);
     return rows;
   }).then(function (rows) {
     if (!hasMine(rows)) return 0;
@@ -8024,6 +8042,7 @@ function boot() {
   if (window.PAIR_UI && !OPEN_OK) PAIR_UI.flush();
 
   S = pickDaf();
+  TZA_ON = TzOn(S.mas, S.daf);
   if (spotJump()) return;
   /* ב. / ב: — היחידה, ולא רק הדף. הקטע האחרון של ב. גולש לראש
      ע״ב, ובלי הסימן "דף ב ע״ב" נראה כאילו כבר עברנו ל-ב:. */
