@@ -159,9 +159,9 @@ function srv() {
   }
   var YL = await hp.evaluate(function () { return window.__yt || []; });
   var ev = YL.filter(function (x) { return x.indexOf('vol:') !== 0; });
-  ok(ev.indexOf('pause:YlEAlLIfDRM') < 0 && ev.indexOf('pause:SfxNQPhEnM8') < 0, 'music never paused during the game', ev.slice(0, 12));
+  ok(ev.indexOf('pause:oThFXPEgxPk') < 0 && ev.indexOf('pause:SfxNQPhEnM8') < 0, 'music never paused during the game', ev.slice(0, 12));
   var ld = ev.filter(function (x) { return x.indexOf('load:') === 0; });
-  ok(ld[0] === 'load:SfxNQPhEnM8' && ld[1] === 'load:YlEAlLIfDRM', 'second song after first, then back to first', ld);
+  ok(ld[0] === 'load:oThFXPEgxPk' && ld[1] === 'load:SfxNQPhEnM8', 'second song after first, then back to first', ld);
   var vs = YL.filter(function (x) { return x.indexOf('vol:') === 0; }).map(function (x) { return +x.slice(4); });
   ok(vs.some(function (v) { return v > 0 && v < 100; }), 'volume fades between songs');
   var t0 = Date.now();

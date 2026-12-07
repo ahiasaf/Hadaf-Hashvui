@@ -453,7 +453,7 @@ var SHEET_TAB = 'מוסדות';
    במטמון, ולכן היא נמשכת מהרשת מיד — גם תחת ה-Worker הישן.
 
    חייבת להיות זהה ל-APP_VERSION. `tools/preflight.py` בודק. */
-var DAF_REV = '8.99.697';
+var DAF_REV = '8.99.698';
 /* חידון חנוכה — נקודות לשאלה (אחיאסף, 30.11). */
 var HQ_PTS = 5;
 /* חידון חנוכה — הספירה לאחור אחרי השליחה, בשניות. בבדיקת העומס: 100 שליחות באותה שנייה — האחרונה נקלטה תוך 20. */
@@ -2690,6 +2690,7 @@ var UI = {
   hgQn: 'שאלה {i} מתוך {n}',
   hgAnsN: 'ענו {n} מתוך {t}',
   hgRevNow: 'לחשוף עכשיו',
+  hgLoading: 'טוען...',
   hgToLead: 'לטבלת המובילים',
   hgLead: 'המובילים',
   hgNextQ: 'לשאלה הבאה',
@@ -2698,8 +2699,8 @@ var UI = {
   hgNew: 'משחק חדש',
   hgEndGame: 'סיום המשחק',
   hgPts: '{p} נקודות',
-  hgSong: 'https://youtu.be/YlEAlLIfDRM',
-  hgSong2: 'https://youtu.be/SfxNQPhEnM8',
+  hgSong: 'https://youtu.be/SfxNQPhEnM8',
+  hgSong2: 'https://youtu.be/oThFXPEgxPk',
   hgMusicOn: '🔊 שיר',
   hgMusicOff: '🔇 שיר',
   hgNet: 'החיבור מתעכב…',
@@ -6873,6 +6874,8 @@ var PAIR = {
    לעריכה — הוא רק מוציא מהמשחק ערך שכבר אינו רלוונטי.
    ------------------------------------------------------------ */
 var TEXT_RETIRED = {
+  'ui.hgSong': ['https://youtu.be/YlEAlLIfDRM'],
+  'ui.hgSong2': ['https://youtu.be/SfxNQPhEnM8'],
   'ui.hnkAdmP': ['אוטומטית, בכל ערב ב-19:00 (שישי — 13:00, לפני שבת). זוכה מחוץ ללפיד — מתפרסם כרגיל. זוכה מלפיד — רק כאן.'],
   'ui.hnkSub': ['כל ערב הגרלה! לומדים דף — ונכנסים.', 'כל ערב הגרלה! לומדים דף - ונכנסים.'],
   'ui.offH': ['שבוע {n} - אין דף חדש'],
@@ -8505,6 +8508,7 @@ var TEXT_FIELDS = [
   { k:'ui.hgQn', lbl:'משחק חנוכה — מספר השאלה · {i} {n}' },
   { k:'ui.hgAnsN', lbl:'משחק חנוכה — כמה ענו · {n} {t}' },
   { k:'ui.hgRevNow', lbl:'משחק חנוכה — המארח: חשיפה לפני שהזמן נגמר' },
+  { k:'ui.hgLoading', lbl:'משחק חנוכה — המארח: על הכפתור אחרי לחיצה, עד שהמסך הבא מגיע' },
   { k:'ui.hgToLead', lbl:'משחק חנוכה — המארח: אחרי החשיפה' },
   { k:'ui.hgLead', lbl:'משחק חנוכה — טבלת המובילים' },
   { k:'ui.hgNextQ', lbl:'משחק חנוכה — המארח: שאלה הבאה' },

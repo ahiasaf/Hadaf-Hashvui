@@ -255,6 +255,34 @@ h1{font-size:1.6rem;font-weight:900;color:var(--gold-l);text-align:center}
 .host .op{min-height:10vh;padding:1.4vh 1.6vw}
 .host #qb.rd .tmr,.host #qb.rd .tline,.host #qb.rd .opts{visibility:hidden}
 .host #qb .ready{display:none}
+/* 8.99.698 — במסך רחב התמונה לצד השאלה; הכפתור "טוען..."; מסך הסיום: הזוכים למעלה, ההזמנה מתחת. */
+.qrow{display:block}
+.hbar{display:flex;justify-content:flex-start}
+@media (min-width:700px) and (min-aspect-ratio:23/20){
+  .host .qrow.hasim{display:flex;align-items:center;justify-content:center;gap:3vw;margin:1.5vh 0}
+  .host .qrow.hasim .hq{flex:1;margin:0;text-align:right;max-width:none}
+  .host .qrow.hasim .himg{margin:0;max-width:46vw;flex:none}
+  .host .rest{display:grid;grid-template-columns:1fr 1fr;column-gap:2vw}
+  .host .rest .lr{margin-top:1vh}
+}
+.big.ld{opacity:.75}
+.big.ld::before{content:'';display:inline-block;width:.9em;height:.9em;margin-inline-end:.5em;vertical-align:-.12em;
+  border:3px solid currentColor;border-right-color:transparent;border-radius:50%;animation:hgspin .8s linear infinite}
+@keyframes hgspin{to{transform:rotate(360deg)}}
+.host .podh{margin:1vh 0 0}
+.host .podx{margin-top:.5vh;font-size:clamp(1.4rem,3.4vw,3rem)}
+.host .pod{margin-top:1vh}
+.host .pod .p1 i{height:14vh}.host .pod .p2 i{height:10vh}.host .pod .p3 i{height:7vh}
+.host .pod .c i{font-size:clamp(1.6rem,4vh,3rem)}
+.host .rest .lr{padding:.9vh 2vw}
+.hend{flex-wrap:nowrap;justify-content:center;gap:2.5vw;background:rgba(11,29,63,.75);color:#fff;border:2px solid var(--gold);
+  box-shadow:0 0 30px rgba(255,201,74,.25);border-radius:20px;padding:1.6vh 2.5vw;margin:3vh auto 0;max-width:min(860px,94vw)}
+.hend .ht{flex:1;min-width:0;text-align:right}
+.hend b{color:#fff;font-size:clamp(1.2rem,2.6vw,2.2rem)}
+.hend small{color:var(--gold-l)}
+.hend .qrs{flex:none;width:min(20vh,190px);background:#fff;padding:8px;border-radius:12px}
+.hend img{flex:none;width:auto;height:min(18vh,150px)}
+@media (max-width:600px){.hend img{display:none}}
 .host #qb.rd .ready{display:block;position:absolute;left:0;right:0;top:0;margin:0}
 </style>
 </head>
@@ -507,8 +535,18 @@ function host() {
   }
 
   /* ---------- הלובי ---------- */
-  /* הפס העליון — מספר השאלה מימין, החנוכייה תמיד באמצע. */
-  function hbar(lit) { return '<div class="hbar"><span class="qn">' + esc(tp(UI.hgQn, { i: G.qi + 1, n: G.nq })) + '</span>' + menorah(lit) + '<span></span></div>'; }
+  /* הפס העליון — מספר השאלה. 8.99.698 (אחיאסף): בלי החנוכייה — המקום לשאלה ולתמונה. */
+  function hbar() { return '<div class="hbar"><span class="qn">' + esc(tp(UI.hgQn, { i: G.qi + 1, n: G.nq })) + '</span></div>'; }
+  /* מסך רחב (מקרן/מחשב): התמונה לצד השאלה, לא מתחתיה. */
+  function wide() { return window.innerWidth >= 700 && window.innerWidth > window.innerHeight * 1.15; }
+  /* השאלה והתמונה — בשורה אחת במסך רחב. */
+  function qrow(q, id) {
+    var im = imgOf(q) ? '<img class="himg"' + (id ? ' id="' + id + '"' : '') + ' src="' + esc(imgOf(q)) + '" alt="">' : '';
+    return '<div class="qrow' + (im ? ' hasim' : '') + '"><div class="hq">' + esc(q.q) + '</div>' + im + '</div>';
+  }
+  /* לחיצה של המפעיל — הכפתור מראה מיד "טוען..." עד שהמסך הבא מגיע (אחיאסף: "חוויית תקיעות"). */
+  function ld(b) { if (!b) return; b.disabled = true; b.className += ' ld'; b.textContent = UI.hgLoading; }
+  function tap(id, fn) { var b = $(id); if (b) b.onclick = function () { if (b.disabled) return; ld(b); fn(); }; }
   /* הפס התחתון — הכפתור הראשי של המפעיל תמיד באותו מקום. משני — מעליו. */
   /* התמונה בגודל אחד לכל השאלה: מה שנשאר בין התוכן לכפתור התחתון. נמדד פעם אחת, וגם החשיפה משתמשת בו. */
   function hfit() {
@@ -517,10 +555,13 @@ function host() {
     if (G.imq !== G.qi) {
       G.imq = G.qi; G.imh = 0;
       if (bt && pv) {
+        var row = im.parentNode, w = wide() && row && row.className.indexOf('qrow') >= 0;
         im.style.display = 'none';
         var room = bt.getBoundingClientRect().top - 14 - pv.getBoundingClientRect().bottom;
+        /* במסך רחב התמונה לצד השאלה — הגובה שלה הוא גובה השורה כולה, לא רק מה שנשאר מתחת. */
+        if (w) room += row.getBoundingClientRect().height;
         im.style.display = '';
-        G.imh = Math.max(90, Math.min(Math.floor(room), Math.floor(window.innerHeight * 0.28)));
+        G.imh = Math.max(90, Math.min(Math.floor(room), Math.floor(window.innerHeight * (w ? 0.62 : 0.28))));
       }
     }
     if (G.imh) im.style.maxHeight = G.imh + 'px';
@@ -555,7 +596,7 @@ function host() {
     draw();
     /* האיורים — נטענים מראש בזמן שמחכים, כדי שיופיעו מיד בשאלה. */
     imgLoad(function () { (IMG.n || []).forEach(function (n) { var im = new Image(); im.src = imgOf({ n: n }); }); });
-    $('go').onclick = function () { ytLoad(); next(); };
+    tap('go', function () { ytLoad(); next(); });
     if ($('mep')) $('mep').onclick = function () { G.me = 1; hset(G); mePlay(); };
     (function poll() {
       get('hqg=hst&' + auth() + '&g=' + G.code).then(function (d) {
@@ -570,7 +611,6 @@ function host() {
   function next() {
     stop(); SCR = 'next';
     var want = (G.qi == null ? -1 : G.qi) + 1;
-    $('go') && ($('go').disabled = true);
     get('hqg=go&' + auth() + '&g=' + G.code + '&qi=' + want).then(function (d) {
       netOk();
       if (d && d.status === 'last') return finish();
@@ -582,11 +622,11 @@ function host() {
   }
   function question() {
     stop(); music(true); SCR = 'q';
-    var q = G.q, lit = Math.ceil((G.qi + 1) / G.nq * 8);
+    var q = G.q;
     /* 8.99.697: התמונה באותו גודל בכל השאלה (בלי מסגרת ובלי קפיצה), והכפתור של המפעיל תמיד באותו מקום — למטה. */
-    paint(hbar(lit) + '<div class="hq">' + esc(q.q) + '</div>' + (imgOf(q) ? '<img class="himg" id="qim" src="' + esc(imgOf(q)) + '" alt="">' : '') +
+    paint(hbar() + qrow(q, 'qim') +
       '<div id="qb"></div>' + bar('<button class="big sec" id="rv" type="button">' + esc(UI.hgRevNow) + '</button>'));
-    $('rv').onclick = reveal;
+    tap('rv', reveal);
     /* הפריסה של זמן התשובה נבנית מההתחלה — בזמן הקריאה היא שקופה ומעליה "מתכוננים", כך ששום דבר לא זז במעבר. */
     $('qb').className = 'rd';
     $('qb').innerHTML = '<div class="ready">' + esc(UI.hgReady) + '<b id="rc"></b></div>' +
@@ -635,11 +675,11 @@ function host() {
     })['catch'](function () { netBad(); REVQ = -9; PT = setTimeout(reveal, 1500); });
   }
   function revPaint() {
-    var d = G.rv, q = G.q, lit = Math.ceil((G.qi + 1) / G.nq * 8);
+    var d = G.rv, q = G.q;
     var an = 0;
     for (var ci = 0; ci < 4; ci++) an += +(d.cnt[ci] || 0);
     /* שורת הזמן נשארת (ריקה) — התשובות לא זזות ממקומן בחשיפה. */
-    paint(hbar(lit) + '<div class="hq">' + esc(q.q) + '</div>' + (imgOf(q) ? '<img class="himg" src="' + esc(imgOf(q)) + '" alt="">' : '') +
+    paint(hbar() + qrow(q) +
       '<div class="tmr"><div class="s" style="visibility:hidden"></div><div class="a">' + esc(tp(UI.hgAnsN, { n: an, t: (G.j || []).length })) + '</div></div><div class="tline"><i style="width:0"></i></div>' +
       '<div class="opts">' + q.a.map(function (t, i) {
         return '<div class="op k' + i + (i === d.k ? ' win' : ' dim') + '"><span class="l">' + LET[i] + '</span><span class="t">' + esc(t) + '</span><span class="n">' + (d.cnt[i] || 0) + '</span></div>';
@@ -652,8 +692,8 @@ function host() {
       return '<div class="lr" style="animation-delay:' + (i * 0.12) + 's"><span class="r">' + (i + 1) + '</span><span class="nm">' + esc(x.n) + '</span><span class="p">' + fmt(x.p) + '</span></div>';
     }).join('') + '</div>' + bar((last ? '' : '<button class="ghost" id="en" type="button">' + esc(UI.hgEndGame) + '</button>') +
       '<button class="big" id="nx" type="button">' + esc(last ? UI.hgToEnd : UI.hgNextQ) + '</button>'));
-    $('nx').onclick = last ? finish : next;
-    if ($('en')) $('en').onclick = finish;
+    tap('nx', last ? finish : next);
+    tap('en', finish);
   }
 
   /* ---------- הזוכים ---------- */
@@ -670,13 +710,13 @@ function host() {
       var T = d.top || [], P = [T[1], T[0], T[2]], cls = ['p2', 'p1', 'p3'], rk = [2, 1, 3], op = G.op;
       var qr = '';
       try { qr = UI.hgJoinApp ? QR.svg(location.origin + '/' + joinHref(op), { color: '#0B1D3F' }) : ''; } catch (e) { qr = ''; }
-      paint(menorah(8) + '<div class="podh">' + esc(UI.hgEndH) + '</div><div class="podx" id="px"></div><div class="pod">' + P.map(function (x, i) {
+      paint('<div class="podh">' + esc(UI.hgEndH) + '</div><div class="podx" id="px"></div><div class="pod">' + P.map(function (x, i) {
         return x ? '<div class="c ' + cls[i] + '" id="pd' + rk[i] + '"><b>' + esc(x.n) + '</b><small>' + esc(tp(UI.hgPts, { p: fmt(x.p) })) + '</small><i>' + rk[i] + '</i></div>' : '';
       }).join('') + '</div>' + (T.length > 3 ? '<div class="lead rest" id="rs">' + T.slice(3).map(function (x, i) {
         return '<div class="lr"><span class="r">' + (i + 4) + '</span><span class="nm">' + esc(x.n) + '</span><span class="p">' + fmt(x.p) + '</span></div>';
       }).join('') + '</div>' : '') +
-        (qr ? '<div class="hend" id="he"><img src="weekpics/phone.webp" alt=""><div><b>' + esc(UI.hgJoinApp) + '</b>' +
-          (UI.hgJoinScan ? '<small>' + esc(UI.hgJoinScan) + '</small>' : '') + '</div><div class="qrs">' + qr + '</div></div>' : '') +
+        (qr ? '<div class="hend" id="he"><div class="qrs">' + qr + '</div><div class="ht"><b>' + esc(UI.hgJoinApp) + '</b>' +
+          (UI.hgJoinScan ? '<small>' + esc(UI.hgJoinScan) + '</small>' : '') + '</div><img src="weekpics/phone.webp" alt=""></div>' : '') +
         bar('<button class="big sec" id="nw" type="button">' + esc(UI.hgNew) + '</button>'));
       hset(null);
       $('nw').onclick = function () { stop(); H.cl = ''; setup(); };
@@ -690,8 +730,8 @@ function host() {
       at(4, function () { px.textContent = ''; px.className = 'podx'; show('pd1'); confetti(); });
       /* על המקרן אף אחד לא גולל — המסך יורד לבד לשאר הטבלה ולהזמנה. */
       function to(id) { var e = $(id); if (e && e.scrollIntoView) try { e.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (x) {} }
-      at(5, function () { show('rs'); to('rs'); });
-      at(6, function () { show('he'); to('he'); });
+      at(5, function () { show('rs'); if (!wide()) to('rs'); });
+      at(6, function () { show('he'); });
     })['catch'](function () { netBad(); PT = setTimeout(finish, 1500); });
   }
   var TMS = [];
