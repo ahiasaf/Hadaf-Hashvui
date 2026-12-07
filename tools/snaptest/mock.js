@@ -114,6 +114,9 @@ function makeWorld() {
   };
   vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(process.env.GS || require('path').join(__dirname, '..', '..', 'apps-script.gs'), 'utf8'), ctx, { filename: 'apps-script.gs' });
+  /* סימון של אבא דורש חידון רק מ-DADQZ_FROM_ (8.99.712) — הבדיקות הישנות כותבות בזמן אמת,
+     ולכן ברירת המחדל כאן היא הכלל הקודם. tools/dadqz/run.js קובע אותו בעצמו. */
+  if (ctx.DADQZ_FROM_) ctx.DADQZ_FROM_ = Infinity;
   W.ctx = ctx; W.CacheObj = CacheObj;
   return W;
 }

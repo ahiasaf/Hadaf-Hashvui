@@ -289,7 +289,10 @@ var PAIR_UI = (function () {
       '  background:linear-gradient(150deg,#E5B854,#C08F2B);',
       '  box-shadow:0 0 0 7px rgba(192,143,43,.16)}',
       '.pr-seal svg{width:32px;height:32px;fill:none;stroke:#fff;',
-      '  stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}'
+      '  stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}',
+      '.pr-card p.pr-qz,.prl p.pr-qz{margin:12px 0 0;padding:9px 12px;border-radius:12px;',
+      '  background:#FFF6E0;border:1px solid #EBD39A;color:#7A5712;',
+      '  font-size:.88rem;font-weight:700;line-height:1.55;white-space:normal}'
     ].join('\n');
     document.head.appendChild(st);
   }
@@ -306,6 +309,10 @@ var PAIR_UI = (function () {
     document.body.appendChild(d);
     return d;
   }
+  /* סימון של אבא נכנס להגרלה רק עם החידון של אותו דף (8.99.712). */
+  function qzNote() {
+    return t('qzNeed') ? '<p class="pr-qz">' + esc(t('qzNeed')) + '</p>' : '';
+  }
   var SEAL = '<div class="pr-seal"><svg viewBox="0 0 24 24">' +
              '<path d="M4 12.5l5.2 5.2L20 7"/></svg></div>';
 
@@ -317,7 +324,7 @@ var PAIR_UI = (function () {
     var body = sd === 'parent' ? fill(t('okKidB'), { 'בן': who })
                                : fill(t('okB'), { 'הורה': who });
     show(SEAL + '<h3>' + esc(head) + '</h3>' +
-      '<p>' + esc(body) + '</p>' +
+      '<p>' + esc(body) + '</p>' + (sd === 'parent' ? qzNote() : '') +
       '<button class="pr-go" id="pr-x">' + esc(t('okGo')) + '</button>');
     var b = document.getElementById('pr-x');
     if (b) b.onclick = shut;
@@ -408,7 +415,7 @@ var PAIR_UI = (function () {
     show(SEAL + (camp ? '<p style="margin:0 0 10px;font-size:.82rem;font-weight:700;' +
                         'color:var(--gold-d,#8A6416)">' + esc(camp) + '</p>' : '') +
       '<h3>' + esc(fill(t('dfltH'), { 'בן': who })) + '</h3>' +
-      '<p>' + esc(fill(t('dfltB'), { 'בן': who })) + '</p>' +
+      '<p>' + esc(fill(t('dfltB'), { 'בן': who })) + '</p>' + qzNote() +
       '<button class="pr-go" id="pr-x">' + esc(t('okGo')) + '</button>' +
       '<button class="pr-thin" id="pr-alone">' + esc(t('alone')) + '</button>');
     var b = document.getElementById('pr-x');
@@ -516,6 +523,7 @@ var PAIR_UI = (function () {
         show((yes ? SEAL : '') +
           '<h3>' + esc(t(yes ? 'thanksH' : 'nopeH')) + '</h3>' +
           '<p>' + esc(fill(t(!yes ? 'nopeB' : late ? 'lateB' : 'thanksB'), { name: who })) + '</p>' +
+          (yes && !late ? qzNote() : '') +
           '<button class="pr-go" id="pr-x">' + esc(t('okGo')) + '</button>');
         var x = document.getElementById('pr-x');
         if (x) x.onclick = shut;
@@ -603,7 +611,10 @@ var PAIR_UI = (function () {
       '.prl-a{display:block;margin:7px auto 0;border:0;background:none;padding:4px;',
       '  color:var(--ink-3,#5C687E);font-family:inherit;font-size:.8rem;',
       '  font-weight:700;text-decoration:underline;cursor:pointer}',
-      '.prl-k{margin-top:6px}'
+      '.prl-k{margin-top:6px}',
+      '.prl p.pr-qz{margin:10px 0 0;padding:8px 11px;border-radius:10px;',
+      '  background:#FFF6E0;border:1px solid #EBD39A;color:#7A5712;',
+      '  font-size:.84rem;font-weight:700;line-height:1.55}'
     ].join('\n');
     document.head.appendChild(st);
   }
@@ -675,14 +686,15 @@ var PAIR_UI = (function () {
     /* ---- אבא: "ישר כוח", ופעולת הענקה לכל בן ---- */
     var L = kids(m), hit0 = null;
     var paint = function () {
-      var h = '<div class="prl">' + esc(t('lnPar'));
+      var h = '<div class="prl">' + esc(t('lnPar')), gave = false;
       L.forEach(function (kd, i) {
+        var g0 = got()[k + '|' + kd.k]; if (g0 && g0 !== 'alone') gave = true;
         var vk = { 'בן': kd.first || who };
         var st = got()[k + '|' + kd.k];
         h += '<div class="prl-k">' + (st ? okRow(t(st === 'late' ? 'lnGiveLate' : 'lnGiveOk'), vk)
           : '<button class="prl-b" id="prl-g' + i + '">' + esc(fill(t('lnGive'), vk)) + '</button>') + '</div>';
       });
-      put(h + '</div>');
+      put(h + (gave ? qzNote() : '') + '</div>');
       L.forEach(function (kd, i) {
         var b = document.getElementById('prl-g' + i);
         if (b) b.onclick = function () { give(kd); };

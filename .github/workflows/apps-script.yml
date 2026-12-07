@@ -287,6 +287,11 @@ jobs:
             curl -sL -m 60 -o mss.txt "$U?challenge=msst&key=$READ_KEY&t=$(date +%s)" || true
             echo "הגרלות השולחנות: $(head -c 1500 mss.txt)"
           fi
+          # סימון של אבא בלי חידון (8.99.712): כמה בנים כאלה — מספרים בלבד.
+          if [ -n "${READ_KEY:-}" ]; then
+            curl -sL -m 120 -o dqz.txt "$U?parstat=dqz&key=$READ_KEY&t=$(date +%s)" || true
+            echo "::notice::אבא סימן בלי חידון: $(head -c 300 dqz.txt)"
+          fi
           # צמאה (SCRIPT_VERSION 261): תווית "הדף השבועי" — מספרים בלבד, בלי שמות.
           if [ -n "${READ_KEY:-}" ]; then
             curl -sL -m 120 -o tzb.txt "$U?tzm=bdn&key=$READ_KEY&t=$(date +%s)" || true

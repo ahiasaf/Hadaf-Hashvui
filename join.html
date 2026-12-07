@@ -4256,7 +4256,8 @@ function parTkPop(L, W, tr) {
   var close = function () { if (el.parentNode) el.parentNode.removeChild(el); };
   $('ptk-pop-y').onclick = function () {
     close();
-    miss.forEach(function (x) { parTkGive(x[0], x[1]); });
+    miss.forEach(function (x) { parTkGive(x[0], x[1], true); });
+    parTkQz();
     var b = $('partk');
     if (b && b.scrollIntoView) b.scrollIntoView({ block: 'center' });
   };
@@ -4269,7 +4270,12 @@ function parTkRetry() {
   if (window.PAIR_UI && PAIR_UI.retry) PAIR_UI.retry();
   PTK_AT = 0; parTkDraw();
 }
-function parTkGive(j, w) {
+/* סימון של אבא נכנס להגרלה רק עם החידון של אותו דף (8.99.712) — תזכורת עדינה. */
+function parTkQz() {
+  var t = (window.PAIR || {}).qzNeed;
+  if (t && typeof SayMsg === 'function') SayMsg(t);
+}
+function parTkGive(j, w, quiet) {
   var kd = parTkKids()[j], tr = myTrack();
   if (!kd || !window.PAIR_UI) return;
   var qk = tr + '|' + (w + 1) + '|' + (kd.phone || '');
@@ -4277,6 +4283,7 @@ function parTkGive(j, w) {
   PTK_GO[qk] = 1;
   /* בלי התראה לבן — שבוע ישן אינו הודעה חדשה. */
   PAIR_UI.send(tr, w, true, kd.phone || kd.first ? { first: kd.first, phone: kd.phone } : null, true);
+  if (!quiet) parTkQz();
   parTkDraw();
 }
 /* אחרי כל ניסיון אימות בתור: מה שיצא מהתור — אומת, וממתין ל"ניתן ✓" מהשרת. */

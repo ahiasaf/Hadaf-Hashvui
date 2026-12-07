@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 335;
+var SCRIPT_VERSION = 336;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -1711,6 +1711,8 @@ function doGetMain_(e) {
     if (e.parameter.parstat === 'lpush') return reply_(e, parLpush_(e.parameter));
     /* הורים שלא כתבו את שם הבן (8.99.671) — רק בלחיצה. */
     if (e.parameter.parstat === 'nkpush') return reply_(e, parNkPush_(e.parameter));
+    /* בנים שאבא סימן בלי חידון (8.99.712) — מספרים בלבד. */
+    if (e.parameter.parstat === 'dqz') return reply_(e, dadQzCnt_());
     var ps = parStat_();
     try { ps.miss = parMiss_().n; } catch (pm) {}
     try { ps.nokid = parNoKid_().n; } catch (pn) {}
@@ -10845,7 +10847,7 @@ function rafCalc_(hsAdd) {
   }
   var Q = D || DH ? quizBest_(alias, target, tm, HS) : { best: {}, seen: {} };
   var A = D || DH ? amdaQz_(alias, target) : { ok: {}, qz: {}, k: {}, seen: {} };
-  var G = D || DH ? rafGrants_(P) : {};
+  var G = D || DH ? rafGrants_(P, Q) : {};
   /* חידון ונוכחות נשמרים לפי מסכת+דף. לאיזה מסלול הם נספרים: מי שבמסלול
      השלמה — לדף של ההשלמה (גם כשהוא זהה לרגיל, משבוע 32); נוכחות בשיעור
      על הדף הרגיל — למסלול הרגיל. '' — לא לדף של ההגרלה. */
@@ -10977,13 +10979,13 @@ function rafWithMs_(sh) {
    **או הענקה של הורה על שבוע שההגרלה שלו כבר נערכה** (8.99.358, ראו
    rafLateCtx_): היא נכנסת להגרלה הקרובה ככרטיס אבא בלבד ('f').
    מחזיר { מזהה יעד של הבן → { מפתח: 1 | 'f' } }. */
-function rafGrants_(P) {
+function rafGrants_(P, Q) {
   var out = {}, sh = sheet_('זוגות');
   if (!sh || sh.getLastRow() < 2) return out;
   var v = sh.getDataRange().getDisplayValues(), ix = {}, ppl = P.ppl;
   for (var h = 0; h < v[0].length; h++) ix[String(v[0][h]).trim()] = h;
   var c = function (rw, k) { return ix[k] === undefined ? '' : String(rw[ix[k]] || '').trim(); };
-  var kids = pairKids_(ppl), LC = rafLateCtx_(), ms = LC ? pairMs_(sh, v) : [];
+  var kids = pairKids_(ppl), LC = rafLateCtx_(), ms = LC || Q ? pairMs_(sh, v) : [];
   for (var i = 1; i < v.length; i++) {
     var r = v[i];
     /* כל מסלול מול הדף של ההגרלה שלו — גם מסלול השלמה (rafSideK_). */
@@ -10996,10 +10998,67 @@ function rafGrants_(P) {
     if (c(r, 'דיווח') !== 'ההורה' && c(r, 'אושר') !== 'כן') continue;
     var W = pairWho_(P, kids, c, r);
     if (!W) continue;
+    /* **סימון של אבא — רק עם החידון של אותו דף** (8.99.712). */
+    if (Q && !dadQzOk_(Q, W, tr, c(r, 'דף'), ms[i], c(r, PAUTO_COL_) === 'כן')) continue;
     var o = out[W.kid] = out[W.kid] || {}, gk = (W.dad || '?') + '|' + tr + '|' + wk;
     if (!late) o[gk] = 1;
     else if (!o[gk]) o[gk] = 'f';
   }
+  return out;
+}
+/* ============================================================
+   סימון של אבא דורש את החידון (8.99.712, בריף אחיאסף).
+   ============================================================
+   "בן שלומד לבד מקבל כרטיס על עצם הלימוד. לימוד עם אבא דורש לימוד מלא,
+   כולל מענה על החידון. סימון של אבא בלי חידון לא מכניס את הבן להגרלה."
+   הענקה (ההורה כתב, או בקשת הבן שאושרה) נספרת רק כשיש ציון על החידון של
+   הדף שבשורה — של הבן או של ההורה שסימן (ענו יחד, באחד הטלפונים). ענו =
+   יש ציון, לא דווקא עבר. דף שלם — החידון של הדף (או שני העמודים); עמוד —
+   החידון של העמוד או של הדף כולו. כך גם בהענקה על דף של שבוע אחר.
+   **לא זזים:** שורות שנכתבו לפני DADQZ_FROM_ ("סימונים קיימים — בלי לשנות"),
+   ושורות `אוטומטי` (pairAuto_ — השרת, לא סימון של אבא; ממתין להחלטה). */
+var DADQZ_FROM_ = Date.parse('2026-12-07T20:45:00Z');
+function dadQzOk_(Q, W, tr, daf, ms, auto) {
+  if (auto || !(ms >= DADQZ_FROM_)) return true;
+  return dadQzHas_(Q, [W.kid, W.par], tr, daf);
+}
+function dadQzHas_(Q, whos, tr, daf) {
+  var mas = String(tr || '').split('-')[0], d = String(daf || '').replace(/["'׳״\s]/g, '');
+  var base = d.replace(/[.:]$/, '');
+  if (!mas || !base) return false;
+  for (var j = 0; j < whos.length; j++) {
+    var w = whos[j];
+    if (!w) continue;
+    var pre = w + '|' + mas + '|';
+    if (d !== base ? (Q.best[pre + d] || Q.best[pre + base]) : quizDaf_(Q, w, mas, base)) return true;
+  }
+  return false;
+}
+/* כמה בנים קיבלו סימון מאבא (לפני הכלל, לא אוטומטי) בלי שאיש מהם ענה על
+   החידון של אותו דף — מספרים בלבד (?parstat=dqz). `now` — מהם, על הדף של
+   ההגרלה הקרובה. לא משנה דבר. */
+function dadQzCnt_() {
+  var sh = sheet_('זוגות'), P = rafPpl_(), out = { status: 'ok', kids: 0, rows: 0, now: 0, nowRows: 0, all: 0 };
+  if (!sh || sh.getLastRow() < 2) return out;
+  var v = sh.getDataRange().getDisplayValues(), ix = {}, ms = pairMs_(sh, v);
+  for (var h = 0; h < v[0].length; h++) ix[String(v[0][h]).trim()] = h;
+  var c = function (rw, k) { return ix[k] === undefined ? '' : String(rw[ix[k]] || '').trim(); };
+  var kids = pairKids_(P.ppl), Q = quizBest_(P.alias, P.target), K = {}, KN = {}, A = {}, seen = {};
+  for (var i = 1; i < v.length; i++) {
+    var r = v[i], tr = rafKey_(c(r, 'מסלול'));
+    if (!tr || !c(r, 'מזהה') || c(r, PAUTO_COL_) === 'כן' || ms[i] >= DADQZ_FROM_) continue;
+    if (c(r, 'דיווח') !== 'ההורה' && c(r, 'אושר') !== 'כן') continue;
+    var W = pairWho_(P, kids, c, r);
+    if (!W || (P.ppl[W.kid] && P.ppl[W.kid].test)) continue;
+    var gk = W.kid + '|' + tr + '|' + c(r, 'שבוע');
+    A[W.kid] = 1;
+    if (seen[gk]) continue;
+    seen[gk] = 1;
+    if (dadQzHas_(Q, [W.kid, W.par], tr, c(r, 'דף'))) continue;
+    out.rows++; K[W.kid] = 1;
+    if (rafSideK_(c(r, 'דף'), tr)) { out.nowRows++; KN[W.kid] = 1; }
+  }
+  out.kids = Object.keys(K).length; out.now = Object.keys(KN).length; out.all = Object.keys(A).length;
   return out;
 }
 /* טלפון → מזהי התלמידים (לא הורים) — לזיהוי הבן בשורת "זוגות". */
