@@ -1,4 +1,4 @@
-// סימון של אבא דורש את החידון של אותו דף (8.99.712) — מול apps-script.gs בזיכרון.
+// סימון של אבא דורש את החידון של אותו דף (8.99.712; הבן למד — בלי חידון, 8.99.718) — מול apps-script.gs בזיכרון.
 // node tools/dadqz/run.js → קוד 1 אם בדיקה נכשלה. מזהים, שמות וטלפונים מומצאים.
 var M = require('../snaptest/mock.js');
 var W = M.makeWorld(), c = W.ctx, n = 0, fails = 0;
@@ -84,6 +84,29 @@ ok(!calc().KF, 'approved kid request without quiz: none');
 quiz('KF', BASE, '3/5');
 ok((calc().KF || {}).f === 1, 'approved kid request + quiz: father ticket');
 
-// ז — בן שלומד לבד לא נוגע (כרטיס על הלימוד, בלי אבא): אין שורת זוגות.
+// ז — הבן עצמו למד את הדף (גם בלי חידון) — סימון של אבא נספר (8.99.718).
+function learn(id, sv) {
+  c.appendCols_('לימוד', [['מזהה', id], ['מסלול', 'taanit'], ['שבוע', W0], ['דף', DAF], ['מכשיר', 'dv' + id],
+    ['זמן בדף (דקות)', '12'], ['נספר', sv || '']]);
+}
+join('KG', 'תלמיד', 'טל', '0001000007', '0002000007', 'אשר');
+join('DG', 'הורה', 'אשר', '0002000007', '0001000007', 'טל');
+give('DG', '0001000007', 'טל');
+ok(!calc().KG, 'G: none before kid learned');
+learn('KG');
+d = calc();
+ok(d.KG && d.KG.f === 1 && d.KG.l === 1, 'kid learned, no quiz → dad ticket counts', d.KG);
+// הבן "למד" אבל המכשיר הכריע "לא נספר" — כמו שלא למד: צריך חידון.
+join('KH', 'תלמיד', 'אור', '0001000008', '0002000008', 'נחום');
+join('DH', 'הורה', 'נחום', '0002000008', '0001000008', 'אור');
+give('DH', '0001000008', 'אור');
+learn('KH', 'לא');
+d = calc();
+ok(!d.KH || !d.KH.f, 'kid rushed (not counted) → dad mark needs quiz', d.KH);
+quiz('DH', BASE, '2/5');
+ok((calc().KH || {}).f === 1, 'then dad quiz → counts');
+ok(c.dadQzCnt_().kids === 1, 'count unchanged');
+
+// ח — בן שלומד לבד לא נוגע (כרטיס על הלימוד, בלי אבא): אין שורת זוגות.
 console.log(n + ' בדיקות, ' + fails + ' נכשלו');
 process.exit(fails ? 1 : 0);

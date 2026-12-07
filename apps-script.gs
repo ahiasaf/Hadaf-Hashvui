@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 338;
+var SCRIPT_VERSION = 339;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -9980,7 +9980,7 @@ var PUB_ROW = {
              /* הכניסה העצמאית לדף האינטראקטיבי (בריף 5.11) — "אינטראקטיבי".
                 נרשם כ"אחר"; לא נספר בדף השבועי (partCalc_, quizSum_). */
              'ערוץ',
-             /* מאיפה הגיע (8.99.716): hg/hgw/hge — משחק חנוכה. רק בשורה של אדם חדש (joinWrite_). */
+             /* מאיפה הגיע (8.99.718): hg/hgw/hge — משחק חנוכה. רק בשורה של אדם חדש (joinWrite_). */
              'מקור הגעה'],
   'התראות': ['מזהה', 'שם', 'טלפון', 'ישיבה', 'קוד ישיבה', 'תפקיד', 'שכבה', 'כיתה', 'מכשיר',
              'מנוי', 'תוצאה', 'מועד', 'מתי', 'דפדפן'],
@@ -10852,7 +10852,7 @@ function rafCalc_(hsAdd) {
   }
   var Q = D || DH ? quizBest_(alias, target, tm, HS) : { best: {}, seen: {} };
   var A = D || DH ? amdaQz_(alias, target) : { ok: {}, qz: {}, k: {}, seen: {} };
-  var G = D || DH ? rafGrants_(P, Q) : {};
+  var G = D || DH ? rafGrants_(P, Q, dadKidMap_(rows, function (x) { var a = alias[x] || x; return a ? target[a] || a : ''; })) : {};
   /* חידון ונוכחות נשמרים לפי מסכת+דף. לאיזה מסלול הם נספרים: מי שבמסלול
      השלמה — לדף של ההשלמה (גם כשהוא זהה לרגיל, משבוע 32); נוכחות בשיעור
      על הדף הרגיל — למסלול הרגיל. '' — לא לדף של ההגרלה. */
@@ -10984,13 +10984,14 @@ function rafWithMs_(sh) {
    **או הענקה של הורה על שבוע שההגרלה שלו כבר נערכה** (8.99.358, ראו
    rafLateCtx_): היא נכנסת להגרלה הקרובה ככרטיס אבא בלבד ('f').
    מחזיר { מזהה יעד של הבן → { מפתח: 1 | 'f' } }. */
-function rafGrants_(P, Q) {
+function rafGrants_(P, Q, L) {
   var out = {}, sh = sheet_('זוגות');
   if (!sh || sh.getLastRow() < 2) return out;
   var v = sh.getDataRange().getDisplayValues(), ix = {}, ppl = P.ppl;
   for (var h = 0; h < v[0].length; h++) ix[String(v[0][h]).trim()] = h;
   var c = function (rw, k) { return ix[k] === undefined ? '' : String(rw[ix[k]] || '').trim(); };
   var kids = pairKids_(ppl), LC = rafLateCtx_(), ms = LC || Q ? pairMs_(sh, v) : [];
+  var cn = function (x) { var a = P.alias[x] || x; return a ? P.target[a] || a : ''; };
   for (var i = 1; i < v.length; i++) {
     var r = v[i];
     /* כל מסלול מול הדף של ההגרלה שלו — גם מסלול השלמה (rafSideK_). */
@@ -11003,8 +11004,8 @@ function rafGrants_(P, Q) {
     if (c(r, 'דיווח') !== 'ההורה' && c(r, 'אושר') !== 'כן') continue;
     var W = pairWho_(P, kids, c, r);
     if (!W) continue;
-    /* **סימון של אבא — רק עם החידון של אותו דף** (8.99.712). */
-    if (Q && !dadQzOk_(Q, W, tr, c(r, 'דף'), ms[i], c(r, PAUTO_COL_) === 'כן')) continue;
+    /* **הבן למד — נספר; רק אבא למד — רק עם החידון של אותו דף** (8.99.718). */
+    if (Q && !dadQzOk_(Q, W, tr, c(r, 'דף'), ms[i], c(r, PAUTO_COL_) === 'כן', L, cn)) continue;
     var o = out[W.kid] = out[W.kid] || {}, gk = (W.dad || '?') + '|' + tr + '|' + wk;
     if (!late) o[gk] = 1;
     else if (!o[gk]) o[gk] = 'f';
@@ -11012,20 +11013,53 @@ function rafGrants_(P, Q) {
   return out;
 }
 /* ============================================================
-   סימון של אבא דורש את החידון (8.99.712, בריף אחיאסף).
+   סימון של אבא — מתי נדרש החידון (8.99.712, עודכן 8.99.718, אחיאסף).
    ============================================================
-   "בן שלומד לבד מקבל כרטיס על עצם הלימוד. לימוד עם אבא דורש לימוד מלא,
-   כולל מענה על החידון. סימון של אבא בלי חידון לא מכניס את הבן להגרלה."
-   הענקה (ההורה כתב, או בקשת הבן שאושרה) נספרת רק כשיש ציון על החידון של
-   הדף שבשורה — של הבן או של ההורה שסימן (ענו יחד, באחד הטלפונים). ענו =
-   יש ציון, לא דווקא עבר. דף שלם — החידון של הדף (או שני העמודים); עמוד —
-   החידון של העמוד או של הדף כולו. כך גם בהענקה על דף של שבוע אחר.
+   "אם הבן כבר למד, אפילו אם לא ענה נכון — האבא יכול להעביר לו כרטיס בלי שום
+   בעיה. אם הבן לא למד, ורק האבא למד — תמיד נחייב את החידון." חל על כל
+   סוגי הלימוד: ההגרלה השבועית (כולל שבוע ישן), מבצע חנוכה, והשולחנות.
+   הבן למד = יש לו שורת סיום על הדף שבשורה (עמוד — העמוד; דף — שני העמודים,
+   או דף של עמוד אחד), כולל נוכחות; לא כשהמכשיר הכריע "לא נספר" (dadKidLrn_).
+   לא למד — נדרש ציון על החידון של אותו דף, של הבן או של ההורה שסימן (ענו =
+   יש ציון, לא דווקא עבר). בלי שום אמירה לאבא על הקצב.
    **לא זזים:** שורות שנכתבו לפני DADQZ_FROM_ ("סימונים קיימים — בלי לשנות"),
-   ושורות `אוטומטי` (pairAuto_ — השרת, לא סימון של אבא; ממתין להחלטה). */
+   ושורות `אוטומטי` (pairAuto_ — רק כששניהם השלימו, כלומר הבן למד). */
 var DADQZ_FROM_ = Date.parse('2026-12-07T20:45:00Z');
-function dadQzOk_(Q, W, tr, daf, ms, auto) {
+function dadQzOk_(Q, W, tr, daf, ms, auto, L, cn) {
   if (auto || !(ms >= DADQZ_FROM_)) return true;
-  return dadQzHas_(Q, [W.kid, W.par], tr, daf);
+  var kid = cn ? cn(W.kid) : W.kid, par = cn && W.par ? cn(W.par) : W.par;
+  if (L && dadKidLrn_(L, kid, tr, daf)) return true;
+  return dadQzHas_(Q, [W.kid, W.par, kid, par], tr, daf);
+}
+/* שורות סיום (מ"לימוד") → מזהה|מסכת|דף → { a, b, tm } — לשאלה "הבן למד?". */
+function dadKidMap_(rows, cn) {
+  var M = {};
+  if (!rows || rows.length < 2) return M;
+  var ix = {};
+  for (var h = 0; h < rows[0].length; h++) ix[String(rows[0][h]).trim()] = h;
+  var c = function (rw, k) { return ix[k] === undefined ? '' : String(rw[ix[k]] == null ? '' : rw[ix[k]]).trim(); };
+  for (var i = 1; i < rows.length; i++) {
+    var rw = rows[i];
+    if (c(rw, 'בדיקה') === 'כן') continue;
+    var at = c(rw, 'קטע'), of = c(rw, 'מתוך');
+    if (at && parseInt(of, 10) > 0 && parseInt(at, 10) < parseInt(of, 10)) continue;
+    var id = cn(c(rw, 'מזהה')), mas = rafTrack_(c(rw, 'מסלול'));
+    var d = c(rw, 'דף').replace(/["'׳״\s]/g, ''), base = d.replace(/[.:]$/, '');
+    if (!id || !mas || !base) continue;
+    var k = id + '|' + mas + '|' + base, o = M[k] = M[k] || { a: 0, b: 0, tm: {} };
+    if (!/:$/.test(d)) o.a = 1;
+    if (!/\.$/.test(d)) o.b = 1;
+    rafTmAdd_(o.tm, 'x', c(rw, 'מכשיר'), c(rw, 'זמן בדף (דקות)'), true, c(rw, SEG_COL_), +c(rw, RAF_MS_COL) || 0);
+  }
+  return M;
+}
+function dadKidLrn_(M, kid, tr, daf) {
+  var mas = rafTrack_(tr) || String(tr || '').split('-')[0], d = String(daf || '').replace(/["'׳״\s]/g, '');
+  var base = d.replace(/[.:]$/, ''), o = kid && mas && base ? M[kid + '|' + mas + '|' + base] : null;
+  if (!o || rafTmSeg_(o.tm.x) === 0) return false;
+  if (d !== base) return !!(/:$/.test(d) ? o.b : o.a);
+  var sp = mas === 'taanit' ? SHIFT_TAANIT : SHIFT_MEGILA;
+  return !!((o.a && o.b) || (o.a && sp.wk[base + '.'] && !sp.wk[base + ':']));
 }
 function dadQzHas_(Q, whos, tr, daf) {
   var mas = String(tr || '').split('-')[0], d = String(daf || '').replace(/["'׳״\s]/g, '');
@@ -11049,6 +11083,7 @@ function dadQzCnt_() {
   for (var h = 0; h < v[0].length; h++) ix[String(v[0][h]).trim()] = h;
   var c = function (rw, k) { return ix[k] === undefined ? '' : String(rw[ix[k]] || '').trim(); };
   var kids = pairKids_(P.ppl), Q = quizBest_(P.alias, P.target), K = {}, KN = {}, A = {}, seen = {};
+  var cn = function (x) { var a = P.alias[x] || x; return a ? P.target[a] || a : ''; }, L = dadKidMap_(lrnRows_(), cn);
   for (var i = 1; i < v.length; i++) {
     var r = v[i], tr = rafKey_(c(r, 'מסלול'));
     if (!tr || !c(r, 'מזהה') || c(r, PAUTO_COL_) === 'כן' || ms[i] >= DADQZ_FROM_) continue;
@@ -11059,7 +11094,7 @@ function dadQzCnt_() {
     A[W.kid] = 1;
     if (seen[gk]) continue;
     seen[gk] = 1;
-    if (dadQzHas_(Q, [W.kid, W.par], tr, c(r, 'דף'))) continue;
+    if (dadKidLrn_(L, cn(W.kid), tr, c(r, 'דף')) || dadQzHas_(Q, [W.kid, W.par, cn(W.kid), cn(W.par)], tr, c(r, 'דף'))) continue;
     out.rows++; K[W.kid] = 1;
     if (rafSideK_(c(r, 'דף'), tr)) { out.nowRows++; KN[W.kid] = 1; }
   }
@@ -16712,7 +16747,7 @@ function lrnRows_() {
   LRN_ROWS_ = { n: last, rows: rows };
   return rows;
 }
-function lrnKeys_(test, canon) {
+function lrnKeys_(test, canon, qOut) {
   var K = {}, TM = {}, Q = { best: {} };
   var rows = lrnRows_();
   if (rows.length > 1) {
@@ -16774,6 +16809,7 @@ function lrnKeys_(test, canon) {
       if (!ob || x[0] * ob[1] > ob[0] * x[1] || (x[0] * ob[1] === ob[0] * x[1] && x[1] > ob[1])) Q.best[bk] = x;
     }
   }
+  if (qOut) qOut.Q = Q;
   /* דף שלם: שני העמודים (כמו rafCalc_), או דף שיש לו בלוח עמוד א בלבד
      (מגילה לב.). */
   Object.keys(K).forEach(function (k) {
@@ -16794,7 +16830,7 @@ function lrnKeys_(test, canon) {
 function chReal_(U, canon, t0) {
   /* `w` — מועדי כל דף שנלמד באמת; `v` — כל דף שלם (✓ שנראה). לחלון השבוע (8.99.441). */
   var R = {}, get = function (id) { return R[id] = R[id] || { e: 0, c: 0, m: -1, g: 0, gc: 0, w: [], v: [] }; };
-  var K = lrnKeys_(U.test, canon);
+  var QO = {}, K = lrnKeys_(U.test, canon, QO);
   Object.keys(K).forEach(function (k) {
     var o = K[k];
     if (!o.whole) return;
@@ -16815,12 +16851,17 @@ function chReal_(U, canon, t0) {
   var P = rafPpl_(), kids = pairKids_(P.ppl), v = sh.getDataRange().getDisplayValues(), ix = {};
   for (var h = 0; h < v[0].length; h++) ix[String(v[0][h]).trim()] = h;
   var c = function (rw, k) { return ix[k] === undefined ? '' : String(rw[ix[k]] || '').trim(); };
-  var ms = pairMs_(sh, v);
+  var ms = pairMs_(sh, v), L = null;
   for (var i = 1; i < v.length; i++) {
     if (!c(v[i], 'מזהה') || !rafKey_(c(v[i], 'מסלול'))) continue;
     if (c(v[i], 'דיווח') !== 'ההורה' && c(v[i], 'אושר') !== 'כן') continue;
     var W = pairWho_(P, kids, c, v[i]), id = W ? canon(W.kid) : '';
     if (!id) continue;
+    /* אותו כלל של סימון אבא (dadQzOk_, 8.99.718). */
+    if (ms[i] >= DADQZ_FROM_) {
+      if (!L) L = dadKidMap_(lrnRows_(), canon);
+      if (!dadQzOk_(QO.Q || { best: {} }, W, rafKey_(c(v[i], 'מסלול')), c(v[i], 'דף'), ms[i], c(v[i], PAUTO_COL_) === 'כן', L, canon)) continue;
+    }
     var r = get(id), at = ms[i] > 0 ? ms[i] : 1;
     r.w.push(at); r.v.push(at);
     if (!r.g || at < r.g) r.g = at;
@@ -24721,13 +24762,19 @@ function hnkCalc_(keepP) {
     var v = sh.getDataRange().getDisplayValues(), zx = {};
     for (var h2 = 0; h2 < v[0].length; h2++) zx[String(v[0][h2]).trim()] = h2;
     var zc = function (rw, k) { return zx[k] === undefined ? '' : String(rw[zx[k]] || '').trim(); };
-    var zms = pairMs_(sh, v), kids = pairKids_(P.ppl);
+    var zms = pairMs_(sh, v), kids = pairKids_(P.ppl), zQ = null, zL = null;
     for (var z = 1; z < v.length; z++) {
       var wi = wOf(zms[z]);
       if (wi < 0 || !zc(v[z], 'מזהה') || zc(v[z], 'אוטומטי') === 'כן' || zc(v[z], 'בדיקה') === 'כן') continue;
       if (zc(v[z], 'דיווח') !== 'ההורה' && zc(v[z], 'אושר') !== 'כן') continue;
       var Wh = pairWho_(P, kids, zc, v[z]), kid = Wh ? canon(Wh.kid) : '';
-      if (kid) get(wi, kid).f = 1;
+      if (!kid) continue;
+      /* אותו כלל של סימון אבא (dadQzOk_, 8.99.718). */
+      if (zms[z] >= DADQZ_FROM_) {
+        if (!zQ) { zQ = quizBest_(P.alias, P.target); zL = dadKidMap_(rows, canon); }
+        if (!dadQzOk_(zQ, Wh, rafKey_(zc(v[z], 'מסלול')), zc(v[z], 'דף'), zms[z], false, zL, canon)) continue;
+      }
+      get(wi, kid).f = 1;
     }
   }
   /* רק תלמידים אמיתיים במוסד: בלי הורים, בדיקה ו"אחר". לפיד — בפנים (קבוצה משלו). */
