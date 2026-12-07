@@ -536,9 +536,9 @@ function host() {
     for (var k in C) { var p = k.split('|'); if (p[0] === H.gr) cs.push(p[1]); }
     cs.sort(function (a, b) { return (+a || 99) - (+b || 99) || (a < b ? -1 : 1); });
     var ns = [8, 16].filter(function (x) { return x < NQ; }).concat([NQ]);
-    var sh = OPENH ? UI.hgOSetH : UI.hgSetH, sp = H.pm ? UI.hgSetPT : OPENH ? UI.hgOSetP : UI.hgSetP;
+    var sh = OPENH ? UI.hgOSetH : UI.hgSetH, sp = OPENH ? UI.hgOSetP : UI.hgSetP;   /* 8.99.704 — ההסבר עבר מתחת ל"על מקרן" */
     var h = '<div style="max-width:40rem;margin:4vh auto 0">' + menorah(HnkNight()) + '<h1 style="margin-top:12px">' + esc(sh) + '</h1>' +
-      (sp ? '<p class="sub">' + esc(sp) + '</p>' : '') + srcHtml() +
+      srcHtml() +
       '<div class="card">' +
       /* 8.99.692 — איך משחקים: מקרן (כולם צופים בלוח) או בלי מקרן (כל אחד בטלפון שלו). */
       '<h3>' + esc(UI.hgModeH) + '</h3><div class="hmode">' +
