@@ -146,9 +146,10 @@ function srv() {
   ok(Date.now() - t0 > 4500, 'phone rank only after 1st revealed', Date.now() - t0);
   ok(/join(\.html)?\?go=1&src=hge$/.test(await P[0].getAttribute('.hband.end .hb-go', 'href')), 'open game: join without lapid', await P[0].getAttribute('.hband.end .hb-go', 'href'));
   await till(8000);
+  ok(await hp.evaluate(function () { return document.getElementById('scr').className !== 'pr'; }), 'winners alone first');
   await hp.screenshot({ path: '/tmp/claude-0/s/343886924369/scratchpad/host-win.png' });
   await till(11800);
-  ok(await hp.evaluate(function () { return document.getElementById('scr').className !== 'pr' && !!document.querySelector('.pod'); }), 'winners stay full size');
+  ok(await hp.evaluate(function () { return document.getElementById('scr').className === 'pr' && !document.querySelector('.hband.end'); }), 'projector: winners shrink, big QR (no band)');
   await hp.screenshot({ path: '/tmp/claude-0/s/343886924369/scratchpad/host-end.png' });
   ok(await hp.evaluate(function () { var e = document.getElementById('he'); return !!e && /\bin\b/.test(e.className) && !!e.querySelector('svg'); }), 'host: join QR at the end');
   ok(errs === 0, 'no page errors', errs);
