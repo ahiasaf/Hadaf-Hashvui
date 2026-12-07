@@ -71,6 +71,15 @@ function srv() {
   ok(!(await hp.$('[data-g]')) && !(await hp.$('.hband.end')), 'open setup: no grades, no promo');
   await hp.click('#mk');
   await hp.waitForSelector('.qrb svg', { timeout: 15000 });
+  // 8.99.726 — "חזרה" מהלובי לפני ההתחלה: חוזרים לבחירה, משנים מצב, ופותחים שוב.
+  var c1 = await hp.evaluate(function () { return JSON.parse(sessionStorage.getItem('df:hgHostO')).code; });
+  await hp.click('#bk');
+  await hp.waitForSelector('[data-pm]', { timeout: 5000 });
+  ok(!(await hp.$('.qrb')) && !(await hp.evaluate(function () { return sessionStorage.getItem('df:hgHostO'); })), 'back: setup again, game forgotten');
+  await hp.click('[data-pm="1"]'); await hp.click('[data-pm="0"]');
+  await hp.click('#mk');
+  await hp.waitForSelector('.qrb svg', { timeout: 15000 });
+  ok(await hp.evaluate(function (a) { return JSON.parse(sessionStorage.getItem('df:hgHostO')).code !== a; }, c1), 'back: new game after reopening');
   var code = await hp.evaluate(function () { return JSON.parse(sessionStorage.getItem('df:hgHostO')).code; });
   var NM = ['יוסי', 'מיכל', 'אבי', 'נועה'], P = [];
   for (var i = 0; i < NM.length; i++) {

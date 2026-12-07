@@ -670,7 +670,9 @@ function host() {
         encodeURIComponent(tp(UI.hgWaTx, { url: joinUrl() })) + '">' + esc(UI.hgWaBtn) + '</a>' : '') +
         (G.op && G.pm && !G.me && UI.hgMePlay ? '<button class="ghost" id="mep" type="button">' + esc(UI.hgMePlay) + '</button>' : '') + '</div>' +
       '<div class="cnt" id="lc"></div><div class="ppl" id="lp"></div>' +
-      '<div class="hact fix"><button class="big" id="go" type="button" disabled>' + esc(UI.hgStart) + '</button></div>');
+      /* 8.99.726 (אחיאסף): "חזרה" — המשחק עוד לא התחיל, חוזרים לבחירה (מקרן / בלי מקרן, מספר שאלות). */
+      '<div class="hact fix">' + (UI.hgBack ? '<button class="ghost" id="bk" type="button">' + esc(UI.hgBack) + '</button>' : '') +
+        '<button class="big" id="go" type="button" disabled>' + esc(UI.hgStart) + '</button></div>');
     var shown = {};
     function draw() {
       var J = G.j || [];
@@ -708,6 +710,7 @@ function host() {
     /* האיורים — נטענים מראש בזמן שמחכים, כדי שיופיעו מיד בשאלה. */
     imgLoad(function () { (IMG.n || []).forEach(function (n) { var im = new Image(); im.src = imgOf({ n: n }); }); });
     tap('go', function () { ytLoad(); next(); });
+    if ($('bk')) $('bk').onclick = function () { stop(); hset(null); meOff(); SCR = 'set'; if (NQ) setPaint(); else setup(); };
     if ($('mep')) $('mep').onclick = function () { G.me = 1; hset(G); mePlay(); };
     (function poll() {
       get('hqg=hst&' + auth() + '&g=' + G.code).then(function (d) {
