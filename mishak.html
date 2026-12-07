@@ -191,6 +191,13 @@ h1{font-size:1.6rem;font-weight:900;color:var(--gold-l);text-align:center}
 .himg.big{max-height:44vh;max-width:70vw}
 .pimg{display:block;width:100%;max-height:30vh;object-fit:contain;border-radius:14px;margin-top:12px}
 .pimg.sm{max-height:16vh}
+/* השאלה בטלפון: הכפתורים במקומם כבר בזמן הקריאה (שקופים), והתמונה נמדדת פעם אחת — בלי קפיצות. */
+.pimg.fx{max-height:none}
+.pbw{position:relative}
+.pbw.rd .pbtn{visibility:hidden}
+.pbw .pbr{display:none}
+.pbw.rd .pbr{display:flex;position:absolute;inset:0;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.pbw.rd .pbr b{font-size:1.5rem;font-weight:900}
 .nmin{display:block;width:100%;margin-top:12px;border:0;border-radius:14px;padding:14px;font-size:1.3rem;font-weight:800;text-align:center;color:var(--navy)}
 .podx{text-align:center;font-size:clamp(1.8rem,4.4vw,3.8rem);font-weight:900;color:var(--gold-l);min-height:1.4em;margin-top:2vh}
 .podx.go{animation:pulse 1s ease-in-out infinite alternate}
@@ -625,7 +632,7 @@ function host() {
     b.textContent = UI.hgMeBack; document.body.appendChild(b);
     $('meh').onclick = function () { x.hidden = true; b.hidden = false; };
     b.onclick = function () { x.hidden = false; b.hidden = true; };
-    function host1() { var ids = ['go', 'nx', 'nw']; for (var i = 0; i < ids.length; i++) { var e = $(ids[i]); if (e && $('scr').contains(e)) return e; } return null; }
+    function host1() { var ids = ['go', 'nx', 'rv', 'nw']; for (var i = 0; i < ids.length; i++) { var e = $(ids[i]); if (e && $('scr').contains(e)) return e; } return null; }
     $('men').onclick = function () { var e = host1(); if (e && !e.disabled) e.click(); };
     clearInterval(MEI);
     MEI = setInterval(function () {
@@ -853,12 +860,18 @@ function player() {
     var q = d.q, qi = d.qi;
     paint(head() + '<div class="ptm"><span>' + esc(tp(UI.hgQn, { i: qi + 1, n: d.nq })) + '</span><span id="pt"></span></div>' +
       '<div class="pq">' + esc(q.q) + '</div>' + (imgOf(q) ? '<img class="pimg" id="pim" src="' + esc(imgOf(q)) + '" alt="">' : '') + '<div id="pb"></div>');
+    /* הכפתורים נבנים מיד, במקומם הסופי; בזמן הקריאה הם שקופים ומעליהם ההודעה. */
+    $('pb').className = 'pbw rd';
+    $('pb').innerHTML = '<div class="pbtn">' + q.a.map(function (t, i) {
+      return '<button type="button" class="k' + i + '" data-o="' + i + '" disabled><span class="l">' + LET[i] + '</span><span>' + esc(t) + '</span></button>';
+    }).join('') + '</div><div class="pbr"><b>' + esc(ST && ST.pm ? UI.hgReady : UI.hgPLook) + '</b><span class="spin"></span></div>';
+    pimFit();
     var shown = '';
     function body() {
       if (!ST || ST.qi !== qi || !$('pb')) return clearInterval(TK);
       var now = sNow(), rd = ST.t0 - now, left = ST.t0 + ST.dur - now;
       if (rd > 0) {
-        if (shown !== 'r') { shown = 'r'; $('pb').innerHTML = '<div class="sent"><b>' + esc(ST.pm ? UI.hgReady : UI.hgPLook) + '</b><span class="spin"></span></div>'; }
+        shown = 'r';
         $('pt').textContent = '';
         return;
       }
@@ -866,16 +879,24 @@ function player() {
       if (left < -1500 && PEND !== qi) { LATE = qi; SCRK = ''; return render(ST); }
       if (shown !== 'a') {
         shown = 'a';
-        if ($('pim')) $('pim').className = 'pimg sm';
-        $('pb').innerHTML = '<div class="pbtn">' + q.a.map(function (t, i) {
-          return '<button type="button" class="k' + i + '" data-o="' + i + '"><span class="l">' + LET[i] + '</span><span>' + esc(t) + '</span></button>';
-        }).join('') + '</div>';
-        each('[data-o]', function (b) { b.onclick = function () { answer(qi, +b.getAttribute('data-o')); }; });
+        $('pb').className = 'pbw';
+        each('[data-o]', function (b) { b.disabled = false; b.onclick = function () { answer(qi, +b.getAttribute('data-o')); }; });
       }
       $('pt').textContent = Math.max(0, Math.ceil(left / 1000));
     }
     body();
     TK = setInterval(body, 250);
+  }
+  /* גודל התמונה — פעם אחת, לפי המסך: כל מה שנשאר מתחת לשאלה ומעל הכפתורים (גדולה אם יש מקום, קטנה אם לא). */
+  function pimFit() {
+    var im = $('pim'), pb = $('pb');
+    if (!im || !pb) return;
+    var w = im.clientWidth || 300, top = im.getBoundingClientRect().top + (window.pageYOffset || 0);
+    var room = (window.innerHeight || 600) - top - pb.offsetHeight - 14 - 30;
+    var nat = im.naturalWidth && im.naturalHeight ? w * im.naturalHeight / im.naturalWidth : w * 0.75;
+    var h = Math.max(110, Math.min(room, nat, w * 1.2));
+    im.className = 'pimg fx';
+    im.style.height = Math.round(h) + 'px';
   }
   function answer(qi, o) {
     if (PEND === qi || MYA[qi] != null) return;

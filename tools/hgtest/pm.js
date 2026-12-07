@@ -21,7 +21,7 @@ function srv() {
 }
 (async function () {
   var W = M.makeWorld(), c = W.ctx;
-  c.HQG_READ_ = 1500; c.HQG_DUR_ = 6000;
+  c.HQG_READ_ = 4000; c.HQG_DUR_ = 6000;
   c.Utilities.getUuid = function () { return require('crypto').randomUUID(); };
   var qs = c.hqQSheet_();
   qs.getRange(2, 1, 3, 11).setValues([1, 2, 3].map(function (i) {
@@ -61,7 +61,7 @@ function srv() {
     await ctx.route(/\/api\/gs/, function (rt) { rt.abort(); });
     await ctx.route(/youtube\.com/, function (rt) { rt.abort(); });
     await ctx.route(/\/hq-imgs\/v\.json/, function (rt) { rt.fulfill({ status: 200, contentType: 'application/json', body: '{"at":5,"n":[1,2,3]}' }); });
-    await ctx.route(/\/hq-imgs\/\d+\.jpg/, function (rt) { rt.fulfill({ status: 200, contentType: 'image/jpeg', body: JPG }); });
+    await ctx.route(/\/hq-imgs\/\d+\.jpg/, function (rt) { rt.fulfill({ status: 200, contentType: 'image/jpeg', body: require('fs').readFileSync(__dirname + '/../../hq-imgs/01.jpg') }); });
     return ctx;
   }
 
@@ -93,7 +93,7 @@ function srv() {
   ok(true, 'operator joined from same phone');
   var NM = ['יוסי', 'מיכל', 'אבי'], P = [];
   for (var i = 0; i < NM.length; i++) {
-    var pc = await ctxOf(pw.devices['iPhone 13']), pp = await pc.newPage();
+    var pc = await ctxOf(pw.devices[i === 0 ? 'iPhone SE' : 'iPhone 13']), pp = await pc.newPage();
     pp.on('pageerror', function (e) { errs++; console.log('PHONEERR', e.message); });
     await pp.goto(base + '/mishak.html?g=' + code);
     await pp.waitForSelector('#nm', { timeout: 15000 });
@@ -111,11 +111,29 @@ function srv() {
     var rd = await P[0].textContent('#pb');
     if (q === 0) ok(rd.indexOf('הלוח') < 0, 'reading: no "look at the board"', rd);
     ok((await P[0].textContent('.pq')).indexOf('שאלה') === 0, 'phone shows question text q' + q);
+    function lay() {
+      var im = document.getElementById('pim'), bs = document.querySelectorAll('[data-o]');
+      return { h: im ? Math.round(im.getBoundingClientRect().height) : -1, n: bs.length, dis: bs.length ? bs[0].disabled : null,
+        bot: bs.length ? Math.round(bs[bs.length - 1].getBoundingClientRect().bottom) : 0, vh: innerHeight };
+    }
+    var L1 = await P[0].evaluate(lay);
+    if (L1.dis === true) {
+      await P[0].waitForSelector('[data-o]:not([disabled])', { timeout: 15000 });
+      var L2 = await P[0].evaluate(lay);
+      ok(L1.h === L2.h && L1.n === 4, 'image same size reading→answers q' + q, [L1, L2]);
+    }
+    var L3 = await P[0].evaluate(lay);
+    if (q === 0) { await P[0].screenshot({ path: '/tmp/claude-0/s/255632988400/scratchpad/pm-q-se.png' }); await P[1].screenshot({ path: '/tmp/claude-0/s/255632988400/scratchpad/pm-q-13.png' }); }
+    ok(L3.h >= 110 && L3.bot <= L3.vh, 'image + all answers fit the screen q' + q, L3);
     for (var k = 0; k < P.length; k++) {
       await P[k].waitForSelector('[data-o]', { timeout: 15000 });
       await P[k].click('[data-o="' + k + '"]');
     }
-    await fr.locator('[data-o="3"]').click({ timeout: 15000 });
+    if (q === 2) {
+      await hp.waitForFunction(function () { var b = document.getElementById('men'); return b && b.textContent.indexOf('לחשוף') >= 0; }, null, { timeout: 5000 });
+      await hp.click('#men');
+      ok(true, 'operator reveals early from me-play bar');
+    } else await fr.locator('[data-o="3"]').click({ timeout: 15000 });
     await P[0].waitForSelector('.pmk', { timeout: 20000 });
     ok(true, 'phone shows right answer q' + q);
     var tp = await P[0].$$eval('.pmr', function (a) { return a.length; });
