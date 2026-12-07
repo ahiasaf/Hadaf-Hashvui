@@ -503,7 +503,9 @@ function coXHtml(x, g) {
   var ln2 = '';
   if (wm) ln2 = '<span class="co">' + esc(wmStL(wm)) + '<br>' + esc(wm.sent ? tp(UI.vchStSent, { t: when(wm.sent) }) + ' · ' + wmToL(wm) :
     tp(UI.wmWill, { s: wmStL0(wm), to: wmToL(wm) })) + '</span>';
-  return '<li><span class="nm">' + esc(coWho(x)) + '</span> <span>· ' + esc(pz) + '</span>' + ln2 + rpLine(x) +
+  /* באיזו פרשה זכה (אחיאסף) — אותה פרשה שבכותרת ההגרלה ברשימה הציבורית. תלמיד שזכה פעמיים — שתי שורות, שתי פרשות. */
+  var wr = LIST[x._wi] ? wkRow(LIST[x._wi].wk) : null, par = wr && wr[1] ? ' · ' + tp(UI.zchWonPar, { p: wr[1] }) : '';
+  return '<li><span class="nm">' + esc(coWho(x)) + '</span> <span>' + esc(par) + ' · ' + esc(pz) + '</span>' + ln2 + rpLine(x) +
     (b ? '<span class="cob">' + b + '</span>' : '') + rpPanel(x) + coMoreHtml(x) + '</li>';
 }
 /* "עוד" — הפעולות הנדירות והמצב המפורט, רק בלחיצה. */
@@ -636,8 +638,12 @@ function chWl(r) {
 /* הכותרת לפי המסלול: ההגרלה נערכת בגמר השבוע הקודם, ולכן השורה בלוח
    היא של השבוע שלפני שבוע ההגרלה (`wk` מהשרת — 1 = השבוע הראשון).
    הלוח של המסכת הראשונה. אין שורה — יום הפרסום, כמו קודם. */
+function wkRow(wk) {
+  var i = parseInt(wk, 10) - 2;
+  return i >= 0 ? (TRACKS[0].cal[i] || null) : null;
+}
 function day(r) {
-  var i = parseInt(r.wk, 10) - 2, row = i >= 0 ? (TRACKS[0].cal[i] || null) : null;
+  var row = wkRow(r.wk);
   if (row) {
     var d = row[2] && row[2] !== 'סיום' ? row[2] + (row[3] === 'א' ? '.' : row[3] === 'ב' ? ':' : '') : '';
     return '<div class="wkh">' + (d ? '<span class="dc">' + esc(d) + '</span>' : '') +
