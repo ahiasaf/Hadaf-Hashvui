@@ -1891,6 +1891,24 @@ select:focus,input:focus,textarea:focus{border-color:var(--blue)}
 .mo-i:last-child{border-bottom:0}
 .mo-i:active{background:var(--surface-2)}
 .mo-i i{font-style:normal;color:var(--ink-3);font-size:1.1rem}
+.ane-r{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--rule-2)}
+.ane-r>span{flex:1;min-width:0;font-size:.86rem;font-weight:800}
+.ane-r .am-sl{display:flex;flex:none;margin:0;gap:4px}
+.ane-r .am-sl button{padding:6px 8px;font-size:.74rem;min-height:0;flex:none}
+.mo-t{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.mo-t button{display:flex;align-items:center;gap:9px;min-height:54px;padding:10px 11px;border-radius:var(--r-s);
+  border:1.5px solid rgba(23,70,143,.18);background:#F3F6FC;color:var(--blue-d);font:inherit;font-size:.88rem;
+  font-weight:800;cursor:pointer;text-align:start;line-height:1.25}
+.mo-t button:active{transform:scale(.97);background:#E6EDF9}
+.mo-t button i{font-style:normal;font-size:1.25rem;flex:none}
+.mo-f summary{font-size:.95rem}
+.mo-f[open] summary{margin-bottom:2px}
+/* 8.99.710 — כפתור משני בניהול: היה לבן על כרטיס לבן ("לא רואים שזה כפתור").
+   עכשיו מסגרת ורקע כחלחל, וקצת פחות גבוה — פחות גלילה. */
+#v-admin .btn.g{background:#F3F6FC;color:var(--blue-d);border:1.5px solid rgba(23,70,143,.32);
+  box-shadow:none;padding:11px 12px}
+#v-admin .btn.g:active{background:#E6EDF9}
+#v-admin .tabs.adm-tb{position:sticky;top:0;z-index:5;background:var(--paper);padding-top:6px}
 .mo-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
 .mo-top b{font-size:1rem;font-weight:800}
 /* הסבר מקופל — "תצוגה" ו"מתקדם" בשליחה. */
@@ -3286,7 +3304,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.709';
+var APP_VERSION = '8.99.710';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -12255,8 +12273,11 @@ function admScr() {
    ============================================================ */
 var admLiveT = null;
 function admPushTab(el) {
-  el.innerHTML = '<div id="pu-viz"></div><div id="adm-send"></div><div class="sec" style="margin-top:16px"><b>' +
-    esc(UI.sendTmpl) + '</b><i></i></div><div id="adm-tmpl"></div>';
+  /* 8.99.710 — השליחה ראשונה; הנתונים (שימוש, מצב ההתראות) — במגירה בתחתית. */
+  el.innerHTML = '<div id="adm-send"></div><div class="sec" style="margin-top:16px"><b>' +
+    esc(UI.sendTmpl) + '</b><i></i></div><div id="adm-tmpl"></div>' +
+    '<details class="adm-card mo-g mo-f" style="margin-top:14px"><summary>' + esc(UI.pushStatsH) + '</summary>' +
+    '<div id="pu-viz" style="margin-top:10px"></div></details>';
   pplLast = {};
   admLive();
   admPush(document.getElementById('adm-send'));
@@ -12962,13 +12983,17 @@ var SUB = { daf: [['daf', 'moreDaf'], ['qbank', 'moreQBank'], ['alonim', 'moreAl
 /* "עוד" — רשימה מקובצת, ולא שורת לשוניות: עשרה מסכים בשורה
    אחת הם רצועה שנגררת בטלפון. */
 var MORE = [
-  /* עמדת הלימוד עצמה — בכפתור הקבוע למעלה. כאן רק מה שאין שם. */
-  { g:'moreGSet', items:[['links','moreLinks'], ['amdawa','moreAmdaWa'], ['net','moreNet'], ['lottery','moreLottery'], ['ltime','moreLtime'], ['amdaneed','moreAmdaNeed'], ['tzm','moreTzm'], ['prs','morePrs'], ['hq','moreHq'], ['live','moreLive'], ['chn','moreChn'],
-                         ['prz','morePrz'], ['chal','moreChal'], ['quad','moreQuad'], ['hash','moreHash'],
-                         ['test','moreTest']] },
+  /* 7.12.2026 (אחיאסף: "אני גולל וגולל"): קבוצות לפי שימוש, אריחים בשתי עמודות.
+     שוטף למעלה; לפיד — לבד; העונתיים (גם של לפיד) — מגירה שזוכרת אם נפתחה;
+     מתקדם — סגור. עמדת הלימוד עצמה — בכפתור הקבוע למטה. */
+  { g:'moreGPrz', items:[['lottery','moreLottery','🎟'], ['prz','morePrz','🎁'], ['chal','moreChal','🍔'], ['quad','moreQuad','🎲']] },
+  { g:'moreGStu', items:[['net','moreNet','📇'], ['links','moreLinks','🔗'], ['ltime','moreLtime','⏱'], ['amdaneed','moreAmdaNeed','📅'],
+                         ['hash','moreHash','🛤'], ['live','moreLive','📡']] },
+  { g:'moreGLap', items:[['amdawa','moreAmdaWa','💬']] },
+  { g:'moreGSea', fold:1, items:[['hq','moreHq','🕎'], ['chn','moreChn','📚'], ['tzm','moreTzm','🚌'], ['prs','morePrs','🏆']] },
   /* מה שנסגר לשנה הזו — במגירה, ולא נמחק: בלי המלל והמערכת אין
      עריכת נוסח, סיסמאות וגיבוי, והמחירים יחזרו בשנה הבאה. */
-  { g:'moreGAdv', adv:1, items:[['amda','admTabAmda'], ['open','moreOpen'], ['orders','moreOrders'],
+  { g:'moreGAdv', adv:1, items:[['test','moreTest'], ['amda','admTabAmda'], ['open','moreOpen'], ['orders','moreOrders'],
                                 ['price','morePrice'], ['guide','moreGuide'], ['text','moreText'],
                                 ['screens','moreScreens'], ['data','moreData'], ['sys','moreSys']] }
 ];
@@ -13039,13 +13064,21 @@ function admSubBar() {
 /* "עוד" — הרשימה עצמה. */
 function admMoreMenu() {
   return MORE.map(function (g) {
-    var items = g.items.map(function (it) {
-      return '<button class="mo-i" onclick="admSubGo(\'' + it[0] + '\')">' +
-        '<span>' + esc(UI[it[1]]) + '</span><i aria-hidden="true">‹</i></button>';
-    }).join('');
-    return g.adv
-      ? '<details class="adm-card mo-g"><summary>' + esc(UI[g.g]) + '</summary>' + items + '</details>'
-      : '<div class="adm-card mo-g"><h4>' + esc(UI[g.g]) + '</h4>' + items + '</div>';
+    if (g.adv) {
+      return '<details class="adm-card mo-g"><summary>' + esc(UI[g.g]) + '</summary>' + g.items.map(function (it) {
+        return '<button class="mo-i" onclick="admSubGo(\'' + it[0] + '\')">' +
+          '<span>' + esc(UI[it[1]]) + '</span><i aria-hidden="true">‹</i></button>';
+      }).join('') + '</details>';
+    }
+    var tiles = '<div class="mo-t">' + g.items.map(function (it) {
+      return '<button onclick="admSubGo(\'' + it[0] + '\')"><i aria-hidden="true">' + it[2] + '</i><span>' +
+        esc(UI[it[1]]) + '</span></button>';
+    }).join('') + '</div>';
+    if (g.fold) {
+      return '<details class="adm-card mo-g mo-f"' + (Store.get('moOpen:' + g.g, 0) ? ' open' : '') +
+        ' ontoggle="Store.set(\'moOpen:' + g.g + '\', this.open ? 1 : 0)"><summary>' + esc(UI[g.g]) + '</summary>' + tiles + '</details>';
+    }
+    return '<div class="adm-card mo-g"><h4>' + esc(UI[g.g]) + '</h4>' + tiles + '</div>';
   }).join('');
 }
 /* ============================================================
@@ -13625,7 +13658,7 @@ function admPane() {
   if (sub === 'amda')    return admAmda(body);
   if (sub === 'amdawa')  return admAmdaWa(body);
   if (sub === 'net')     return admNet(body);
-  if (sub === 'lottery') { body.innerHTML = admRaffle() + vchCard() + hgCard() + admPairs(); return; }
+  if (sub === 'lottery') { body.innerHTML = rafTabsHtml(); return; }
   if (sub === 'test')    { body.innerHTML = admTest(); return; }
   if (sub === 'chal')    return admChal(body);
   if (sub === 'prz')     return admPrz(body);
@@ -14862,7 +14895,7 @@ function dupOk(id) {
   scriptGet({ raffle: 'dupok', key: key, id: id }).then(function () {}, function () {});
   if (admTab === 'hot') pplSet('hot-body', admHotHtml());
 }
-function rplDupGo() { RPL.open = true; RPL.list = null; rplLoad(); admSubGo('lottery'); }
+function rplDupGo() { RAF_TAB = 'raf'; RPL.open = true; RPL.list = null; rplLoad(); admSubGo('lottery'); }
 function vtDmy(iso) {
   var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
   return m ? (+m[3]) + '.' + (+m[2]) + '.' + m[1] : '';
@@ -18042,6 +18075,46 @@ function hnkAdmHtml() {
   });
   return h + '</div>';
 }
+/* ============================================================
+   ניהול ← הגרלה — לשוניות (8.99.710).
+   ============================================================
+   אחיאסף: "אני גולל וגולל וגולל". ארבעה כרטיסים ארוכים זה מתחת
+   לזה — ההגרלות, השוברים, HappyGift והלימוד עם אבא — הם עכשיו
+   לשוניות, כמו במגירה של הדף. חנוכה — לשונית ראשונה רק בזמן המבצע.
+   הבחירה נזכרת בלשונית הדפדפן. */
+var RAF_TAB = '';
+try { RAF_TAB = sessionStorage.getItem('df:rafTab') || ''; } catch (e) {}
+function rafTabList() {
+  var L = [['raf', 'rafTabRaf']];
+  if (Date.now() < HNK_TO && UI.hnkAdmH) L.unshift(['hnk', 'rafTabHnk']);
+  return L.concat([['vch', 'rafTabVch'], ['hg', 'rafTabHg'], ['pair', 'rafTabPair']]);
+}
+function rafTabNow() {
+  var L = rafTabList();
+  for (var i = 0; i < L.length; i++) if (L[i][0] === RAF_TAB) return RAF_TAB;
+  return L[0][0];
+}
+function rafTabGo(t) {
+  RAF_TAB = t;
+  try { sessionStorage.setItem('df:rafTab', t); } catch (e) {}
+  admPane();
+  try { window.scrollTo(0, 0); } catch (e) {}
+}
+function rafTabsHtml() {
+  var now = rafTabNow(), k = (CFG.readKey || '').trim();
+  /* לשונית שנפתחה — נטענת לבד, פעם אחת (היה כפתור "טעינה"). */
+  if (k && now === 'vch' && !VCH.d && !VCH.busy && !VCH.msg) setTimeout(vchLoad, 0);
+  if (k && now === 'pair' && !pairRows && !pairMsg) setTimeout(pairLoad, 0);
+  var bar = '<div class="tabs sub adm-tb" style="margin-bottom:12px">' + rafTabList().map(function (t) {
+    return '<button class="' + (now === t[0] ? 'on' : '') + '" onclick="rafTabGo(\'' + t[0] + '\')">' + esc(UI[t[1]]) + '</button>';
+  }).join('') + '</div>';
+  var body = now === 'hnk' ? '<div class="adm-card">' + hnkAdmHtml() + '</div>'
+           : now === 'vch' ? vchCard()
+           : now === 'hg' ? hgCard()
+           : now === 'pair' ? admPairs()
+           : admRaffle();
+  return bar + body;
+}
 function admRaffle() {
   var h = '<div class="adm-card"><h4>' + esc(UI.rafH) + '</h4>';
   var msg = rafMsg && rafMsg !== 'nokey' ? '<div class="cond" style="margin-top:10px">' + esc(rafMsg) + '</div>' : '';
@@ -18049,7 +18122,7 @@ function admRaffle() {
   var dis = rafBusy ? ' disabled' : '';
   /* הגרלות השבוע בלחיצה (8.99.565): הכללית + השולחנות, ובלי האוטומטית של יום ראשון הקרוב. */
   /* מבצע חנוכה (8.99.673) — ראשון, כל עוד המבצע לא נגמר. */
-  h += hnkAdmHtml();
+  /* (8.99.710: מבצע חנוכה — בלשונית משלו, rafTabsHtml.) */
   /* 8.99.569 (אחיאסף: "כפתור מפחיד, לחצתי בטעות"): בראש — שורת מצב בלבד. ההפעלה הידנית — ב"כלים מתקדמים". */
   h += '<div class="pp-h">' + esc(UI.rafAutoH) + '</div>' + (rafLoaded || RAFAU ? '<p class="h"><b>' + esc(rafAuLine()) + '</b></p>' : '');
   var auBtn = '<p class="h" style="margin-top:8px">' + esc(fill(UI.rafAutoP, { n: 10 })) + '</p>' +
@@ -18976,7 +19049,12 @@ function przPaint() {
   var h = PRZ.msg ? '<div class="cond" style="margin-bottom:12px">' + esc(PRZ.msg) + '</div>' : '';
   if (d) {
     var L = d.list.filter(function (x) { return !x.out; }), O = d.list.filter(function (x) { return x.out; });
-    h += przWait(L, dis) + przSum(d.sum) + przList(L, O, dis);
+    /* 8.99.710 — שלוש לשוניות במקום שלושה כרטיסים ארוכים זה מתחת לזה. */
+    var tb = PRZ.tab || 'w';
+    h += '<div class="tabs sub adm-tb" style="margin-bottom:12px">' + [['w', 'przTabW'], ['s', 'przTabS'], ['l', 'przTabL']].map(function (t) {
+      return '<button class="' + (tb === t[0] ? 'on' : '') + '" onclick="PRZ.tab=\'' + t[0] + '\';przPaint()">' + esc(UI[t[1]]) + '</button>';
+    }).join('') + '</div>';
+    h += tb === 's' ? przSum(d.sum) : tb === 'l' ? przList(L, O, dis) : przWait(L, dis);
   }
   h += '<button class="btn g" type="button" style="margin-top:12px"' + dis + ' onclick="przLoad()">' +
        esc(PRZ.busy ? UI.przLoading : UI.przReload) + '</button>';
@@ -19968,11 +20046,12 @@ function anePaint() {
     .concat(INSTITUTIONS.filter(function (i) { return !m[i.code]; }));
   h += L.map(function (i) {
     var v = +m[i.code] || 0, dis = ANE.busy ? ' disabled' : '';
-    return '<div class="am-q">' + esc(i.name) + (ANE.busy === i.code ? ' · ' + esc(UI.chaLoading) : '') + '</div>' +
+    /* 8.99.710 — שורה אחת לישיבה: השם ושלושת הכפתורים, קטנים. */
+    return '<div class="ane-r"><span>' + esc(i.name) + (ANE.busy === i.code ? ' · ' + esc(UI.chaLoading) : '') + '</span>' +
       '<div class="am-sl am-rp-c">' + [[0, UI.amNeedAll], [3, UI.amNeed3], [4, UI.amNeed4]].map(function (o) {
         return '<button type="button" class="' + (o[0] === v ? 'on' : '') + '"' + dis +
           ' onclick="aneSet(\'' + esc(i.code) + '\',' + o[0] + ')">' + esc(o[1]) + '</button>';
-      }).join('') + '</div>';
+      }).join('') + '</div></div>';
   }).join('');
   el.innerHTML = h + '</div>';
 }
@@ -20108,7 +20187,8 @@ function hsaPaint() {
   h += '<div class="adm-card"><h4>' + esc(UI.hsaInstH) + '</h4>' + insts.map(function (c) {
     return '<p class="h" dir="rtl"><b dir="ltr">' + esc(c) + '</b> = ' + esc(name(c)) + '</p>';
   }).join('') + '</div>';
-  h += '<div class="adm-card"><h4>' + esc(UI.hsaTblH) + '</h4><p class="h">' + esc(UI.hsaTblP) + '</p>' + hsaTable() + '</div>';
+  /* 8.99.710 — הלוח (36 שורות) במגירה; פותחים כשרוצים לבדוק. */
+  h += '<details class="adm-card mo-g mo-f"><summary>' + esc(UI.hsaTblH) + '</summary><p class="h">' + esc(UI.hsaTblP) + '</p>' + hsaTable() + '</details>';
   if ((CFG.readKey || '').trim()) h += hsbCard(name, dis);
   h += '<div class="adm-card"><h4>' + esc(UI.hsaStuH) + '</h4><p class="h">' + esc(UI.hsaStuP) + '</p>';
   var L = (HSA.d && HSA.d.list) || [];
