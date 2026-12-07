@@ -25,7 +25,7 @@
    עכשיו הרשת מתחרה בשעון: לא ענתה בזמן — מגישים מיד את העותק
    השמור, והרשת ממשיכה ברקע ומעדכנת את המטמון לפעם הבאה.
    ============================================================ */
-var CACHE_NAME = 'hadaf-v8.99.690';
+var CACHE_NAME = 'hadaf-v8.99.703';
 // learn.html ו-rights.html אינם כאן בכוונה: המערכת האינטראקטיבית
 // אינה מוצגת כרגע מתוך האפליקציה, ואין סיבה שכל מכשיר מותקן
 // יוריד אותה מראש. כשתוחזר — להחזיר גם אותן לרשימה.
@@ -204,6 +204,8 @@ self.addEventListener('fetch', function (e) {
   if (/\/promo\//.test(url.pathname)) return;
   /* הפונקציות של האתר (api/pts.js, 8.99.473) — תשובה חיה לכל בקשה, לא למטמון. */
   if (/^\/api\//.test(url.pathname)) return;
+  /* רשימת איורי המשחק (8.99.691) — תמיד מהרשת. */
+  if (/\/hq-imgs\/v\.json$/.test(url.pathname)) return;
 
   var save = function (res) {
     if (res && res.status === 200 && !res.redirected) {

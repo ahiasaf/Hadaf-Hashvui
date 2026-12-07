@@ -3286,7 +3286,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.690';
+var APP_VERSION = '8.99.703';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -19238,6 +19238,42 @@ function hqaDo(q) {
   }, function () { HQA.act = ''; HQA.msg = UI.hqAErr; hqaPaint(); });
 }
 function hqaOpen(v) { if (!SureLater(hqaOpen, this, arguments)) return; hqaDo({ hq: 'open', v: v }); }
+/* איורי המשחק (8.99.691): המצב מ-hq-imgs/v.json; העדכון — רק בלחיצה (?hq=imgs מצית את hq-imgs.yml).
+   אחרי הלחיצה — בודקים כל 20 שניות, עד 6 דקות, אם הרשימה התחדשה. */
+var HQI = { d: null, at0: 0, msg: '', t: 0, n: 0 };
+function hqiLoad() {
+  fetch('hq-imgs/v.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (d) {
+      HQI.d = d && d.n ? d : { n: [], at: 0 };
+      if (HQI.at0 && HQI.d.at > HQI.at0) { HQI.at0 = 0; HQI.msg = ''; clearTimeout(HQI.t); }
+      hqaPaint();
+    })['catch'](function () { HQI.d = { n: [], at: 0 }; hqaPaint(); });
+}
+function hqiHtml() {
+  if (!HQI.d) { hqiLoad(); HQI.d = { n: [], at: 0, ld: 1 }; }
+  var d = HQI.d, h = '<p class="h" style="margin-top:14px"><b>' + esc(UI.hqAImgH) + '</b></p><p class="h">';
+  if (d.ld) h += esc(UI.prsLoad);
+  else if (!d.n.length) h += esc(UI.hqAImgNone);
+  else {
+    var t = new Date(d.at), p2 = function (x) { return (x < 10 ? '0' : '') + x; };
+    h += esc(fill(UI.hqAImgSt, { n: d.n.length, t: p2(t.getDate()) + '.' + p2(t.getMonth() + 1) + ' ' + p2(t.getHours()) + ':' + p2(t.getMinutes()) }));
+  }
+  h += '</p>' + (HQI.msg ? '<div class="cond" style="margin:6px 0">' + esc(HQI.msg) + '</div>' : '') +
+    '<button class="btn p" type="button"' + (HQI.at0 ? ' disabled' : '') + ' onclick="hqiGo()">' + esc(UI.hqAImgBtn) + '</button>';
+  return h;
+}
+function hqiGo() {
+  if (!hqaKey() || HQI.at0) return;
+  HQI.at0 = (HQI.d && HQI.d.at) || 1; HQI.msg = ''; hqaPaint();
+  scriptGet({ hq: 'imgs', key: hqaKey() }).then(function (d) {
+    if (!(d && d.status === 'ok')) { HQI.at0 = 0; HQI.msg = fill(UI.hqAImgErr, { m: (d && d.message) || '' }); hqaPaint(); return; }
+    HQI.msg = UI.hqAImgGo; HQI.n = 0; hqaPaint();
+    (function tick() {
+      clearTimeout(HQI.t);
+      HQI.t = setTimeout(function () { if (!HQI.at0) return; if (++HQI.n > 18) { HQI.at0 = 0; HQI.msg = ''; hqaPaint(); return; } hqiLoad(); tick(); }, 20000);
+    })();
+  }, function () { HQI.at0 = 0; HQI.msg = fill(UI.hqAImgErr, { m: '' }); hqaPaint(); });
+}
 function hqaPub(id, v) { if (!SureLater(hqaPub, this, arguments)) return; hqaDo({ hq: 'qpub', id: id, v: v }); }
 function hqaDel(id) { if (!SureLater(hqaDel, this, arguments)) return; hqaDo({ hq: 'qdel', id: id }); }
 function hqaSnap() { hqaDo({ hq: 'snap' }); setTimeout(hqaRes, 4000); }
@@ -19335,7 +19371,8 @@ function hqaPaint() {
       return '<p class="h" style="margin-top:14px"><b>' + esc(t) + '</b></p><input readonly dir="ltr" class="hq-lnk" value="' + esc(url) +
         '" onfocus="this.select()"><button class="btn g" type="button" onclick="copyText(\'' + esc(url) + '\', UI.hqACopied)">' + esc(UI.hqACopy) + '</button>';
     };
-    h += link(UI.hqALinkS, location.origin + '/chidon?k=' + encodeURIComponent(d.k || '')) + link(UI.hqALinkR, location.origin + '/chidon?v=' + encodeURIComponent(d.vk || '')) + link(UI.hqAGame, location.origin + '/mishak?v=' + encodeURIComponent(d.vk || ''));
+    h += link(UI.hqALinkS, location.origin + '/chidon?k=' + encodeURIComponent(d.k || '')) + link(UI.hqALinkR, location.origin + '/chidon?v=' + encodeURIComponent(d.vk || '')) + link(UI.hqAGame, location.origin + '/mishak?v=' + encodeURIComponent(d.vk || '')) +
+      link(UI.hqAGameO, location.origin + '/mishak') + hqiHtml();
   } else if (HQA.tab === 'j') {
     /* מי לחץ "אני מצטרף" אחרי החידון (8.99.667) — לוודא איתם שההתקנה הצליחה. מחשב — מחכה לקישור בוואטסאפ. */
     var J = d.jn || [];

@@ -1626,6 +1626,7 @@ body:not(.land) #gstx{display:none}
 /* מקרן: הכול גדול יותר — אותו מסך, בהגדלה. */
 @media (min-width:900px){ body.prjon{zoom:1.3} }
 @media (min-width:1500px){ body.prjon{zoom:1.6} }
+body.prjon.prjhg{zoom:1}
 </style>
 <!-- ספירת כניסות של Vercel (Web Analytics) — מספרים בלבד, בלי עוגיות.
      הקובץ מוגש מהאתר עצמו, לא מ-CDN. עד שמפעילים בלוח הבקרה של
@@ -4581,7 +4582,6 @@ function hnkSvg(n, cur, tk) {
       '<path class="hk-fl" d="M' + x + ' ' + (top - 1) + ' C' + (x - 7) + ' ' + (top - 7) + ' ' + (x - 3) + ' ' + (top - 15) + ' ' + x + ' ' + (top - 22) +
       ' C' + (x + 3) + ' ' + (top - 15) + ' ' + (x + 7) + ' ' + (top - 7) + ' ' + x + ' ' + (top - 1) + ' Z" fill="url(#hkf)"/>';
     else o += '<line x1="' + x + '" y1="' + top + '" x2="' + x + '" y2="' + (top - 5) + '" stroke="#2a2f4a" stroke-width="1.5"/>';
-    if (t) o += '<text x="' + x + '" y="' + (top - 28) + '" text-anchor="middle" font-size="14">🎟</text>';
     return o;
   };
   for (var k = 1; k <= 8; k++) s += cand(X[k], 56, k <= n, k === n && cur >= 0, dafOf[k] || '', tk[k]);
@@ -6814,11 +6814,18 @@ function prjDraw() {
   if (how && how.parentNode !== document.body) document.body.appendChild(how);
   var svg = '';
   try { if (window.QR) svg = QR.svg(prjUrl(), { color: '#17468F', label: esc(UI.prjQrH || '') }); } catch (e) { svg = ''; }
+  var hg = window.PrjSrc === 'hg';
+  if (hg) {
+    /* מהמשחק בכיתה (8.99.690): הטלפון של התלמיד — בלי הגדלה למקרן, בלי ברקוד/העתקה/התחלה מחדש,
+       ו"אני מצטרף" יוצא מההדגמה להרשמה האמיתית. */
+    if (!/(^|\s)prjhg(\s|$)/.test(document.body.className)) document.body.className += ' prjhg';
+    $('hero-go').onclick = prjOut;
+  }
   box.innerHTML = '<div class="mytk" id="prj-tk"></div><div id="prj-ch"></div>' +
-    '<a class="prj-go" href="' + PageUrl('zochim') + '">' + esc(UI.prjWin) + ' ←</a>' +
+    '<a class="prj-go" href="' + PageUrl('zochim') + '">' + esc(UI.prjWin) + ' ←</a>' + (hg ? '' :
     '<div class="prj-card"><h2>' + esc(UI.prjQrH) + '</h2>' + (svg ? '<div class="prj-qr">' + svg + '</div>' : '') +
     '<button type="button" class="prj-cp" onclick="prjCopy()">' + esc(UI.prjCopy) + '</button></div>' +
-    '<button type="button" class="prj-rs" onclick="prjReset()">' + esc(UI.prjReset) + '</button>';
+    '<button type="button" class="prj-rs" onclick="prjReset()">' + esc(UI.prjReset) + '</button>');
   box.hidden = false;
   prjTk();
   if (window.CHAL && CHAL.card) CHAL.card($('prj-ch'));
@@ -6853,6 +6860,10 @@ function prjCopy() {
   };
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u).then(ok, old);
   else old();
+}
+function prjOut() {
+  if (window.PrjExit) PrjExit();
+  location.replace(PageUrl('join') + '?inst=lapid&go=1');
 }
 function prjReset() {
   if (window.PrjReset) PrjReset();

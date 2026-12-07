@@ -1,0 +1,32 @@
+# ============================================================
+# משחק חנוכה — זמני השרת של המשחק מההיסטוריה ("זמני שרת"), קריאה בלבד.
+# לכל חלון של 10 דקות שבו היה משחק: כל נתיב hqg (בקשות, ממוצע, מקסימום,
+# מעל 10/20 שנ'), וסך כל הבקשות לשרת באותו חלון. בלי שמות ובלי מזהים.
+# ============================================================
+name: משחק חנוכה — זמני שרת
+
+on:
+  workflow_dispatch:
+
+jobs:
+  times:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: זמנים
+        env:
+          READ_KEY: ${{ secrets.READ_KEY }}
+        run: |
+          API=$(grep -oE "https://script.google.com/macros/s/[A-Za-z0-9_-]+/exec" data.js | head -1)
+          [ -z "${READ_KEY:-}" ] && { echo "אין READ_KEY"; exit 0; }
+          for F in hqg; do
+          echo "===== $F"
+          curl -sS -L --max-time 90 "$API?tm=1&f=$F&key=$READ_KEY" | python3 -c '
+          import sys, json
+          d = json.load(sys.stdin)
+          if d.get("status") != "ok": print(d); sys.exit(0)
+          print(" | ".join(d["cols"]))
+          for r in sorted(d["rows"], key=lambda r: (str(r[0]), str(r[1]))): print(" | ".join(str(x) for x in r))
+          print("--- סך הבקשות לשרת בחלונות האלה")
+          for w, n in sorted(d.get("tot", [])): print(w, n)'
+          done

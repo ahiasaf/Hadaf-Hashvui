@@ -39,6 +39,8 @@
   if (!ON) return;
   rp('prj:on', '1');
 
+  /* מאיפה באו (8.99.690): `hg` — מהמשחק בכיתה, בטלפון של התלמיד (hatzaga?from=hg). */
+  window.PrjSrc = rg('prj:src') || '';
   var PRJ_ID = 'prjdemo';
   window.PrjId = PRJ_ID;
 
@@ -337,6 +339,11 @@
   else setTimeout(lwGo, 0);
 
   /* "התחלה מחדש" — רק ההדגמה: האחסון שלה והמצב שלה. */
+  /* יציאה מההדגמה (8.99.690, הכניסה מהמשחק) — האחסון האמיתי חוזר, ההרשמה אמיתית. */
+  window.PrjExit = function () {
+    ['prj:ls', 'prj:ss', 'prj:st', 'prj:on', 'prj:src'].forEach(rd);
+    DEAD = true;
+  };
   window.PrjReset = function () {
     ['prj:ls', 'prj:ss', 'prj:st'].forEach(rd);
     rp('prj:on', '1');
