@@ -64,7 +64,7 @@ function srv() {
     await ctx.route(/\/hq-imgs\/\d+\.jpg/, function (rt) { rt.fulfill({ status: 200, contentType: 'image/jpeg', body: JPG }); });
     return ctx;
   }
-  var hc = await ctxOf({ viewport: { width: 1280, height: 720 } }), hp = await hc.newPage();
+  var hc = await ctxOf({ viewport: { width: +(process.env.VW || 1280), height: +(process.env.VH || 720) } }), hp = await hc.newPage();
   hp.on('pageerror', function (e) { errs++; console.log('HOSTERR', e.message); });
   await hp.goto(base + '/mishak.html');
   await hp.waitForSelector('[data-n]', { timeout: 15000 });
@@ -145,8 +145,12 @@ function srv() {
   await P[0].waitForSelector('.hj', { timeout: 8000 });
   ok(Date.now() - t0 > 4500, 'phone rank only after 1st revealed', Date.now() - t0);
   ok(/join(\.html)?\?go=1$/.test(await P[0].getAttribute('.hj-go', 'href')), 'open game: join without lapid', await P[0].getAttribute('.hj-go', 'href'));
-  await wait(3500);
-  await hp.screenshot({ path: '/tmp/claude-0/s/255632988400/scratchpad/host-end.png', fullPage: true });
+  await till(8000);
+  ok(await hp.evaluate(function () { return document.getElementById('scr').className !== 'pr'; }), 'winners alone first');
+  await hp.screenshot({ path: '/tmp/claude-0/s/255632988400/scratchpad/host-win.png' });
+  await till(11800);
+  ok(await hp.evaluate(function () { return document.getElementById('scr').className === 'pr'; }), 'then winners shrink, promo big');
+  await hp.screenshot({ path: '/tmp/claude-0/s/255632988400/scratchpad/host-end.png' });
   ok(await hp.evaluate(function () { var e = document.getElementById('he'); return !!e && /\bin\b/.test(e.className) && !!e.querySelector('svg'); }), 'host: join QR at the end');
   ok(errs === 0, 'no page errors', errs);
   await hp.screenshot({ path: process.env.SHOT || '/tmp/claude-0/s/255632988400/scratchpad/hg-end.png' });
