@@ -4,18 +4,18 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="color-scheme" content="only light">
-<title>משחק חנוכה</title>
+<title>חידון חנוכה</title>
 <meta name="theme-color" content="#0B1D3F">
 <meta name="robots" content="noindex">
 <meta property="og:locale" content="he_IL">
 <meta property="og:type" content="website">
-<meta property="og:title" content="משחק חנוכה">
+<meta property="og:title" content="חידון חנוכה">
 <meta property="og:url" content="https://hadaf-hashvui.vercel.app/mishak">
-<meta property="og:image" content="https://hadaf-hashvui.vercel.app/mishak-share.jpg">
+<meta property="og:image" content="https://hadaf-hashvui.vercel.app/mishak-share.jpg?v=2">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="משחק חנוכה">
+<meta property="og:image:alt" content="חידון חנוכה">
 <meta name="twitter:card" content="summary_large_image">
 <!-- ============================================================
      משחק חנוכה בכיתה (8.99.645) — שאלות החידון, כמשחק חי בכיתה.
@@ -118,8 +118,8 @@ h1{font-size:1.6rem;font-weight:900;color:var(--gold-l);text-align:center}
   font-size:2.2rem;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,.3)}
 .hact{display:flex;justify-content:center;gap:16px;margin-top:3vh}
 /* "מתחילים!" — תמיד על המסך, גם כשרשימת המצטרפים מתארכת. */
-.hact.fix{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 2vh);margin:0;z-index:10}
-.host .wrap:has(.fix){padding-bottom:14vh}
+.hact.fix{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 2vh + 14px);margin:0;z-index:10}
+.host .wrap:has(.fix){padding-bottom:calc(14vh + 14px)}
 .hact .big{width:auto;min-width:min(420px,80vw);margin-top:0;font-size:clamp(1.2rem,2.2vw,1.8rem)}
 .lead{max-width:min(900px,92vw);margin:3vh auto 0}
 .lead h2,.podh{text-align:center;font-size:clamp(2rem,4vw,3.4rem);font-weight:900;color:var(--gold);margin-bottom:2vh}
@@ -390,7 +390,7 @@ function enc(o) {
 var NETF = 0;
 function netOk() { NETF = 0; $('net').hidden = true; }
 function netBad() { NETF++; if (NETF > 1) { $('net').textContent = UI.hgNet; $('net').hidden = false; } }
-function paint(h) { var c = $('scr'); if (c.className === 'pr') c.className = ''; c.innerHTML = h; }
+function paint(h) { var c = $('scr'); if (c.className === 'pr') c.className = ''; if (c.style.minHeight) { c.style.minHeight = ''; window.scrollTo(0, 0); } c.innerHTML = h; }
 function say(t) { paint('<div class="msg">' + esc(t) + '</div>'); }
 function grD(g) { return g.length > 1 ? g.charAt(0) + '״' + g.charAt(1) : g + '׳'; }
 function clsD(g, c) { return g.length > 1 ? grD(g) + ' ' + c : grD(g) + c; }
@@ -635,6 +635,28 @@ function host() {
         var s = document.createElement('span'); s.textContent = G.names[i]; $('lp').appendChild(s);
       });
       $('go').disabled = !J.length;
+      /* 8.99.705 (אחיאסף): המצטרף הראשון — המסך עולה בעדינות עד שהברקוד למעלה, ויש מקום לרשימה. */
+      if (J.length && !lift) { lift = 1; setTimeout(lobLift, 250); }
+    }
+    var lift = 0;
+    function lobLift() {
+      var el = document.querySelector('.lob'); if (!el || SCR !== 'lobby') return;
+      var y = el.getBoundingClientRect().top + window.pageYOffset - 10;
+      if (y < 30) return;
+      var sc = $('scr'); sc.style.minHeight = (y + window.innerHeight - sc.getBoundingClientRect().top - window.pageYOffset) + 'px';
+      var y0 = window.pageYOffset, d = y - y0, t0 = 0, stop0 = 0;
+      if (d <= 0) return;
+      if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { window.scrollTo(0, y); return; }
+      function halt() { stop0 = 1; }
+      window.addEventListener('touchstart', halt, { passive: true, once: true });
+      window.addEventListener('wheel', halt, { passive: true, once: true });
+      (function step(t) {
+        if (stop0 || SCR !== 'lobby') return;
+        if (!t0) t0 = t;
+        var k = Math.min(1, (t - t0) / 1200), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+        window.scrollTo(0, y0 + d * e);
+        if (k < 1) requestAnimationFrame(step);
+      })(0);
     }
     draw();
     /* האיורים — נטענים מראש בזמן שמחכים, כדי שיופיעו מיד בשאלה. */
