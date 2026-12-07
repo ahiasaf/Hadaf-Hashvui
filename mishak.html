@@ -319,6 +319,8 @@ h1{font-size:1.6rem;font-weight:900;color:var(--gold-l);text-align:center}
 }
 .host #qb.rd .ready{display:block;position:absolute;left:0;right:0;top:0;margin:0}
 .hsrc{text-align:center;color:var(--gold-l);font-weight:800;font-size:clamp(.95rem,1.8vw,1.3rem);margin:.6vh 0 1vh}
+.hfrom{text-align:center;margin:22px 0 4px;font-size:.92rem;color:rgba(255,255,255,.62)}
+.hfrom a{color:inherit;text-decoration:underline;text-underline-offset:3px}
 </style>
 </head>
 <body>
@@ -431,6 +433,12 @@ function imgOf(q) {
 function demoHref() {
   var U = window.DEMO_UNIT || { mas: 'taanit', daf: 'ב', am: 1 };
   return PageUrl('learn') + '?mas=' + encodeURIComponent(U.mas) + '&daf=' + encodeURIComponent(U.daf) + '&amud=' + U.am + '&demo=1';
+}
+/* 8.99.706 (אחיאסף): שורה עדינה מתחת לכפתור הפתיחה — "הדף השבועי" מקשר לעמוד ההצטרפות. */
+function fromHtml() {
+  if (!UI.hgFrom) return '';
+  var a = '<a href="' + PageUrl('join') + (OPENH ? '' : '?inst=lapid') + '" target="_blank" rel="noopener">' + esc(UI.hgFromL) + '</a>';
+  return '<p class="hfrom">' + esc(UI.hgFrom).replace('{link}', a) + '</p>';
 }
 function joinHref(op) { return PageUrl('join') + (op ? '?go=1' : '?inst=lapid&go=1'); }
 function hjHtml(op) {
@@ -555,7 +563,7 @@ function host() {
       return '<button type="button" data-n="' + n + '"' + (n === H.n ? ' class="on"' : '') + '>' + (n === NQ && ns.length > 1 ? esc(tp(UI.hgAll, { n: n })) : n) + '</button>';
     }).join('') + '</div></div>' +
       '<button class="big" id="mk" type="button"' + (OPENH || (H.gr && H.cl) ? '' : ' disabled') + '>' + esc(UI.hgCreate) + '</button>' +
-      (err ? '<p class="err">' + esc(err) + '</p>' : '') + '</div>';
+      (err ? '<p class="err">' + esc(err) + '</p>' : '') + fromHtml() + '</div>';
     paint(h);
     each('[data-g]', function (b) { b.onclick = function () { var g = b.getAttribute('data-g'); if (g !== H.gr) { H.gr = g; H.cl = ''; } setPaint(); }; });
     each('[data-c]', function (b) { b.onclick = function () { H.cl = b.getAttribute('data-c'); setPaint(); }; });
