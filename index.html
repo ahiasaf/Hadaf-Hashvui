@@ -3286,7 +3286,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.707';
+var APP_VERSION = '8.99.708';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -17991,7 +17991,7 @@ function admTest() {
    ההגרלות עצמן אוטומטיות בשרת (hnkDue_). כאן: התראת הפתיחה לכולם (פעם אחת,
    "ביטול · 4"), ולכל ערב — הזוכה הציבורי והזוכה מלפיד (שם, כיתה, טלפון — לאחיאסף
    בלבד), ומצב ההתראה לכולם. בכל טעינה נשמר בשרת נוסח ההתראה על הזוכה (hnk=tx). */
-/* הודעת זכייה אחת, לפי מצב הזוכה (8.99.707, אחיאסף 7.12): הרשימה והמספרים מ-?raffle=wmsg;
+/* הודעת זכייה אחת, לפי מצב הזוכה (8.99.708, אחיאסף 7.12): הרשימה והמספרים מ-?raffle=wmsg;
    "שלח" — ?raffle=wmsgo מחשב שוב ומסמן, ורק אז הוואטסאפ נפתח (החלון נפתח בלחיצה, שהדפדפן לא יחסום). */
 var WM = { on: false, busy: false, d: null, msg: '', go: {} };
 function wmLoad() {
@@ -18008,7 +18008,7 @@ function wmKey(o) { return o.rid + '|' + o.code; }
 function wmDrop(k) {
   if (!WM.d) return;
   ['list', 'none'].forEach(function (f) { WM.d[f] = WM.d[f].filter(function (o) { return wmKey(o) !== k; }); });
-  var n = { all: 0, p: 0, v: 0, w: 0, s: 0, c: 0, n: 0 };
+  var n = { all: 0, p: 0, v: 0, w: 0, s: 0, d: 0, c: 0, n: 0 };
   WM.d.list.concat(WM.d.none).forEach(function (o) { n.all++; n[o.st]++; n[o.to]++; });
   WM.d.n = n;
 }
@@ -18034,14 +18034,14 @@ function wmGo(rid, code, to) {
 }
 function wmRow(o) {
   var k = wmKey(o), busy = WM.go[k], st = { p: UI.wmStP, v: UI.wmStV, w: UI.wmStW }[o.st] || '';
-  var to = o.to === 's' ? UI.wmToS : o.to === 'c' ? fill(UI.wmToC, { n: (o.co && o.co.n) || '' }) : '';
+  var to = o.to === 's' ? UI.wmToS : o.to === 'd' ? UI.wmToD : o.to === 'c' ? fill(UI.wmToC, { n: (o.co && o.co.n) || '' }) : '';
   var h = '<div style="padding:8px 0;border-bottom:1px solid var(--line,#e5e5e5)"><b>' + esc(o.name) + '</b> · ' + esc(o.inst) +
     '<br><span class="h">' + esc(fill(UI.wmRaf, { d: o.day || o.wk || '' })) + ' · ' + esc(st) + (to ? ' · ' + esc(to) : '') + '</span>';
   if (o.to !== 'n') {
     var a = "wmGo('" + esc(o.rid) + "','" + esc(o.code) + "'";
     h += '<br><button class="btn p" style="margin-top:6px"' + (busy ? ' disabled' : '') + ' onclick="' + a + ')">' +
       esc(busy ? UI.rafBusy : UI.wmSend) + '</button>';
-    if (o.to === 's' && o.co && !busy) h += ' <button class="btn g" style="margin-top:6px" onclick="' + a + ",'c')\">" + esc(UI.wmSendCo) + '</button>';
+    if ((o.to === 's' || o.to === 'd') && o.co && !busy) h += ' <button class="btn g" style="margin-top:6px" onclick="' + a + ",'c')\">" + esc(UI.wmSendCo) + '</button>';
   }
   return h + '</div>';
 }
@@ -18121,7 +18121,7 @@ function admRaffle() {
   /* הגרלות השבוע בלחיצה (8.99.565): הכללית + השולחנות, ובלי האוטומטית של יום ראשון הקרוב. */
   /* מבצע חנוכה (8.99.673) — ראשון, כל עוד המבצע לא נגמר. */
   h += hnkAdmHtml();
-  /* הודעת זכייה אחת (8.99.707). */
+  /* הודעת זכייה אחת (8.99.708). */
   h += wmHtml();
   /* 8.99.569 (אחיאסף: "כפתור מפחיד, לחצתי בטעות"): בראש — שורת מצב בלבד. ההפעלה הידנית — ב"כלים מתקדמים". */
   h += '<div class="pp-h">' + esc(UI.rafAutoH) + '</div>' + (rafLoaded || RAFAU ? '<p class="h"><b>' + esc(rafAuLine()) + '</b></p>' : '');

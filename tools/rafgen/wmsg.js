@@ -17,6 +17,11 @@ var now = new Date().toISOString(), old = '2026-11-15T10:00:00Z';
  ['DWD4', 'lapid', ''], ['DWE5', 'rishon', '12'], ['DWF6', 'givat', F(6)], ['DWG7', 'givat', F(7)]].forEach(function (x, i) {
   c.appendCols_('לומדים', [['מזהה', x[0]], ['שם', 'פ' + i], ['משפחה', 'מ'], ['קוד ישיבה', x[1]], ['תפקיד', 'תלמיד'], ['טלפון', x[2]]]);
 });
+// H — ההורה רשם, לבן אין אפליקציה → להורה. I — ההורה רשם, לבן יש אפליקציה (מכשיר) → לבן.
+c.appendCols_('לומדים', [['מזהה', 'KP00aa'], ['שם', 'ח'], ['משפחה', 'מ'], ['קוד ישיבה', 'givat'], ['תפקיד', 'תלמיד'], ['טלפון', ''],
+  ['טלפון ההורה', F(4)], [c.PKID_COL_, 'DPAR1']]);
+c.appendCols_('לומדים', [['מזהה', 'KP00bb'], ['שם', 'י'], ['משפחה', 'מ'], ['קוד ישיבה', 'givat'], ['תפקיד', 'תלמיד'], ['טלפון', F(5)],
+  ['טלפון ההורה', F(4)], [c.PKID_COL_, 'DPAR1'], [c.ALIAS_COL, 'DKIDDEV1']]);
 function win(rid, key, code, id, pub, extra) {
   c.appendCols_('הגרלות', [['מזהה הגרלה', rid], ['שבוע', '9'], ['סטטוס', 'פורסם'], ['קוד ישיבה', code], ['מקום', key],
     ['ישיבה', code], ['זוכה', id], ['מזהי הזוכה', id], ['שם הזוכה', 'פ מ ' + id], ['פורסם', pub]].concat(extra || []));
@@ -26,6 +31,8 @@ win('R9', 'g2', 'givat', 'DWB2', now);
 win('R9', 'g3', 'givat', 'DWC3', now);
 win('R9', 'g4', 'lapid', 'DWD4', now);
 win('R9', 'g5', 'rishon', 'DWE5', now);
+win('R9', 'g7', 'givat', 'KP00aa', now);
+win('R9', 'g8', 'givat', 'KP00bb', now);
 win('R9', 'g6', 'givat', 'DWF6', now, [['ראה שזכה', now]]);
 win('R8', 'g1', 'givat', 'DWG7', old);
 post({ action: 'vchadd', key: 'k', rows: [{ t: 'פיצה', p: 'pizza', c: 'PZ-9', u: 'https://x.example/9', x: '2027-03-31' }] });
@@ -42,7 +49,9 @@ ok(by.g2 && by.g2.st === 'v' && by.g2.to === 's', 'B: voucher ready', by.g2);
 ok(by.g3 && by.g3.st === 'w' && by.g3.to === 's', 'C: waiting for voucher', by.g3);
 ok(by.g4 && by.g4.to === 'c' && by.g4.co.ph === F(9), 'D: no phone → coordinator', by.g4);
 ok(L.none.length === 1 && L.none[0].code === 'g5', 'E: nowhere to send', L.none);
-ok(JSON.stringify(L.n) === JSON.stringify({ all: 5, p: 3, v: 1, w: 1, s: 3, c: 1, n: 1 }), 'numbers', L.n);
+ok(by.g7 && by.g7.to === 'd' && by.g7.ph === F(4), 'parent registered, kid without app → parent', by.g7);
+ok(by.g8 && by.g8.to === 's' && by.g8.ph === F(5), 'parent registered, kid with app → kid', by.g8);
+ok(JSON.stringify(L.n) === JSON.stringify({ all: 7, p: 5, v: 1, w: 1, s: 4, d: 1, c: 1, n: 1 }), 'numbers', L.n);
 
 // הנוסח לפי המצב
 var base = 'https://x/';
@@ -51,6 +60,9 @@ ok(tx(by.g1) === dc.U.wmS1.split('{שם}').join('פ0').split('{קישור}').joi
 ok(tx(by.g2).indexOf(dc.U.przN_pizza) > 0 && tx(by.g2).indexOf('hagrala?ct=' + by.g2.ct) > 0 && tx(by.g2).indexOf('PZ-9') < 0, 'state 2 text: link, no code', tx(by.g2));
 ok(tx(by.g3).indexOf(dc.U.przN_book) > 0 && tx(by.g3).indexOf('http') < 0, 'state 3 text: no link', tx(by.g3));
 ok(tx(by.g4).indexOf('רכז לפיד') === 5 && tx(by.g4).indexOf(by.g4.name) > 0, 'coordinator text', tx(by.g4));
+ok(tx(by.g7) === dc.U.wmD1.split('{שם}').join('ח').split('{קישור}').join(base + 'hagrala?ct=' + by.g7.ct), 'parent text', tx(by.g7));
+var Gd = raf({ raffle: 'wmsgo', key: 'k', rid: 'R9', code: 'g7' });
+ok(Gd.w && Gd.w.to === 'd' && /הורה/.test(c.rafRead_().c(c.rafLn_(c.rafRead_(), c.rafById_(c.rafRead_(), 'R9'), 'g7'), 'הודעת זכייה')), 'parent send marked', Gd);
 ok(/^c[0-9a-f]{24}$/.test(by.g1.ct), 'personal link token');
 
 // "שלח" — מסמן פעם אחת
@@ -70,6 +82,6 @@ var G4 = raf({ raffle: 'wmsgo', key: 'k', rid: 'R9', code: 'g4' });
 ok(G4.w && G4.w.st === 'w' && G4.w.p === 'maafe', 'state recomputed at click', G4);
 ok(raf({ raffle: 'wmsgo', key: 'k', rid: 'R9', code: 'g6' }).out === 'seen', 'seen winner cannot be sent');
 var L2 = raf({ raffle: 'wmsg', key: 'k' });
-ok(L2.n.all === 1 && L2.none.length === 1, 'after sending: only nowhere left', L2.n);
+ok(L2.n.all === 2 && L2.none.length === 1, 'after sending: only nowhere left', L2.n);
 console.log(n - fails + '/' + n + ' passed');
 process.exit(fails ? 1 : 0);
