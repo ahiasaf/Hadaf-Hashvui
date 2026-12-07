@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 334;
+var SCRIPT_VERSION = 335;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -13750,12 +13750,14 @@ function wmOne_(C, T, d, i) {
   var o = { rid: rid, code: x.key, name: String(x.name || '').trim(), inst: x.inst || C.nm[x.code] || '', wk: d.wk,
             day: rafDay_(d.pubAt), p: z.p };
   var vr = C.V ? vchOf_(C.V, rid, ws) : -1, v = vr > 0 ? vchPub_(C.V, vr, true) : null;
-  if (T.c(ln, WM_COL_)) return { out: 'msg', o: o, at: T.c(ln, WM_COL_) };
+  /* ראה/צפה/מומש — אין צורך בהודעה, גם אם כבר נשלחה. נשלחה ועדיין צריך — נשאר ברשימה עם sent (8.99.710). */
+  var mk = T.c(ln, WM_COL_);
   if (T.c(ln, 'ראה שזכה') || (v && v.sn)) return { out: 'seen', o: o };
   if ((v && v.st === 'used') || z.st === 'arr' || z.st === 'dlv') return { out: 'used', o: o };
-  if ((v && v.snt) || T.c(ln, 'וואטסאפ לרכז') || T.c(ln, 'קישור בחירה לרכז')) return { out: 'msg', o: o };
-  if (C.V && !v && vchHeld_(C.V, rid, ws).length) return { out: 'msg', o: o };
+  if (!mk && ((v && v.snt) || T.c(ln, 'וואטסאפ לרכז') || T.c(ln, 'קישור בחירה לרכז'))) return { out: 'msg', o: o };
+  if (!mk && C.V && !v && vchHeld_(C.V, rid, ws).length) return { out: 'msg', o: o };
   if (v && v.st !== 'in') return { out: 'used', o: o };
+  if (mk) o.sent = String(mk).split(' · ')[0];
   o.st = v ? 'v' : z.p ? 'w' : 'p';
   if (v) o.vid = v.id;
   o.first = row ? t.c(row, 'שם') : o.name.split(/\s+/)[0];
@@ -13769,6 +13771,7 @@ function wmOne_(C, T, d, i) {
   if (C.co.err) o.coErr = 1;
   if (o.na && wmPh_(dph)) { o.to = 'd'; o.ph = dph; }
   else if (wmPh_(ph)) { o.to = 's'; o.ph = ph; } else if (o.co) o.to = 'c'; else o.to = 'n';
+  if (mk && String(mk).indexOf('רכז') >= 0 && o.co) o.to = 'c';
   o.ct = rafCoTok_(rid, T.c(ln, 'זוכה'));
   return o;
 }
@@ -13787,10 +13790,11 @@ function wmEach_(T, fn) {
 /* ?raffle=wmsg&key= — הרשימה והמספרים. */
 function rafWmsg_() {
   var T = rafRead_(), C = wmCtx_(), list = [], none = [];
-  var n = { all: 0, p: 0, v: 0, w: 0, s: 0, d: 0, c: 0, n: 0 };
+  var n = { all: 0, p: 0, v: 0, w: 0, s: 0, d: 0, c: 0, n: 0, sent: 0 };
   if (T.rows.length) wmEach_(T, function (d, i) {
     var o = wmOne_(C, T, d, i);
     if (!o || o.out) return;
+    if (o.sent) { n.sent++; list.push(o); return; }
     n.all++; n[o.st]++; n[o.to]++;
     (o.to === 'n' ? none : list).push(o);
   });
@@ -13812,10 +13816,13 @@ function rafWmsgGo_(P) {
     var to = String(P.to || '') === 'c' && o.co ? 'c' : o.to;
     if (to === 'n') return { status: 'ok', out: 'none' };
     o.to = to;
+    /* נשלח כבר — פותחים שוב את הוואטסאפ, בלי לסמן שוב. */
+    if (o.sent) return { status: 'ok', w: o, again: 1 };
     var mark = new Date().toISOString() + ' · ' + ({ s: 'תלמיד', d: 'הורה', c: 'רכז' }[to]) + ' · ' + o.st;
     rafSet_(T, { lines: [ln] }, [[WM_COL_, mark]]);
     SpreadsheetApp.flush();
     if (rafRead_().c(ln, WM_COL_) !== mark) return { status: 'error', message: 'הסימון לא נשמר' };
+    o.sent = mark.split(' · ')[0];
     if (o.vid) try {
       var V = vchTbl_(true);
       for (var r = 1; r < V.rows.length; r++) if (V.c(r, 'מזהה') === o.vid && !V.c(r, 'נשלח')) { vchPut_(V, r, 'נשלח', new Date().toISOString()); SpreadsheetApp.flush(); }

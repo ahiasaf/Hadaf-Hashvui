@@ -12360,7 +12360,7 @@ var QUIZ = {};
   if (document.body) go(); else document.addEventListener('DOMContentLoaded', go);
 })();
 
-/* הודעת זכייה (8.99.709): הנוסח לפי המצב שהשרת החזיר בלחיצה (st: p/v/w) ולמי (to: s/c).
+/* הודעת זכייה (8.99.710): הנוסח לפי המצב שהשרת החזיר בלחיצה (st: p/v/w) ולמי (to: s/c).
    הקישור — hagrala?ct= (נפתח בכל דפדפן). בלי קוד השובר בגוף ההודעה. */
 function WmText(o, base) {
   var k = ({ c: 'wmC', d: 'wmD' }[o.to] || 'wmS') + ({ p: 1, v: 2, w: 3 }[o.st] || 1);

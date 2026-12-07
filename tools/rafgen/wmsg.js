@@ -51,7 +51,7 @@ ok(by.g4 && by.g4.to === 'c' && by.g4.co.ph === F(9), 'D: no phone → coordinat
 ok(L.none.length === 1 && L.none[0].code === 'g5', 'E: nowhere to send', L.none);
 ok(by.g7 && by.g7.to === 'd' && by.g7.ph === F(4), 'parent registered, kid without app → parent', by.g7);
 ok(by.g8 && by.g8.to === 's' && by.g8.ph === F(5), 'parent registered, kid with app → kid', by.g8);
-ok(JSON.stringify(L.n) === JSON.stringify({ all: 7, p: 5, v: 1, w: 1, s: 4, d: 1, c: 1, n: 1 }), 'numbers', L.n);
+ok(JSON.stringify(L.n) === JSON.stringify({ all: 7, p: 5, v: 1, w: 1, s: 4, d: 1, c: 1, n: 1, sent: 0 }), 'numbers', L.n);
 
 // הנוסח לפי המצב
 var base = 'https://x/';
@@ -68,7 +68,10 @@ ok(/^c[0-9a-f]{24}$/.test(by.g1.ct), 'personal link token');
 // "שלח" — מסמן פעם אחת
 var G = raf({ raffle: 'wmsgo', key: 'k', rid: 'R9', code: 'g1' });
 ok(G.status === 'ok' && G.w && G.w.st === 'p' && G.w.ph === F(1), 'send A', G);
-ok(raf({ raffle: 'wmsgo', key: 'k', rid: 'R9', code: 'g1' }).out === 'msg', 'second send refused');
+var mk1 = c.rafRead_().c(c.rafLn_(c.rafRead_(), c.rafById_(c.rafRead_(), 'R9'), 'g1'), 'הודעת זכייה');
+var Ga = raf({ raffle: 'wmsgo', key: 'k', rid: 'R9', code: 'g1' });
+ok(Ga.again && Ga.w && Ga.w.sent && Ga.w.ph === F(1), 'second click reopens, marked sent', Ga);
+ok(c.rafRead_().c(c.rafLn_(c.rafRead_(), c.rafById_(c.rafRead_(), 'R9'), 'g1'), 'הודעת זכייה') === mk1, 'second click does not re-mark');
 var G2 = raf({ raffle: 'wmsgo', key: 'k', rid: 'R9', code: 'g2' });
 var V = c.vchTbl_(false), snt = '';
 for (var r = 1; r < V.rows.length; r++) if (V.c(r, 'קוד') === 'PZ-9') snt = V.c(r, 'נשלח');
@@ -82,6 +85,13 @@ var G4 = raf({ raffle: 'wmsgo', key: 'k', rid: 'R9', code: 'g4' });
 ok(G4.w && G4.w.st === 'w' && G4.w.p === 'maafe', 'state recomputed at click', G4);
 ok(raf({ raffle: 'wmsgo', key: 'k', rid: 'R9', code: 'g6' }).out === 'seen', 'seen winner cannot be sent');
 var L2 = raf({ raffle: 'wmsg', key: 'k' });
-ok(L2.n.all === 2 && L2.none.length === 1, 'after sending: only nowhere left', L2.n);
+ok(L2.n.all === 2 && L2.none.length === 1, 'after sending: only nowhere left waiting', L2.n);
+var sl = L2.list.filter(function (o) { return o.sent; }).map(function (o) { return o.code; }).sort().join(',');
+ok(sl === 'g1,g2,g3,g4,g7' && L2.n.sent === 5, 'sent winners stay in the list, marked sent', sl);
+ok(L2.list.filter(function (o) { return o.code === 'g3'; })[0].to === 'c', 'sent to coordinator stays coordinator');
+// נשלח ואז ראה שזכה — יורד מהרשימה
+raf({ raffle: 'wseen', id: 'DWA1', rid: 'R9' });
+var L3 = raf({ raffle: 'wmsg', key: 'k' });
+ok(!L3.list.some(function (o) { return o.code === 'g1'; }), 'sent then saw the win → no button', L3.list.map(function (o) { return o.code; }));
 console.log(n - fails + '/' + n + ' passed');
 process.exit(fails ? 1 : 0);
