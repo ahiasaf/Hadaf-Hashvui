@@ -39,6 +39,12 @@ h1{font-size:1.6rem;font-weight:900;color:var(--gold-l);text-align:center}
 .chips button{min-width:52px;border:1.5px solid rgba(255,255,255,.35);border-radius:999px;background:transparent;color:#fff;
   font-weight:800;font-size:1.08rem;padding:9px 16px}
 .chips button.on{background:var(--gold);border-color:var(--gold);color:var(--navy)}
+.hmode{display:flex;flex-direction:column;gap:8px}
+.hmode button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:right;width:100%;padding:10px 14px;border:1.5px solid rgba(255,255,255,.35);border-radius:14px;background:transparent;color:#fff;font:inherit;cursor:pointer}
+.hmode button b{font-size:1.05rem;font-weight:800}
+.hmode button span{font-size:.9rem;opacity:.85;line-height:1.35}
+.hmode button.on{background:var(--gold);border-color:var(--gold);color:var(--navy)}
+.hmode button.on span{opacity:1}
 .chips button small{font-weight:700;opacity:.75;margin-right:4px}
 .big{display:block;width:100%;border:0;border-radius:16px;background:var(--gold);color:var(--navy);font-weight:900;font-size:1.25rem;padding:16px;margin-top:16px}
 .big[disabled]{opacity:.4}
@@ -147,6 +153,16 @@ h1{font-size:1.6rem;font-weight:900;color:var(--gold-l);text-align:center}
 .res .pp{font-size:1.6rem;font-weight:900;margin-top:6px}
 .res .st{font-size:1.2rem;font-weight:800;margin-top:8px}
 .res .rk{font-size:1.15rem;font-weight:800;margin-top:14px;opacity:.95}
+.pmk{margin-top:14px;text-align:center}
+.pmk>span{display:block;font-weight:800;opacity:.85;margin-bottom:6px}
+.pmk>div{display:flex;align-items:center;gap:10px;border-radius:14px;padding:10px 14px;font-weight:800;font-size:1.1rem;color:#fff;text-align:right}
+.pmk i{font-style:normal;background:#fff;border-radius:50%;width:30px;height:30px;flex:none;display:flex;align-items:center;justify-content:center;font-weight:900;color:var(--navy)}
+.pmt{margin-top:14px;background:rgba(255,255,255,.1);border-radius:16px;padding:12px 14px}
+.pmt>b{display:block;color:var(--gold-l);font-weight:800;margin-bottom:6px}
+.pmr{display:flex;gap:10px;padding:5px 0;font-weight:700;border-top:1px solid rgba(255,255,255,.12)}
+.pmr span:first-child{width:1.6em;color:var(--gold-l);font-weight:900}
+.pmr span:nth-child(2){flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pmr.me{color:var(--gold-l)}
 .sent{text-align:center;margin-top:10vh}
 .sent i{display:inline-block;width:96px;height:96px;border-radius:50%;background:var(--gold);color:var(--navy);font-style:normal;font-size:3.4rem;font-weight:900;line-height:96px}
 .sent b{display:block;font-size:1.5rem;font-weight:900;margin-top:14px}
@@ -311,7 +327,7 @@ if (HOST || OPENH) host(); else player();
 function host() {
   document.body.className = 'host';
   var AUTH0 = QS.v ? 'v=' + encodeURIComponent(QS.v) : 'key=' + encodeURIComponent(ADMK);
-  var H = { gr: '', cl: '', n: 0 }, C = null, NQ = 0, PT = 0, TK = 0, G = null, SCR = '', REVQ = -9;
+  var H = { gr: '', cl: '', n: 0, pm: 0 }, C = null, NQ = 0, PT = 0, TK = 0, G = null, SCR = '', REVQ = -9;
   var SK = OPENH ? 'df:hgHostO' : 'df:hgHost';
   try { G = JSON.parse(sessionStorage.getItem(SK) || 'null'); } catch (e) { G = null; }
   /* המשחק הכללי — האסימון של המשחק הזה; של לפיד — הקישור/הסיסמה. */
@@ -365,10 +381,15 @@ function host() {
     for (var k in C) { var p = k.split('|'); if (p[0] === H.gr) cs.push(p[1]); }
     cs.sort(function (a, b) { return (+a || 99) - (+b || 99) || (a < b ? -1 : 1); });
     var ns = [8, 16].filter(function (x) { return x < NQ; }).concat([NQ]);
-    var sh = OPENH ? UI.hgOSetH : UI.hgSetH, sp = OPENH ? UI.hgOSetP : UI.hgSetP;
+    var sh = OPENH ? UI.hgOSetH : UI.hgSetH, sp = H.pm ? UI.hgSetPT : OPENH ? UI.hgOSetP : UI.hgSetP;
     var h = '<div style="max-width:40rem;margin:4vh auto 0">' + menorah(8) + '<h1 style="margin-top:12px">' + esc(sh) + '</h1>' +
       (sp ? '<p class="sub">' + esc(sp) + '</p>' : '') +
-      '<div class="card">';
+      '<div class="card">' +
+      /* 8.99.692 — איך משחקים: מקרן (כולם צופים בלוח) או בלי מקרן (כל אחד בטלפון שלו). */
+      '<h3>' + esc(UI.hgModeH) + '</h3><div class="hmode">' +
+        '<button type="button" data-pm="0"' + (H.pm ? '' : ' class="on"') + '><b>' + esc(UI.hgModeP) + '</b><span>' + esc(UI.hgModePD) + '</span></button>' +
+        '<button type="button" data-pm="1"' + (H.pm ? ' class="on"' : '') + '><b>' + esc(UI.hgModeT) + '</b><span>' + esc(UI.hgModeTD) + '</span></button>' +
+      '</div></div><div class="card">';
     if (!OPENH) h += '<h3>' + esc(UI.hgGr) + '</h3><div class="chips">' + gs.map(function (g) {
         return '<button type="button" data-g="' + g + '"' + (g === H.gr ? ' class="on"' : '') + '>' + grD(g) + '</button>';
       }).join('') + '</div>';
@@ -384,12 +405,13 @@ function host() {
     each('[data-g]', function (b) { b.onclick = function () { var g = b.getAttribute('data-g'); if (g !== H.gr) { H.gr = g; H.cl = ''; } setPaint(); }; });
     each('[data-c]', function (b) { b.onclick = function () { H.cl = b.getAttribute('data-c'); setPaint(); }; });
     each('[data-n]', function (b) { b.onclick = function () { H.n = +b.getAttribute('data-n'); setPaint(); }; });
+    each('[data-pm]', function (b) { b.onclick = function () { H.pm = +b.getAttribute('data-pm'); setPaint(); }; });
     $('mk').onclick = make;
   }
   function make() {
     ytLoad();
     $('mk').disabled = true;
-    var q0 = OPENH ? 'hqg=onew&n=' + H.n : 'hqg=new&' + AUTH0 + '&' + enc({ gr: H.gr, cl: H.cl, n: H.n });
+    var q0 = OPENH ? 'hqg=onew&n=' + H.n + '&pm=' + H.pm : 'hqg=new&' + AUTH0 + '&' + enc({ gr: H.gr, cl: H.cl, n: H.n, pm: H.pm });
     get(q0).then(function (d) {
       netOk();
       if (d && d.status === 'nocls') return setPaint(UI.hgNoCls);
@@ -764,7 +786,7 @@ function player() {
   function scr(k) { if (SCRK === k) return false; SCRK = k; clearInterval(TK); return true; }
   function render(d) {
     if (d.ph === 'lobby') {
-      if (scr('l')) paint(head() + '<div class="me-h">' + menorah(0) + '<b style="margin-top:16px">' + esc(UI.hgPIn) + '</b><p>' + esc(UI.hgPWait) + '</p><span class="spin"></span></div>');
+      if (scr('l')) paint(head() + '<div class="me-h">' + menorah(0) + '<b style="margin-top:16px">' + esc(UI.hgPIn) + '</b><p>' + esc(d.pm ? UI.hgPWaitT : UI.hgPWait) + '</p><span class="spin"></span></div>');
       return;
     }
     if (d.ph === 'q') {
@@ -775,7 +797,7 @@ function player() {
     }
     if (d.ph === 'end') {
       /* מחכים להכרזה על הלוח (8.99.691) — לא מגלים את המקום לפני שהזוכים הוכרזו. */
-      var wait = (d.te || 0) + POD_MS - sNow();
+      var wait = d.pm ? 0 : (d.te || 0) + POD_MS - sNow();
       if (wait > 0) {
         if (scr('ew')) paint(head() + '<div class="me-h">' + menorah(8) + '<b style="margin-top:16px">' + esc(UI.hgPodWait) + '</b><span class="spin"></span></div>');
         clearTimeout(EW); EW = setTimeout(function () { if (ST) render(ST); }, Math.min(wait, 15000) + 50);
@@ -795,7 +817,7 @@ function player() {
       if (!ST || ST.qi !== qi || !$('pb')) return clearInterval(TK);
       var now = sNow(), rd = ST.t0 - now, left = ST.t0 + ST.dur - now;
       if (rd > 0) {
-        if (shown !== 'r') { shown = 'r'; $('pb').innerHTML = '<div class="sent"><b>' + esc(UI.hgPLook) + '</b><span class="spin"></span></div>'; }
+        if (shown !== 'r') { shown = 'r'; $('pb').innerHTML = '<div class="sent"><b>' + esc(ST.pm ? UI.hgReady : UI.hgPLook) + '</b><span class="spin"></span></div>'; }
         $('pt').textContent = '';
         return;
       }
@@ -861,7 +883,22 @@ function player() {
       (d.ph === 'end' ? menorah(8) : '<b>' + esc(t) + '</b>' + (r.ok === 1 ? '<div class="pp">+' + fmt(r.pts) + '</div>' : '') +
         (r.st > 1 ? '<div class="st">' + esc(tp(UI.hgPStreak, { n: r.st })) + '</div>' : '')) +
       '<div class="rk">' + (r.rk ? esc(tp(UI.hgPRank, { r: r.rk, of: r.of })) + ' · ' : '') + esc(tp(UI.hgPts, { p: fmt(r.tot) })) + '</div></div>' +
+      (d.pm ? pmHtml(d) : '') +
       (d.ph === 'end' ? hjHtml(ME && ME.op) : ''));
+  }
+  /* "בלי מקרן" (8.99.692): אין לוח משותף — התשובה הנכונה והמובילים בטלפון עצמו. */
+  function pmHtml(d) {
+    var h = '';
+    if (d.ph === 'r' && d.q && d.k >= 0 && d.k < 4) {
+      h += '<div class="pmk"><span>' + esc(UI.hgPRightIs) + '</span><div class="k' + d.k + '"><i>' + LET[d.k] + '</i>' + esc(d.q.a[d.k]) + '</div></div>';
+    }
+    var T = d.top || [];
+    if (T.length) {
+      h += '<div class="pmt"><b>' + esc(d.ph === 'end' ? UI.hgPmTopEnd : UI.hgPmTop) + '</b>' + T.map(function (x, i) {
+        return '<div class="pmr' + (x.n === ME.n ? ' me' : '') + '"><span>' + (i + 1) + '</span><span>' + esc(x.n || '') + '</span><span>' + fmt(x.p) + '</span></div>';
+      }).join('') + '</div>';
+    }
+    return h;
   }
 
   if (!CODE) return enter();

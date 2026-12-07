@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 327;
+var SCRIPT_VERSION = 328;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -23937,7 +23937,7 @@ function hqgRoute_(P) {
     var onq = Math.max(1, Math.min(OQ.length, +P.n || OQ.length)), oord = hqgShuf_(OQ.length).slice(0, onq), oc = '';
     for (var ot = 0; ot < 20; ot++) { oc = String(10000 + Math.floor(Math.random() * 90000)); if (!hqgC_().get('hqg:' + oc)) break; }
     var ht = Utilities.getUuid().replace(/-/g, '').slice(0, 20);
-    var OG = { op: 1, ht: ht, names: [], ph: 'lobby', qi: -1, t0: 0,
+    var OG = { op: 1, ht: ht, names: [], ph: 'lobby', qi: -1, t0: 0, pm: +P.pm === 1 ? 1 : 0,
       qs: oord.map(function (x) { var q = OQ[x]; return { q: q.q, a: q.a, k: q.k, img: q.img || '', n: OIDS.indexOf(q.id) + 1 }; }),
       p: oord.map(function () { return hqgShuf_(4); }) };
     hqgPut_('hqg:' + oc, OG); hqgPut_('hqg:' + oc + ':sc', {}); hqgPut_('hqg:' + oc + ':nm', []);
@@ -23960,7 +23960,7 @@ function hqgRoute_(P) {
       if (!Qs.length) return { status: 'noqs' };
       var nq = Math.max(1, Math.min(Qs.length, +P.n || Qs.length)), ord = hqgShuf_(Qs.length).slice(0, nq), nc = '';
       for (var t = 0; t < 20; t++) { nc = String(10000 + Math.floor(Math.random() * 90000)); if (!hqgC_().get('hqg:' + nc)) break; }
-      var G0 = { g: g, c: c, names: names, ph: 'lobby', qi: -1, t0: 0,
+      var G0 = { g: g, c: c, names: names, ph: 'lobby', qi: -1, t0: 0, pm: +P.pm === 1 ? 1 : 0,
         qs: ord.map(function (x) { var q = Qs[x]; return { q: q.q, a: q.a, k: q.k, img: q.img || '', n: AIDS.indexOf(q.id) + 1 }; }),
         p: ord.map(function () { return hqgShuf_(4); }) };
       hqgPut_('hqg:' + nc, G0); hqgPut_('hqg:' + nc + ':sc', {});
@@ -24025,6 +24025,11 @@ function hqgRoute_(P) {
     if (G2.ph === 'r' && G2.rv) S.k = G2.rv.k;
     if (G2.ph === 'r' || G2.ph === 'end') S.sc = hqgGet_('hqg:' + code + ':sc') || {};
     if (G2.ph === 'end') S.te = G2.te || 0;
+    /* 8.99.692 — "בלי מקרן": כל אחד משחק מהטלפון. הטלפון מראה גם את המובילים (אין לוח משותף). */
+    if (G2.pm) {
+      S.pm = 1;
+      if (G2.ph === 'r' || G2.ph === 'end') S.top = hqgTop_(G2, S.sc, G2.ph === 'end' ? 10 : 5, code);
+    }
     return S;
   }
   if (op === 'pj') {
