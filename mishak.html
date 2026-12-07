@@ -462,12 +462,12 @@ function clk(k) { try { fetch(api() + '?hqg=c' + k + '&t=' + Date.now(), { mode:
 /* 8.99.716 (אחיאסף): הרצועה של הדף השבועי במסך הפתיחה של המשחק הכללי — רקע נפרד, צנועה,
    רק איור הטלפון (בלי הסמל העגול). שלושה כפתורים: הצטרפות · ההדגמה · שליחה בוואטסאפ. */
 function bandHtml() {
-  if (!UI.hgJoinApp) return '';
+  if (!UI.hgBandH) return '';
   var jl = location.origin + '/' + PageUrl('join') + '?src=hgw';
   var wa = UI.hgBandWa && UI.hgBandWaTx ? 'https://wa.me/?text=' + encodeURIComponent(tp(UI.hgBandWaTx, { link: jl })) : '';
   return '<div class="hband">' +
     (UI.hgFrom ? '<p class="hb-from">' + esc(UI.hgFrom).replace('{link}', '<b>' + esc(UI.hgFromL) + '</b>') + '</p>' : '') +
-    '<div class="hb-r"><img src="weekpics/phone-t.webp" alt=""><div class="hb-t"><b>' + esc(UI.hgJoinApp) + '</b>' +
+    '<div class="hb-r"><img src="weekpics/phone-t.webp" alt=""><div class="hb-t"><b>' + esc(UI.hgBandH) + '</b>' +
       (UI.hgBandP ? '<span>' + esc(UI.hgBandP) + '</span>' : '') + '</div></div>' +
     '<div class="hb-a"><a class="hb-go" data-ck="j" href="' + PageUrl('join') + '?go=1&src=hg" target="_blank" rel="noopener">' + esc(JOIN.goBtn) + '</a>' +
       (wa ? '<a class="hb-wa" data-ck="w" href="' + esc(wa) + '" target="_blank" rel="noopener">' + esc(UI.hgBandWa) + '</a>' : '') + '</div>' +
