@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 332;
+var SCRIPT_VERSION = 333;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -13732,6 +13732,95 @@ function rafWadm_(P) {
   return { status: 'ok', list: out, von: vchOn_() ? 1 : 0, vs: V ? vchStock_(V).a : {}, dup: rafDupOpen_(),
            hg: { stop: hgProp_('HG_STOP'), nobud: hgNoBud_() } };
 }
+/* הודעת זכייה אחת (8.99.707, אחיאסף 7.12): כל הזוכים מ-22.11 שעוד לא קיבלו פנייה על הזכייה —
+   מצב (p — לבחור פרס · v — השובר מוכן · w — ממתין לשובר) ולמי (s — לתלמיד · c — לרכז · n — אין לאן).
+   הקישור — rafCoTok_ לכולם: נפתח בכל דפדפן (גם מוואטסאפ באייפון, בלי האחסון של האפליקציה).
+   לא נוגע בבחירה, בשוברים או במלאי; שום דבר לא נשלח מכאן — אחיאסף לוחץ. */
+var WM_FROM_ = '2026-11-21T22:00:00Z', WM_COL_ = 'הודעת זכייה';
+function wmCtx_() {
+  return { nm: rafInstNm_(), picks: rafPrzPicks_(), t: joinTable_(), V: vchTbl_(false), co: rafCoords_() };
+}
+function wmPh_(p) { var n = String(p || '').replace(/\D/g, '').length; return n >= 9 && n <= 12; }
+/* זוכה אחד (שורה ln בהגרלה d, x = d.rows[i]) → רשומה, או { out: סיבה }. */
+function wmOne_(C, T, d, i) {
+  var x = d.rows[i], ln = d.lines[i];
+  if (!x.win) return null;
+  var rid = d.rid, ws = (T.c(ln, 'מזהי הזוכה') || T.c(ln, 'זוכה')).split(/\s+/);
+  var z = rafPrzRow_(T, ln, C.picks), t = C.t, kr = rowOfId_(t, x.win), row = kr >= 1 ? t.rows[kr] : null;
+  var o = { rid: rid, code: x.key, name: String(x.name || '').trim(), inst: x.inst || C.nm[x.code] || '', wk: d.wk,
+            day: rafDay_(d.pubAt), p: z.p };
+  var vr = C.V ? vchOf_(C.V, rid, ws) : -1, v = vr > 0 ? vchPub_(C.V, vr, true) : null;
+  if (T.c(ln, WM_COL_)) return { out: 'msg', o: o, at: T.c(ln, WM_COL_) };
+  if (T.c(ln, 'ראה שזכה') || (v && v.sn)) return { out: 'seen', o: o };
+  if ((v && v.st === 'used') || z.st === 'arr' || z.st === 'dlv') return { out: 'used', o: o };
+  if ((v && v.snt) || T.c(ln, 'וואטסאפ לרכז') || T.c(ln, 'קישור בחירה לרכז')) return { out: 'msg', o: o };
+  if (C.V && !v && vchHeld_(C.V, rid, ws).length) return { out: 'msg', o: o };
+  if (v && v.st !== 'in') return { out: 'used', o: o };
+  o.st = v ? 'v' : z.p ? 'w' : 'p';
+  if (v) o.vid = v.id;
+  o.first = row ? t.c(row, 'שם') : o.name.split(/\s+/)[0];
+  var ph = row ? (t.c(row, PKID_COL_) ? t.c(row, 'טלפון ההורה') : t.c(row, 'טלפון')) : '';
+  var main = row ? t.c(row, 'מזהה') : x.win;
+  var dev = row ? rowIds_(t, row).filter(function (k) { return !/^Am/.test(k); }) : [];
+  if (/^Am/.test(main) && !dev.length) o.na = 1;
+  var cm = C.co.err ? null : (C.co.m[x.code] || null);
+  if (cm && wmPh_(cm.ph)) o.co = { n: cm.n || '', ph: cm.ph };
+  if (C.co.err) o.coErr = 1;
+  if (wmPh_(ph)) { o.to = 's'; o.ph = ph; } else if (o.co) o.to = 'c'; else o.to = 'n';
+  o.ct = rafCoTok_(rid, T.c(ln, 'זוכה'));
+  return o;
+}
+/* כל ההגרלות שפורסמו מ-WM_FROM_ (בוטלו — לא "פורסם", לא נכנסות). */
+function wmEach_(T, fn) {
+  var seen = {}, from = Date.parse(WM_FROM_);
+  for (var r = 1; r < T.rows.length; r++) {
+    var rid = T.c(r, 'מזהה הגרלה');
+    if (!rid || seen[rid]) continue;
+    seen[rid] = 1;
+    if (T.c(r, 'סטטוס') !== 'פורסם' || rafPubMs_(T, r) < from) continue;
+    var d = rafById_(T, rid);
+    for (var i = 0; i < d.rows.length; i++) fn(d, i);
+  }
+}
+/* ?raffle=wmsg&key= — הרשימה והמספרים. */
+function rafWmsg_() {
+  var T = rafRead_(), C = wmCtx_(), list = [], none = [];
+  var n = { all: 0, p: 0, v: 0, w: 0, s: 0, c: 0, n: 0 };
+  if (T.rows.length) wmEach_(T, function (d, i) {
+    var o = wmOne_(C, T, d, i);
+    if (!o || o.out) return;
+    n.all++; n[o.st]++; n[o.to]++;
+    (o.to === 'n' ? none : list).push(o);
+  });
+  return { status: 'ok', n: n, list: list, none: none, coErr: C.co.err ? 1 : 0 };
+}
+/* ?raffle=wmsgo&key=&rid=&code=[&to=c] — "שלח": המצב מחושב שוב תחת הנעילה. כבר נשלח/ראה/מומש — out.
+   מסמן "הודעת זכייה" (מתי · למי · מצב) ונקרא שוב; בשובר מוכן — גם "נשלח" של השובר. */
+function rafWmsgGo_(P) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(15000)) return { status: 'busy' };
+  try {
+    var T = rafRead_(), d = rafById_(T, String(P.rid || ''));
+    if (!d || d.st !== 'פורסם') return { status: 'error', message: 'ההגרלה לא נמצאה' };
+    var ln = rafLn_(T, d, P.code), i = d.lines.indexOf(ln);
+    if (i < 0) return { status: 'error', message: 'אין זוכה' };
+    var C = wmCtx_(), o = wmOne_(C, T, d, i);
+    if (!o) return { status: 'error', message: 'אין זוכה' };
+    if (o.out) return { status: 'ok', out: o.out };
+    var to = String(P.to || '') === 'c' && o.co ? 'c' : o.to;
+    if (to === 'n') return { status: 'ok', out: 'none' };
+    o.to = to;
+    var mark = new Date().toISOString() + ' · ' + (to === 's' ? 'תלמיד' : 'רכז') + ' · ' + o.st;
+    rafSet_(T, { lines: [ln] }, [[WM_COL_, mark]]);
+    SpreadsheetApp.flush();
+    if (rafRead_().c(ln, WM_COL_) !== mark) return { status: 'error', message: 'הסימון לא נשמר' };
+    if (o.vid) try {
+      var V = vchTbl_(true);
+      for (var r = 1; r < V.rows.length; r++) if (V.c(r, 'מזהה') === o.vid && !V.c(r, 'נשלח')) { vchPut_(V, r, 'נשלח', new Date().toISOString()); SpreadsheetApp.flush(); }
+    } catch (ev) {}
+    return { status: 'ok', w: o };
+  } finally { lock.releaseLock(); }
+}
 /* ?raffle=vadm&key= — לרכז: המתג, המלאי לפי פרס, הנמוכים, והשיוכים האחרונים.
    "פג תוקף" נכתב כאן לשוברים זמינים שעבר זמנם (תחת נעילה). bid — תוצאת הזנה. */
 function vchAdm_(P) {
@@ -15654,6 +15743,8 @@ function raffleRoute_(e) {
     if (op === 'vswap') return reply_(e, rafVSwap_(P));
     if (op === 'vback') return reply_(e, vchBack_(P));
     if (op === 'cosent') return reply_(e, rafCoSent_(P));
+    if (op === 'wmsg') return reply_(e, rafWmsg_(P));
+    if (op === 'wmsgo') return reply_(e, rafWmsgGo_(P));
     if (op === 'pdlv') return reply_(e, rafPDlv_(P));
     if (op === 'autogo') return reply_(e, rafAutoGo_());
     /* מצב ההגרלות האוטומטיות (8.99.554) — האם הנוסחים נשמרו (אורך בלבד, בלי התוכן) והמצב האחרון. */

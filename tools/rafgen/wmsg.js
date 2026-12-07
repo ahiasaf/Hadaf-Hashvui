@@ -1,0 +1,74 @@
+// הודעת זכייה אחת לפי מצב הזוכה (8.99.707) — apps-script.gs בזיכרון + WmText מ-data.js. מזהים וטלפונים מומצאים.
+// node tools/rafgen/wmsg.js → קוד 1 אם בדיקה נכשלה.
+var fs = require('fs'), vm = require('vm'), M = require('../snaptest/mock.js');
+var W = M.makeWorld(), c = W.ctx, n = 0, fails = 0;
+c.Utilities.getUuid = function () { return require('crypto').randomUUID(); };
+function ok(cond, label, x) { n++; if (!cond) { fails++; console.log('FAIL', label, x === undefined ? '' : JSON.stringify(x)); } }
+function raf(p) { return JSON.parse(c.raffleRoute_({ parameter: p }).t); }
+function post(d) { return JSON.parse(c.doPost({ postData: { contents: JSON.stringify(d) } }).t); }
+var dc = {}; vm.createContext(dc);
+vm.runInContext(fs.readFileSync(__dirname + '/../../data.js', 'utf8') + ';this.U=UI;this.T=WmText', dc);
+c.ghFire_ = function () { return { status: 'ok' }; };
+c.rafCoords_ = function () { return { m: { lapid: { n: 'רכז לפיד', ph: '0500000009' }, givat: { n: 'רכז גבעת', ph: '0500000008' } } }; };
+var now = new Date().toISOString(), old = '2026-11-15T10:00:00Z';
+// A לבחור · B שובר מוכן · C ממתין לשובר · D בלי טלפון → רכז · E בלי טלפון ובלי רכז · F ראה · G הגרלה ישנה
+[['DWA1', 'givat', '0501111111'], ['DWB2', 'givat', '0502222222'], ['DWC3', 'givat', '0503333333'],
+ ['DWD4', 'lapid', ''], ['DWE5', 'rishon', '12'], ['DWF6', 'givat', '0506666666'], ['DWG7', 'givat', '0507777777']].forEach(function (x, i) {
+  c.appendCols_('לומדים', [['מזהה', x[0]], ['שם', 'פ' + i], ['משפחה', 'מ'], ['קוד ישיבה', x[1]], ['תפקיד', 'תלמיד'], ['טלפון', x[2]]]);
+});
+function win(rid, key, code, id, pub, extra) {
+  c.appendCols_('הגרלות', [['מזהה הגרלה', rid], ['שבוע', '9'], ['סטטוס', 'פורסם'], ['קוד ישיבה', code], ['מקום', key],
+    ['ישיבה', code], ['זוכה', id], ['מזהי הזוכה', id], ['שם הזוכה', 'פ מ ' + id], ['פורסם', pub]].concat(extra || []));
+}
+win('R9', 'g1', 'givat', 'DWA1', now);
+win('R9', 'g2', 'givat', 'DWB2', now);
+win('R9', 'g3', 'givat', 'DWC3', now);
+win('R9', 'g4', 'lapid', 'DWD4', now);
+win('R9', 'g5', 'rishon', 'DWE5', now);
+win('R9', 'g6', 'givat', 'DWF6', now, [['ראה שזכה', now]]);
+win('R8', 'g1', 'givat', 'DWG7', old);
+post({ action: 'vchadd', key: 'k', rows: [{ t: 'פיצה', p: 'pizza', c: 'PZ-9', u: 'https://x.example/9', x: '2027-03-31' }] });
+ok(raf({ raffle: 'vpick', id: 'DWB2', rid: 'R9', p: 'pizza' }).v, 'B got voucher');
+ok(raf({ raffle: 'vpick', id: 'DWC3', rid: 'R9', p: 'book' }).wait === 1, 'C waits');
+
+ok(raf({ raffle: 'wmsg' }).status === 'denied', 'no key → denied');
+var L = raf({ raffle: 'wmsg', key: 'k' }), by = {};
+L.list.concat(L.none).forEach(function (o) { by[o.code] = o; });
+ok(!by.g6, 'winner who saw the win is not listed', by.g6);
+ok(!Object.keys(by).some(function (k) { return by[k].rid === 'R8'; }), 'raffle before 22.11 not listed');
+ok(by.g1 && by.g1.st === 'p' && by.g1.to === 's', 'A: pick, to student', by.g1);
+ok(by.g2 && by.g2.st === 'v' && by.g2.to === 's', 'B: voucher ready', by.g2);
+ok(by.g3 && by.g3.st === 'w' && by.g3.to === 's', 'C: waiting for voucher', by.g3);
+ok(by.g4 && by.g4.to === 'c' && by.g4.co.ph === '0500000009', 'D: no phone → coordinator', by.g4);
+ok(L.none.length === 1 && L.none[0].code === 'g5', 'E: nowhere to send', L.none);
+ok(JSON.stringify(L.n) === JSON.stringify({ all: 5, p: 3, v: 1, w: 1, s: 3, c: 1, n: 1 }), 'numbers', L.n);
+
+// הנוסח לפי המצב
+var base = 'https://x/';
+function tx(o) { return dc.T(o, base); }
+ok(tx(by.g1) === dc.U.wmS1.split('{שם}').join('פ0').split('{קישור}').join(base + 'hagrala?ct=' + by.g1.ct), 'state 1 text', tx(by.g1));
+ok(tx(by.g2).indexOf(dc.U.przN_pizza) > 0 && tx(by.g2).indexOf('hagrala?ct=' + by.g2.ct) > 0 && tx(by.g2).indexOf('PZ-9') < 0, 'state 2 text: link, no code', tx(by.g2));
+ok(tx(by.g3).indexOf(dc.U.przN_book) > 0 && tx(by.g3).indexOf('http') < 0, 'state 3 text: no link', tx(by.g3));
+ok(tx(by.g4).indexOf('רכז לפיד') === 5 && tx(by.g4).indexOf(by.g4.name) > 0, 'coordinator text', tx(by.g4));
+ok(/^c[0-9a-f]{24}$/.test(by.g1.ct), 'personal link token');
+
+// "שלח" — מסמן פעם אחת
+var G = raf({ raffle: 'wmsgo', key: 'k', rid: 'R9', code: 'g1' });
+ok(G.status === 'ok' && G.w && G.w.st === 'p' && G.w.ph === '0501111111', 'send A', G);
+ok(raf({ raffle: 'wmsgo', key: 'k', rid: 'R9', code: 'g1' }).out === 'msg', 'second send refused');
+var G2 = raf({ raffle: 'wmsgo', key: 'k', rid: 'R9', code: 'g2' });
+var V = c.vchTbl_(false), snt = '';
+for (var r = 1; r < V.rows.length; r++) if (V.c(r, 'קוד') === 'PZ-9') snt = V.c(r, 'נשלח');
+ok(G2.w && G2.w.st === 'v' && snt, 'send B → voucher marked sent', G2);
+var G3 = raf({ raffle: 'wmsgo', key: 'k', rid: 'R9', code: 'g3', to: 'c' });
+ok(G3.w && G3.w.to === 'c' && G3.w.co.n === 'רכז גבעת', 'to coordinator instead', G3);
+ok(raf({ raffle: 'wmsgo', key: 'k', rid: 'R9', code: 'g5' }).out === 'none', 'nowhere → nothing marked');
+// המצב בלחיצה — לא מהרשימה: D בחר בינתיים
+raf({ raffle: 'vpick', id: 'DWD4', rid: 'R9', p: 'maafe' });
+var G4 = raf({ raffle: 'wmsgo', key: 'k', rid: 'R9', code: 'g4' });
+ok(G4.w && G4.w.st === 'w' && G4.w.p === 'maafe', 'state recomputed at click', G4);
+ok(raf({ raffle: 'wmsgo', key: 'k', rid: 'R9', code: 'g6' }).out === 'seen', 'seen winner cannot be sent');
+var L2 = raf({ raffle: 'wmsg', key: 'k' });
+ok(L2.n.all === 1 && L2.none.length === 1, 'after sending: only nowhere left', L2.n);
+console.log(n - fails + '/' + n + ' passed');
+process.exit(fails ? 1 : 0);
