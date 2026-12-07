@@ -108,7 +108,8 @@ function makeWorld() {
     Session: fallback('Session', { getScriptTimeZone: function () { return 'Asia/Jerusalem'; } }),
     Logger: { log: function () {} },
     ContentService: fallback('ContentService', { createTextOutput: function (t) { return { t: t, setMimeType: function () { return this; } }; }, MimeType: { JSON: 1, JAVASCRIPT: 2 } }),
-    UrlFetchApp: fallback('UrlFetchApp', {}), ScriptApp: fallback('ScriptApp', { getProjectTriggers: function () { return []; } }),
+    UrlFetchApp: fallback('UrlFetchApp', {}), ScriptApp: fallback('ScriptApp', { getProjectTriggers: function () { return []; },
+      newTrigger: function () { var o = { timeBased: function () { return o; }, after: function () { return o; }, at: function () { return o; }, create: function () { return o; } }; return o; } }),
     DriveApp: fallback('DriveApp', {}), MailApp: fallback('MailApp', {}), HtmlService: fallback('HtmlService', {})
   };
   vm.createContext(ctx);

@@ -144,6 +144,20 @@ main.wait{visibility:hidden}
 .vch.gone .cd{opacity:.45;text-decoration:line-through}
 .vch .tg{display:inline-block;margin-top:8px;padding:2px 12px;border-radius:999px;background:#EDE6D6;
   font-size:.86rem;font-weight:800;color:var(--ink-2)}
+.vch .im{display:block;width:100%;max-height:190px;object-fit:contain;border-radius:12px;margin:2px 0 10px;background:#fff}
+.vch .cl{margin-top:12px;font-size:.84rem;font-weight:700;color:var(--ink-2)}
+.vch .cl+.cd{margin-top:4px;font-size:1.7rem;padding:14px 8px}
+.vch .dd b{display:block;font-size:.84rem;font-weight:700;color:#7A6024}
+.vch .mo{margin-top:12px;text-align:right;border-top:1px solid #E7E1D3;padding-top:8px}
+.vch .mo summary{cursor:pointer;font-weight:800;color:var(--blue-d);padding:6px 0;text-align:center;list-style:none}
+.vch .mo summary::-webkit-details-marker{display:none}
+.vch .mo summary::after{content:' ▾'}
+.vch .mo[open] summary::after{content:' ▴'}
+.vch .mo h4{margin:12px 0 4px;font-size:.92rem;color:var(--ink)}
+.vch .mo p{margin:0;font-size:.9rem;line-height:1.55;color:var(--ink-2);white-space:pre-line}
+.vch .mo .sp{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin:4px 0;font-size:.9rem;color:var(--ink-2)}
+.vch .mo .sp b{color:var(--ink)}
+.vch .mo .sp a{color:var(--blue-d);font-weight:700}
 .vch .us{margin-top:10px;background:none;border:0;font:inherit;font-size:.86rem;font-weight:700;
   color:var(--ink-2);text-decoration:underline;cursor:pointer;padding:6px}
 </style>
@@ -320,16 +334,60 @@ function vchDaysLeft(x) {
   var t = new Date();
   return Math.round((Date.UTC(+m[1], +m[2] - 1, +m[3]) - Date.UTC(t.getFullYear(), t.getMonth(), t.getDate())) / 864e5);
 }
+/* מה ש-HappyGift כותבת על כל שובר (8.99.704) — לפי פרס, מהשרת (?raffle=vinfo), פעם אחת לעמוד. */
+var VINFO = null;
+try { VINFO = JSON.parse(sessionStorage.getItem('df:vinfo') || 'null'); } catch (e) { VINFO = null; }
+function vinfoGet() {
+  if (VINFO || vinfoGet.on || !api()) return;
+  vinfoGet.on = 1;
+  var u = api();
+  fetch(u + (u.indexOf('?') < 0 ? '?' : '&') + 'raffle=vinfo')
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      if (!d || d.status !== 'ok' || !d.i) return;
+      VINFO = d.i;
+      try { sessionStorage.setItem('df:vinfo', JSON.stringify(VINFO)); } catch (e) {}
+      vinfoFill();
+    })['catch'](function () {});
+}
+/* השובר כבר על המסך — מוסיפים לו את התמונה והפרטים במקום, בלי לצייר מחדש. */
+function vinfoFill() {
+  Array.prototype.forEach.call(document.querySelectorAll('.vch[data-p]'), function (el) {
+    var i = VINFO && VINFO[el.getAttribute('data-p')];
+    if (!i || el.getAttribute('data-vi')) return;
+    el.setAttribute('data-vi', '1');
+    var top = el.querySelector('.pn'), mo = el.querySelector('.vimo');
+    if (i.pic && top) top.insertAdjacentHTML('afterend', '<img class="im" alt="" src="' + esc(i.pic) + '" onerror="this.remove()">');
+    if (mo) mo.outerHTML = vinfoMore(i);
+  });
+}
+function vinfoMore(i) {
+  var sec = function (t, b) { return b ? '<h4>' + esc(t) + '</h4><p>' + esc(b) + '</p>' : ''; };
+  var sup = (i.sup || []).map(function (x) {
+    return '<div class="sp"><b>' + esc(x.n) + '</b>' + (x.ph ? '<a href="tel:' + esc(x.ph) + '" dir="ltr">' + esc(x.ph) + '</a>' : '') +
+      (x.w ? '<a target="_blank" rel="noopener" href="' + esc(x.w) + '">' + esc(x.w.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '')) + '</a>' : '') + '</div>';
+  }).join('');
+  var body = sec(UI.vchAbout, [i.sd, i.d && i.d !== i.sd ? i.d : ''].filter(Boolean).join('\n\n')) + sec(UI.vchHowL, i.m) +
+    (sup ? '<h4>' + esc(UI.vchWhereL) + '</h4>' + sup : '') + sec(UI.vchSmallL, i.sp);
+  return body ? '<details class="mo"><summary>' + esc(UI.vchMore) + '</summary>' + body + '</details>' : '';
+}
 function vchHtml(v, p, kid, h3) {
-  var n = vchDaysLeft(v.x), gone = v.st !== 'in' || n === null || n < 0;
-  var h = '<div class="vch' + (gone ? ' gone' : '') + '">' +
+  var n = vchDaysLeft(v.x), gone = v.st !== 'in' || n === null || n < 0, pk = p || v.p;
+  var I = !gone && VINFO && VINFO[pk];
+  if (!gone && !VINFO) setTimeout(vinfoGet, 0);
+  var h = '<div class="vch' + (gone ? ' gone' : '') + '"' + (gone ? '' : ' data-p="' + esc(pk) + '"' + (I ? ' data-vi="1"' : '')) + '>' +
     (h3 ? '<h3>' + esc(kid ? tp(UI.vchHDad, { name: kid }) : UI.vchH) + '</h3>' : '') +
-    '<div class="pn">' + esc(przName(p || v.p)) + ' · ' + esc(UI['przS_' + (p || v.p)] || '') + '</div>';
+    '<div class="pn">' + esc(przName(pk)) + ' · ' + esc(UI['przS_' + pk] || '') + '</div>';
   if (gone) return h + (v.c ? '<div class="cd">' + esc(v.c) + '</div>' : '') +
     '<span class="tg">' + esc(v.st === 'used' ? UI.vchUsedL : UI.vchExp) + '</span></div>';
-  return h + '<div class="cd">' + esc(v.c) + '</div>' +
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v.x || '')), dmy = m ? (+m[3]) + '.' + (+m[2]) + '.' + m[1] : '';
+  return h + (I && I.pic ? '<img class="im" alt="" src="' + esc(I.pic) + '" onerror="this.remove()">' : '') +
+    (UI.vchCodeL ? '<div class="cl">' + esc(UI.vchCodeL) + '</div>' : '') +
+    '<div class="cd">' + esc(v.c) + '</div>' +
+    '<div class="dd">' + esc(n === 0 ? UI.vchDays0 : n === 1 ? UI.vchDays1 : tp(UI.vchDays, { n: n })) +
+    (dmy && UI.vchUntil ? '<b>' + esc(tp(UI.vchUntil, { d: dmy })) + '</b>' : '') + '</div>' +
     (v.u ? '<a class="vbt ok" target="_blank" rel="noopener" href="' + esc(v.u) + '">' + esc(UI.vchGo) + '</a>' : '') +
-    '<div class="dd">' + esc(n === 0 ? UI.vchDays0 : n === 1 ? UI.vchDays1 : tp(UI.vchDays, { n: n })) + '</div>' +
+    (I ? vinfoMore(I) : '<i class="vimo"></i>') +
     '<button type="button" class="us" onclick="vchUsed(\'' + esc(v.id) + '\')">' + esc(UI.vchUsedBtn) + '</button></div>';
 }
 function vchAsk(k) {

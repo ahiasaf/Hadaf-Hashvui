@@ -453,7 +453,7 @@ var SHEET_TAB = 'מוסדות';
    במטמון, ולכן היא נמשכת מהרשת מיד — גם תחת ה-Worker הישן.
 
    חייבת להיות זהה ל-APP_VERSION. `tools/preflight.py` בודק. */
-var DAF_REV = '8.99.703';
+var DAF_REV = '8.99.704';
 /* חידון חנוכה — נקודות לשאלה (אחיאסף, 30.11). */
 var HQ_PTS = 5;
 /* חידון חנוכה — הספירה לאחור אחרי השליחה, בשניות. בבדיקת העומס: 100 שליחות באותה שנייה — האחרונה נקלטה תוך 20. */
@@ -1411,6 +1411,14 @@ var UI = {
   vchExp:    'פג תוקף',
   vchUsedL:  'מומש',
   vchUsedBtn: 'מימשתי',
+  /* 8.99.704 — מסך השובר: הקוד בגדול, התמונה, התוקף, ופרטים נוספים מ-HappyGift (בלחיצה). */
+  vchCodeL:  'הקוד למימוש — מציגים אותו בקופה',
+  vchUntil:  'בתוקף עד {d}',
+  vchMore:   'פרטים נוספים',
+  vchAbout:  'על השובר',
+  vchHowL:   'איך מממשים',
+  vchWhereL: 'איפה מממשים',
+  vchSmallL: 'תנאים',
   vchMineH:  'השוברים שלי',
   /* "לצפייה בשובר" (8.99.485): הכפתור הקבוע בבית ובפופאפ; הפופאפ — בכניסה, עד שנרשמה צפייה. */
   vchSee:    'לצפייה בשובר',
@@ -1465,6 +1473,19 @@ var UI = {
   vchStSent: '✓ נשלח · {t}',
   /* HappyGift (8.99.679) — הפקת שוברים בניהול ← ההגרלה. */
   hgH: 'HappyGift — הפקת שוברים',
+  /* 8.99.704 — ההזמנה האוטומטית */
+  hgAutoP: 'אוטומטי: זוכה שבחר פרס ואין לו שובר במלאי — מקבל שובר חדש מ-HappyGift תוך דקות. ארוחה לארבעה אחת תמיד מוכנה לשולחן הזוכה.',
+  hgBud: 'יתרה משוערת: {l} ₪ מתוך {t} ₪ (נוצלו {s} ₪)',
+  hgBudUnk: '{n} שוברים בלי מחיר ידוע — לא נכללו',
+  hgStopH: 'ההזמנה האוטומטית נעצרה: {w}',
+  hgResume: 'המשך',
+  hgNoBudH: 'אין תקציב ב-HappyGift — לא מוזמנים שוברים חדשים. {m}',
+  hgBudAddL: 'הטענה חדשה (₪)',
+  hgBudAdd: 'הוספה ליתרה',
+  hgRunNow: 'הפעלה עכשיו',
+  hgLast: 'ריצה אחרונה: {t}',
+  hgRunOk: 'הופעל. הזמנות: {o} · נכנסו למלאי: {s}',
+  hgRunNone: 'הופעל — אין זוכה שממתין לשובר.',
   hgP: 'השובר מופק בלי SMS ונשמר כאן. לזוכה הוא מגיע רק אחרי "הכנסה למלאי".',
   hgCoupons: 'טעינת הקופונים מהחשבון',
   hgBusy: 'רגע…',
@@ -9972,6 +9993,18 @@ var TEXT_FIELDS = [
   { k:'ui.vchNoPh', lbl:'שוברים · אין טלפון לזוכה' },
   { k:'ui.vchStSent', lbl:'תצוגת רכז · שובר שנשלח ({t})' },
   { k:'ui.hgH', lbl:'HappyGift · HappyGift — הפקת שוברים' },
+  { k:'ui.hgAutoP', lbl:'HappyGift · הסבר האוטומטי', ml:1 },
+  { k:'ui.hgBud', lbl:'HappyGift · יתרה · {l} {t} {s}' },
+  { k:'ui.hgBudUnk', lbl:'HappyGift · שוברים בלי מחיר · {n}' },
+  { k:'ui.hgStopH', lbl:'HappyGift · נעצר · {w}' },
+  { k:'ui.hgResume', lbl:'HappyGift · כפתור המשך' },
+  { k:'ui.hgNoBudH', lbl:'HappyGift · אין תקציב · {m}' },
+  { k:'ui.hgBudAddL', lbl:'HappyGift · שדה הטענה' },
+  { k:'ui.hgBudAdd', lbl:'HappyGift · כפתור הטענה' },
+  { k:'ui.hgRunNow', lbl:'HappyGift · הפעלה עכשיו' },
+  { k:'ui.hgLast', lbl:'HappyGift · ריצה אחרונה · {t}' },
+  { k:'ui.hgRunOk', lbl:'HappyGift · הופעל · {o} {s}' },
+  { k:'ui.hgRunNone', lbl:'HappyGift · הופעל, אין ממתינים' },
   { k:'ui.hgP', lbl:'HappyGift · השובר מופק בלי SMS ונשמר כאן. לזוכה הוא מגיע רק אחרי "הכנסה ' },
   { k:'ui.hgCoupons', lbl:'HappyGift · טעינת הקופונים מהחשבון' },
   { k:'ui.hgBusy', lbl:'HappyGift · רגע…' },
@@ -11063,6 +11096,13 @@ var TEXT_FIELDS = [
   { k:'ui.vchExp', lbl:'שובר שפג תוקפו' },
   { k:'ui.vchUsedL', lbl:'שובר שמומש' },
   { k:'ui.vchUsedBtn', lbl:'כפתור "מימשתי"' },
+  { k:'ui.vchCodeL', lbl:'מסך השובר — מעל הקוד' },
+  { k:'ui.vchUntil', lbl:'מסך השובר — תאריך התוקף · {d}' },
+  { k:'ui.vchMore', lbl:'מסך השובר — "פרטים נוספים"' },
+  { k:'ui.vchAbout', lbl:'פרטים נוספים — על השובר' },
+  { k:'ui.vchHowL', lbl:'פרטים נוספים — איך מממשים' },
+  { k:'ui.vchWhereL', lbl:'פרטים נוספים — איפה מממשים' },
+  { k:'ui.vchSmallL', lbl:'פרטים נוספים — תנאים' },
   { k:'ui.vchMineH', lbl:'"השוברים שלי" — כותרת' },
   { k:'ui.vchSee', lbl:'כפתור "לצפייה בשובר" (בבית ובפופאפ)' },
   { k:'ui.vchPopH', lbl:'פופאפ השובר בכניסה — כותרת (ריק = לא מוצג)' },

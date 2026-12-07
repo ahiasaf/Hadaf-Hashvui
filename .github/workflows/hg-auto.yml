@@ -1,0 +1,32 @@
+# ============================================================
+# HappyGift — ריצה של ההזמנה האוטומטית עכשיו (api/hg.js op=auto). אותה ריצה שהסקריפט מפעיל לבד.
+# בלוג — פעולות ומצבים בלבד (פרס, הצליח/לא). אין קודים, אין קישורים ואין סיסמה.
+# ============================================================
+name: HappyGift — הזמנה אוטומטית עכשיו
+
+on:
+  workflow_dispatch:
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - name: ריצה
+        env:
+          READ_KEY: ${{ secrets.READ_KEY }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request
+          for i in range(4):
+              b = json.dumps({"op": "auto", "key": os.environ["READ_KEY"]}).encode()
+              r = urllib.request.urlopen(urllib.request.Request("https://hadaf-hashvui.vercel.app/api/hg", b, {"Content-Type": "application/json"}), timeout=90)
+              d = json.loads(r.read())
+              print("ריצה", i + 1, "מצב:", d.get("status"), d.get("message", ""), "נעצר:" if d.get("stop") else "", (d.get("stop") or {}).get("why", ""))
+              for x in d.get("log") or []:
+                  print("  ", x.get("k"), x.get("p"), x.get("st", ""), "ok" if x.get("ok") else "", x.get("m", ""))
+              if not d.get("more"): break
+          b = json.dumps({"op": "list", "key": os.environ["READ_KEY"]}).encode()
+          d = json.loads(urllib.request.urlopen(urllib.request.Request("https://hadaf-hashvui.vercel.app/api/hg", b, {"Content-Type": "application/json"}), timeout=60).read())
+          a = d.get("auto") or {}
+          print("יתרה:", a.get("bud"), "נעצר:", a.get("stop"), "אין תקציב:", a.get("nobud"))
+          PY

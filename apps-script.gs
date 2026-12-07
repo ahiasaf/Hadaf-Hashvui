@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 329;
+var SCRIPT_VERSION = 330;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -146,7 +146,7 @@ var PRIVATE_ID_FALLBACK = '';
 /* `נשלחו` — מה שכבר יצא: מפתח אחד לכל שליחה מתוזמנת שהצליחה.
    הוא מה שמונע שליחה כפולה כשהרצה משלימה משבצות שנפספסו, והוא
    נושא מזהי מכשירים — ולכן פרטי כמו השאר. ראו tools/sched.js. */
-var PRIVATE_TABS = ['HappyGift — הזמנות', 'הגרלת חנוכה', 'מאגר — לטיפול ידני', 'שיעור חי', 'תמונת בית א', 'תמונת בית ב', 'עלונים להורדה', 'סקירה — אנשי קשר', 'סקירה — קשר', 'סבבים', 'זמני שרת', 'לומדים', 'לימוד', 'זמן יומי', 'הרשמות', 'חידות', 'קודים', 'התראות',
+var PRIVATE_TABS = ['HappyGift — הזמנות', 'HappyGift — קטלוג', 'הגרלת חנוכה', 'מאגר — לטיפול ידני', 'שיעור חי', 'תמונת בית א', 'תמונת בית ב', 'עלונים להורדה', 'סקירה — אנשי קשר', 'סקירה — קשר', 'סבבים', 'זמני שרת', 'לומדים', 'לימוד', 'זמן יומי', 'הרשמות', 'חידות', 'קודים', 'התראות',
                     'הודעות', 'תקועים', 'תזכורות', 'נשלחו',
                     /* הלימוד המשותף — אבא ובן. שמות וטלפונים, ולכן פרטית. */
                     'זוגות',
@@ -8417,6 +8417,8 @@ function autoRecount() {
   /* בחירה אוטומטית אחרי חמישי 19:00 (8.99.551), ואז שוברים מהמלאי לממתינים וההתראות (8.99.546). */
   /* בלי מועד ובלי בחירה אוטומטית לאף זוכה (8.99.572, אחיאסף): בלי אפליקציה — הרכז בוחר איתו בקישור. */
   try { vchFill_(); } catch (ve) {}
+  /* HappyGift מזמינה לבד את מה שחסר (8.99.704) — בלי נעילת הסקריפט (הקריאה חוזרת לכאן). */
+  try { hgAuto_(); } catch (hge) {}
   try { tmFlush_(); } catch (te) {}
   if (autoNightOk_()) autoNight();
 }
@@ -13429,6 +13431,7 @@ function rafVPick_(P) {
     rafSet_(T, { lines: [w.r] }, [['פרס', p], ['פרס — איך', 'בחר'], ['פרס — מתי', new Date().toISOString()]]);
     SpreadsheetApp.flush();
     rafPrzBump_();
+    if (!v) { try { hgSoon_(); } catch (eh) {} }
     return v ? { status: 'ok', v: v, p: p } : { status: 'ok', v: null, p: p, wait: 1 };
   } finally { lock.releaseLock(); }
 }
@@ -13627,6 +13630,7 @@ function rafVSwap_(P) {
     SpreadsheetApp.flush();
     rafPrzBump_();
     try { CacheService.getScriptCache().removeAll(['raf:pub', 'raf:all']); } catch (xc) {}
+    if (!v) { try { hgSoon_(); } catch (eh) {} }
     return { status: 'ok', v: v, wait: v ? 0 : 1 };
   } finally { lock.releaseLock(); }
 }
@@ -13725,7 +13729,8 @@ function rafWadm_(P) {
     else out.push(e0);
   }
   /* הרצות כפולות שנחסמו ואחיאסף עוד לא ראה — הפריט ב"דחוף" (8.99.683). */
-  return { status: 'ok', list: out, von: vchOn_() ? 1 : 0, vs: V ? vchStock_(V).a : {}, dup: rafDupOpen_() };
+  return { status: 'ok', list: out, von: vchOn_() ? 1 : 0, vs: V ? vchStock_(V).a : {}, dup: rafDupOpen_(),
+           hg: { stop: hgProp_('HG_STOP'), nobud: hgNoBud_() } };
 }
 /* ?raffle=vadm&key= — לרכז: המתג, המלאי לפי פרס, הנמוכים, והשיוכים האחרונים.
    "פג תוקף" נכתב כאן לשוברים זמינים שעבר זמנם (תחת נעילה). bid — תוצאת הזנה. */
@@ -13867,7 +13872,152 @@ function vchAdd_(d) {
    ============================================================ */
 var HG_TAB_ = 'HappyGift — הזמנות';
 var HG_COLS_ = ['מזהה עסקה', 'נוצר', 'קופון', 'שם קופון', 'סכום', 'סטטוס', 'קוד', 'תוקף', 'קישור',
-                'מצב תשובה', 'עודכן', 'שובר במלאי', 'פרס'];
+                'מצב תשובה', 'עודכן', 'שובר במלאי', 'פרס',
+                /* 8.99.704: מחיר השובר מהקטלוג (היתרה), ואופן — ידני / אוטומטי */
+                'מחיר', 'אופן'];
+/* ============================================================
+   האוטומציה (8.99.704, אחיאסף 7.12) — HappyGift מזמינה לבד את מה שחסר.
+   ============================================================
+   **מה חסר (hgNeed_):** לכל פרס — זוכים שבחרו ואין להם שובר (vchWaiting_), ועוד HG_MIN_
+   (ארוחה לארבעה אחת מוכנה לשולחן הזוכה), פחות המלאי הזמין, פחות הזמנות שבדרך (hgPend_).
+   **ההגנה:** pre של הזמנה אוטומטית מחשב את זה שוב תחת הנעילה, לפני שהשורה נכתבת — כך גם
+   שתי ריצות במקביל לא מזמינות פעמיים. שובר שהופק נכנס מיד למלאי (hgStock_ → vchAdd_ →
+   vchFill_ → לזוכה, עם ההתראה הקיימת).
+   **עצירה (HG_STOP, הניהול מציג ו"המשך" מנקה):** הזמנה אוטומטית שלא ידוע אם עברה יותר משלוש
+   שעות · שובר שהופק ולא נכנס למלאי שעתיים · שלוש שגיאות אוטומטיות ברצף.
+   **התקציב:** HG_BUDGET (ברירת מחדל HG_BUD0_ — 4,000 ₪ שהוטענו, 7.12) פחות המחיר של כל שובר
+   שהופק. נגמר (amount_exceeded, או שהיתרה המשוערת קטנה מהמחיר) — HG_NOBUD, בלי הזמנות
+   חדשות 6 שעות או עד הטענה בניהול.
+   **הקטלוג** (לשונית "HappyGift — קטלוג") — מה שהתלמיד רואה בשובר: ?raffle=vinfo.
+   ============================================================ */
+var HG_MAP_ = { maafe: { cid: 3213 }, book: { cid: 3234 }, pretzel: { cid: 4370 }, pizza: { cid: 4426 },
+                meal4: { cid: 4606 }, burger: { cid: 4607 } };
+var HG_MIN_ = { meal4: 1 };
+var HG_BUD0_ = 4000;
+var HG_AUTO_ = 'אוטומטי';
+var HG_CAT_TAB_ = 'HappyGift — קטלוג';
+var HG_SITE_ = 'https://hadaf-hashvui.vercel.app/api/hg';
+function hgProp_(k, v) {
+  var pr = PropertiesService.getScriptProperties();
+  if (v === undefined) { try { return JSON.parse(pr.getProperty(k) || 'null'); } catch (e) { return null; } }
+  if (v === null) pr.deleteProperty(k); else pr.setProperty(k, JSON.stringify(v));
+}
+function hgCidP_(cid) { for (var k in HG_MAP_) if (String(HG_MAP_[k].cid) === String(cid)) return k; return ''; }
+/* הזמנות שבדרך, לפי פרס: נשלחה (פחות משלוש שעות) או הופקה ועוד לא נכנסה למלאי. */
+function hgPend_(T) {
+  var P = {}, fix = [], retry = [], stop = '', now = Date.now();
+  for (var r = 1; r < T.rows.length; r++) {
+    var u = T.c(r, 'מזהה עסקה'), st = T.c(r, 'סטטוס'), auto = T.c(r, 'אופן') === HG_AUTO_;
+    if (!u) continue;
+    var p = T.c(r, 'פרס') || hgCidP_(T.c(r, 'קופון')), age = now - (Date.parse(T.c(r, 'נוצר')) || now);
+    if (st === 'הופק' && T.c(r, 'קוד') && !T.c(r, 'שובר במלאי')) {
+      if (!p) continue;
+      P[p] = (P[p] || 0) + 1;
+      fix.push({ u: u, p: p });
+      if (auto && age > 2 * 3600000) stop = 'שובר שהופק אוטומטית לא נכנס למלאי כבר שעתיים';
+    } else if (st === 'נשלח' && auto) {
+      if (age > 3 * 3600000) { stop = 'הזמנה אוטומטית שלא ידוע אם עברה (נשלחה לפני יותר משלוש שעות)'; continue; }
+      if (p) P[p] = (P[p] || 0) + 1;
+      if (u.indexOf('#') < 0) retry.push({ u: u, p: p, cid: T.c(r, 'קופון'), amt: T.c(r, 'סכום'), cn: T.c(r, 'שם קופון'), pr: T.c(r, 'מחיר') });
+    }
+  }
+  return { P: P, fix: fix, retry: retry, stop: stop };
+}
+function hgNeed_(T) {
+  var R = rafRead_(), V = vchTbl_(true), A = vchStock_(V).a, W = {}, need = {}, D = hgPend_(T);
+  if (R.rows.length) vchWaiting_(R, rafPrzPicks_(), V).forEach(function (w) { W[w.p] = (W[w.p] || 0) + 1; });
+  Object.keys(HG_MAP_).forEach(function (p) {
+    var n = (W[p] || 0) + (HG_MIN_[p] || 0) - (A[p] || 0) - (D.P[p] || 0);
+    if (n > 0) need[p] = n;
+  });
+  return { need: need, wait: W, D: D };
+}
+/* התקציב: מה שהוטען פחות המחיר של כל שובר שהופק. unk — שוברים שהמחיר שלהם לא ידוע. */
+function hgBud_(T) {
+  var b = hgProp_('HG_BUDGET') || { total: HG_BUD0_ }, spent = 0, unk = 0;
+  for (var r = 1; r < T.rows.length; r++) {
+    if (!T.c(r, 'קוד')) continue;
+    var x = parseFloat(T.c(r, 'מחיר'));
+    if (x >= 0) spent += x; else unk++;
+  }
+  return { total: +b.total || 0, spent: Math.round(spent * 100) / 100, left: Math.round(((+b.total || 0) - spent) * 100) / 100, unk: unk };
+}
+function hgNoBud_() {
+  var nb = hgProp_('HG_NOBUD');
+  return nb && Date.now() - Date.parse(nb.at) < 6 * 3600000 ? nb : null;
+}
+/* המצב לניהול ולדחוף. */
+function hgAutoSt_(T) {
+  return { stop: hgProp_('HG_STOP'), nobud: hgNoBud_(), bud: hgBud_(T), last: hgProp_('HG_AUTO_ST'), map: HG_MAP_ };
+}
+/* הקטלוג → לשונית פרטית (שורה לכל שובר) + מטמון. וגם מחיר לשורות שהופקו בלי מחיר. */
+function hgCatPut_(cat, T) {
+  if (!cat || typeof cat !== 'object') return 0;
+  var ids = Object.keys(cat).filter(function (k) { return /^\d+$/.test(k); }).slice(0, 200);
+  if (!ids.length) return 0;
+  var sh = sheet_(HG_CAT_TAB_), now = new Date().toISOString();
+  var rows = [['קופון', 'פרס', 'נתונים', 'עודכן']].concat(ids.map(function (k) {
+    return ["'" + k, hgCidP_(k), JSON.stringify(cat[k]).slice(0, 45000), now];
+  }));
+  sh.clearContents();
+  sh.getRange(1, 1, rows.length, 4).setValues(rows);
+  for (var r = 1; r < T.rows.length; r++) {
+    if (!T.c(r, 'קוד') || T.c(r, 'מחיר') !== '') continue;
+    var c = cat[T.c(r, 'קופון')];
+    if (c && c.price !== '' && c.price != null && !isNaN(+c.price)) hgPut_(T, r, 'מחיר', String(+c.price));
+  }
+  SpreadsheetApp.flush();
+  try { CacheService.getScriptCache().remove('hg:vinfo'); } catch (e) {}
+  hgProp_('HG_CAT_AT', now);
+  return ids.length;
+}
+/* ?raffle=vinfo — ציבורי: מה שכתוב על כל שובר (תמונה, תיאור, איך ואיפה מממשים, תנאים), לפי פרס.
+   מידע של הספק על המוצר בלבד — בלי קודים ובלי שום פרט של תלמיד. */
+function hgVInfo_() {
+  var cc = CacheService.getScriptCache(), hit = cc.get('hg:vinfo');
+  if (hit) return JSON.parse(hit);
+  var out = { status: 'ok', i: {} }, sh;
+  try { sh = SpreadsheetApp.openById(String(privId_(HG_CAT_TAB_))).getSheetByName(HG_CAT_TAB_); } catch (e) { sh = null; }
+  if (sh && sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 3).getValues().forEach(function (x) {
+    var p = hgCidP_(String(x[0]).replace(/^'/, ''));
+    if (!p) return;
+    try { var o = JSON.parse(x[2]); delete o.price; out.i[p] = o; } catch (e2) {}
+  });
+  try { cc.put('hg:vinfo', JSON.stringify(out), 3600); } catch (e3) {}
+  return out;
+}
+/* הריצה: בודקים כאן אם יש מה לעשות; רק אז (או פעם ביום לקטלוג) — api/hg.js op=auto. */
+function hgAuto_(force) {
+  if (!READ_KEY) return 'no-key';
+  var T = hgTbl_(), N = hgNeed_(T);
+  if (N.D.stop && !hgProp_('HG_STOP')) hgProp_('HG_STOP', { at: new Date().toISOString(), why: N.D.stop });
+  if (hgProp_('HG_STOP') && !force) return 'stop';
+  var catOld = Date.now() - (Date.parse(hgProp_('HG_CAT_AT') || '') || 0) > 20 * 3600000;
+  var work = Object.keys(N.need).length && !hgNoBud_() || N.D.fix.length || N.D.retry.length;
+  if (!force && !work && !catOld) return 'idle';
+  var res;
+  try {
+    var h = UrlFetchApp.fetch(HG_SITE_, { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+                                          payload: JSON.stringify({ op: 'auto', key: READ_KEY }) });
+    res = JSON.parse(h.getContentText());
+  } catch (e) { res = { status: 'error', message: String(e && e.message || e).slice(0, 200) }; }
+  hgProp_('HG_AUTO_ST', { at: new Date().toISOString(), st: res.status, m: String(res.message || '').slice(0, 200),
+                          log: (res.log || []).slice(0, 20), stop: res.stop ? 1 : 0 });
+  if (res.more) hgSoon_();
+  return res.status;
+}
+/* ריצה בעוד רגע, ברקע (אחרי בחירת פרס שאין לו מלאי) — טריגר חד-פעמי. */
+function hgSoon_() {
+  var pr = PropertiesService.getScriptProperties(), at = +pr.getProperty('HG_SOON') || 0;
+  if (Date.now() - at < 10 * 60000) return;
+  pr.setProperty('HG_SOON', String(Date.now()));
+  ScriptApp.newTrigger('hgAutoTick').timeBased().after(30000).create();
+}
+function hgAutoTick() {
+  try { ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'hgAutoTick') ScriptApp.deleteTrigger(t); }); } catch (e) {}
+  PropertiesService.getScriptProperties().deleteProperty('HG_SOON');
+  hgAuto_();
+}
 function hgTbl_() {
   var sh = sheet_(HG_TAB_);
   if (sh.getLastRow() < 1) sh.getRange(1, 1, 1, HG_COLS_.length).setValues([HG_COLS_]);
@@ -13891,7 +14041,7 @@ function hgTx_(v, n) { return String(v == null ? '' : v).replace(/[\r\n\t]+/g, '
 function hgRoute_(d) {
   var op = String(d.op || ''), u = String(d.u || '').toLowerCase();
   if (op === 'ok') return { status: 'ok' };
-  if (op !== 'list' && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(u)) return { status: 'error', message: 'מזהה עסקה לא תקין' };
+  if (['list', 'need', 'cat', 'nobud', 'stop', 'resume', 'bud'].indexOf(op) < 0 && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(u)) return { status: 'error', message: 'מזהה עסקה לא תקין' };
   if (op === 'stock') return hgStock_(u, String(d.p || ''));
   var lock = busLock_();
   if (!lock.tryLock(20000)) return { status: 'busy' };
@@ -13903,18 +14053,46 @@ function hgRoute_(d) {
         if (!T.c(q, 'מזהה עסקה')) continue;
         out.push({ u: T.c(q, 'מזהה עסקה'), at: T.c(q, 'נוצר'), cid: T.c(q, 'קופון'), cn: T.c(q, 'שם קופון'),
                    amt: T.c(q, 'סכום'), st: T.c(q, 'סטטוס'), c: T.c(q, 'קוד'), x: T.c(q, 'תוקף'), l: T.c(q, 'קישור'),
-                   m: T.c(q, 'מצב תשובה'), up: T.c(q, 'עודכן'), vid: T.c(q, 'שובר במלאי'), p: T.c(q, 'פרס') });
+                   m: T.c(q, 'מצב תשובה'), up: T.c(q, 'עודכן'), vid: T.c(q, 'שובר במלאי'), p: T.c(q, 'פרס'),
+                   pr: T.c(q, 'מחיר'), how: T.c(q, 'אופן') });
       }
-      return { status: 'ok', list: out.slice(0, 300) };
+      return { status: 'ok', list: out.slice(0, 300), auto: hgAutoSt_(T) };
+    }
+    if (op === 'need') {
+      var NN = hgNeed_(T), A0 = hgAutoSt_(T);
+      if (NN.D.stop && !A0.stop) { A0.stop = { at: now, why: NN.D.stop }; hgProp_('HG_STOP', A0.stop); }
+      return { status: 'ok', need: NN.need, wait: NN.wait, fix: NN.D.fix, retry: NN.D.retry,
+               stop: A0.stop, nobud: A0.nobud, bud: A0.bud, map: HG_MAP_ };
+    }
+    if (op === 'cat') return { status: 'ok', n: hgCatPut_(d.cat, T) };
+    if (op === 'nobud') { hgProp_('HG_NOBUD', { at: now, m: hgTx_(d.m, 200) }); return { status: 'ok' }; }
+    if (op === 'stop') { hgProp_('HG_STOP', { at: now, why: hgTx_(d.why, 200) || 'נעצר בניהול' }); return { status: 'ok', auto: hgAutoSt_(T) }; }
+    if (op === 'resume') { hgProp_('HG_STOP', null); return { status: 'ok', auto: hgAutoSt_(T) }; }
+    if (op === 'bud') {
+      var add = parseFloat(d.add);
+      if (!(add > 0 && add < 1000000)) return { status: 'error', message: 'סכום לא תקין' };
+      var B0 = hgProp_('HG_BUDGET') || { total: HG_BUD0_ };
+      hgProp_('HG_BUDGET', { total: (+B0.total || 0) + add, at: now });
+      hgProp_('HG_NOBUD', null);
+      return { status: 'ok', auto: hgAutoSt_(T) };
     }
     if (op === 'pre') {
       if (r > 0) return { status: 'ok', again: 1, st: T.c(r, 'סטטוס') };
+      var how = d.how === HG_AUTO_ ? HG_AUTO_ : 'ידני', pz = VCH_PRIZES_.indexOf(String(d.p || '')) >= 0 ? String(d.p) : '';
+      if (how === HG_AUTO_) {
+        /* הבדיקה שעליה הכול נשען: תחת הנעילה, לפני שהשורה נכתבת — עדיין חסר? */
+        if (hgProp_('HG_STOP') || hgNoBud_()) return { status: 'noneed' };
+        if (!pz || String((HG_MAP_[pz] || {}).cid) !== String(d.cid)) return { status: 'error', message: 'קופון לא תואם לפרס' };
+        if (!(hgNeed_(T).need[pz] > 0)) return { status: 'noneed' };
+      }
       var row = [];
       Object.keys(T.ix).forEach(function (h) { row[T.ix[h]] = ''; });
       for (var f = 0; f < row.length; f++) if (row[f] === undefined) row[f] = '';
       row[T.ix['מזהה עסקה']] = u; row[T.ix['נוצר']] = now;
       row[T.ix['קופון']] = "'" + hgTx_(d.cid, 40); row[T.ix['שם קופון']] = hgTx_(d.cn, 120);
       row[T.ix['סכום']] = "'" + hgTx_(d.amt, 20); row[T.ix['סטטוס']] = 'נשלח'; row[T.ix['עודכן']] = now;
+      row[T.ix['אופן']] = how; if (pz) row[T.ix['פרס']] = pz;
+      if (d.pr !== '' && d.pr != null && +d.pr >= 0) row[T.ix['מחיר']] = "'" + (+d.pr);
       T.sh.getRange(T.sh.getLastRow() + 1, 1, 1, row.length).setValues([row]);
       SpreadsheetApp.flush();
       return hgFind_(hgTbl_(), u) > 0 ? { status: 'ok' } : { status: 'error', message: 'לא נשמר' };
@@ -13953,6 +14131,17 @@ function hgRoute_(d) {
       hgPut_(T, r, 'מצב תשובה', hgTx_(d.m, 300));
       T.sh.getRange(r + 1, T.ix['עודכן'] + 1).setValue(now);
       SpreadsheetApp.flush();
+      if (/amount_exceeded|budget/i.test(String(d.m || ''))) hgProp_('HG_NOBUD', { at: now, m: 'HappyGift: אין מספיק תקציב' });
+      else if (T.c(r, 'אופן') === HG_AUTO_) {
+        /* שלוש שגיאות אוטומטיות ברצף (לא תקציב) — עוצרים. */
+        var bad = 0, T3 = hgTbl_();
+        for (var q3 = T3.rows.length - 1; q3 >= 1 && bad < 3; q3--) {
+          if (T3.c(q3, 'אופן') !== HG_AUTO_) continue;
+          if (T3.c(q3, 'סטטוס') !== 'שגיאה' || /amount_exceeded|budget/i.test(T3.c(q3, 'מצב תשובה'))) break;
+          bad++;
+        }
+        if (bad >= 3) hgProp_('HG_STOP', { at: now, why: 'שלוש הזמנות אוטומטיות נכשלו ברצף: ' + hgTx_(d.m, 120) });
+      }
       return { status: 'ok' };
     }
     return { status: 'error', message: 'פעולה לא מוכרת' };
@@ -13974,7 +14163,7 @@ function hgStock_(u, p) {
   } finally { lock.releaseLock(); }
   var code = T.c(r, 'קוד');
   var res = vchAdd_({ rows: [{ t: T.c(r, 'שם קופון') || 'HappyGift', p: p, c: code, u: T.c(r, 'קישור'),
-                               x: T.c(r, 'תוקף'), cost: T.c(r, 'סכום') }] });
+                               x: T.c(r, 'תוקף'), cost: T.c(r, 'מחיר') || T.c(r, 'סכום') }] });
   if (!res || (res.status !== 'ok' && res.status !== 'busy') || !(res.add || res.dup)) {
     return { status: res && res.status === 'busy' ? 'busy' : 'error', message: 'לא נכנס למלאי' };
   }
@@ -15416,6 +15605,7 @@ function raffleRoute_(e) {
     if (op === 'vseen') return reply_(e, rafVSeen_(P));
     if (op === 'wseen') return reply_(e, rafWSeen_(P));
     if (op === 'all') return reply_(e, rafAll_());
+    if (op === 'vinfo') return reply_(e, hgVInfo_());
     if (!READ_KEY || String(P.key || '') !== READ_KEY) return reply_(e, { status: 'denied', message: 'אין הרשאה' });
     if (op === 'pic') {
       var pc = rafPic_();
