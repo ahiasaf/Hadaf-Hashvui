@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 340;
+var SCRIPT_VERSION = 341;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -13829,6 +13829,9 @@ function rafWadm_(P) {
         if (!all.concat(ws).some(function (k) { return subd[k]; })) o.np = 1;
       }
       o.dph = row ? t.c(row, 'טלפון ההורה') : '';
+      /* החלפת זוכה (8.99.720): מתי הוחלף, וההתראה לזוכה המחליף — נשלחה? לכמה מכשירים תצא? */
+      o.rp = T.c(ln, WREP_COL_); o.rpu = T.c(ln, WREP_PU_COL_);
+      if (o.rp && !/^נשלח/.test(o.rpu)) { try { var ra = rafWRepAud_(T, ln); o.rpn = { w: ra.w, d: ra.d }; } catch (era) {} }
       /* ראה שזכה (8.99.551) — מתי; או ראה את השובר. */
       o.ws = T.c(ln, 'ראה שזכה') || (o.v && o.v.sn) || '';
       /* ממתין לשובר (8.99.546): בחר, אין לו שובר, ההגרלה מהתקופה של השוברים. */
@@ -13852,6 +13855,9 @@ function rafWadm_(P) {
    הקישור — rafCoTok_ לכולם: נפתח בכל דפדפן (גם מוואטסאפ באייפון, בלי האחסון של האפליקציה).
    לא נוגע בבחירה, בשוברים או במלאי; שום דבר לא נשלח מכאן — אחיאסף לוחץ. */
 var WM_FROM_ = '2026-11-21T22:00:00Z', WM_COL_ = 'הודעת זכייה', WM_OPEN_COL_ = 'נפתח קישור הזכייה';
+/* תזכורת (8.99.720, אחיאסף 7.12): עברו שבועיים מהפרסום ועוד לא בחר פרס — חוזר לרשימה במצב `r`, גם אם ראה
+   או כבר קיבל הודעה. הסימון שלה בעמודה נפרדת, פעם אחת. */
+var WM_REM_COL_ = 'תזכורת זכייה', WM_REM_MS_ = 14 * 24 * 3600 * 1000;
 function wmCtx_() {
   return { nm: rafInstNm_(), picks: rafPrzPicks_(), t: joinTable_(), V: vchTbl_(false), co: rafCoords_() };
 }
@@ -13866,14 +13872,26 @@ function wmOne_(C, T, d, i) {
             day: rafDay_(d.pubAt), p: z.p };
   var vr = C.V ? vchOf_(C.V, rid, ws) : -1, v = vr > 0 ? vchPub_(C.V, vr, true) : null;
   /* ראה/צפה/מומש — אין צורך בהודעה, גם אם כבר נשלחה. נשלחה ועדיין צריך — נשאר ברשימה עם sent (8.99.710). */
-  var mk = T.c(ln, WM_COL_);
-  if (T.c(ln, 'ראה שזכה') || T.c(ln, WM_OPEN_COL_) || (v && v.sn)) return { out: 'seen', o: o };
+  var mk = T.c(ln, WM_COL_), pm = rafPubMs_(T, ln);
+  /* זוכה שהוחלף (8.99.720) — השבועיים נספרים מההחלפה, לא מהפרסום. */
+  var rpt = Date.parse(T.c(ln, WREP_COL_) || '');
+  if (rpt > pm) pm = rpt;
+  var rem = !v && !z.p && z.st === 'pick' && pm && Date.now() - pm >= WM_REM_MS_ && !(C.V && vchHeld_(C.V, rid, ws).length);
+  if (rem) {
+    o.st = 'r'; o.days = Math.floor((Date.now() - pm) / 864e5);
+    o.seen = String(T.c(ln, 'ראה שזכה') || T.c(ln, WM_OPEN_COL_)).split(' · ')[0];
+    o.msg = String(mk || '').split(' · ')[0];
+    mk = T.c(ln, WM_REM_COL_);
+    if (mk) o.sent = String(mk).split(' · ')[0];
+  } else if (T.c(ln, 'ראה שזכה') || T.c(ln, WM_OPEN_COL_) || (v && v.sn)) return { out: 'seen', o: o };
   if ((v && v.st === 'used') || z.st === 'arr' || z.st === 'dlv') return { out: 'used', o: o };
-  if (!mk && ((v && v.snt) || T.c(ln, 'וואטסאפ לרכז') || T.c(ln, 'קישור בחירה לרכז'))) return { out: 'msg', o: o };
+  if (!rem && !mk && ((v && v.snt) || T.c(ln, 'וואטסאפ לרכז') || T.c(ln, 'קישור בחירה לרכז'))) return { out: 'msg', o: o };
   if (!mk && C.V && !v && vchHeld_(C.V, rid, ws).length) return { out: 'msg', o: o };
   if (v && v.st !== 'in') return { out: 'used', o: o };
-  if (mk) o.sent = String(mk).split(' · ')[0];
-  o.st = v ? 'v' : z.p ? 'w' : 'p';
+  if (!rem) {
+    if (mk) o.sent = String(mk).split(' · ')[0];
+    o.st = v ? 'v' : z.p ? 'w' : 'p';
+  }
   if (v) o.vid = v.id;
   o.first = row ? t.c(row, 'שם') : o.name.split(/\s+/)[0];
   /* מה שקובע — אם לבן יש אפליקציה (מזהה מכשיר), לא מי רשם אותו (אחיאסף 7.12).
@@ -13905,7 +13923,7 @@ function wmEach_(T, fn) {
 /* ?raffle=wmsg&key= — הרשימה והמספרים. */
 function rafWmsg_() {
   var T = rafRead_(), C = wmCtx_(), list = [], none = [];
-  var n = { all: 0, p: 0, v: 0, w: 0, s: 0, d: 0, c: 0, n: 0, sent: 0 };
+  var n = { all: 0, p: 0, v: 0, w: 0, r: 0, s: 0, d: 0, c: 0, n: 0, sent: 0 };
   if (T.rows.length) wmEach_(T, function (d, i) {
     var o = wmOne_(C, T, d, i);
     if (!o || o.out) return;
@@ -13934,9 +13952,10 @@ function rafWmsgGo_(P) {
     /* נשלח כבר — פותחים שוב את הוואטסאפ, בלי לסמן שוב. */
     if (o.sent) return { status: 'ok', w: o, again: 1 };
     var mark = new Date().toISOString() + ' · ' + ({ s: 'תלמיד', d: 'הורה', c: 'רכז' }[to]) + ' · ' + o.st;
-    rafSet_(T, { lines: [ln] }, [[WM_COL_, mark]]);
+    var mc = o.st === 'r' ? WM_REM_COL_ : WM_COL_;
+    rafSet_(T, { lines: [ln] }, [[mc, mark]]);
     SpreadsheetApp.flush();
-    if (rafRead_().c(ln, WM_COL_) !== mark) return { status: 'error', message: 'הסימון לא נשמר' };
+    if (rafRead_().c(ln, mc) !== mark) return { status: 'error', message: 'הסימון לא נשמר' };
     o.sent = mark.split(' · ')[0];
     if (o.vid) try {
       var V = vchTbl_(true);
@@ -13944,6 +13963,181 @@ function rafWmsgGo_(P) {
     } catch (ev) {}
     return { status: 'ok', w: o };
   } finally { lock.releaseLock(); }
+}
+/* ============================================================
+   החלפת זוכה · תזכורת אחרי שבועיים · בדיקת שורות (8.99.720, אחיאסף 7.12).
+   ============================================================ */
+/* עמודות של הזוכה הקודם — מתנקות בהחלפה (הזוכה החדש מתחיל מאפס). */
+var WREP_CLR_ = ['ראה שזכה', 'נפתח קישור הזכייה', 'הודעת זכייה', 'תזכורת זכייה', 'פרס', 'פרס — איך', 'פרס — מתי', 'מצב פרס',
+                 'פרס — עד', 'מודעה לרכז', 'וואטסאפ לרכז', 'קישור בחירה לרכז', 'הודעה לרכז'];
+var WREP_COL_ = 'הוחלף זוכה', WREP_PU_COL_ = 'התראה לזוכה המחליף';
+/* ?raffle=wfind&key=&q= — חיפוש תלמיד רשום לפי השם (כל המילים). עד 15. */
+function rafWFind_(P) {
+  var q = String(P.q || '').replace(/["'׳״\-]/g, ' ').trim().split(/\s+/).filter(function (w) { return w.length > 1; });
+  if (!q.length) return { status: 'ok', list: [] };
+  var t = joinTable_(), nm = rafInstNm_(), out = [];
+  for (var r = t.rows.length - 1; r >= 1 && out.length < 15; r--) {
+    var row = t.rows[r];
+    if (t.c(row, 'תפקיד') === 'הורה' || t.c(row, 'בדיקה') === 'כן' || !t.c(row, 'מזהה')) continue;
+    var n = (t.c(row, 'שם') + ' ' + t.c(row, 'משפחה')).trim(), nn = n.replace(/["'׳״\-]/g, ' ');
+    if (!q.every(function (w) { return nn.indexOf(w) >= 0; })) continue;
+    var ids = rowIds_(t, row);
+    out.push({ id: t.c(row, 'מזהה'), n: n, inst: nm[t.c(row, 'קוד ישיבה')] || t.c(row, 'ישיבה') || t.c(row, 'קוד ישיבה'),
+               gc: [t.c(row, 'שכבה'), t.c(row, 'כיתה')].filter(function (v) { return v; }).join(' '),
+               app: ids.some(function (k) { return !/^(Am|KP)/.test(k); }) ? 1 : 0 });
+  }
+  return { status: 'ok', list: out };
+}
+/* ?raffle=wrep&key=&rid=&code=&id= — החלפת הזוכה בשורה. כל עמודות הזוכה מתחלפות, ומה שהיה של הקודם
+   (ראה, הודעות, פרס, רכז) מתנקה. **שום התראה לא יוצאת כאן** — רק בלחיצה נפרדת (wpush). */
+function rafWRep_(P) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return { status: 'error', message: 'פעולה אחרת רצה כרגע — נסו שוב בעוד דקה' };
+  try {
+    var T = rafRead_(), d = rafById_(T, String(P.rid || ''));
+    if (!d || d.st !== 'פורסם') return { status: 'error', message: 'ההגרלה לא נמצאה או עוד לא פורסמה' };
+    var r = rafLn_(T, d, P.code);
+    if (r < 0 || !T.c(r, 'זוכה')) return { status: 'error', message: 'אין זוכה בשורה הזו' };
+    var old = (T.c(r, 'מזהי הזוכה') || T.c(r, 'זוכה')).split(/\s+/).filter(Boolean);
+    var V = vchTbl_(false);
+    if (V && vchWin_(V, d.rid, old) > 0) return { status: 'error', message: 'לזוכה הנוכחי יש שובר — לא מחליפים' };
+    var t = joinTable_(), kr = rowOfId_(t, String(P.id || ''));
+    if (kr < 1) return { status: 'error', message: 'התלמיד לא נמצא' };
+    var row = t.rows[kr];
+    if (t.c(row, 'תפקיד') === 'הורה' || t.c(row, 'בדיקה') === 'כן') return { status: 'error', message: 'אפשר לבחור רק תלמיד' };
+    var ids = rowIds_(t, row), code = t.c(row, 'קוד ישיבה');
+    if (ids.some(function (k) { return old.indexOf(k) >= 0; })) return { status: 'error', message: 'זה כבר הזוכה בשורה הזו' };
+    var dup = d.lines.some(function (ln) {
+      return ln !== r && (T.c(ln, 'מזהי הזוכה') || T.c(ln, 'זוכה')).split(/\s+/).some(function (k) { return k && ids.indexOf(k) >= 0; });
+    });
+    if (dup) return { status: 'error', message: 'התלמיד כבר זוכה בהגרלה הזו' };
+    if (!T.c(r, 'מקום') && code !== T.c(r, 'קוד ישיבה')) return { status: 'error', message: 'בהגרלה לפי מוסדות — רק תלמיד מאותו מוסד' };
+    var name = (t.c(row, 'שם') + ' ' + t.c(row, 'משפחה')).trim(), now = new Date().toISOString();
+    var was = T.c(r, 'שם הזוכה') + ' (' + T.c(r, 'מזהי הזוכה') + ')', out0 = T.c(r, 'הוצאו מהזכייה');
+    var cols = [['זוכה', t.c(row, 'מזהה')], ['מזהי הזוכה', ids.join(' ')], ['שם הזוכה', name],
+                ['ישיבה', rafInstNm_()[code] || t.c(row, 'ישיבה') || '']];
+    if (T.c(r, 'מקום')) cols.push(['קוד ישיבה', code]);
+    WREP_CLR_.forEach(function (k) { if (T.ix[k] !== undefined && T.c(r, k)) cols.push([k, '']); });
+    if (T.ix[WREP_PU_COL_] !== undefined) cols.push([WREP_PU_COL_, '']);
+    cols.push(['הוצאו מהזכייה', (out0 ? out0 + ' | ' : '') + was + ' · ' + now + ' · החלפת זוכה']);
+    cols.push([WREP_COL_, now]);
+    rafSet_(T, { lines: [r] }, cols);
+    SpreadsheetApp.flush();
+    var T2 = rafRead_();
+    if (T2.c(r, 'זוכה') !== t.c(row, 'מזהה') || T2.c(r, 'מזהי הזוכה') !== ids.join(' ') || T2.c(r, WREP_COL_) !== now) {
+      return { status: 'error', message: 'לא נשמר — נסו שוב' };
+    }
+    try { CacheService.getScriptCache().removeAll(['raf:pub', 'raf:all'].concat(rafMeKeys_())); } catch (xc) {}
+    rafPrzBump_();
+    return { status: 'ok', name: name, at: now };
+  } finally { lock.releaseLock(); }
+}
+/* קהל ההתראה לזוכה המחליף: המזהים שלו וההורים המחוברים (כמו בפרסום). */
+function rafWRepAud_(T, r) {
+  var t = joinTable_(), tx = testIds_(testSess_()), wids = (T.c(r, 'מזהי הזוכה') || T.c(r, 'זוכה')).split(/\s+/).filter(Boolean);
+  var dd = rafDads_(t, wids, tx);
+  return { wids: wids, dads: dd.ids, tx: tx, w: audCount_({ ids: wids, xids: tx }).dev, d: dd.ids.length ? audCount_({ ids: dd.ids, xids: tx }).dev : 0 };
+}
+/* ?raffle=wpush&key=&rid=&code=[&dry=1] — ההתראה לזוכה המחליף (ולהוריו), רק בלחיצה, פעם אחת.
+   הנוסח — של ההגרלה האוטומטית (RAF_AUTO_TX), כמו בפרסום. dry=1 — רק כמה מכשירים. */
+function rafWPush_(P) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return { status: 'error', message: 'פעולה אחרת רצה כרגע — נסו שוב בעוד דקה' };
+  try {
+    var T = rafRead_(), d = rafById_(T, String(P.rid || ''));
+    if (!d || d.st !== 'פורסם') return { status: 'error', message: 'ההגרלה לא נמצאה' };
+    var r = rafLn_(T, d, P.code);
+    if (r < 0 || !T.c(r, WREP_COL_)) return { status: 'error', message: 'הזוכה בשורה הזו לא הוחלף' };
+    var was = T.c(r, WREP_PU_COL_);
+    if (/^נשלח/.test(was)) return { status: 'ok', again: 1, st: was };
+    var a = rafWRepAud_(T, r);
+    if (String(P.dry || '') === '1') return { status: 'ok', w: a.w, d: a.d };
+    var tx = null;
+    try { tx = JSON.parse(PropertiesService.getScriptProperties().getProperty('RAF_AUTO_TX') || 'null'); } catch (e) {}
+    if (!tx || !tx.wb) return { status: 'error', message: 'חסר נוסח ההודעה לזוכה' };
+    if (!a.w && !a.d) return { status: 'error', message: 'אין לזוכה ולהוריו מכשיר עם התראות' };
+    var mid = rafMid_(d, 'x') + '-' + String(P.code) + '-' + T.c(r, WREP_COL_).replace(/\D/g, '').slice(0, 14), st = 'נשלח', msg = '';
+    try {
+      if (a.w) {
+        var r1 = ghFire_(tx.wt || 'הגרלה', tx.wb, '', '', '', 'הגרלה', 'hagrala', '', '', JSON.stringify({ ids: a.wids, xids: a.tx.concat(a.dads) }),
+                         false, mid + 'w', 'הזוכה המחליף');
+        if (!r1 || r1.status !== 'ok') { st = 'נכשל'; msg = String((r1 && r1.message) || ''); }
+      }
+      if (a.d && tx.db && st === 'נשלח') {
+        var r2 = ghFire_(tx.dt || 'הגרלה', tx.db, '', '', '', 'הגרלה', 'hagrala', '', '', JSON.stringify({ ids: a.dads, xids: a.tx }),
+                         false, mid + 'd', 'הורי הזוכה המחליף');
+        if (!r2 || r2.status !== 'ok') { st = 'נכשל'; msg = String((r2 && r2.message) || ''); }
+      }
+    } catch (ef) { st = 'נכשל'; msg = String(ef); }
+    var mk = st + ' · ' + new Date().toISOString();
+    rafSet_(T, { lines: [r] }, [[WREP_PU_COL_, mk]]);
+    SpreadsheetApp.flush();
+    return st === 'נשלח' ? { status: 'ok', st: mk } : { status: 'error', message: 'ההתראה לא יצאה' + (msg ? ' — ' + msg : ''), st: mk };
+  } finally { lock.releaseLock(); }
+}
+/* ?raffle=rowchk&key=&rows=64,66 — בדיקה בקריאה בלבד של שורות בלשונית "הגרלות" (מספר השורה בגיליון).
+   **בלי שמות, טלפונים או מזהים בתשובה** — היא מודפסת ביומן הציבורי של הפריסה. */
+function rafRowChk_(P) {
+  var T = rafRead_(), t = joinTable_(), nm = rafInstNm_(), picks = rafPrzPicks_(), V = vchTbl_(false), C = wmCtx_();
+  var nrm = function (s) { return String(s || '').replace(/["'׳״\-]/g, ' ').replace(/\s+/g, ' ').trim(); };
+  var dt = function (s) { var x = new Date(String(s || '').split(' · ')[0]); return isNaN(x.getTime()) ? (s ? 'יש' : '') : rafDay_(x) + '.' + x.getFullYear(); };
+  var out = [];
+  String(P.rows || '').split(',').forEach(function (s) {
+    var N = parseInt(s, 10), r = N - 1, o = { row: N }, no = [];
+    if (!(r >= 1 && r < T.rows.length)) { o.err = 'אין שורה כזו'; out.push(o); return; }
+    var rid = T.c(r, 'מזהה הגרלה'), d = rafById_(T, rid), win = T.c(r, 'זוכה');
+    var ws = (T.c(r, 'מזהי הזוכה') || win).split(/\s+/).filter(Boolean);
+    o.rid = rid; o.st = T.c(r, 'סטטוס'); o.pub = dt(T.c(r, 'פורסם')); o.kind = T.c(r, 'סוג') || 'מוסדית'; o.key = T.c(r, 'מקום') || T.c(r, 'קוד ישיבה');
+    if (!win) { o.err = 'אין זוכה בשורה'; out.push(o); return; }
+    var kr = rowOfId_(t, win), row = kr >= 1 ? t.rows[kr] : null;
+    o.inJoin = row ? 1 : 0;
+    if (!row) no.push('"זוכה" לא נמצא ב"לומדים"');
+    else {
+      o.role = t.c(row, 'תפקיד') || 'תלמיד'; o.test = t.c(row, 'בדיקה') === 'כן' ? 1 : 0;
+      o.main = t.c(row, 'מזהה') === win ? 'ראשי' : 'נבלע';
+      var all = rowIds_(t, row);
+      o.app = all.some(function (k) { return !/^(Am|KP)/.test(k); }) ? 1 : 0;
+      if (o.role === 'הורה') no.push('הזוכה רשום כהורה');
+      if (o.test) no.push('הזוכה מסומן בדיקה');
+      var bad = ws.filter(function (k) { return rowOfId_(t, k) !== kr; }).length;
+      var miss = all.filter(function (k) { return ws.indexOf(k) < 0; }).length;
+      o.ids = ws.length + ' מזהים' + (bad ? ', ' + bad + ' של אדם אחר/לא ידוע' : '') + (miss ? ', חסרים ' + miss + ' של התלמיד' : '');
+      if (bad) no.push('"מזהי הזוכה" כוללים מזהה שאינו של "זוכה"');
+      if (miss) no.push('"מזהי הזוכה" לא כוללים את כל המזהים של התלמיד');
+      var nn = nrm(T.c(r, 'שם הזוכה')), real = nrm(t.c(row, 'שם') + ' ' + t.c(row, 'משפחה'));
+      o.name = !nn ? 'ריק' : nn === real ? 'תואם' : 'שונה';
+      if (o.name !== 'תואם') no.push('"שם הזוכה" ' + (o.name === 'ריק' ? 'ריק' : 'לא תואם את התלמיד'));
+      var rc = t.c(row, 'קוד ישיבה');
+      o.inst = T.c(r, 'קוד ישיבה') === rc ? 'תואם' : 'שונה';
+      if (o.inst !== 'תואם') no.push('"קוד ישיבה" בשורה שונה מהמוסד של התלמיד');
+      if (nrm(T.c(r, 'ישיבה')) && nm[T.c(r, 'קוד ישיבה')] && nrm(T.c(r, 'ישיבה')) !== nrm(nm[T.c(r, 'קוד ישיבה')])) no.push('"ישיבה" לא מתאים לקוד הישיבה');
+    }
+    /* מה עוד יש בשורה — אולי נשאר מהזוכה הקודם. */
+    o.left = [];
+    WREP_CLR_.concat(['הוצאו מהזכייה', WREP_COL_]).forEach(function (k) { if (T.c(r, k)) o.left.push(k + ': ' + dt(T.c(r, k))); });
+    var pk = picks[rid] || [], mine = pk.filter(function (x) { return ws.indexOf(x[0]) >= 0; }).length;
+    var others = {}; d.lines.forEach(function (ln) { (T.c(ln, 'מזהי הזוכה') || T.c(ln, 'זוכה')).split(/\s+/).forEach(function (k) { if (k) others[k] = 1; }); });
+    var stray = pk.filter(function (x) { return !others[x[0]]; }).length;
+    o.picks = 'של הזוכה: ' + mine + ' · של מי שאינו זוכה בהגרלה: ' + stray;
+    if (stray) no.push('יש בחירת פרס בהגרלה הזו של מי שאינו זוכה בה (כנראה הזוכה הקודם)');
+    var z = rafPrzRow_(T, r, picks); o.prize = z.p ? z.p + ' (' + (z.how || '') + ')' : 'לא בחר';
+    if (V) {
+      var vr = vchOf_(V, rid, ws); o.vch = vr > 0 ? V.c(vr, 'סטטוס') + ' ' + V.c(vr, 'פרס') : vchHeld_(V, rid, ws).length ? 'שמור' : 'אין';
+      var vs = 0; for (var q = 1; q < V.rows.length; q++) if (V.c(q, 'הגרלה') === rid && V.c(q, 'סטטוס') !== 'בוטל' && !others[V.c(q, 'שויך לתלמיד')]) vs++;
+      if (vs) { o.vchStray = vs; no.push('יש שובר בהגרלה הזו של מי שאינו זוכה בה (' + vs + ')'); }
+    }
+    var dupN = d.lines.filter(function (ln) { return ln !== r && (T.c(ln, 'מזהי הזוכה') || T.c(ln, 'זוכה')).split(/\s+/).some(function (k) { return ws.indexOf(k) >= 0; }); }).length;
+    if (dupN) no.push('אותו זוכה מופיע בעוד ' + dupN + ' שורות של ההגרלה');
+    if (o.st !== 'פורסם') no.push('ההגרלה לא בסטטוס "פורסם" — לא תופיע לתלמיד');
+    var ct = rafCoTok_(rid, win), hit = rafWinsOf_({ ct: ct }, T);
+    o.ct = hit.length && hit[0].r === r ? 'עובד' : 'לא מוביל לשורה הזו';
+    if (o.ct !== 'עובד') no.push('קישור הבחירה (ct) לא מוביל לשורה הזו');
+    var i = d.lines.indexOf(r), w = i >= 0 ? wmOne_(C, T, d, i) : null;
+    o.wm = !w ? '—' : w.out ? 'לא ברשימת ההודעות (' + w.out + ')' : 'ברשימה: ' + w.st + ' · אל ' + w.to + (w.sent ? ' · נשלח ' + dt(w.sent) : '');
+    o.no = no.length ? no : ['לא חסר דבר'];
+    out.push(o);
+  });
+  return { status: 'ok', rows: out };
 }
 /* ?raffle=vadm&key= — לרכז: המתג, המלאי לפי פרס, הנמוכים, והשיוכים האחרונים.
    "פג תוקף" נכתב כאן לשוברים זמינים שעבר זמנם (תחת נעילה). bid — תוצאת הזנה. */
@@ -15869,6 +16063,10 @@ function raffleRoute_(e) {
     if (op === 'cosent') return reply_(e, rafCoSent_(P));
     if (op === 'wmsg') return reply_(e, rafWmsg_(P));
     if (op === 'wmsgo') return reply_(e, rafWmsgGo_(P));
+    if (op === 'wfind') return reply_(e, rafWFind_(P));
+    if (op === 'wrep') return reply_(e, rafWRep_(P));
+    if (op === 'wpush') return reply_(e, rafWPush_(P));
+    if (op === 'rowchk') return reply_(e, rafRowChk_(P));
     if (op === 'pdlv') return reply_(e, rafPDlv_(P));
     if (op === 'autogo') return reply_(e, rafAutoGo_());
     /* מצב ההגרלות האוטומטיות (8.99.554) — האם הנוסחים נשמרו (אורך בלבד, בלי התוכן) והמצב האחרון. */

@@ -1,0 +1,27 @@
+# ============================================================
+# בדיקת שורות בלשונית "הגרלות" — קריאה בלבד (8.99.720).
+# בלי שמות, טלפונים או מזהים בפלט (היומן ציבורי).
+# הרצה: Actions → "בדיקת שורות הגרלה" → Run workflow.
+# ============================================================
+name: בדיקת שורות הגרלה
+
+on:
+  workflow_dispatch:
+    inputs:
+      rows:
+        description: 'מספרי שורות בגיליון, מופרדים בפסיק'
+        default: '64,66,76,77'
+
+jobs:
+  chk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: בדיקה
+        env:
+          READ_KEY: ${{ secrets.READ_KEY }}
+          ROWS: ${{ github.event.inputs.rows }}
+        run: |
+          API=$(grep -oE "https://script.google.com/macros/s/[A-Za-z0-9_-]+/exec" data.js | head -1)
+          curl -sS -L --max-time 120 "$API?raffle=rowchk&key=$READ_KEY&rows=$ROWS" -o out.json
+          python3 -c "import json;d=json.load(open('out.json'));print(json.dumps(d,ensure_ascii=False,indent=1))"
