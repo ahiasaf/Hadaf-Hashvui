@@ -97,7 +97,12 @@ function srv() {
     ok(/hq-imgs\/0\d\.jpg\?v=5/.test(await hp.getAttribute('#qim', 'src')), 'host q' + q + ' image');
     for (var k = 0; k < P.length; k++) {
       await P[k].waitForSelector('[data-o]', { timeout: 15000 });
-      if (k === 0) ok(!!(await P[k].$('.pimg')), 'phone image q' + q);
+      if (k === 0) {
+        /* מקרן — כמו קהוט: בטלפון רק האותיות, בלי השאלה ובלי התמונה. */
+        ok(!(await P[k].$('.pimg')) && !(await P[k].$('.pq')), 'projector: no question/image on phone q' + q);
+        ok((await P[k].$$('.pbtn.kh [data-o]')).length === 4, 'projector: 4 letter buttons q' + q);
+        if (q === 0) await P[k].screenshot({ path: '/tmp/claude-0/s/255632988400/scratchpad/kh-phone.png' });
+      }
       await P[k].click('[data-o="' + (k % 4) + '"]');
     }
     await hp.waitForSelector('#nx', { timeout: 20000 });

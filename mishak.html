@@ -198,6 +198,9 @@ h1{font-size:1.6rem;font-weight:900;color:var(--gold-l);text-align:center}
 .pbw .pbr{display:none}
 .pbw.rd .pbr{display:flex;position:absolute;inset:0;flex-direction:column;align-items:center;justify-content:center;text-align:center}
 .pbw.rd .pbr b{font-size:1.5rem;font-weight:900}
+.pbtn.kh{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pbtn.kh button{justify-content:center;min-height:calc((100vh - 190px) / 2);padding:10px}
+.pbtn.kh button .l{width:84px;height:84px;font-size:2.8rem}
 .nmin{display:block;width:100%;margin-top:12px;border:0;border-radius:14px;padding:14px;font-size:1.3rem;font-weight:800;text-align:center;color:var(--navy)}
 .podx{text-align:center;font-size:clamp(1.8rem,4.4vw,3.8rem);font-weight:900;color:var(--gold-l);min-height:1.4em;margin-top:2vh}
 .podx.go{animation:pulse 1s ease-in-out infinite alternate}
@@ -888,13 +891,14 @@ function player() {
     if (d.ph === 'r') { if (scr(d.ph + ':' + d.qi)) resPaint(d); }
   }
   function qPaint(d) {
-    var q = d.q, qi = d.qi;
+    var q = d.q, qi = d.qi, kh = !(ST && ST.pm);
+    /* מקרן (8.99.696): השאלה והתמונה רק על המסך הראשי — בטלפון ארבעה כפתורים צבעוניים עם האות בלבד, כמו קהוט. */
     paint(head() + '<div class="ptm"><span>' + esc(tp(UI.hgQn, { i: qi + 1, n: d.nq })) + '</span><span id="pt"></span></div>' +
-      '<div class="pq">' + esc(q.q) + '</div>' + (imgOf(q) ? '<img class="pimg" id="pim" src="' + esc(imgOf(q)) + '" alt="">' : '') + '<div id="pb"></div>');
+      (kh ? '' : '<div class="pq">' + esc(q.q) + '</div>' + (imgOf(q) ? '<img class="pimg" id="pim" src="' + esc(imgOf(q)) + '" alt="">' : '')) + '<div id="pb"></div>');
     /* הכפתורים נבנים מיד, במקומם הסופי; בזמן הקריאה הם שקופים ומעליהם ההודעה. */
     $('pb').className = 'pbw rd';
-    $('pb').innerHTML = '<div class="pbtn">' + q.a.map(function (t, i) {
-      return '<button type="button" class="k' + i + '" data-o="' + i + '" disabled><span class="l">' + LET[i] + '</span><span>' + esc(t) + '</span></button>';
+    $('pb').innerHTML = '<div class="pbtn' + (kh ? ' kh' : '') + '">' + q.a.map(function (t, i) {
+      return '<button type="button" class="k' + i + '" data-o="' + i + '" disabled><span class="l">' + LET[i] + '</span>' + (kh ? '' : '<span>' + esc(t) + '</span>') + '</button>';
     }).join('') + '</div><div class="pbr"><b>' + esc(ST && ST.pm ? UI.hgReady : UI.hgPLook) + '</b><span class="spin"></span></div>';
     pimFit();
     var shown = '';
