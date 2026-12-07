@@ -74,14 +74,14 @@ async function gs(key, o) {
   } catch (e) { return { status: 'error', message: 'gs-net' }; }
 }
 /* HappyGift. מחזיר { http, j } או { net: 1 } — בלי לזרוק. */
-async function hg(E, path, headers, body) {
+async function hg(E, path, headers, body, ms) {
   var h = { 'Authorization': 'Basic ' + Buffer.from(E.user + ':' + E.pass).toString('base64'),
             'Accept': 'application/json' };
   for (var k in headers) h[k] = headers[k];
   var opt = { method: 'POST', headers: h, redirect: 'follow' };
   if (body !== undefined) { h['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body); }
   try {
-    var r = await timed(E.base + path, opt, 20000), t = await r.text(), j = null;
+    var r = await timed(E.base + path, opt, ms || 20000), t = await r.text(), j = null;
     try { j = JSON.parse(t); } catch (e) { j = null; }
     return { http: r.status, j: j, txt: j ? '' : String(t).slice(0, 300) };
   } catch (e) { return { net: 1 }; }
@@ -166,10 +166,21 @@ async function orderOne(E, key, d) {
   /* 3. ההזמנה, עם המזהה כמפתח למניעת כפילות. */
   var c = { couponId: cid, amount: 1 };
   if (amt !== null) c.chargeAmount = amt;
-  var O = await hg(E, '/create_order_without_sms', { 'X-Portal-Token': tok, 'External-Transaction-Id': u },
-                   { PurchaseOrder: parseInt(E.po, 10), coupons: [c] });
-  if (O.net) return { status: 'unknown', message: why(O), u: u };
-  if (O.http === 409) return { status: 'processing', message: why(O), u: u };
+  /* **הניסיון החוזר — רק עם אותו טוקן** (נמצא בהרצה החיה 7.12, בניגוד לתיעוד): מזהה עסקה עם טוקן אחר
+     נדחה ב-transaction_token_mismatch, ולכן אין דרך לקבל את הקוד אחר כך. מנסים שוב כאן, באותה בקשה. */
+  var O, body = { PurchaseOrder: parseInt(E.po, 10), coupons: [c] }, tries = 0;
+  while (true) {
+    O = await hg(E, '/create_order_without_sms', { 'X-Portal-Token': tok, 'External-Transaction-Id': u }, body, 30000);
+    tries++;
+    if (!(O.net || O.http === 409) || tries >= 4 || (d.until && Date.now() > d.until)) break;
+    await new Promise(function (ok) { setTimeout(ok, 3000); });
+  }
+  var mism = !O.net && /transaction_token_mismatch|transaction_mismatch/.test(JSON.stringify(O.j || '') + (O.txt || ''));
+  if (O.net || O.http === 409 || mism) {
+    /* לא ידוע אם הוזמן (ואולי חויב) — לא מזמינים שוב לבד: עצירה עם מזהה העסקה, לבדיקה מול HappyGift. */
+    await gs(key, { op: 'unk', u: u, m: why(O) });
+    return { status: 'unknown', message: why(O), u: u };
+  }
   var codes = codesOf(O.j);
   if (O.http !== 200 || !codes.length) {
     var m2 = why(O);
@@ -225,7 +236,7 @@ module.exports = async function (req, res) {
   }
 
   if (op === 'auto') {
-    var t0 = Date.now(), left = function () { return 42000 - (Date.now() - t0); };
+    var t0 = Date.now(), left = function () { return 50000 - (Date.now() - t0); };
     var okA = await gs(key, { op: 'ok' });
     if (!okA || okA.status !== 'ok') return out({ status: okA && okA.status === 'denied' ? 'denied' : 'error', message: okA && okA.message });
     if (miss.length) return out({ status: 'noenv', miss: miss });
@@ -250,7 +261,7 @@ module.exports = async function (req, res) {
     }
     /* הזמנה שלא ידוע אם עברה — שוב, עם אותו מזהה (HappyGift מחזירה את אותה תשובה עד 3 שעות). */
     for (var q = 0; q < (N.retry || []).length; q++) {
-      if (left() < 20000) { more = 1; break; }
+      if (left() < 35000) { more = 1; break; }
       var x = N.retry[q], RR = await orderOne(E, key, { u: x.u, cid: x.cid, amt: x.amt, cn: x.cn, p: x.p, pr: x.pr, how: 'אוטומטי' });
       log.push({ k: 'retry', p: x.p, st: RR.status, m: RR.message || '' });
       if (RR.status === 'ok' && RR.saved) await stockIt(RR.u, x.p);
@@ -263,12 +274,12 @@ module.exports = async function (req, res) {
       if (!m || !m.cid) { log.push({ k: 'order', p: p, st: 'nomap' }); continue; }
       var cc = cat[String(m.cid)] || {}, price = +cc.price || 0;
       for (var k = 0; k < N.need[p]; k++) {
-        if (left() < 20000) { more = 1; break; }
+        if (left() < 35000) { more = 1; break; }
         if (price > 0 && typeof bud.left === 'number' && bud.left < price) {
           await gs(key, { op: 'nobud', m: 'היתרה המשוערת (' + bud.left + ' ₪) קטנה ממחיר השובר (' + price + ' ₪)' });
           log.push({ k: 'order', p: p, st: 'nobud' }); stopAll = true; break;
         }
-        var RO = await orderOne(E, key, { cid: m.cid, amt: m.amt == null ? '' : m.amt, cn: cc.n || '', p: p, pr: price || '', how: 'אוטומטי' });
+        var RO = await orderOne(E, key, { until: t0 + 40000, cid: m.cid, amt: m.amt == null ? '' : m.amt, cn: cc.n || '', p: p, pr: price || '', how: 'אוטומטי' });
         log.push({ k: 'order', p: p, st: RO.status, m: RO.message || '' });
         if (RO.budget) { stopAll = true; break; }
         if (RO.status !== 'ok') break;
@@ -276,7 +287,7 @@ module.exports = async function (req, res) {
         if (RO.saved) await stockIt(RO.u, p);
       }
     }
-    if (left() < 20000) more = 1;
+    if (left() < 35000) more = 1;
     return out({ status: 'ok', log: log, more: more });
   }
 

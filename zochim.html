@@ -97,6 +97,7 @@ main.wait{visibility:hidden}
 .cob .wa.ic{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;padding:0;border-radius:50%}
 .cob .wa.ic svg{width:22px;height:22px;fill:#fff}
 .cob .wa.sent{background:#fff;border-color:#9DB8A2;color:#3F7A4A}
+.cob .wa.ic.sent svg{fill:#3F7A4A}
 /* הרכז של הזוכה (8.99.556): מודעה + וואטסאפ עם השובר; "נשלח" מהשרת. */
 .cob .sent{background:#fff;border-color:#9DB8A2;color:#3F7A4A}
 /* משימות (8.99.568): כרטיס לכל ישיבה; גמור — ✓ ומקופל. */
@@ -284,29 +285,36 @@ function coGroups() {
   LIST.forEach(function (r, wi) {
     r.w.forEach(function (x) {
       x.rid = x.rid || r.rid;
-      var k = wi + '|' + (x.ic || x.inst);
+      x._wi = wi;
+      /* כרטיס אחד לכל ישיבה (8.99.710) — גם כשיש לה זוכים בכמה הגרלות. */
+      var k = x.ic || x.inst;
       if (!by[k]) { by[k] = { k: k, wi: wi, inst: x.inst, co: x.co || {}, W: [] }; G.push(by[k]); }
+      if (wi === 0 && by[k].wi > 0) { by[k].wi = 0; by[k].co = x.co || by[k].co; }
       by[k].W.push(x);
     });
   });
   G.forEach(function (g) {
-    var R = g.W.filter(coLive), ok = coOk(g.co);
+    var R = g.W.filter(coLive), ok = coOk(g.co), R0 = R.filter(function (x) { return x._wi === 0; });
+    g.R0 = R0;
     g.ok = ok;
     /* 8.99.570 (אחיאסף): לרכז נשלחת רק המודעה. כל השאר — באחריות התלמיד, באפליקציה; רק לזוכה בלי
        אפליקציה (או בלי טלפון) — גם השובר לרכז. בלי וואטסאפ "זכה" לרכז ובלי וואטסאפ לזוכה. */
-    g.ad = R.some(function (x) { return !x.cad; });
+    g.ad = R0.some(function (x) { return !x.cad; });
     g.wa = false;
     g.kid = [];
     /* בהגרלות קודמות — רק שובר ששויך מאז שהמעקב קיים (20.11), לא שוברים ישנים שנשלחו ביד. */
-    var vd = R.filter(function (x) { return coVchDue(x) && (g.wi === 0 || (x.v && Date.parse(x.v.at) >= Date.parse('2026-11-20'))); });
+    var vd = R.filter(function (x) { return coVchDue(x) && (x._wi === 0 || (x.v && Date.parse(x.v.at) >= Date.parse('2026-11-20'))); });
+    /* הרשימה מהשרת נטענה — רק הכפתור של הודעת הזכייה (מי שראה/צפה — בלי כפתור). */
+    if (WMM) vd = [];
     g.vch = ok ? vd : [];
     /* שובר שאין לאן לשלוח (אין טלפון לזוכה וגם לא לרכז) — הודעה מדויקת בכרטיס. */
     g.vno = ok ? [] : vd;
     /* קישור בחירה לרכז (8.99.572); אין לרכז טלפון — הודעה בכרטיס. */
-    var pd = R.filter(coPkDue);
+    var pd = WMM ? [] : R.filter(coPkDue);
     g.pk = ok ? pd : [];
     g.vno = g.vno.concat(ok ? [] : pd);
-    g.open = g.wi === 0 ? !!(g.ad || g.wa || g.kid.length || g.vch.length || g.vno.length || g.pk.length) : !!(g.vch.length || g.vno.length || g.pk.length);
+    g.wm = g.W.filter(function (x) { var o = wmOf(x); return o && o.to !== 'n' && !o.sent; });
+    g.open = g.wi === 0 ? !!(g.ad || g.wa || g.kid.length || g.vch.length || g.vno.length || g.pk.length || g.wm.length) : !!(g.vch.length || g.vno.length || g.pk.length || g.wm.length);
     CO_G[g.k] = g;
   });
   return G;
@@ -329,6 +337,49 @@ function coPkSent(k) {
   if (o) { o.x.cpk = 'now'; coCall({ raffle: 'cosent', rid: o.rid, code: o.x.key || o.x.code, k: 'pk' }).then(function () {}, function () {}); }
   setTimeout(draw, 600);
 }
+/* הודעת זכייה אחת לפי מצב הזוכה (8.99.709, אחיאסף): ?raffle=wmsg — הזוכים מ-22.11 שעוד לא קיבלו פנייה.
+   האייקון בשורה של הזוכה: השרת מחשב שוב ומסמן, ורק אז הוואטסאפ (החלון נפתח בלחיצה). */
+var WMM = null, WMN = null, WMGO = {};
+function wmLoad() {
+  coCall({ raffle: 'wmsg' }).then(function (d) {
+    if (!d || d.status !== 'ok') return;
+    WMM = {};
+    d.list.concat(d.none).forEach(function (o) { WMM[o.rid + '|' + o.code] = o; });
+    wmCount(); draw();
+  }, function () {});
+}
+function wmCount() {
+  var n = { all: 0, p: 0, v: 0, w: 0, s: 0, d: 0, c: 0, n: 0 };
+  for (var k in WMM) { var o = WMM[k]; if (o.sent) continue; n.all++; n[o.st]++; n[o.to]++; }
+  WMN = n;
+}
+function wmOf(x) { return WMM ? WMM[x.rid + '|' + (x.key || x.code)] || null : null; }
+function wmGo(k, to) {
+  var o = WMM && WMM[k];
+  if (!o || WMGO[k]) return;
+  var win = window.open('', '_blank');
+  WMGO[k] = 1; draw();
+  coCall({ raffle: 'wmsgo', rid: o.rid, code: o.code, to: to || '' }).then(function (d) {
+    delete WMGO[k];
+    if (d && d.status === 'ok' && d.w) {
+      var w = d.w, ph = w.to === 'c' ? w.co.ph : w.ph;
+      var url = 'https://wa.me/' + waNum(ph) + '?text=' + encodeURIComponent(WmText(w, location.origin + '/'));
+      if (win) win.location.href = url; else location.href = url;
+      o.sent = w.sent || o.sent || new Date().toISOString(); o.to = w.to;
+    } else {
+      if (win) win.close();
+      if (d && d.status === 'ok' && d.out) { delete WMM[k]; SayMsg(UI.wmOut); }
+      else SayMsg((d && d.message) || UI.wmErr);
+    }
+    wmCount(); draw();
+  }, function () { delete WMGO[k]; if (win) win.close(); SayMsg(UI.wmErr); draw(); });
+}
+function wmBtn(o) {
+  var k = esc(o.rid + '|' + o.code).replace(/'/g, ''), lbl = UI.wmSend + ' · ' + wmToL(o);
+  return '<button type="button" class="wa ic' + (o.sent ? ' sent' : '') + '"' + (WMGO[o.rid + '|' + o.code] ? ' disabled' : '') + ' aria-label="' + esc(lbl) +
+    '" title="' + esc(lbl) + '" onclick="wmGo(\'' + k + '\')">' + WA_SVG + '</button>';
+}
+function wmToL(o) { return o.to === 's' ? UI.wmToS : o.to === 'd' ? UI.wmToD : o.to === 'c' ? tp(UI.wmToC, { n: (o.co && o.co.n) || '' }) : UI.wmNoneH; }
 function coKidKey(x) { return x.rid + '|' + x.code + '|kid'; }
 function coGHtml(g) {
   var c = g.co, kq = esc(g.k).replace(/'/g, ''), b = '';
@@ -341,8 +392,12 @@ function coGHtml(g) {
   return '<div class="cg' + (g.open ? '' : ' done') + '"><div class="cgh"><b>' + esc(g.inst) + '</b>' +
     (g.open ? '' : '<i aria-hidden="true">✓</i>') + '</div>' +
     '<div class="cgs">' + esc(sub) + '</div>' +
-    '<ul class="cgw">' + g.W.map(function (x) { return coXHtml(x, g); }).join('') + '</ul>' +
+    '<ul class="cgw">' + g.W.filter(function (x) { return coShow(x, g); }).map(function (x) { return coXHtml(x, g); }).join('') + '</ul>' +
     (b ? '<div class="cob">' + b + '</div>' : '') + '</div>';
+}
+/* בכרטיס: הזוכים של ההגרלה של הכרטיס, ומהגרלות קודמות — רק מי שיש לו הודעה או פעולה. */
+function coShow(x, g) {
+  return x._wi === g.wi || !!wmOf(x) || g.vch.indexOf(x) >= 0 || g.pk.indexOf(x) >= 0 || g.vno.indexOf(x) >= 0;
 }
 function coXHtml(x, g) {
   var pz = x.st === 'dlv' ? tp(UI.zchDlv, { p: przNm(x.p) }) : x.st === 'arr' ? UI.rafPrzArr : x.p ? przNm(x.p) : UI.zchNoPick0;
@@ -354,8 +409,13 @@ function coXHtml(x, g) {
     try { t0 = JSON.parse(ls('df:rafWaTx') || '""') || ''; } catch (e) {}
     b += waBtn(x.ph, fillT(t0 || UI.rafWaTx, vv), UI.rafWaKid, coKidKey(x), '', '');
   }
-  if (g.open && g.vch.indexOf(x) >= 0) b += coVchBtn(x, g.co, coVchDue(x));
-  if (g.open && g.pk.indexOf(x) >= 0) b += coPkBtn(x, g.co);
+  var wm = wmOf(x);
+  if (wm && wm.to !== 'n') b += wmBtn(wm);
+  else {
+    if (g.open && g.vch.indexOf(x) >= 0) b += coVchBtn(x, g.co, coVchDue(x));
+    if (g.open && g.pk.indexOf(x) >= 0) b += coPkBtn(x, g.co);
+  }
+  if (wm) pz += ' · ' + wmToL(wm) + (wm.sent ? ' · ' + tp(UI.vchStSent, { t: when(wm.sent) }) : '');
   return '<li><span class="nm">' + esc(coWho(x)) + '</span> <span>· ' + esc(pz) + '</span>' +
     (b ? '<span class="cob">' + b + '</span>' : '') + coMoreHtml(x) + '</li>';
 }
@@ -377,17 +437,20 @@ function coMoreHtml(x) {
     PRZK.map(function (k) { return '<option value="' + k + '">' + esc(przNm(k)) + '</option>'; }).join('') + '</select>';
   if (v && v.st !== 'used' && !lk.length) b += '<select onchange="coSwap(' + a + ',this)"><option value="">' + esc(UI.rafPrzSwap) + '</option>' +
     PRZK.filter(function (k) { return k !== (v.p || x.p); }).map(function (k) { return '<option value="' + k + '">' + esc(przNm(k)) + '</option>'; }).join('') + '</select>';
+  var wm = wmOf(x);
+  if (wm && (wm.to === 's' || wm.to === 'd') && wm.co) b += '<button type="button" onclick="wmGo(\'' + esc(wm.rid + '|' + wm.code).replace(/'/g, '') +
+    '\',\'c\')">' + esc(tp(UI.wmSendCo, { n: wm.co.n || '' })) + '</button>';
   return '<details class="cm"><summary>' + esc(UI.zchMore) + '</summary><span class="co">' + esc(vs) + '</span>' +
     (b ? '<span class="cob">' + b + '</span>' : '') + '</details>';
 }
 function coGTx(g) {
-  var R = g.W.filter(coLive), c = g.co;
+  var R = g.R0, c = g.co;
   if (R.length === 1) return fillT(UI.zchCoWinTx, { 'רכז': c.n, 'שם': coWho(R[0]), 'ישיבה': g.inst || '' });
   return fillT(UI.zchCoWinTxN, { 'רכז': c.n, 'ישיבה': g.inst || '', 'שמות': R.map(function (x) { return '• ' + coWho(x); }).join('\n') });
 }
 /* נשלח — לכל זוכה בכרטיס, ואז טעינה מחדש (הכרטיס יורד כששניהם נשלחו). */
 function coGMark(g, k) {
-  var R = g.W.filter(coLive).filter(function (x) { return !(k === 'ad' ? x.cad : x.cwa); });
+  var R = g.R0.filter(function (x) { return !(k === 'ad' ? x.cad : x.cwa); });
   Promise.all(R.map(function (x) {
     return coCall({ raffle: 'cosent', rid: x.rid, code: x.key || x.code, k: k }).then(function (d) {
       if (d && d.at) x[k === 'ad' ? 'cad' : 'cwa'] = d.at;
@@ -397,14 +460,14 @@ function coGMark(g, k) {
 function coWaG(k) {
   var g = CO_G[k];
   if (!g) return;
-  g.W.forEach(function (x) { if (coLive(x)) x.cwa = x.cwa || 'now'; });
+  g.R0.forEach(function (x) { x.cwa = x.cwa || 'now'; });
   setTimeout(draw, 300);
   coGMark(g, 'wa');
 }
 function coAdG(k) {
   var g = CO_G[k];
   if (!g || typeof adMake !== 'function') return;
-  var R = g.W.filter(coLive), ps = {};
+  var R = g.R0, ps = {};
   R.forEach(function (x) { ps[x.p || ''] = 1; });
   var p1 = Object.keys(ps).length === 1 ? R[0].p : '', p = p1 ? przNm(p1) + (UI['przS_' + p1] ? ' · ' + UI['przS_' + p1] : '') : '';
   var ic = R[0].ic || R[0].code;
@@ -416,7 +479,12 @@ function coDraw() {
   var G = coGroups(), open = G.filter(function (g) { return g.open; }), done = G.filter(function (g) { return !g.open && g.wi === 0; });
   var n = open.length;
   var h = '<h2 class="todo' + (n ? '' : ' ok') + '">' + esc(!n ? UI.zchAllDone : n === 1 ? UI.zchToDo1 : tp(UI.zchToDoN, { n: n })) + '</h2>';
+  if (WMN && WMN.all) h += '<p class="cgs">' + esc(tp(UI.wmTot, { n: WMN.all })) + '<br>' + esc(tp(UI.wmBySt, WMN)) + '<br>' + esc(tp(UI.wmByTo, WMN)) + '</p>';
   h += open.map(coGHtml).join('');
+  var nw = [];
+  for (var k in WMM || {}) if (WMM[k].to === 'n' && !WMM[k].sent) nw.push(WMM[k]);
+  if (nw.length) h += '<div class="cg"><div class="cgh"><b>' + esc(UI.wmNoneH) + ' (' + nw.length + ')</b></div><ul class="cgw">' +
+    nw.map(function (o) { return '<li><span class="nm">' + esc(o.name) + '</span> <span>· ' + esc(o.inst) + '</span></li>'; }).join('') + '</ul></div>';
   if (done.length) h += '<details class="cdone"><summary>' + esc(tp(UI.zchDoneH, { n: done.length })) + '</summary>' + done.map(coGHtml).join('') + '</details>';
   h += chWl(LIST[0]);
   var past = G.filter(function (g) { return !g.open && g.wi > 0; });
@@ -513,7 +581,7 @@ function load() {
         (CO ? 'raffle=wadm&key=' + encodeURIComponent(KEY) : 'raffle=all') + '&t=' + Date.now())
     .then(function (r) { return r.json(); })
     .then(function (d) {
-      if (d && d.status === 'ok' && d.list) { LIST = d.list; VS = d.vs || {}; }
+      if (d && d.status === 'ok' && d.list) { LIST = d.list; VS = d.vs || {}; if (CO) wmLoad(); }
       else if (!had) LIST = false;
       draw(); show();
     })['catch'](function () { if (!had) LIST = false; draw(); show(); });

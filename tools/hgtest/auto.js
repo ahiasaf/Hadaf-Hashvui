@@ -12,7 +12,7 @@ c.ghFire_ = function (t, b, o, g, k, who, link, role, wait, flt) { PUSH.push({ b
 c.ScriptApp.newTrigger = function (fn) { var o = { timeBased: function () { return o; }, after: function () { return o; }, create: function () { TRG.push(fn); } }; return o; };
 c.PropertiesService.getScriptProperties().setProperty('VCH_PUSH_B', '{name}, השובר הגיע');
 var BASE = 'https://apidev.happygift4u.co/wp-json/api/v1';
-var HG = { orders: {}, nOrd: 0, mode: [], seq: 0 };
+var HG = { orders: {}, nOrd: 0, mode: [], seq: 0, tok: 0 };
 var CAT = [
   { id: 3213, name: 'קפה ומאפה', price: 20, isLoaded: false, picture: 'https://s3.example/m.png', shortDescription: 'קפה <b>ומאפה</b>',
     methodOfRealization: '<p>מציגים את הקוד</p><p>בקופה</p>', smallPrint: 'לא כפל מבצעים', description: '<ul><li>שתייה חמה</li></ul>',
@@ -27,14 +27,16 @@ global.fetch = function (u, opt) {
     return Promise.resolve({ status: 200, text: function () { return Promise.resolve(t); } });
   }
   var path = u.replace(BASE, ''), h = opt.headers || {};
-  if (path === '/login') return resp(200, { token: 'TOK' });
+  if (path === '/login') return resp(200, { token: 'TOK' + (++HG.tok) });
   if (path === '/login_and_get_coupons') return resp(200, { code: 'success', data: { coupons: CAT } });
   if (path === '/create_order_without_sms') {
-    var id = h['External-Transaction-Id'], md = HG.mode.shift();
-    if (md === 'net') { if (!HG.orders[id]) { HG.orders[id] = { code: 'C-' + (++HG.seq) }; HG.nOrd++; } return Promise.reject(new Error('net')); }
+    var id = h['External-Transaction-Id'], md = HG.mode.shift(), tk = h['X-Portal-Token'];
+    /* כמו ב-HappyGift האמיתית (7.12): אותו מזהה עם טוקן אחר — נדחה. */
+    if (HG.orders[id] && HG.orders[id].tk !== tk) return resp(400, { code: 'transaction_token_mismatch', message: 'This External-Transaction-Id was already used with a different portal token.' });
+    if (md === 'net') { if (!HG.orders[id]) { HG.orders[id] = { code: 'C-' + (++HG.seq), tk: tk }; HG.nOrd++; } return Promise.reject(new Error('net')); }
     if (md === 'budget') return resp(400, { code: 'amount_exceeded', message: 'The total price of the requested coupons exceeds the available budget.' });
     if (md === 'bad') return resp(400, { code: 'invalid_request', message: 'x' });
-    if (!HG.orders[id]) { HG.orders[id] = { code: 'C-' + (++HG.seq) }; HG.nOrd++; }
+    if (!HG.orders[id]) { HG.orders[id] = { code: 'C-' + (++HG.seq), tk: tk }; HG.nOrd++; }
     return resp(200, { code: 'success', data: { codes: [{ code: HG.orders[id].code, validity: '2026-12-30', link: 'https://x.example/r?c=' + HG.orders[id].code }] } });
   }
   return resp(404, {});
@@ -91,15 +93,12 @@ IDS.forEach(function (id, i) {
   P = post({ action: 'hg', key: 'k', op: 'pre', u: '11111111-1111-4111-8111-111111111112', cid: 4607, p: 'pizza', how: 'אוטומטי' });
   ok(P.status !== 'ok', 'coupon not matching prize → refused', P);
 
-  // רשת נפלה באמצע → "נשלח"; הריצה הבאה — אותו מזהה, הזמנה אחת
+  // רשת נפלה פעם אחת → ניסיון חוזר מיד, אותו טוקן ואותו מזהה → הזמנה אחת, הזוכה קיבל
   raf({ raffle: 'vpick', id: 'DWD00004', rid: 'R1', p: 'pizza' });
   HG.mode = ['net'];
   D = await call({ op: 'auto', key: 'k' });
-  ok(HG.nOrd === 5 && hrows().filter(function (r) { return r.st === 'נשלח'; }).length === 1, 'net: order made, row "sent"', [D, hrows()]);
-  ok(post({ action: 'hg', key: 'k', op: 'need' }).need.pizza === undefined, 'sent row counts as pending', 0);
-  D = await call({ op: 'auto', key: 'k' });
-  ok(HG.nOrd === 5 && vrows().some(function (v) { return v.w === 'DWD00004' && v.st === 'שויך'; }), 'retry same id → same order → winner got it', [D, vrows()]);
-
+  ok(HG.nOrd === 5 && vrows().some(function (v) { return v.w === 'DWD00004' && v.st === 'שויך'; }), 'net once → same token retry → one order, winner got it', [D, hrows()]);
+  ok(!post({ action: 'hg', key: 'k', op: 'list' }).auto.stop, 'no stop after recovered retry');
   // יתרה לא מספיקה (משוערת) → לא מזמינים
   c.hgProp_('HG_BUDGET', { total: 295 + 38 + 1 });  // נשאר 1 ₪
   raf({ raffle: 'vpick', id: 'DWE00005', rid: 'R1', p: 'pizza' });
@@ -152,6 +151,23 @@ IDS.forEach(function (id, i) {
   raf({ raffle: 'vpick', id: 'DWC00003', rid: 'R4', p: 'burger' });
   await Promise.all([call({ op: 'auto', key: 'k' }), call({ op: 'auto', key: 'k' })]);
   ok(HG.nOrd === 8, 'two runs at once → one order', HG.nOrd);
+
+  // HappyGift לא עונה בכלל → "לא ידוע", עצירה עם מזהה העסקה, בלי הזמנה נוספת גם בריצה הבאה
+  c.appendCols_('הגרלות', [['מזהה הגרלה', 'R5'], ['שבוע', '9'], ['סטטוס', 'פורסם'], ['קוד ישיבה', 'givat'], ['מקום', 'g1'],
+    ['זוכה', 'DWD00004'], ['מזהי הזוכה', 'DWD00004'], ['שם הזוכה', 'ש3 מ'], ['פורסם', now], ['סוג', 'כללית']]);
+  raf({ raffle: 'vpick', id: 'DWD00004', rid: 'R5', p: 'pizza' });
+  var n0 = HG.nOrd, sp0 = post({ action: 'hg', key: 'k', op: 'list' }).auto.bud.spent;
+  HG.mode = ['net', 'net', 'net', 'net'];
+  D = await call({ op: 'auto', key: 'k' });
+  L = post({ action: 'hg', key: 'k', op: 'list' }).auto;
+  var unk = hrows().filter(function (r) { return r.st === 'לא ידוע'; });
+  ok(unk.length === 1 && L.stop && L.stop.why.indexOf(unk[0].u) >= 0, 'no answer → unknown + stop with transaction id', [L.stop, unk]);
+  ok(L.bud.spent === sp0 + 38, 'unknown order counted in spent (careful)', L.bud);
+  D = await call({ op: 'auto', key: 'k' });
+  ok(D.stop && HG.nOrd === n0 + 1 && !hrows().some(function (r) { return r.st === 'נשלח'; }), 'next run: stopped, no reorder', [D, HG.nOrd]);
+  post({ action: 'hg', key: 'k', op: 'resume' });
+  D = await call({ op: 'auto', key: 'k' });
+  ok(HG.nOrd === n0 + 2 && vrows().some(function (v) { return v.w === 'DWD00004' && v.st === 'שויך' && v.p === 'pizza'; }), 'after resume (checked) → winner gets a voucher', D);
 
   // מה שהתלמיד רואה
   var I = raf({ raffle: 'vinfo' });

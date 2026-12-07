@@ -35,5 +35,8 @@ jobs:
           d = json.loads(urllib.request.urlopen(urllib.request.Request("https://hadaf-hashvui.vercel.app/api/hg", b, {"Content-Type": "application/json"}), timeout=60).read())
           a = d.get("auto") or {}
           print("יתרה:", a.get("bud"), "נעצר:", a.get("stop"), "אין תקציב:", a.get("nobud"))
+          for x in (d.get("list") or [])[:40]:
+              if x.get("st") not in ("הופק", "נכנס למלאי"):
+                  print("  עסקה", x.get("u"), x.get("at", "")[:16], x.get("cn"), "·", x.get("st"), "·", x.get("m", ""))
           print("ממתינים לפי פרס:", (a.get("nd") or {}).get("wait"), "במלאי:", (a.get("nd") or {}).get("stock"), "חסר:", (a.get("nd") or {}).get("need"))
           PY
