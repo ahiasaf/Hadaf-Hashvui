@@ -30,3 +30,8 @@ jobs:
           print("--- סך הבקשות לשרת בחלונות האלה")
           for w, n in sorted(d.get("tot", [])): print(w, n)'
           done
+          echo "===== נרשמו מהמשחק (hg מסך הפתיחה · hgw וואטסאפ · hge סוף המשחק) — n נרשמו · l השלימו דף"
+          curl -sS -L --max-time 90 "$API?hqg=src&key=$READ_KEY" | python3 -c '
+          import sys, json
+          d = json.load(sys.stdin)
+          print(json.dumps(d.get("s", d), ensure_ascii=False, indent=1))'

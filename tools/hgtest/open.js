@@ -144,7 +144,7 @@ function srv() {
   ok(st[0] && st[1], '1st with confetti', st);
   await P[0].waitForSelector('.hj', { timeout: 8000 });
   ok(Date.now() - t0 > 4500, 'phone rank only after 1st revealed', Date.now() - t0);
-  ok(/join(\.html)?\?go=1$/.test(await P[0].getAttribute('.hj-go', 'href')), 'open game: join without lapid', await P[0].getAttribute('.hj-go', 'href'));
+  ok(/join(\.html)?\?go=1&src=hge$/.test(await P[0].getAttribute('.hj-go', 'href')), 'open game: join without lapid', await P[0].getAttribute('.hj-go', 'href'));
   await till(8000);
   ok(await hp.evaluate(function () { return document.getElementById('scr').className !== 'pr'; }), 'winners alone first');
   await hp.screenshot({ path: '/tmp/claude-0/s/255632988400/scratchpad/host-win.png' });
