@@ -3286,7 +3286,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.705';
+var APP_VERSION = '8.99.706';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -17592,7 +17592,7 @@ function hgCard() {
   if (!HG.list) h += HG.lf ? '' : '<p class="h">' + esc(UI.hgBusy) + '</p>';
   else if (!HG.list.length) h += '<p class="h">' + esc(UI.hgNoList) + '</p>';
   else h += '<div class="plist">' + HG.list.map(function (r) {
-    var st = r.st === 'הופק' ? UI.hgStOk : r.st === 'נכנס למלאי' ? UI.hgStIn : r.st === 'שגיאה' ? UI.hgStErr : UI.hgStSent;
+    var st = r.st === 'הופק' ? UI.hgStOk : r.st === 'נכנס למלאי' ? UI.hgStIn : r.st === 'שגיאה' ? UI.hgStErr : r.st === 'לא ידוע' ? UI.hgStUnk : UI.hgStSent;
     var old = Date.now() - Date.parse(r.at) > 3 * 3600000, b = '';
     if (r.c) {
       b += '<span dir="ltr" style="text-align:right">' + esc(r.c) + '</span>' +

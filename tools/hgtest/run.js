@@ -62,23 +62,21 @@ function call(o) {
   D = await call({ op: 'order', key: 'k', cid: 9, cn: 'קבוע' });
   cr = HG.calls.filter(function (x) { return x.path === '/create_order_without_sms'; }).pop();
   ok(D.status === 'ok' && JSON.parse(cr.b).coupons[0].chargeAmount === undefined, 'fixed coupon: no chargeAmount', JSON.parse(cr.b));
-  // רשת נפלה → unknown; ניסיון חוזר באותו מזהה → אותו קוד, בלי הזמנה כפולה
+  // רשת נפלה פעם אחת → ניסיון חוזר באותה בקשה (אותו טוקן) → אותו קוד, הזמנה אחת
   HG.mode = 'net';
+  var nOrd = Object.keys(HG.orders).length;
   D = await call({ op: 'order', key: 'k', cid: 9, cn: 'קבוע' });
-  ok(D.status === 'unknown' && D.u, 'net → unknown', D);
-  var u = D.u, nOrd = Object.keys(HG.orders).length;
-  ok(tab().filter(function (r) { return r.u === u; })[0].st === 'נשלח', 'row stays "sent"');
-  D = await call({ op: 'order', key: 'k', u: u, cid: 9, cn: 'קבוע' });
-  ok(D.status === 'ok' && D.saved && Object.keys(HG.orders).length === nOrd, 'retry same id → same order', D);
+  ok(D.status === 'ok' && D.saved && Object.keys(HG.orders).length === nOrd + 1, 'net once → recovered in same request', D);
+  var u = D.u;
   ok(tab().filter(function (r) { return r.u === u; }).length === 1, 'one row after retry');
   // כבר הופק → ניסיון חוזר לא פונה ל-HappyGift
   var before = HG.calls.length;
   D = await call({ op: 'order', key: 'k', u: u, cid: 9 });
   ok(D.status === 'ok' && D.had === 1 && HG.calls.length === before, 'already produced → no call', D);
-  // 409 → processing
+  // 409 פעם אחת → מחכים ומנסים שוב → הצליח
   HG.mode = 'busy';
   D = await call({ op: 'order', key: 'k', cid: 9 });
-  ok(D.status === 'processing' && D.u, '409 → processing', D);
+  ok(D.status === 'ok' && D.saved, '409 once → ok after wait', D);
   // שגיאה → "שגיאה" בגיליון, בלי קוד
   HG.mode = 'bad';
   D = await call({ op: 'order', key: 'k', cid: 5678, amt: 5000 });

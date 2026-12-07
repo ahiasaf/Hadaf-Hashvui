@@ -461,7 +461,7 @@ var SHEET_TAB = 'מוסדות';
    במטמון, ולכן היא נמשכת מהרשת מיד — גם תחת ה-Worker הישן.
 
    חייבת להיות זהה ל-APP_VERSION. `tools/preflight.py` בודק. */
-var DAF_REV = '8.99.705';
+var DAF_REV = '8.99.706';
 /* חידון חנוכה — נקודות לשאלה (אחיאסף, 30.11). */
 var HQ_PTS = 5;
 /* חידון חנוכה — הספירה לאחור אחרי השליחה, בשניות. בבדיקת העומס: 100 שליחות באותה שנייה — האחרונה נקלטה תוך 20. */
@@ -1511,6 +1511,7 @@ var UI = {
   hgListLoad: 'רענון הרשימה',
   hgNoList: 'עוד לא הופקו שוברים.',
   hgStSent: 'נשלח — אין תשובה עדיין',
+  hgStUnk: 'לא ידוע אם הוזמן — לבדוק מול HappyGift',
   hgStErr: 'שגיאה',
   hgStOk: 'הופק — ממתין להכנסה למלאי',
   hgStIn: 'במלאי',
@@ -10030,6 +10031,7 @@ var TEXT_FIELDS = [
   { k:'ui.hgListLoad', lbl:'HappyGift · רענון הרשימה' },
   { k:'ui.hgNoList', lbl:'HappyGift · עוד לא הופקו שוברים.' },
   { k:'ui.hgStSent', lbl:'HappyGift · נשלח — אין תשובה עדיין' },
+  { k:'ui.hgStUnk', lbl:'HappyGift · לא ידוע אם הוזמן' },
   { k:'ui.hgStErr', lbl:'HappyGift · שגיאה' },
   { k:'ui.hgStOk', lbl:'HappyGift · הופק — ממתין להכנסה למלאי' },
   { k:'ui.hgStIn', lbl:'HappyGift · במלאי' },

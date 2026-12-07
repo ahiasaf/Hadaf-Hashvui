@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 331;
+var SCRIPT_VERSION = 332;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -13936,7 +13936,7 @@ function hgNeed_(T) {
 function hgBud_(T) {
   var b = hgProp_('HG_BUDGET') || { total: HG_BUD0_ }, spent = 0, unk = 0;
   for (var r = 1; r < T.rows.length; r++) {
-    if (!T.c(r, 'קוד')) continue;
+    if (!T.c(r, 'קוד') && T.c(r, 'סטטוס') !== 'לא ידוע') continue;
     var x = parseFloat(T.c(r, 'מחיר'));
     if (x >= 0) spent += x; else unk++;
   }
@@ -14126,6 +14126,18 @@ function hgRoute_(d) {
       SpreadsheetApp.flush();
       var B = hgTbl_(), rb = hgFind_(B, u);
       return rb > 0 && B.c(rb, 'קוד') === hgTx_(cs[0].code) ? { status: 'ok', n: cs.length } : { status: 'error', message: 'לא נשמר' };
+    }
+    /* לא ידוע אם הוזמן: HappyGift לא ענתה, או דחתה ניסיון חוזר (מזהה עם טוקן אחר). אולי חויב —
+       לא מזמינים שוב לבד. עצירה עם מזהה העסקה; נספר ביתרה (זהירות). */
+    if (op === 'unk') {
+      if (T.c(r, 'קוד')) return { status: 'ok', had: 1 };
+      T.sh.getRange(r + 1, T.ix['סטטוס'] + 1).setValue('לא ידוע');
+      hgPut_(T, r, 'מצב תשובה', hgTx_(d.m, 300));
+      T.sh.getRange(r + 1, T.ix['עודכן'] + 1).setValue(now);
+      SpreadsheetApp.flush();
+      hgProp_('HG_STOP', { at: now, why: 'לא ידוע אם הזמנה עברה (' + (T.c(r, 'שם קופון') || T.c(r, 'קופון')) + ', עסקה ' + u +
+                                         ') — ייתכן שחויבה בלי שהקוד הגיע. לבדוק מול HappyGift לפני "המשך".' });
+      return { status: 'ok' };
     }
     if (op === 'fail') {
       if (T.c(r, 'קוד')) return { status: 'ok', had: 1 };
