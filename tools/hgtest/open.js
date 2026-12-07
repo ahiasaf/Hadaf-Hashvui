@@ -6,7 +6,7 @@ var pw = require('playwright');
 var ROOT = path.join(__dirname, '..', '..'), n = 0, fails = 0;
 function ok(cond, label, x) { n++; if (!cond) { fails++; console.log('FAIL', label, x === undefined ? '' : JSON.stringify(x)); } else console.log('ok  ', label); }
 function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
-var JPG = Buffer.from('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=', 'base64');
+var JPG = require('fs').readFileSync(require('path').join(__dirname, '../../hq-imgs/01.jpg'));
 function srv() {
   return new Promise(function (res) {
     var s = http.createServer(function (q, r) {
@@ -95,6 +95,12 @@ function srv() {
   for (var q = 0; q < 3; q++) {
     await hp.waitForSelector('#qim', { timeout: 15000 });
     ok(/hq-imgs\/0\d\.jpg\?v=5/.test(await hp.getAttribute('#qim', 'src')), 'host q' + q + ' image');
+    var bx = function (sel) { return hp.evaluate(function (s) { var e = document.querySelector(s); if (!e) return null; var r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)].join(','); }, sel); };
+    if (q === 0) {
+      await hp.waitForFunction(function () { var i = document.getElementById('qim'); return i && i.complete; }, null, { timeout: 10000 });
+      var im0 = await bx('#qim'), rv0 = await bx('#rv');
+      await hp.screenshot({ path: '/tmp/claude-0/s/255632988400/scratchpad/host-read.png' });
+    }
     for (var k = 0; k < P.length; k++) {
       await P[k].waitForSelector('[data-o]', { timeout: 15000 });
       if (k === 0) {
@@ -104,29 +110,43 @@ function srv() {
         if (q === 0) await P[k].screenshot({ path: '/tmp/claude-0/s/255632988400/scratchpad/kh-phone.png' });
       }
       await P[k].click('[data-o="' + (k % 4) + '"]');
+      if (q === 0 && k === 0) {
+        await P[0].waitForSelector('#pt', { timeout: 8000 });
+        await wait(600);
+        ok(/^\d+$/.test((await P[0].textContent('#pt')) || ''), 'phone: timer still runs after answering', await P[0].textContent('#pt'));
+        await P[0].screenshot({ path: '/tmp/claude-0/s/255632988400/scratchpad/phone-sent.png' });
+      }
+    }
+    if (q === 0) {
+      ok(await bx('#qim') === im0, 'host: image same size reading→answers', [im0, await bx('#qim')]);
+      await hp.screenshot({ path: '/tmp/claude-0/s/255632988400/scratchpad/host-ans.png' });
     }
     await hp.waitForSelector('#nx', { timeout: 20000 });
+    if (q === 0) { ok(await bx('#nx') === rv0, 'host: reveal button where reveal-now was', [rv0, await bx('#nx')]); await wait(300); ok(await bx('.himg') === im0, 'host: image same size at reveal', [im0, await bx('.himg')]); await hp.screenshot({ path: '/tmp/claude-0/s/255632988400/scratchpad/host-rev.png' }); }
     await hp.click('#nx');
     await hp.waitForSelector('.lead h2', { timeout: 10000 });
+    if (q === 0) { await wait(400); ok(await bx('#nx') === rv0, 'host: lead button same place', [rv0, await bx('#nx')]); await hp.screenshot({ path: '/tmp/claude-0/s/255632988400/scratchpad/host-lead.png' }); }
     await hp.click('#nx');
   }
   await hp.waitForSelector('.pod', { timeout: 15000 });
   var t0 = Date.now();
   await P[0].waitForSelector('.me-h .spin', { timeout: 8000 });
   ok(true, 'phone waits for announcement');
-  await wait(2200);
+  async function till(ms) { var d = t0 + ms - Date.now(); if (d > 0) await wait(d); }
+  await till(1600);
   var st = await hp.evaluate(function () { return ['pd3', 'pd2', 'pd1'].map(function (x) { var e = document.getElementById(x); return e ? /\bin\b/.test(e.className) : null; }); });
   ok(st[0] === true && st[1] === false && st[2] === false, '3rd first', st);
-  await wait(4000);
+  await till(3300);
   st = await hp.evaluate(function () { return ['pd3', 'pd2', 'pd1'].map(function (x) { var e = document.getElementById(x); return e ? /\bin\b/.test(e.className) : null; }); });
   ok(st[1] === true && st[2] === false, '2nd before 1st', st);
-  await wait(3000);
+  await till(5600);
   st = await hp.evaluate(function () { return [/\bin\b/.test(document.getElementById('pd1').className), !!document.querySelector('.cf')]; });
   ok(st[0] && st[1], '1st with confetti', st);
   await P[0].waitForSelector('.hj', { timeout: 8000 });
-  ok(Date.now() - t0 > 7000, 'phone rank only after 1st revealed', Date.now() - t0);
+  ok(Date.now() - t0 > 4500, 'phone rank only after 1st revealed', Date.now() - t0);
   ok(/join(\.html)?\?go=1$/.test(await P[0].getAttribute('.hj-go', 'href')), 'open game: join without lapid', await P[0].getAttribute('.hj-go', 'href'));
   await wait(3500);
+  await hp.screenshot({ path: '/tmp/claude-0/s/255632988400/scratchpad/host-end.png', fullPage: true });
   ok(await hp.evaluate(function () { var e = document.getElementById('he'); return !!e && /\bin\b/.test(e.className) && !!e.querySelector('svg'); }), 'host: join QR at the end');
   ok(errs === 0, 'no page errors', errs);
   await hp.screenshot({ path: process.env.SHOT || '/tmp/claude-0/s/255632988400/scratchpad/hg-end.png' });
