@@ -118,6 +118,14 @@ function HnkCur() {
   for (var i = 0; i < HNK_DAYS.length; i++) if (t < HNK_DAYS[i][2]) return i;
   return -1;
 }
+/* כמה נרות דולקים הלילה (משחק חנוכה, 8.99.703): מערב הנר הראשון (HNK_N1 — 4.12 16:30 שעון ישראל)
+   נר נוסף בכל ערב באותה שעה, עד שמונה. מחוץ לחנוכה — שמונה, כמו קודם. */
+var HNK_N1 = Date.UTC(2026, 11, 4, 14, 30);
+function HnkNight() {
+  var t = Date.now();
+  if (t < HNK_N1 || t >= HNK_TO) return 8;
+  return Math.min(8, Math.floor((t - HNK_N1) / 864e5) + 1);
+}
 var INTER_CH = 'אינטראקטיבי';
 function InterOn() {
   if (/[?&]ch=inter(&|$)/.test(location.search)) return true;

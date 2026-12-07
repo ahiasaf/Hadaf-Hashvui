@@ -7,6 +7,16 @@
 <title>משחק חנוכה</title>
 <meta name="theme-color" content="#0B1D3F">
 <meta name="robots" content="noindex">
+<meta property="og:locale" content="he_IL">
+<meta property="og:type" content="website">
+<meta property="og:title" content="משחק חנוכה">
+<meta property="og:url" content="https://hadaf-hashvui.vercel.app/mishak">
+<meta property="og:image" content="https://hadaf-hashvui.vercel.app/mishak-share.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="משחק חנוכה">
+<meta name="twitter:card" content="summary_large_image">
 <!-- ============================================================
      משחק חנוכה בכיתה (8.99.645) — שאלות החידון, כמשחק חי בכיתה.
      ============================================================
@@ -386,7 +396,7 @@ function grD(g) { return g.length > 1 ? g.charAt(0) + '״' + g.charAt(1) : g + '
 function clsD(g, c) { return g.length > 1 ? grD(g) + ' ' + c : grD(g) + c; }
 function fmt(n) { return String(n || 0).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
 
-/* החנוכייה: שמש דולק תמיד, ושמונה נרות לפי ההתקדמות. */
+/* החנוכייה: שמש דולק תמיד, והנרות לפי הלילה של חנוכה (HnkNight ב-data.js). */
 function menorah(lit) {
   var h = '<svg class="men" viewBox="0 0 340 120" aria-hidden="true"><g fill="none" stroke="#D9A53A" stroke-width="6" stroke-linecap="round">' +
     '<path d="M30 52v6c0 26 62 44 140 44s140-18 140-44v-6"/><path d="M66 52v6c0 18 46 32 104 32s104-14 104-32v-6"/>' +
@@ -527,7 +537,7 @@ function host() {
     cs.sort(function (a, b) { return (+a || 99) - (+b || 99) || (a < b ? -1 : 1); });
     var ns = [8, 16].filter(function (x) { return x < NQ; }).concat([NQ]);
     var sh = OPENH ? UI.hgOSetH : UI.hgSetH, sp = H.pm ? UI.hgSetPT : OPENH ? UI.hgOSetP : UI.hgSetP;
-    var h = '<div style="max-width:40rem;margin:4vh auto 0">' + menorah(8) + '<h1 style="margin-top:12px">' + esc(sh) + '</h1>' +
+    var h = '<div style="max-width:40rem;margin:4vh auto 0">' + menorah(HnkNight()) + '<h1 style="margin-top:12px">' + esc(sh) + '</h1>' +
       (sp ? '<p class="sub">' + esc(sp) + '</p>' : '') + srcHtml() +
       '<div class="card">' +
       /* 8.99.692 — איך משחקים: מקרן (כולם צופים בלוח) או בלי מקרן (כל אחד בטלפון שלו). */
@@ -605,7 +615,7 @@ function host() {
     stop(); music(false); SCR = 'lobby';
     var qr = '';
     try { qr = QR.svg(joinUrl(), { color: '#0B1D3F' }); } catch (e) { qr = ''; }
-    paint(menorah(0) + '<h1 style="font-size:clamp(1.8rem,4vw,3.4rem);margin-top:1vh">' + esc(UI.hgJoinH) + '</h1>' + srcHtml() +
+    paint(menorah(HnkNight()) + '<h1 style="font-size:clamp(1.8rem,4vw,3.4rem);margin-top:1vh">' + esc(UI.hgJoinH) + '</h1>' + srcHtml() +
       /* רק הברקוד (אחיאסף) — בלי קוד להקלדה. מתחתיו הכיתה. */
       '<div class="lob">' + (qr ? '<div class="qrb">' + qr + '</div>' : '') + '</div>' +
       (G.op ? '' : '<div class="code"><small>' + esc(clsD(G.g, G.c)) + '</small></div>') +
@@ -841,7 +851,7 @@ function player() {
 
   function enter(err) {
     stop(); LIVE = false;
-    paint('<div style="margin-top:8vh">' + menorah(8) + '<h1 style="margin-top:14px">' + esc(UI.hgTitle) + '</h1>' +
+    paint('<div style="margin-top:8vh">' + menorah(HnkNight()) + '<h1 style="margin-top:14px">' + esc(UI.hgTitle) + '</h1>' +
       '<div class="card"><h3>' + esc(UI.hgPEnter) + '</h3><input class="pin" id="pin" inputmode="numeric" maxlength="5" autocomplete="off" value="' + esc(CODE) + '">' +
       '<button class="big" id="pg" type="button">' + esc(UI.hgPGo) + '</button>' + (err ? '<p class="err">' + esc(err) + '</p>' : '') + '</div></div>');
     $('pg').onclick = function () {
@@ -866,7 +876,7 @@ function player() {
   /* המשחק הכללי — כל אחד מקליד את השם שלו. השרת דוחה שם שכבר במשחק מטלפון אחר. */
   function typeName(err, val) {
     stop(); LIVE = false;
-    paint('<div style="margin-top:6vh">' + menorah(8) + '<h1 style="margin-top:14px">' + esc(UI.hgTitle) + '</h1>' +
+    paint('<div style="margin-top:6vh">' + menorah(HnkNight()) + '<h1 style="margin-top:14px">' + esc(UI.hgTitle) + '</h1>' +
       '<div class="card"><h3>' + esc(UI.hgPType) + '</h3><input class="nmin" id="nm" maxlength="24" autocomplete="off" value="' + esc(val || (ME && ME.n) || '') + '">' +
       '<button class="big" id="ng" type="button">' + esc(UI.hgPTypeGo) + '</button>' + (err ? '<p class="err">' + esc(err) + '</p>' : '') + '</div></div>');
     function go() {
@@ -1007,7 +1017,7 @@ function player() {
   function scr(k) { if (SCRK === k) return false; SCRK = k; clearInterval(TK); return true; }
   function render(d) {
     if (d.ph === 'lobby') {
-      if (scr('l')) paint(head() + '<div class="me-h">' + menorah(0) + '<b style="margin-top:16px">' + esc(UI.hgPIn) + '</b><p>' + esc(d.pm ? UI.hgPWaitT : UI.hgPWait) + '</p>' + srcHtml() + '<span class="spin"></span></div>');
+      if (scr('l')) paint(head() + '<div class="me-h">' + menorah(HnkNight()) + '<b style="margin-top:16px">' + esc(UI.hgPIn) + '</b><p>' + esc(d.pm ? UI.hgPWaitT : UI.hgPWait) + '</p>' + srcHtml() + '<span class="spin"></span></div>');
       return;
     }
     if (d.ph === 'q') {
@@ -1020,7 +1030,7 @@ function player() {
       /* מחכים להכרזה על הלוח (8.99.691) — לא מגלים את המקום לפני שהזוכים הוכרזו. */
       var wait = d.pm ? 0 : (d.te || 0) + POD_MS - sNow();
       if (wait > 0) {
-        if (scr('ew')) paint(head() + '<div class="me-h">' + menorah(8) + '<b style="margin-top:16px">' + esc(UI.hgPodWait) + '</b><span class="spin"></span></div>');
+        if (scr('ew')) paint(head() + '<div class="me-h">' + menorah(HnkNight()) + '<b style="margin-top:16px">' + esc(UI.hgPodWait) + '</b><span class="spin"></span></div>');
         clearTimeout(EW); EW = setTimeout(function () { if (ST) render(ST); }, Math.min(wait, 15000) + 50);
         return;
       }
@@ -1126,7 +1136,7 @@ function player() {
     var t = r.ok === 1 ? UI.hgPRight : r.ok === 0 ? UI.hgPWrong : UI.hgPNoAns;
     paint(head() + (d.ph === 'end' ? '<h1 style="margin-top:4vh">' + esc(UI.hgPEnd) + '</h1>' : d.qi >= 0 && d.nq ? '<div class="ptm"><span>' + esc(tp(UI.hgQn, { i: d.qi + 1, n: d.nq })) + '</span></div>' : '') +
       '<div class="res ' + (d.ph === 'end' ? 'na' : cl) + '">' +
-      (d.ph === 'end' ? menorah(8) : '<b>' + esc(t) + '</b>' + (r.ok === 1 ? '<div class="pp">+' + fmt(r.pts) + '</div>' : '') +
+      (d.ph === 'end' ? menorah(HnkNight()) : '<b>' + esc(t) + '</b>' + (r.ok === 1 ? '<div class="pp">+' + fmt(r.pts) + '</div>' : '') +
         (r.st > 1 ? '<div class="st">' + esc(tp(UI.hgPStreak, { n: r.st })) + '</div>' : '')) +
       '<div class="rk">' + (r.rk ? esc(tp(UI.hgPRank, { r: r.rk, of: r.of })) + ' · ' : '') + esc(tp(UI.hgPts, { p: fmt(r.tot) })) + '</div></div>' +
       (d.pm ? pmHtml(d) : '') +
