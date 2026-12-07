@@ -82,6 +82,15 @@ function srv() {
   await hp.click('#mk');
   await hp.waitForSelector('.qrb svg', { timeout: 15000 });
   var code = await hp.evaluate(function () { return JSON.parse(sessionStorage.getItem('df:hgHostO')).code; });
+  var wa = await hp.getAttribute('#wab', 'href');
+  ok(/^https:\/\/wa\.me\/\?text=/.test(wa) && decodeURIComponent(wa).indexOf('?g=' + code) > 0, 'whatsapp link carries game link', wa);
+  // "גם אני משחק" — המפעיל מצטרף מאותו טלפון
+  await hp.click('#mep');
+  var fr = hp.frameLocator('#mex iframe');
+  await fr.locator('#nm').fill('המפעיל');
+  await fr.locator('#ng').click();
+  await fr.locator('.me-h').waitFor({ timeout: 15000 });
+  ok(true, 'operator joined from same phone');
   var NM = ['יוסי', 'מיכל', 'אבי'], P = [];
   for (var i = 0; i < NM.length; i++) {
     var pc = await ctxOf(pw.devices['iPhone 13']), pp = await pc.newPage();
@@ -93,8 +102,10 @@ function srv() {
     P.push(pp);
   }
   ok((await P[0].textContent('.me-h')).indexOf('הלוח') < 0, 'lobby: no "look at the board"');
-  await hp.waitForFunction(function () { return document.querySelectorAll('#lp span').length === 3; }, null, { timeout: 15000 });
-  await hp.click('#go');
+  await hp.waitForFunction(function () { return document.querySelectorAll('#lp span').length === 4; }, null, { timeout: 15000 });
+  await hp.waitForSelector('#men:not([hidden]):not([disabled])', { timeout: 5000 });
+  await hp.screenshot({ path: '/tmp/claude-0/s/255632988400/scratchpad/pm-me.png' });
+  await hp.click('#men');
   for (var q = 0; q < 3; q++) {
     await P[0].waitForSelector('.pq', { timeout: 15000 });
     var rd = await P[0].textContent('#pb');
@@ -104,15 +115,19 @@ function srv() {
       await P[k].waitForSelector('[data-o]', { timeout: 15000 });
       await P[k].click('[data-o="' + k + '"]');
     }
+    await fr.locator('[data-o="3"]').click({ timeout: 15000 });
     await P[0].waitForSelector('.pmk', { timeout: 20000 });
     ok(true, 'phone shows right answer q' + q);
     var tp = await P[0].$$eval('.pmr', function (a) { return a.length; });
-    ok(tp === 3, 'phone shows leaders q' + q, tp);
+    ok(tp === 4, 'phone shows leaders q' + q, tp);
     if (q === 0) await P[0].screenshot({ path: '/tmp/claude-0/s/255632988400/scratchpad/pm-rev.png' });
-    await hp.waitForSelector('#nx', { timeout: 20000 });
-    await hp.click('#nx');
-    await hp.waitForSelector('.lead h2', { timeout: 10000 });
-    await hp.click('#nx');
+    if (q === 0) { await fr.locator('.pmk').waitFor({ timeout: 20000 }); ok(true, 'operator sees answer in own game'); }
+    await hp.waitForSelector('#nx', { state: 'attached', timeout: 20000 });
+    await hp.waitForSelector('#men:not([hidden])', { timeout: 5000 });
+    await hp.click('#men');
+    await hp.waitForSelector('.lead h2', { state: 'attached', timeout: 10000 });
+    await wait(400);
+    await hp.click('#men');
   }
   var t0 = Date.now();
   await P[1].waitForSelector('.hj', { timeout: 8000 });

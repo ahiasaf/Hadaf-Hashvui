@@ -69,6 +69,14 @@ h1{font-size:1.6rem;font-weight:900;color:var(--gold-l);text-align:center}
 .ppl{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:3vh}
 .ppl span{background:rgba(255,255,255,.14);border-radius:999px;padding:8px 16px;font-weight:800;font-size:clamp(1rem,1.8vw,1.4rem);animation:pop .35s ease-out}
 @keyframes pop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+.hwa{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:2vh}
+.hwa a{text-decoration:none;display:inline-block}
+#mex{position:fixed;inset:0;z-index:40;background:var(--navy);display:flex;flex-direction:column}
+#mex iframe{flex:1;width:100%;border:0}
+.mebar{display:flex;gap:10px;align-items:center;padding:8px 10px calc(env(safe-area-inset-bottom) + 8px);background:rgba(0,0,0,.35)}
+.mebar .big{flex:1;margin:0;padding:12px;font-size:1.05rem}
+.mebar .ghost{padding:10px 12px;font-size:.9rem}
+#meb{position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 10px);z-index:41;width:auto;margin:0}
 .cnt{text-align:center;font-size:clamp(1.2rem,2.4vw,2rem);font-weight:900;margin-top:2vh}
 .hbar{display:flex;align-items:center;justify-content:space-between;gap:16px}
 .hbar .qn{font-weight:900;font-size:clamp(1rem,2vw,1.6rem);opacity:.9}
@@ -363,7 +371,7 @@ function host() {
 
   /* ---------- בחירת כיתה ---------- */
   function setup() {
-    stop(); music(false); hset(null); SCR = 'set';
+    stop(); music(false); hset(null); meOff(); SCR = 'set';
     say(UI.hqLoad);
     get(OPENH ? 'hqg=onq' : 'hqg=cls&' + AUTH0).then(function (d) {
       netOk();
@@ -417,7 +425,7 @@ function host() {
       if (d && d.status === 'nocls') return setPaint(UI.hgNoCls);
       if (d && d.status === 'noqs') return setPaint(UI.hgNoQs);
       if (!d || d.status !== 'ok') throw new Error('bad');
-      hset({ code: d.code, ht: d.ht || '', op: OPENH ? 1 : 0, names: d.names || [], nq: d.nq, g: d.g, c: d.c, j: [] });
+      hset({ code: d.code, ht: d.ht || '', op: OPENH ? 1 : 0, names: d.names || [], nq: d.nq, g: d.g, c: d.c, j: [], pm: H.pm ? 1 : 0 });
       lobby();
     })['catch'](function () { setPaint(UI.hqLoadErr); });
   }
@@ -432,6 +440,10 @@ function host() {
       /* רק הברקוד (אחיאסף) — בלי קוד להקלדה. מתחתיו הכיתה. */
       '<div class="lob">' + (qr ? '<div class="qrb">' + qr + '</div>' : '') + '</div>' +
       (G.op ? '' : '<div class="code"><small>' + esc(clsD(G.g, G.c)) + '</small></div>') +
+      /* 8.99.693 — שליחת הקישור בוואטסאפ, ו"גם אני משחק" במשחק בלי מקרן. */
+      '<div class="hwa">' + (UI.hgWaBtn ? '<a class="ghost" id="wab" target="_blank" rel="noopener" href="https://wa.me/?text=' +
+        encodeURIComponent(tp(UI.hgWaTx, { url: joinUrl() })) + '">' + esc(UI.hgWaBtn) + '</a>' : '') +
+        (G.op && G.pm && !G.me && UI.hgMePlay ? '<button class="ghost" id="mep" type="button">' + esc(UI.hgMePlay) + '</button>' : '') + '</div>' +
       '<div class="cnt" id="lc"></div><div class="ppl" id="lp"></div>' +
       '<div class="hact fix"><button class="big" id="go" type="button" disabled>' + esc(UI.hgStart) + '</button></div>');
     var shown = {};
@@ -449,6 +461,7 @@ function host() {
     /* האיורים — נטענים מראש בזמן שמחכים, כדי שיופיעו מיד בשאלה. */
     imgLoad(function () { (IMG.n || []).forEach(function (n) { var im = new Image(); im.src = imgOf({ n: n }); }); });
     $('go').onclick = function () { ytLoad(); next(); };
+    if ($('mep')) $('mep').onclick = function () { G.me = 1; hset(G); mePlay(); };
     (function poll() {
       get('hqg=hst&' + auth() + '&g=' + G.code).then(function (d) {
         netOk();
@@ -596,7 +609,35 @@ function host() {
     setTimeout(function () { if (c.parentNode) c.parentNode.removeChild(c); }, 6500);
   }
 
+  /* ---------- "גם אני משחק" (8.99.693, בלי מקרן) ----------
+     המשחק של המפעיל נפתח מעל מסך המפעיל (מסגרת לשחקן), ובתחתית — הכפתור של המפעיל
+     שזמין עכשיו (מתחילים / הבא), שלוחץ על הכפתור האמיתי מתחת. "מסך המפעיל" — מסתיר את המשחק. */
+  var MEI = 0;
+  function meOff() { clearInterval(MEI); var x = $('mex'); if (x) x.parentNode.removeChild(x); var b = $('meb'); if (b) b.parentNode.removeChild(b); }
+  function mePlay() {
+    if (!G || !G.code || $('mex')) return;
+    var x = document.createElement('div'); x.id = 'mex';
+    x.innerHTML = '<iframe src="' + esc(joinUrl()) + '" title=""></iframe>' +
+      '<div class="mebar"><button class="ghost" id="meh" type="button">' + esc(UI.hgMeHost) + '</button>' +
+      '<button class="big" id="men" type="button" hidden></button></div>';
+    document.body.appendChild(x);
+    var b = document.createElement('button'); b.id = 'meb'; b.type = 'button'; b.className = 'big'; b.hidden = true;
+    b.textContent = UI.hgMeBack; document.body.appendChild(b);
+    $('meh').onclick = function () { x.hidden = true; b.hidden = false; };
+    b.onclick = function () { x.hidden = false; b.hidden = true; };
+    function host1() { var ids = ['go', 'nx', 'nw']; for (var i = 0; i < ids.length; i++) { var e = $(ids[i]); if (e && $('scr').contains(e)) return e; } return null; }
+    $('men').onclick = function () { var e = host1(); if (e && !e.disabled) e.click(); };
+    clearInterval(MEI);
+    MEI = setInterval(function () {
+      var e = host1(), n = $('men');
+      if (!n) return clearInterval(MEI);
+      n.hidden = !e;
+      if (e) { n.textContent = e.textContent; n.disabled = !!e.disabled; }
+    }, 300);
+  }
+
   /* רענון באמצע משחק — חוזרים לאותו משחק. */
+  if (G && G.code && G.me) mePlay();
   if (G && G.code) {
     get('hqg=hst&' + auth() + '&g=' + G.code).then(function (d) {
       if (!d || d.status !== 'ok') return setup();
