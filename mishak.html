@@ -308,6 +308,7 @@ h1{font-size:1.6rem;font-weight:900;color:var(--gold-l);text-align:center}
   #scr.pr .rest{grid-template-columns:1fr 1fr}
 }
 .host #qb.rd .ready{display:block;position:absolute;left:0;right:0;top:0;margin:0}
+.hsrc{text-align:center;color:var(--gold-l);font-weight:800;font-size:clamp(.95rem,1.8vw,1.3rem);margin:.6vh 0 1vh}
 </style>
 </head>
 <body>
@@ -327,6 +328,8 @@ function tp(t, v) { return String(t || '').replace(/\{(\w+)\}/g, function (m, k)
 function ls(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
 function lset(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
 function lj(k) { try { return JSON.parse(ls(k) || 'null'); } catch (e) { return null; } }
+/* 8.99.701 — מקור השאלות, בהתחלה (אחיאסף). */
+function srcHtml() { return UI.hgSrc ? '<p class="hsrc">' + esc(UI.hgSrc) + '</p>' : ''; }
 function each(sel, fn) { var L = document.querySelectorAll(sel); for (var i = 0; i < L.length; i++) fn(L[i]); }
 function take(map) {
   for (var k in (map || {})) {
@@ -519,7 +522,7 @@ function host() {
     var ns = [8, 16].filter(function (x) { return x < NQ; }).concat([NQ]);
     var sh = OPENH ? UI.hgOSetH : UI.hgSetH, sp = H.pm ? UI.hgSetPT : OPENH ? UI.hgOSetP : UI.hgSetP;
     var h = '<div style="max-width:40rem;margin:4vh auto 0">' + menorah(8) + '<h1 style="margin-top:12px">' + esc(sh) + '</h1>' +
-      (sp ? '<p class="sub">' + esc(sp) + '</p>' : '') +
+      (sp ? '<p class="sub">' + esc(sp) + '</p>' : '') + srcHtml() +
       '<div class="card">' +
       /* 8.99.692 — איך משחקים: מקרן (כולם צופים בלוח) או בלי מקרן (כל אחד בטלפון שלו). */
       '<h3>' + esc(UI.hgModeH) + '</h3><div class="hmode">' +
@@ -596,7 +599,7 @@ function host() {
     stop(); music(false); SCR = 'lobby';
     var qr = '';
     try { qr = QR.svg(joinUrl(), { color: '#0B1D3F' }); } catch (e) { qr = ''; }
-    paint(menorah(0) + '<h1 style="font-size:clamp(1.8rem,4vw,3.4rem);margin-top:1vh">' + esc(UI.hgJoinH) + '</h1>' +
+    paint(menorah(0) + '<h1 style="font-size:clamp(1.8rem,4vw,3.4rem);margin-top:1vh">' + esc(UI.hgJoinH) + '</h1>' + srcHtml() +
       /* רק הברקוד (אחיאסף) — בלי קוד להקלדה. מתחתיו הכיתה. */
       '<div class="lob">' + (qr ? '<div class="qrb">' + qr + '</div>' : '') + '</div>' +
       (G.op ? '' : '<div class="code"><small>' + esc(clsD(G.g, G.c)) + '</small></div>') +
@@ -998,7 +1001,7 @@ function player() {
   function scr(k) { if (SCRK === k) return false; SCRK = k; clearInterval(TK); return true; }
   function render(d) {
     if (d.ph === 'lobby') {
-      if (scr('l')) paint(head() + '<div class="me-h">' + menorah(0) + '<b style="margin-top:16px">' + esc(UI.hgPIn) + '</b><p>' + esc(d.pm ? UI.hgPWaitT : UI.hgPWait) + '</p><span class="spin"></span></div>');
+      if (scr('l')) paint(head() + '<div class="me-h">' + menorah(0) + '<b style="margin-top:16px">' + esc(UI.hgPIn) + '</b><p>' + esc(d.pm ? UI.hgPWaitT : UI.hgPWait) + '</p>' + srcHtml() + '<span class="spin"></span></div>');
       return;
     }
     if (d.ph === 'q') {

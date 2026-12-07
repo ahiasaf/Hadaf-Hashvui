@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 328;
+var SCRIPT_VERSION = 329;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -23927,6 +23927,8 @@ function hqgOpenJoin_(G, code, nm, tok) {
     return { status: 'ok', i: N.length - 1, n: nm };
   } finally { lk.releaseLock(); }
 }
+/* סדר השאלות במשחק = הסדר ברשימה בניהול (קודם הקלות, בסוף הקשות); N הראשונות. */
+function hqgSeq_(n) { var r = []; for (var i = 0; i < n; i++) r.push(i); return r; }
 function hqgRoute_(P) {
   var op = String(P.hqg || ''), code = String(P.g || '').replace(/\D/g, '').slice(0, 6);
   if (op === 'bdn') return { status: 'ok', np: hqPubQs_().length };
@@ -23934,7 +23936,7 @@ function hqgRoute_(P) {
   if (op === 'onew') {
     var OQ = hqPubQs_(), OIDS = hqQs_().map(function (y) { return y.id; });
     if (!OQ.length) return { status: 'noqs' };
-    var onq = Math.max(1, Math.min(OQ.length, +P.n || OQ.length)), oord = hqgShuf_(OQ.length).slice(0, onq), oc = '';
+    var onq = Math.max(1, Math.min(OQ.length, +P.n || OQ.length)), oord = hqgSeq_(onq) /* 8.99.701 — לפי הסדר ברשימת השאלות, לא אקראי (אחיאסף) */, oc = '';
     for (var ot = 0; ot < 20; ot++) { oc = String(10000 + Math.floor(Math.random() * 90000)); if (!hqgC_().get('hqg:' + oc)) break; }
     var ht = Utilities.getUuid().replace(/-/g, '').slice(0, 20);
     var OG = { op: 1, ht: ht, names: [], ph: 'lobby', qi: -1, t0: 0, pm: +P.pm === 1 ? 1 : 0,
@@ -23958,7 +23960,7 @@ function hqgRoute_(P) {
       var Qs = hqPubQs_(), AIDS = hqQs_().map(function (y) { return y.id; });
       if (!names.length) return { status: 'nocls' };
       if (!Qs.length) return { status: 'noqs' };
-      var nq = Math.max(1, Math.min(Qs.length, +P.n || Qs.length)), ord = hqgShuf_(Qs.length).slice(0, nq), nc = '';
+      var nq = Math.max(1, Math.min(Qs.length, +P.n || Qs.length)), ord = hqgSeq_(nq), nc = '';
       for (var t = 0; t < 20; t++) { nc = String(10000 + Math.floor(Math.random() * 90000)); if (!hqgC_().get('hqg:' + nc)) break; }
       var G0 = { g: g, c: c, names: names, ph: 'lobby', qi: -1, t0: 0, pm: +P.pm === 1 ? 1 : 0,
         qs: ord.map(function (x) { var q = Qs[x]; return { q: q.q, a: q.a, k: q.k, img: q.img || '', n: AIDS.indexOf(q.id) + 1 }; }),
