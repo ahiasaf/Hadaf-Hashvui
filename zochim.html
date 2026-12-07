@@ -299,7 +299,6 @@ function coGroups() {
     g.ok = ok;
     /* 8.99.570 (אחיאסף): לרכז נשלחת רק המודעה. כל השאר — באחריות התלמיד, באפליקציה; רק לזוכה בלי
        אפליקציה (או בלי טלפון) — גם השובר לרכז. בלי וואטסאפ "זכה" לרכז ובלי וואטסאפ לזוכה. */
-    g.ad = R0.some(function (x) { return !x.cad; });
     g.wa = false;
     g.kid = [];
     /* בהגרלות קודמות — רק שובר ששויך מאז שהמעקב קיים (20.11), לא שוברים ישנים שנשלחו ביד. */
@@ -314,7 +313,15 @@ function coGroups() {
     g.pk = ok ? pd : [];
     g.vno = g.vno.concat(ok ? [] : pd);
     g.wm = g.W.filter(function (x) { var o = wmOf(x); return o && o.to !== 'n' && !o.sent; });
-    g.open = g.wi === 0 ? !!(g.ad || g.wa || g.kid.length || g.vch.length || g.vno.length || g.pk.length || g.wm.length) : !!(g.vch.length || g.vno.length || g.pk.length || g.wm.length);
+    /* מקור אחד (8.99.714): הזוכים שבכרטיס (g.S) הם גם הזוכים במודעה (g.A). עד עכשיו המודעה לקחה רק את
+       ההגרלה האחרונה, והכרטיס הראה גם זוכים משבועות קודמים שיש להם הודעה — ולכן לא התאימו.
+       אותו תלמיד שזכה פעמיים — פעמיים ברשימה (שתי זכיות), פעם אחת במודעה. */
+    g.S = g.W.filter(function (x) { return coShow(x, g); });
+    g.A = g.S.filter(coLive);
+    /* מה שפותח את הכרטיס בשביל המודעה — רק זוכה מההגרלה האחרונה או מתקופת הודעת הזכייה (wmOf), שלא קיבל מודעה.
+       כך כרטיסים ישנים (מלפני שהמודעה נרשמה) לא נפתחים מחדש. */
+    g.ad = g.A.some(function (x) { return !x.cad && (x._wi === 0 || !!wmOf(x)); });
+    g.open = g.wi === 0 ? !!(g.ad || g.wa || g.kid.length || g.vch.length || g.vno.length || g.pk.length || g.wm.length) : !!(g.ad || g.vch.length || g.vno.length || g.pk.length || g.wm.length);
     CO_G[g.k] = g;
   });
   return G;
@@ -383,8 +390,8 @@ function wmToL(o) { return o.to === 's' ? UI.wmToS : o.to === 'd' ? UI.wmToD : o
 function coKidKey(x) { return x.rid + '|' + x.code + '|kid'; }
 function coGHtml(g) {
   var c = g.co, kq = esc(g.k).replace(/'/g, ''), b = '';
+  if (g.open && g.ad) b += '<button type="button" onclick="coAdG(\'' + kq + '\')">' + esc(UI.zchCoAd) + '</button>';
   if (g.open && g.wi === 0) {
-    if (g.ad) b += '<button type="button" onclick="coAdG(\'' + kq + '\')">' + esc(UI.zchCoAd) + '</button>';
     if (g.wa) b += '<a class="wa" target="_blank" rel="noopener" onclick="coWaG(\'' + kq + '\')" href="' +
       esc('https://wa.me/' + waNum(c.ph) + '?text=' + encodeURIComponent(coGTx(g))) + '">' + esc(tp(UI.rafWaCo, { name: c.n })) + '</a>';
   }
@@ -392,7 +399,7 @@ function coGHtml(g) {
   return '<div class="cg' + (g.open ? '' : ' done') + '"><div class="cgh"><b>' + esc(g.inst) + '</b>' +
     (g.open ? '' : '<i aria-hidden="true">✓</i>') + '</div>' +
     '<div class="cgs">' + esc(sub) + '</div>' +
-    '<ul class="cgw">' + g.W.filter(function (x) { return coShow(x, g); }).map(function (x) { return coXHtml(x, g); }).join('') + '</ul>' +
+    '<ul class="cgw">' + g.S.map(function (x) { return coXHtml(x, g); }).join('') + '</ul>' +
     (b ? '<div class="cob">' + b + '</div>' : '') + '</div>';
 }
 /* בכרטיס: הזוכים של ההגרלה של הכרטיס, ומהגרלות קודמות — רק מי שיש לו הודעה או פעולה. */
@@ -450,7 +457,7 @@ function coGTx(g) {
 }
 /* נשלח — לכל זוכה בכרטיס, ואז טעינה מחדש (הכרטיס יורד כששניהם נשלחו). */
 function coGMark(g, k) {
-  var R = g.R0.filter(function (x) { return !(k === 'ad' ? x.cad : x.cwa); });
+  var R = (k === 'ad' ? g.A : g.R0).filter(function (x) { return !(k === 'ad' ? x.cad : x.cwa); });
   Promise.all(R.map(function (x) {
     return coCall({ raffle: 'cosent', rid: x.rid, code: x.key || x.code, k: k }).then(function (d) {
       if (d && d.at) x[k === 'ad' ? 'cad' : 'cwa'] = d.at;
@@ -467,7 +474,10 @@ function coWaG(k) {
 function coAdG(k) {
   var g = CO_G[k];
   if (!g || typeof adMake !== 'function') return;
-  var R = g.R0, ps = {};
+  /* אותה רשימה של הכרטיס; תלמיד שזכה פעמיים — פעם אחת במודעה (לפי השם: מה שמודפס במודעה). */
+  var R = [], one = {}, ps = {};
+  g.A.forEach(function (x) { var k = String(x.name || '').replace(/\s+/g, ' ').trim() || x.rid + '|' + x.code; if (!one[k]) { one[k] = 1; R.push(x); } });
+  if (!R.length) return;
   R.forEach(function (x) { ps[x.p || ''] = 1; });
   var p1 = Object.keys(ps).length === 1 ? R[0].p : '', p = p1 ? przNm(p1) + (UI['przS_' + p1] ? ' · ' + UI['przS_' + p1] : '') : '';
   var ic = R[0].ic || R[0].code;

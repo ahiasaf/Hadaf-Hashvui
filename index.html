@@ -3304,7 +3304,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.712';
+var APP_VERSION = '8.99.715';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -14951,7 +14951,7 @@ function vtCpTx(vid) {
 }
 function vtHtml(L) {
   var h = '';
-  /* HappyGift (8.99.705): ההזמנה האוטומטית נעצרה / אין תקציב — בניהול ← ההגרלה. */
+  /* HappyGift (8.99.706): ההזמנה האוטומטית נעצרה / אין תקציב — בניהול ← ההגרלה. */
   if (L.hg) h += '<div class="adm-card hot-sec" id="hot-hg" style="margin-bottom:11px"><h4>' + esc(UI.hgH) + '</h4>' +
     (L.hg.stop ? '<p>' + esc(fill(UI.hgStopH, { w: L.hg.stop.why || '' })) + '</p>' : '') +
     (L.hg.nobud ? '<p>' + esc(fill(UI.hgNoBudH, { m: L.hg.nobud.m || '' })) + '</p>' : '') + '</div>';
@@ -17560,7 +17560,7 @@ function hgStockGo(u) {
     hgListGo();
   }, function () { HG.busy = false; HG.msg = hgSay(null); hgListGo(); });
 }
-/* האוטומציה (8.99.705): הפעלה עכשיו · המשך אחרי עצירה · הטענה ליתרה. */
+/* האוטומציה (8.99.706): הפעלה עכשיו · המשך אחרי עצירה · הטענה ליתרה. */
 function hgAutoGo(op) {
   if (HG.busy) return;
   var q = { op: op };

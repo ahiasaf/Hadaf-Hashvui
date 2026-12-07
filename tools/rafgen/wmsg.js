@@ -56,11 +56,11 @@ ok(JSON.stringify(L.n) === JSON.stringify({ all: 7, p: 5, v: 1, w: 1, s: 4, d: 1
 // הנוסח לפי המצב
 var base = 'https://x/';
 function tx(o) { return dc.T(o, base); }
-ok(tx(by.g1) === dc.U.wmS1.split('{שם}').join('פ0').split('{קישור}').join(base + 'hagrala?ct=' + by.g1.ct), 'state 1 text', tx(by.g1));
+ok(tx(by.g1) === dc.U.wmS1.split('{שם}').join('פ0').split('{קישור}').join(base + 'hagrala?ct=' + by.g1.ct) + '\n\n' + dc.U.wmFrom, 'state 1 text', tx(by.g1));
 ok(tx(by.g2).indexOf(dc.U.przN_pizza) > 0 && tx(by.g2).indexOf('hagrala?ct=' + by.g2.ct) > 0 && tx(by.g2).indexOf('PZ-9') < 0, 'state 2 text: link, no code', tx(by.g2));
 ok(tx(by.g3).indexOf(dc.U.przN_book) > 0 && tx(by.g3).indexOf('http') < 0, 'state 3 text: no link', tx(by.g3));
 ok(tx(by.g4).indexOf('רכז לפיד') === 5 && tx(by.g4).indexOf(by.g4.name) > 0, 'coordinator text', tx(by.g4));
-ok(tx(by.g7) === dc.U.wmD1.split('{שם}').join('ח').split('{קישור}').join(base + 'hagrala?ct=' + by.g7.ct), 'parent text', tx(by.g7));
+ok(tx(by.g7) === dc.U.wmD1.split('{שם}').join('ח').split('{קישור}').join(base + 'hagrala?ct=' + by.g7.ct) + '\n\n' + dc.U.wmFrom, 'parent text', tx(by.g7));
 var Gd = raf({ raffle: 'wmsgo', key: 'k', rid: 'R9', code: 'g7' });
 ok(Gd.w && Gd.w.to === 'd' && /הורה/.test(c.rafRead_().c(c.rafLn_(c.rafRead_(), c.rafById_(c.rafRead_(), 'R9'), 'g7'), 'הודעת זכייה')), 'parent send marked', Gd);
 ok(/^c[0-9a-f]{24}$/.test(by.g1.ct), 'personal link token');
@@ -93,5 +93,6 @@ ok(L2.list.filter(function (o) { return o.code === 'g3'; })[0].to === 'c', 'sent
 raf({ raffle: 'wseen', id: 'DWA1', rid: 'R9' });
 var L3 = raf({ raffle: 'wmsg', key: 'k' });
 ok(!L3.list.some(function (o) { return o.code === 'g1'; }), 'sent then saw the win → no button', L3.list.map(function (o) { return o.code; }));
+ok(/\n\n/.test(dc.T({ to: 'c', st: 'p', name: 'א ב', first: 'א', inst: 'י', co: { n: 'ר' }, ct: 'x' }, base)) && dc.T({ to: 'c', st: 'w', name: 'א', co: { n: 'ר' } }, base).slice(-dc.U.wmFrom.length) === dc.U.wmFrom, 'coord sender line');
 console.log(n - fails + '/' + n + ' passed');
 process.exit(fails ? 1 : 0);
