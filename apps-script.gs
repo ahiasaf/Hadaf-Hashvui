@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 339;
+var SCRIPT_VERSION = 340;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -11714,29 +11714,42 @@ function pairHist_(P0) {
   /* מפתח הבן: מזהה היעד שלו, ובן שאינו מוכר — ההורה + הטלפון שבשורה. */
   var keyOf = function (c, r) {
     var W = pairWho_(P, kids, c, r);
-    if (W) return { k: 'K:' + W.kid, par: W.par };
+    if (W) return { k: 'K:' + W.kid, par: W.par, W: W };
     if (c(r, 'דיווח') !== 'ההורה') return null;
     var pa = P.alias[c(r, 'מזהה')] || c(r, 'מזהה');
-    return { k: 'P:' + (P.target[pa] || pa) + '|' + phKey_(c(r, 'טלפון השותף') || (ppl[pa] && ppl[pa].parPhone)), par: P.target[pa] || pa };
+    return { k: 'P:' + (P.target[pa] || pa) + '|' + phKey_(c(r, 'טלפון השותף') || (ppl[pa] && ppl[pa].parPhone)), par: P.target[pa] || pa,
+             W: { kid: '', par: P.target[pa] || pa } };
   };
   var want = K.map(function (k) {
     var o = { 'מזהה': id, 'דיווח': 'ההורה', 'טלפון השותף': String(k && k[0] || ''), 'שם השותף': String(k && k[1] || '') };
     var x = keyOf(function (r, n) { return o[n] || ''; }, null);
     return x ? x.k : '';
   });
-  var res = want.map(function (k) { return { ok: /^K:/.test(k) ? 1 : 0, g: {}, p: {}, a: {} }; });
+  var res = want.map(function (k) { return { ok: /^K:/.test(k) ? 1 : 0, g: {}, p: {}, a: {}, y: {} }; });
   var sh = sheet_('זוגות');
   var v = sh && sh.getLastRow() > 1 ? sh.getDataRange().getDisplayValues() : [], ix = {};
   if (v.length) for (var h = 0; h < v[0].length; h++) ix[String(v[0][h]).trim()] = h;
   var c = function (rw, n) { return ix[n] === undefined ? '' : String(rw[ix[n]] || '').trim(); };
+  /* **החידון הוא הדלת** (8.99.719, אחיאסף): הענקה שעוד לא עומדת בכלל של dadQzOk_
+     (הבן לא למד, ואף אחד לא ענה על החידון) — `z`: "ממתין לחידון", לא "ניתן ✓". */
+  var zms = v.length ? pairMs_(sh, v) : [], zQ = null, zL = null;
+  var cn = function (x) { var a2 = P.alias[x] || x; return a2 ? P.target[a2] || a2 : ''; };
+  var pass = function (x, r, i) {
+    if (!(zms[i] >= DADQZ_FROM_) || c(r, PAUTO_COL_) === 'כן') return true;
+    if (!zQ) { zQ = quizBest_(P.alias, P.target); zL = dadKidMap_(lrnRows_(), cn); }
+    return dadQzOk_(zQ, x.W, rafKey_(c(r, 'מסלול')), c(r, 'דף'), zms[i], false, zL, cn);
+  };
   for (var i = 1; i < v.length; i++) {
     var r = v[i], rep = c(r, 'דיווח'), okv = c(r, 'אושר'), tag = c(r, 'מסלול') + '|' + c(r, 'שבוע');
     if (rep !== 'ההורה' && okv === 'לא') continue;
     var x = keyOf(c, r);
     if (!x) continue;
+    var hit = want.some(function (k) { return k && x.k === k; });
+    var yes = hit && (rep === 'ההורה' || okv === 'כן') && pass(x, r, i);
     want.forEach(function (k, j) {
       if (!k || x.k !== k) return;
       var g = res[j].g;
+      if (yes) res[j].y[tag] = 1;
       if (rep === 'ההורה') g[tag] = g[tag] === 1 || x.par === meC ? 1 : 2;
       /* כרטיס אוטומטי של ההורה הזה, מהשבוע שעבר והלאה — להודעה בבית. */
       if (rep === 'ההורה' && x.par === meC && c(r, PAUTO_COL_) === 'כן' && (parseInt(c(r, 'שבוע'), 10) || 0) >= W0 - 1) res[j].a[tag] = 1;
@@ -11746,7 +11759,8 @@ function pairHist_(P0) {
   }
   out.kids = res.map(function (x) {
     return { ok: x.ok, g: Object.keys(x.g).map(function (t) { return [t, x.g[t]]; }),
-             p: Object.keys(x.p).filter(function (t) { return !x.g[t]; }), a: Object.keys(x.a) };
+             p: Object.keys(x.p).filter(function (t) { return !x.g[t]; }), a: Object.keys(x.a),
+             z: Object.keys(x.g).filter(function (t) { return !x.y[t]; }) };
   });
   return out;
 }

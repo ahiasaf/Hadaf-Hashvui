@@ -107,6 +107,22 @@ quiz('DH', BASE, '2/5');
 ok((calc().KH || {}).f === 1, 'then dad quiz → counts');
 ok(c.dadQzCnt_().kids === 1, 'count unchanged');
 
+// ט — בית ההורה (?pairHist): "ממתין לחידון" עד שעונים, ואז ✓ (8.99.719).
+join('KI', 'תלמיד', 'יאיר', '0001000009', '0002000009', 'צבי');
+join('DI', 'הורה', 'צבי', '0002000009', '0001000009', 'יאיר');
+give('DI', '0001000009', 'יאיר');
+var tag = 'taanit|' + W0;
+function hist(pid, ph) { c.CacheService.getScriptCache().removeAll(['pau:' + pid]); return c.pairHist_({ pairHist: pid, k: JSON.stringify([[ph, '']]) }).kids[0]; }
+var h1 = hist('DI', '0001000009');
+ok(h1 && h1.g.some(function (x) { return x[0] === tag; }) && h1.z.indexOf(tag) >= 0, 'parent home: given, waiting for quiz', h1);
+quiz('DI', BASE, '3/5');
+var h2 = hist('DI', '0001000009');
+ok(h2 && h2.z.indexOf(tag) < 0, 'parent home: after quiz → ✓', h2);
+var h3 = hist('DG', '0001000007');
+ok(h3 && h3.z.indexOf(tag) < 0, 'parent home: kid learned → ✓ without quiz', h3);
+var h4 = hist('DA', '0001000001');
+ok(h4 && h4.z.indexOf(tag) < 0, 'parent home: old mark → ✓', h4);
+
 // ח — בן שלומד לבד לא נוגע (כרטיס על הלימוד, בלי אבא): אין שורת זוגות.
 console.log(n + ' בדיקות, ' + fails + ' נכשלו');
 process.exit(fails ? 1 : 0);

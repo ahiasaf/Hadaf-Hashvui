@@ -4145,14 +4145,17 @@ function parTkDraw() {
   var Q = PAIR_UI.queued(), busy = PAIR_UI.busy(), lw = +PTK.lw || 0;
   var h = '';
   L.forEach(function (kd, j) {
-    var K = (PTK.kids || [])[j] || { g: [], p: [] }, g = {}, pd = {}, mine = 0, past = 0;
+    var K = (PTK.kids || [])[j] || { g: [], p: [] }, g = {}, pd = {}, zq = {}, mine = 0, past = 0;
     (K.g || []).forEach(function (x) { g[x[0]] = x[1]; if (x[1] === 1) mine++; });
+    /* ניתן, אבל עוד אין חידון (והבן לא למד) — "ממתין לחידון", לא ✓ (8.99.719). */
+    (K.z || []).forEach(function (t) { zq[t] = 1; });
     (K.p || []).forEach(function (t) { pd[t] = 1; });
     var row = function (w) {
       var tag = tr + '|' + (w + 1), qk = tag + '|' + (kd.phone || ''), st;
       var d = '<span class="ptk-d">' + esc(parTkFill(P.tkParDaf, { daf: LDafName(tr, w) || LDaf(tr, w) })) + '</span>';
       var give = '<button type="button" class="ptk-b" onclick="parTkGive(' + j + ',' + w + ')">' + esc(P.tkParGive) + '</button>';
-      if (g[tag]) st = '<span class="ptk-ok">' + esc(P.tkParOk) + '</span>';
+      if (g[tag] && zq[tag] && P.tkParQz) st = '<span class="ptk-w">' + esc(P.tkParQz) + '</span>';
+      else if (g[tag]) st = '<span class="ptk-ok">' + esc(P.tkParOk) + '</span>';
       else if (Q[qk] && !busy && !PTK_GO[qk]) st = '<button type="button" class="ptk-b" onclick="parTkRetry()">' + esc(P.tkParRetry) + '</button>';
       else if (Q[qk] || PTK_V[qk]) st = '<span class="ptk-s">' + esc(P.tkParSend) + '</span>';
       else if (pd[tag]) st = '<span class="ptk-w">' + esc(P.tkParWait) + give + '</span>';
