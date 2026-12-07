@@ -352,7 +352,8 @@ function wmLoad() {
     if (!d || d.status !== 'ok') return;
     WMM = {};
     d.list.concat(d.none).forEach(function (o) { WMM[o.rid + '|' + o.code] = o; });
-    wmCount(); draw();
+    for (var q in WMQ) if (WMM[q] && !WMM[q].sent) WMM[q].sent = new Date().toISOString();
+    wmCount(); draw(); wmFlush();
   }, function () {});
 }
 function wmCount() {
@@ -361,30 +362,48 @@ function wmCount() {
   WMN = n;
 }
 function wmOf(x) { return WMM ? WMM[x.rid + '|' + (x.key || x.code)] || null : null; }
+/* הוואטסאפ נפתח מיד בלחיצה (קישור רגיל — בלי חלון ריק שמחכה לשרת, 8.99.716). הסימון יוצא ברקע,
+   ועד שהשרת אישר — נשמר במכשיר (df:wmQ) ויוצא שוב בטעינה הבאה. */
+var WMQ = {};
+try { WMQ = JSON.parse(localStorage.getItem('df:wmQ') || '{}') || {}; } catch (e) { WMQ = {}; }
+function wmQSave() { try { localStorage.setItem('df:wmQ', JSON.stringify(WMQ)); } catch (e) {} }
+function wmW(o, to) {
+  var w = {}; for (var x in o) w[x] = o[x];
+  if (to === 'c' && o.co) w.to = 'c';
+  return w;
+}
+function wmUrl(o, to) {
+  var w = wmW(o, to), ph = w.to === 'c' ? w.co.ph : w.ph;
+  return 'https://wa.me/' + waNum(ph) + '?text=' + encodeURIComponent(WmText(w, location.origin + '/'));
+}
 function wmGo(k, to) {
   var o = WMM && WMM[k];
-  if (!o || WMGO[k]) return;
-  var win = window.open('', '_blank');
-  WMGO[k] = 1; draw();
-  coCall({ raffle: 'wmsgo', rid: o.rid, code: o.code, to: to || '' }).then(function (d) {
-    delete WMGO[k];
-    if (d && d.status === 'ok' && d.w) {
-      var w = d.w, ph = w.to === 'c' ? w.co.ph : w.ph;
-      var url = 'https://wa.me/' + waNum(ph) + '?text=' + encodeURIComponent(WmText(w, location.origin + '/'));
-      if (win) win.location.href = url; else location.href = url;
-      o.sent = w.sent || o.sent || new Date().toISOString(); o.to = w.to;
-    } else {
-      if (win) win.close();
-      if (d && d.status === 'ok' && d.out) { delete WMM[k]; SayMsg(UI.wmOut); }
-      else SayMsg((d && d.message) || UI.wmErr);
-    }
-    wmCount(); draw();
-  }, function () { delete WMGO[k]; if (win) win.close(); SayMsg(UI.wmErr); draw(); });
+  if (!o) return;
+  if (!o.sent) { o.sent = new Date().toISOString(); WMQ[k] = { rid: o.rid, code: o.code, to: to || '' }; wmQSave(); }
+  if (to === 'c' && o.co) o.to = 'c';
+  setTimeout(function () { wmCount(); draw(); wmFlush(); }, 300);
 }
+function wmFlush() {
+  Object.keys(WMQ).forEach(function (k) {
+    var q = WMQ[k];
+    if (WMGO[k]) return;
+    WMGO[k] = 1;
+    coCall({ raffle: 'wmsgo', rid: q.rid, code: q.code, to: q.to || '' }).then(function (d) {
+      delete WMGO[k];
+      if (!d || d.status !== 'ok') return;
+      delete WMQ[k]; wmQSave();
+      var o = WMM && WMM[k];
+      if (o && d.w && d.w.sent) o.sent = d.w.sent;
+    }, function () { delete WMGO[k]; });
+  });
+}
+document.addEventListener('visibilitychange', function () {
+  if (document.visibilityState === 'visible' && WMM) { wmFlush(); wmLoad(); }
+});
 function wmBtn(o) {
   var k = esc(o.rid + '|' + o.code).replace(/'/g, ''), lbl = UI.wmSend + ' · ' + wmToL(o);
-  return '<button type="button" class="wa ic' + (o.sent ? ' sent' : '') + '"' + (WMGO[o.rid + '|' + o.code] ? ' disabled' : '') + ' aria-label="' + esc(lbl) +
-    '" title="' + esc(lbl) + '" onclick="wmGo(\'' + k + '\')">' + WA_SVG + '</button>';
+  return '<a class="wa ic' + (o.sent ? ' sent' : '') + '" target="_blank" rel="noopener" aria-label="' + esc(lbl) +
+    '" title="' + esc(lbl) + '" onclick="wmGo(\'' + k + '\')" href="' + esc(wmUrl(o)) + '">' + WA_SVG + '</a>';
 }
 function wmToL(o) { return o.to === 's' ? UI.wmToS : o.to === 'd' ? UI.wmToD : o.to === 'c' ? tp(UI.wmToC, { n: (o.co && o.co.n) || '' }) : UI.wmNoneH; }
 function coKidKey(x) { return x.rid + '|' + x.code + '|kid'; }
@@ -445,8 +464,8 @@ function coMoreHtml(x) {
   if (v && v.st !== 'used' && !lk.length) b += '<select onchange="coSwap(' + a + ',this)"><option value="">' + esc(UI.rafPrzSwap) + '</option>' +
     PRZK.filter(function (k) { return k !== (v.p || x.p); }).map(function (k) { return '<option value="' + k + '">' + esc(przNm(k)) + '</option>'; }).join('') + '</select>';
   var wm = wmOf(x);
-  if (wm && (wm.to === 's' || wm.to === 'd') && wm.co) b += '<button type="button" onclick="wmGo(\'' + esc(wm.rid + '|' + wm.code).replace(/'/g, '') +
-    '\',\'c\')">' + esc(tp(UI.wmSendCo, { n: wm.co.n || '' })) + '</button>';
+  if (wm && (wm.to === 's' || wm.to === 'd') && wm.co) b += '<a target="_blank" rel="noopener" onclick="wmGo(\'' + esc(wm.rid + '|' + wm.code).replace(/'/g, '') +
+    '\',\'c\')" href="' + esc(wmUrl(wm, 'c')) + '">' + esc(tp(UI.wmSendCo, { n: wm.co.n || '' })) + '</a>';
   return '<details class="cm"><summary>' + esc(UI.zchMore) + '</summary><span class="co">' + esc(vs) + '</span>' +
     (b ? '<span class="cob">' + b + '</span>' : '') + '</details>';
 }

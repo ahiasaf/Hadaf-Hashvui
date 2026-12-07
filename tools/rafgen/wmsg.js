@@ -94,5 +94,17 @@ raf({ raffle: 'wseen', id: 'DWA1', rid: 'R9' });
 var L3 = raf({ raffle: 'wmsg', key: 'k' });
 ok(!L3.list.some(function (o) { return o.code === 'g1'; }), 'sent then saw the win → no button', L3.list.map(function (o) { return o.code; }));
 ok(/\n\n/.test(dc.T({ to: 'c', st: 'p', name: 'א ב', first: 'א', inst: 'י', co: { n: 'ר' }, ct: 'x' }, base)) && dc.T({ to: 'c', st: 'w', name: 'א', co: { n: 'ר' } }, base).slice(-dc.U.wmFrom.length) === dc.U.wmFrom, 'coord sender line');
+// נפתח קישור הזכייה (ct) — יורד מהרשימה; "ראה שזכה" לא נכתב (8.99.716)
+var g4 = L3.list.filter(function (o) { return o.code === 'g4'; })[0];
+ok(g4 && g4.ct, 'g4 still listed with token');
+ok(raf({ raffle: 'wseen', id: 'co', ct: 'c' + new Array(25).join('0'), rid: 'R9' }).status === 'denied', 'wrong token → denied');
+var S4 = raf({ raffle: 'wseen', id: 'co', ct: g4.ct, rid: 'R9' });
+ok(S4.status === 'ok' && S4.ws.R9, 'link opened → marked', S4);
+var L4 = raf({ raffle: 'wmsg', key: 'k' });
+ok(!L4.list.some(function (o) { return o.code === 'g4'; }), 'link opened → off the list');
+ok(L4.list.some(function (o) { return o.code === 'g2'; }), 'others stay');
+var T4 = c.rafRead_(), rw = -1;
+for (var r = 1; r < T4.rows.length; r++) if (T4.c(r, 'מקום') === 'g4') rw = r;
+ok(!T4.c(rw, 'ראה שזכה') && T4.c(rw, c.WM_OPEN_COL_), '"seen" column untouched, opened column set');
 console.log(n - fails + '/' + n + ' passed');
 process.exit(fails ? 1 : 0);

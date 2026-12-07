@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 336;
+var SCRIPT_VERSION = 337;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -13004,8 +13004,10 @@ function rafPrzAutoAll_() {
 }
 /* ?raffle=wseen&id=&rid=a,b — הזוכה ראה שזכה (8.99.551): הבאנר בבית, הכפתור לשובר או מסך הפרס.
    כמו vseen — רק הזוכה עצמו (לא ההורה), לפי המזהים. נכתב פעם אחת, "ראה שזכה" בשורת ההגרלה. */
+/* הורה או קישור הזכייה (ct) — "נפתח הקישור" (WM_OPEN_COL_): הזכייה הגיעה למשפחה, ההודעה הידנית כבר לא נדרשת (8.99.716).
+   "ראה שזכה" — רק הזוכה עצמו באפליקציה, כמו קודם. */
 function rafWSeen_(P) {
-  if (String(P.role || '') === 'dad') return { status: 'denied' };
+  var col = String(P.role || '') === 'dad' || /^c[0-9a-f]{24}$/.test(String(P.ct || '')) ? WM_OPEN_COL_ : 'ראה שזכה';
   var want = String(P.rid || '').split(',').map(function (x) { return x.trim(); })
     .filter(function (x) { return /^[\w\-]{1,60}$/.test(x); }).slice(0, 10);
   if (!want.length) return { status: 'denied' };
@@ -13015,10 +13017,10 @@ function rafWSeen_(P) {
     var T = rafRead_(), rs = [], now = new Date().toISOString();
     if (T.rows.length) rafWinsOf_(P, T).forEach(function (o) { if (want.indexOf(o.rid) >= 0) rs.push(o.r); });
     if (!rs.length) return { status: 'denied' };
-    var put = rs.filter(function (r) { return !T.c(r, 'ראה שזכה'); });
-    if (put.length) { rafSet_(T, { lines: put }, [['ראה שזכה', now]]); SpreadsheetApp.flush(); rafPrzBump_(); }
+    var put = rs.filter(function (r) { return !T.c(r, col); });
+    if (put.length) { rafSet_(T, { lines: put }, [[col, now]]); SpreadsheetApp.flush(); rafPrzBump_(); }
     var T2 = rafRead_(), ws = {};
-    rs.forEach(function (r) { var x = T2.c(r, 'ראה שזכה'); if (x) ws[T2.c(r, 'מזהה הגרלה')] = x; });
+    rs.forEach(function (r) { var x = T2.c(r, col); if (x) ws[T2.c(r, 'מזהה הגרלה')] = x; });
     return { status: 'ok', ws: ws };
   } finally { lock.releaseLock(); }
 }
@@ -13795,7 +13797,7 @@ function rafWadm_(P) {
    מצב (p — לבחור פרס · v — השובר מוכן · w — ממתין לשובר) ולמי (s — לתלמיד · d — להורה, כשהבן בלי אפליקציה ונרשם על ידו · c — לרכז · n — אין לאן).
    הקישור — rafCoTok_ לכולם: נפתח בכל דפדפן (גם מוואטסאפ באייפון, בלי האחסון של האפליקציה).
    לא נוגע בבחירה, בשוברים או במלאי; שום דבר לא נשלח מכאן — אחיאסף לוחץ. */
-var WM_FROM_ = '2026-11-21T22:00:00Z', WM_COL_ = 'הודעת זכייה';
+var WM_FROM_ = '2026-11-21T22:00:00Z', WM_COL_ = 'הודעת זכייה', WM_OPEN_COL_ = 'נפתח קישור הזכייה';
 function wmCtx_() {
   return { nm: rafInstNm_(), picks: rafPrzPicks_(), t: joinTable_(), V: vchTbl_(false), co: rafCoords_() };
 }
@@ -13811,7 +13813,7 @@ function wmOne_(C, T, d, i) {
   var vr = C.V ? vchOf_(C.V, rid, ws) : -1, v = vr > 0 ? vchPub_(C.V, vr, true) : null;
   /* ראה/צפה/מומש — אין צורך בהודעה, גם אם כבר נשלחה. נשלחה ועדיין צריך — נשאר ברשימה עם sent (8.99.710). */
   var mk = T.c(ln, WM_COL_);
-  if (T.c(ln, 'ראה שזכה') || (v && v.sn)) return { out: 'seen', o: o };
+  if (T.c(ln, 'ראה שזכה') || T.c(ln, WM_OPEN_COL_) || (v && v.sn)) return { out: 'seen', o: o };
   if ((v && v.st === 'used') || z.st === 'arr' || z.st === 'dlv') return { out: 'used', o: o };
   if (!mk && ((v && v.snt) || T.c(ln, 'וואטסאפ לרכז') || T.c(ln, 'קישור בחירה לרכז'))) return { out: 'msg', o: o };
   if (!mk && C.V && !v && vchHeld_(C.V, rid, ws).length) return { out: 'msg', o: o };

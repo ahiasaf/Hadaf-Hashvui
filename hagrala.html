@@ -535,11 +535,14 @@ function przDraw(z, live) {
 function wSeen(L, api0, id) {
   if (!api0 || !id || !window.fetch) return;
   var rs = [];
-  (L || []).forEach(function (x) { if (x && x.rid && !x.ch && !x.kid && !x.ws && rs.indexOf(x.rid) < 0) rs.push(x.rid); });
+  /* הורה, או קישור הזכייה (ct) — נרשם "נפתח הקישור" בשרת, לא "ראה שזכה" (8.99.716). */
+  var oth = !!(ME && (ME.role === 'dad' || ME.ct));
+  (L || []).forEach(function (x) { if (x && x.rid && !x.ch && (oth || !x.kid) && !x.ws && rs.indexOf(x.rid) < 0) rs.push(x.rid); });
   if (!rs.length) return;
   setTimeout(function () {
     if (document.visibilityState && document.visibilityState !== 'visible') return;
     fetch(api0 + (api0.indexOf('?') < 0 ? '?' : '&') + 'raffle=wseen&id=' + encodeURIComponent(id) +
+          (ME && ME.role === 'dad' ? '&role=dad' : '') + ctq() +
           '&rid=' + encodeURIComponent(rs.join(',')) + '&t=' + Date.now())
       .then(function (r) { return r.json(); })
       .then(function (d) {
@@ -557,7 +560,7 @@ function przGet(fresh) {
     .then(function (d) {
       if (!d || d.status !== 'ok' || !d.list) return null;
       PRZ_VON = !!d.von; PRZ_VS = d.vs || {};
-      if (ME.role !== 'dad' && d.list.length) wSeen(d.list, u, ME.id);
+      if (d.list.length) wSeen(d.list, u, ME.id);
       return d.list;
     });
 }
