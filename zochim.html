@@ -362,7 +362,7 @@ function wmCount() {
   WMN = n;
 }
 function wmOf(x) { return WMM ? WMM[x.rid + '|' + (x.key || x.code)] || null : null; }
-/* הוואטסאפ נפתח מיד בלחיצה (קישור רגיל — בלי חלון ריק שמחכה לשרת, 8.99.716). הסימון יוצא ברקע,
+/* הוואטסאפ נפתח מיד בלחיצה (קישור רגיל — בלי חלון ריק שמחכה לשרת, 8.99.717). הסימון יוצא ברקע,
    ועד שהשרת אישר — נשמר במכשיר (df:wmQ) ויוצא שוב בטעינה הבאה. */
 var WMQ = {};
 try { WMQ = JSON.parse(localStorage.getItem('df:wmQ') || '{}') || {}; } catch (e) { WMQ = {}; }

@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 337;
+var SCRIPT_VERSION = 338;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -2896,6 +2896,9 @@ function joinWrite_(cols, chCode, hsReq) {
     if (found < 0 && !chKnown_(t, cols)) cols = cols.concat([[HS_COL, 'כן']]);
     else if (!(found > 0 && String(t.rows[found][head.indexOf(HS_COL)] || '').trim())) cols = cols.concat([[HS_COL, 'לא']]);
   }
+  /* "מקור הגעה" — רק לאדם חדש: עריכת פרטים או מכשיר נוסף של רשום אינם "הגיע מ…". */
+  var hasSrc = cols.some(function (c) { return c && c[0] === SRC_COL_; });
+  if (hasSrc && (found > 0 || chKnown_(t, cols))) cols = cols.filter(function (c) { return !c || c[0] !== SRC_COL_; });
   var row = found > 0 ? sh.getRange(found + 1, 1, 1, head.length).getValues()[0] : [];
   put_(row, idx_(sh, head, 'תאריך'), new Date());
   cols.forEach(function (c) {
@@ -9976,7 +9979,9 @@ var PUB_ROW = {
              'מכשיר אמיתי',
              /* הכניסה העצמאית לדף האינטראקטיבי (בריף 5.11) — "אינטראקטיבי".
                 נרשם כ"אחר"; לא נספר בדף השבועי (partCalc_, quizSum_). */
-             'ערוץ'],
+             'ערוץ',
+             /* מאיפה הגיע (8.99.716): hg/hgw/hge — משחק חנוכה. רק בשורה של אדם חדש (joinWrite_). */
+             'מקור הגעה'],
   'התראות': ['מזהה', 'שם', 'טלפון', 'ישיבה', 'קוד ישיבה', 'תפקיד', 'שכבה', 'כיתה', 'מכשיר',
              'מנוי', 'תוצאה', 'מועד', 'מתי', 'דפדפן'],
   /* זמן בדף ומכשיר — לכרטיס הלימוד בהגרלה (rafTmAdd_, 8.99.324). */
@@ -13004,7 +13009,7 @@ function rafPrzAutoAll_() {
 }
 /* ?raffle=wseen&id=&rid=a,b — הזוכה ראה שזכה (8.99.551): הבאנר בבית, הכפתור לשובר או מסך הפרס.
    כמו vseen — רק הזוכה עצמו (לא ההורה), לפי המזהים. נכתב פעם אחת, "ראה שזכה" בשורת ההגרלה. */
-/* הורה או קישור הזכייה (ct) — "נפתח הקישור" (WM_OPEN_COL_): הזכייה הגיעה למשפחה, ההודעה הידנית כבר לא נדרשת (8.99.716).
+/* הורה או קישור הזכייה (ct) — "נפתח הקישור" (WM_OPEN_COL_): הזכייה הגיעה למשפחה, ההודעה הידנית כבר לא נדרשת (8.99.717).
    "ראה שזכה" — רק הזוכה עצמו באפליקציה, כמו קודם. */
 function rafWSeen_(P) {
   var col = String(P.role || '') === 'dad' || /^c[0-9a-f]{24}$/.test(String(P.ct || '')) ? WM_OPEN_COL_ : 'ראה שזכה';
@@ -24294,9 +24299,37 @@ function hqgOpenJoin_(G, code, nm, tok) {
 }
 /* סדר השאלות במשחק = הסדר ברשימה בניהול (קודם הקלות, בסוף הקשות); N הראשונות. */
 function hqgSeq_(n) { var r = []; for (var i = 0; i < n; i++) r.push(i); return r; }
+/* 8.99.716 — מי נרשם מהמשחק (עמודת "מקור הגעה" ב"לומדים"), וכמה מהם השלימו דף שלם אחר כך.
+   מספרים בלבד. hg מסך הפתיחה · hgw קישור מוואטסאפ · hge סוף המשחק. */
+var SRC_COL_ = 'מקור הגעה';
+function hqgSrc_() {
+  var sh = sheet_(JOIN_TAB), v = sh.getLastRow() > 1 ? sh.getDataRange().getDisplayValues() : [[]];
+  var h = v[0], iS = h.indexOf(SRC_COL_), iI = h.indexOf('מזהה'), iT = h.indexOf('תאריך'), iB = h.indexOf('בדיקה');
+  var out = {}, byId = {};
+  if (iS < 0 || iI < 0) return { status: 'ok', s: out };
+  var P = rafPpl_(), canon = function (x) { var a = P.alias[x] || x; return a ? P.target[a] || a : ''; };
+  for (var r = 1; r < v.length; r++) {
+    var s = String(v[r][iS] || '').trim();
+    if (!s || (iB >= 0 && v[r][iB] === 'כן')) continue;
+    var o = out[s] || (out[s] = { n: 0, l: 0, d: {} });
+    o.n++; byId[canon(String(v[r][iI]))] = s;
+    var d = iT >= 0 ? String(v[r][iT]).slice(0, 10) : '';
+    if (d) o.d[d] = (o.d[d] || 0) + 1;
+  }
+  var K = lrnKeys_(false, canon), L = {};
+  Object.keys(K).forEach(function (k) { var x = K[k]; if (x.whole && byId[x.id]) L[x.id] = 1; });
+  for (var id in L) out[byId[id]].l++;
+  return { status: 'ok', s: out };
+}
 function hqgRoute_(P) {
   var op = String(P.hqg || ''), code = String(P.g || '').replace(/\D/g, '').slice(0, 6);
   if (op === 'bdn') return { status: 'ok', np: hqPubQs_().length };
+  /* לחיצות ברצועת הדף השבועי ובסוף המשחק — נספרות בשם הבקשה ב"זמני שרת" (tmName_), בלי שום פרט. */
+  if (/^c(j|d|w|ej|ed)$/.test(op)) return { status: 'ok' };
+  if (op === 'src') {
+    if (!READ_KEY || String(P.key || '') !== READ_KEY) return { status: 'denied' };
+    return hqgSrc_();
+  }
   /* ---------- המארח ---------- */
   if (op === 'onew') {
     var OQ = hqPubQs_(), OIDS = hqQs_().map(function (y) { return y.id; });

@@ -535,7 +535,7 @@ function przDraw(z, live) {
 function wSeen(L, api0, id) {
   if (!api0 || !id || !window.fetch) return;
   var rs = [];
-  /* הורה, או קישור הזכייה (ct) — נרשם "נפתח הקישור" בשרת, לא "ראה שזכה" (8.99.716). */
+  /* הורה, או קישור הזכייה (ct) — נרשם "נפתח הקישור" בשרת, לא "ראה שזכה" (8.99.717). */
   var oth = !!(ME && (ME.role === 'dad' || ME.ct));
   (L || []).forEach(function (x) { if (x && x.rid && !x.ch && (oth || !x.kid) && !x.ws && rs.indexOf(x.rid) < 0) rs.push(x.rid); });
   if (!rs.length) return;
