@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; background: #f2f4f7; color: #1b2330; font-size: 18px; }
+  .top { position: sticky; top: 0; z-index: 5; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.08); padding: 10px 10px 8px; }
+  .tabs { display: flex; gap: 8px; }
+  .tab { flex: 1; border: 2px solid #c9d2df; background: #fff; border-radius: 14px; padding: 10px 6px; font-size: 19px; font-weight: 700; color: #1b2330; text-align: center; }
+  .tab small { display: block; font-size: 15px; font-weight: 600; color: #5a6676; margin-top: 2px; }
+  .tab.on { background: #1f5fbf; border-color: #1f5fbf; color: #fff; }
+  .tab.on small { color: #dbe7fb; }
+  .bar { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; font-size: 16px; color: #3b4656; }
+  .hide { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+  .hide input { width: 26px; height: 26px; }
+  .st { font-size: 14px; color: #6b7583; }
+  .st.err { color: #b3261e; font-weight: 700; }
+  .bh { margin: 18px 10px 8px; padding: 10px 14px; background: #1b2330; color: #fff; border-radius: 12px; font-size: 21px; font-weight: 800; display: flex; justify-content: space-between; align-items: center; }
+  .bh span { font-size: 16px; font-weight: 600; color: #cfd6e0; }
+  .bh.done { background: #1e7d3a; }
+  .row { margin: 8px 10px; background: #fff; border-radius: 14px; padding: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.08); border: 2px solid transparent; }
+  .row.sent { background: #e3f6e7; border-color: #7cc98f; }
+  .hd { display: flex; align-items: center; gap: 12px; }
+  .apt { min-width: 48px; height: 48px; border-radius: 12px; background: #eef1f5; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 20px; }
+  .nm { flex: 1; font-size: 20px; font-weight: 700; line-height: 1.25; }
+  .ck { width: 64px; height: 64px; border-radius: 14px; border: 3px solid #9aa6b5; background: #fff; display: flex; align-items: center; justify-content: center; flex-direction: column; font-size: 13px; font-weight: 700; color: #5a6676; padding: 0; }
+  .ck b { font-size: 30px; line-height: 1; color: transparent; }
+  .row.sent .ck { background: #1e9e47; border-color: #1e9e47; color: #fff; }
+  .row.sent .ck b { color: #fff; }
+  .ck.wait { opacity: .55; }
+  .tags { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .tg { background: #ffe066; color: #4a3b00; border-radius: 8px; padding: 4px 10px; font-size: 15px; font-weight: 700; }
+  .tg.gr { background: #e4e7ec; color: #4a5462; }
+  .wa { display: flex; gap: 8px; margin-top: 10px; }
+  .wa a { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px; border-radius: 14px; background: #25d366; color: #fff; font-size: 20px; font-weight: 800; text-decoration: none; }
+  .wa a small { font-size: 14px; font-weight: 600; opacity: .9; direction: ltr; }
+  .msg { margin: 60px 20px; text-align: center; font-size: 20px; line-height: 1.5; }
+  .again { margin-top: 16px; font-size: 18px; padding: 12px 22px; border-radius: 12px; border: 0; background: #1f5fbf; color: #fff; font-weight: 700; }
+  .empty { margin: 30px 20px; text-align: center; color: #5a6676; font-size: 18px; }
+  .pad { height: 40px; }
+</style>
+</head>
+<body>
+<div id="app"><div class="msg">טוען…</div></div>
+<script>
+var D = null, TAB = 0, HIDE = false, PEND = {}, ERR = '', BUSY = false;
+try { TAB = +localStorage.getItem('rk:tab') || 0; HIDE = localStorage.getItem('rk:hide') === '1'; } catch (e) {}
+
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function nameOf(r) { return String(r.name).replace(/\s*\([^()]*\/[^()]*\)\s*$/, '').trim() || r.name; }
+function intl(p) {
+  var d = String(p || '').replace(/\D/g, '');
+  if (!d) return '';
+  if (d.indexOf('972') === 0) return d;
+  if (d.charAt(0) === '0') return '972' + d.slice(1);
+  return d;
+}
+function waUrl(p) { return 'https://wa.me/' + intl(p) + '?text=' + encodeURIComponent(D.msg || ''); }
+function sentOf(t, r) { var k = t + ':' + r.r; return PEND[k] ? PEND[k].v : r.sent; }
+
+function tagsOf(r) {
+  var t = String(r.tag || '').replace(/אין טלפון/g, '').replace(/\s+/g, ' ').trim();
+  var h = '';
+  if (t) h += '<span class="tg">' + esc(t) + '</span>';
+  if (!intl(r.ph[0]) && !intl(r.ph[1])) h += '<span class="tg gr">אין טלפון</span>';
+  return h ? '<div class="tags">' + h + '</div>' : '';
+}
+
+function rowHtml(ti, r) {
+  var s = sentOf(ti, r), k = ti + ':' + r.r, ph = [], i;
+  for (i = 0; i < 2; i++) if (intl(r.ph[i])) ph.push(r.ph[i]);
+  var wa = '';
+  for (i = 0; i < ph.length; i++) {
+    wa += '<a href="' + esc(waUrl(ph[i])) + '" target="_blank" rel="noopener">וואטסאפ' +
+      (ph.length > 1 ? ' <small>' + esc(ph[i]) + '</small>' : '') + '</a>';
+  }
+  return '<div class="row' + (s ? ' sent' : '') + '">' +
+    '<div class="hd"><div class="apt">' + esc(r.apt || '·') + '</div>' +
+    '<div class="nm">' + esc(nameOf(r)) + '</div>' +
+    '<button class="ck' + (PEND[k] ? ' wait' : '') + '" data-k="' + r.r + '"><b>✓</b>נשלח</button></div>' +
+    tagsOf(r) + (wa ? '<div class="wa">' + wa + '</div>' : '') + '</div>';
+}
+
+function counts(t, ti) {
+  var n = 0, s = 0;
+  for (var i = 0; i < t.rows.length; i++) { n++; if (sentOf(ti, t.rows[i])) s++; }
+  return s + ' מתוך ' + n;
+}
+
+function paint() {
+  if (!D) return;
+  var y = window.scrollY, h = '<div class="top"><div class="tabs">';
+  for (var i = 0; i < D.tabs.length; i++) {
+    h += '<button class="tab' + (i === TAB ? ' on' : '') + '" data-t="' + i + '">' + esc(D.tabs[i].name) +
+      '<small>נשלחו ' + counts(D.tabs[i], i) + '</small></button>';
+  }
+  h += '</div><div class="bar"><label class="hide"><input type="checkbox" id="hd"' + (HIDE ? ' checked' : '') +
+    '> הסתר שנשלחו</label><span class="st' + (ERR ? ' err' : '') + '">' + esc(ERR) + '</span></div></div>';
+  var t = D.tabs[TAB], order = [], G = {}, r, j;
+  for (j = 0; j < t.rows.length; j++) {
+    r = t.rows[j];
+    var b = r.bld || 'ללא בניין';
+    if (!G[b]) { G[b] = []; order.push(b); }
+    G[b].push(r);
+  }
+  var shown = 0;
+  for (j = 0; j < order.length; j++) {
+    var L = G[order[j]], s = 0, body = '';
+    for (var m = 0; m < L.length; m++) {
+      var sn = sentOf(TAB, L[m]);
+      if (sn) s++;
+      if (!(HIDE && sn)) { body += rowHtml(TAB, L[m]); shown++; }
+    }
+    if (!body) continue;
+    h += '<div class="bh' + (s === L.length ? ' done' : '') + '">' + esc(order[j]) + '<span>נשלחו ' + s + '/' + L.length + '</span></div>' + body;
+  }
+  if (!shown) h += '<div class="empty">' + (t.rows.length ? 'כולם קיבלו ✓' : 'אין שורות בלשונית') + '</div>';
+  h += '<div class="pad"></div>';
+  document.getElementById('app').innerHTML = h;
+  window.scrollTo(0, y);
+}
+
+function load() {
+  if (BUSY) return;
+  BUSY = true;
+  google.script.run.withSuccessHandler(function (d) {
+    BUSY = false; D = d; if (TAB >= D.tabs.length) TAB = 0;
+    if (ERR === 'אין חיבור — מנסה שוב…') ERR = '';
+    paint();
+  }).withFailureHandler(function (e) {
+    BUSY = false;
+    if (!D) {
+      document.getElementById('app').innerHTML = '<div class="msg">אין לחשבון הזה גישה לרשימה.<br>' +
+        '<small>הרשימה נפתחת רק בחשבון גוגל שהגיליון משותף איתו.</small><br>' +
+        '<button class="again" onclick="load()">נסה שוב</button></div>';
+    } else { ERR = 'אין חיבור — מנסה שוב…'; paint(); }
+  }).rkData();
+}
+
+function toggle(rowNum) {
+  var t = D.tabs[TAB], r = null;
+  for (var i = 0; i < t.rows.length; i++) if (t.rows[i].r === rowNum) r = t.rows[i];
+  if (!r) return;
+  var k = TAB + ':' + r.r;
+  if (PEND[k]) return;
+  var v = !r.sent, ti = TAB;
+  PEND[k] = { v: v };
+  ERR = ''; paint();
+  google.script.run.withSuccessHandler(function (res) {
+    delete PEND[k];
+    if (res && res.ok) {
+      var R = D.tabs[ti].rows;
+      for (var q = 0; q < R.length; q++) if (R[q].src === r.src && R[q].name === r.name) R[q].sent = res.sent;
+      r.sent = res.sent; if (res.r !== r.r) load();
+    }
+    else { ERR = res && res.e === 'moved' ? 'הרשימה השתנתה — רענון…' : 'לא נשמר. נסה שוב.'; load(); }
+    paint();
+  }).withFailureHandler(function () {
+    delete PEND[k]; ERR = 'לא נשמר. נסה שוב.'; paint();
+  }).rkSet(D.tabs[ti].name, r.r, r.src, r.name, v);
+}
+
+document.addEventListener('click', function (e) {
+  var el = e.target;
+  while (el && el !== document && !(el.getAttribute && (el.getAttribute('data-t') || el.getAttribute('data-k')))) el = el.parentNode;
+  if (!el || el === document) return;
+  if (el.getAttribute('data-t')) {
+    TAB = +el.getAttribute('data-t');
+    try { localStorage.setItem('rk:tab', TAB); } catch (x) {}
+    paint(); window.scrollTo(0, 0);
+  } else toggle(+el.getAttribute('data-k'));
+});
+document.addEventListener('change', function (e) {
+  if (e.target && e.target.id === 'hd') {
+    HIDE = e.target.checked;
+    try { localStorage.setItem('rk:hide', HIDE ? '1' : '0'); } catch (x) {}
+    paint();
+  }
+});
+// מה שאוראל מסמן מגיע לבד: רענון כל 20 שניות כשהמסך גלוי, ומיד בחזרה למסך.
+setInterval(function () { if (!document.hidden) load(); }, 20000);
+document.addEventListener('visibilitychange', function () { if (!document.hidden) load(); });
+load();
+</script>
+</body>
+</html>

@@ -1,0 +1,140 @@
+# ============================================================
+# גבעת הרקפות — דף שליחת עדכון לדיירים (פרויקט צדדי, לא הדף השבועי).
+#
+# יוצר (בפעם הראשונה) סקריפט צמוד לגיליון הפרטי, דוחף את rakafot/
+# ופורס כאפליקציית אינטרנט שרצה בשם המשתמש שנכנס — כך רק מי שהגיליון
+# משותף איתו רואה נתונים. אין בריפו שמות/טלפונים; הכול נקרא מהגיליון.
+# המזהים (סקריפט, פריסה) נשמרים ב-rakafot/ids.json.
+# ============================================================
+name: הרקפות — פריסה
+
+on:
+  push:
+    branches: [main]
+    paths: ['rakafot/**', '.github/workflows/rakafot.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: פריסה
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+        run: |
+          set -euo pipefail
+          npm i -g @google/clasp@2.4.2
+          printf '%s' "$CLASPRC_JSON" > raw.json
+          node > creds.env <<'NODE'
+          var fs = require('fs');
+          var raw = JSON.parse(fs.readFileSync('raw.json', 'utf8'));
+          var out = { shape:'', id:'', secret:'', refresh:'', access:'', scope:'' };
+
+          if (raw.token && raw.token.access_token) {
+            out.shape = 'v2';
+          } else {
+            var t = (raw.tokens && (raw.tokens.default || raw.tokens)) || raw;
+            if (t && t.refresh_token) {
+              out.shape   = 'v3';
+              out.refresh = t.refresh_token;
+              out.id      = t.client_id ||
+                            (raw.oauth2ClientSettings || {}).clientId || '';
+              out.secret  = t.client_secret ||
+                            (raw.oauth2ClientSettings || {}).clientSecret || '';
+              out.scope   = t.scope || '';
+            }
+          }
+          if (!out.shape) {
+            console.error('צורת קובץ לא מוכרת. מפתחות עליונים: ' +
+                          Object.keys(raw).join(', '));
+            process.exit(1);
+          }
+          Object.keys(out).forEach(function (k) {
+            process.stdout.write(k.toUpperCase() + '=' + out[k] + '\n');
+          });
+          NODE
+          set -a; . ./creds.env; set +a
+          echo "צורת ההזדהות: $SHAPE"
+
+          if [ "$SHAPE" = "v2" ]; then
+            cp raw.json ~/.clasprc.json
+          else
+            if [ -z "$ID" ] || [ -z "$SECRET" ]; then
+              echo "::error::חסרים client_id/client_secret בקובץ ההזדהות."
+              exit 1
+            fi
+            RESP=$(curl -sS -X POST https://oauth2.googleapis.com/token \
+              -d "client_id=$ID" -d "client_secret=$SECRET" \
+              -d "refresh_token=$REFRESH" -d "grant_type=refresh_token")
+            ACCESS=$(printf '%s' "$RESP" | node -e \
+              'var d="";process.stdin.on("data",c=>d+=c).on("end",()=>{
+                 var j=JSON.parse(d);
+                 if(!j.access_token){console.error("גוגל דחתה: "+(j.error||"")+" "+(j.error_description||""));process.exit(1);}
+                 process.stdout.write(j.access_token);});')
+            SCOPE_USE="${SCOPE:-https://www.googleapis.com/auth/script.projects https://www.googleapis.com/auth/script.deployments}"
+            ID="$ID" SECRET="$SECRET" REFRESH="$REFRESH" ACCESS="$ACCESS" \
+            SCOPE_USE="$SCOPE_USE" node -e '
+              var fs=require("fs"),e=process.env;
+              fs.writeFileSync(process.env.HOME+"/.clasprc.json", JSON.stringify({
+                token:{ access_token:e.ACCESS, refresh_token:e.REFRESH,
+                        scope:e.SCOPE_USE, token_type:"Bearer",
+                        expiry_date: Date.now()+3500*1000 },
+                oauth2ClientSettings:{ clientId:e.ID, clientSecret:e.SECRET,
+                                       redirectUri:"http://localhost" },
+                isLocalCreds:false }));'
+          fi
+          rm -f raw.json creds.env
+
+          SID=$(node -e 'try{process.stdout.write(require("./rakafot/ids.json").scriptId||"")}catch(e){}')
+          DID=$(node -e 'try{process.stdout.write(require("./rakafot/ids.json").deploymentId||"")}catch(e){}')
+          SHEET=$(node -e 'process.stdout.write(require("./rakafot/ids.json").sheet)')
+
+          mkdir -p build
+          if [ -z "$SID" ]; then
+            (cd build && timeout 120 clasp create --title "עדכון דיירים — הרקפות" --parentId "$SHEET" < /dev/null)
+            SID=$(node -e 'process.stdout.write(require("./build/.clasp.json").scriptId)')
+            echo "נוצר סקריפט חדש"
+          fi
+          rm -f build/.clasp.json build/*.json build/*.js build/*.gs
+          cp rakafot/Code.gs rakafot/page.html build/
+          cat > build/appsscript.json <<'JSON'
+          {
+            "timeZone": "Asia/Jerusalem",
+            "dependencies": {},
+            "exceptionLogging": "STACKDRIVER",
+            "runtimeVersion": "V8",
+            "oauthScopes": ["https://www.googleapis.com/auth/spreadsheets.currentonly"],
+            "webapp": { "executeAs": "USER_ACCESSING", "access": "ANYONE" }
+          }
+          JSON
+          printf '{"scriptId":"%s","rootDir":"build"}\n' "$SID" > .clasp.json
+          clasp push --force
+          if [ -n "$DID" ]; then
+            clasp deploy -i "$DID" -d "${GITHUB_SHA:0:7}"
+          else
+            clasp deploy -d "${GITHUB_SHA:0:7}" | tee dep.log
+            DID=$(grep -oE 'AKfyc[A-Za-z0-9_-]+' dep.log | head -1)
+          fi
+          URL="https://script.google.com/macros/s/$DID/exec"
+          echo "הקישור: $URL"
+
+          # בדיקה בלי חשבון: חייבת להפנות להתחברות של גוגל, בלי נתונים.
+          CODE=$(curl -s -o page.out -w '%{http_code} %{redirect_url}' "$URL" || true)
+          echo "בלי התחברות: $CODE"
+          if grep -q 'rkData' page.out 2>/dev/null; then echo "::error::הדף נפתח בלי התחברות"; exit 1; fi
+
+          node -e 'var f=require("fs"),p="rakafot/ids.json",j=JSON.parse(f.readFileSync(p));j.scriptId=process.argv[1];j.deploymentId=process.argv[2];j.url=process.argv[3];f.writeFileSync(p,JSON.stringify(j,null,2)+"\n")' "$SID" "$DID" "$URL"
+          if ! git diff --quiet rakafot/ids.json; then
+            git config user.name github-actions
+            git config user.email github-actions@users.noreply.github.com
+            git add rakafot/ids.json
+            git commit -m "הרקפות: מזהי הפריסה"
+            git pull --rebase origin main && git push origin HEAD:main
+          fi
