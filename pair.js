@@ -199,6 +199,9 @@ var PAIR_UI = (function () {
         catch (e) { return; }
         rest.shift();
         try { localStorage.setItem('df:pair-q', JSON.stringify(rest)); } catch (e) {}
+        /* החידון נדרש רק כשהשרת אומר (`qz`): הבן לא למד את הדף ואף אחד לא ענה
+           (8.99.722). מהבית — הבית מציג בעצמו לפי ?pairHist. */
+        if (r.qz && c['דיווח'] === 'ההורה' && c['השלמה'] !== 'כן') qzShow();
         okFire();
         flush();
       })
@@ -239,7 +242,7 @@ var PAIR_UI = (function () {
       }
       window[cb] = function (r) {
         clean();
-        ok(r && r.status === 'ok' ? { has: !!r.has, late: !!r.late } : null);
+        ok(r && r.status === 'ok' ? { has: !!r.has, late: !!r.late, qz: !!r.qz } : null);
       };
       sc.onerror = function () { GsB(sc); clean(); ok(null); };
       sc.src = GsS(api() + '?pair=' + encodeURIComponent(id) +
@@ -309,9 +312,14 @@ var PAIR_UI = (function () {
     document.body.appendChild(d);
     return d;
   }
-  /* סימון של אבא נכנס להגרלה רק עם החידון של אותו דף (8.99.712). */
-  function qzNote() {
-    return t('qzNeed') ? '<p class="pr-qz">' + esc(t('qzNeed')) + '</p>' : '';
+  /* תזכורת לחידון — רק כשהשרת אמר שהסימון ממתין לו (8.99.722). */
+  function qzShow() {
+    var tx = t('qzNeed'); if (!tx) return;
+    var card = document.querySelector('#pr-wrap .pr-card'), btn = card && card.querySelector('.pr-go');
+    if (card && !card.querySelector('.pr-qz')) {
+      var p = document.createElement('p'); p.className = 'pr-qz'; p.textContent = tx;
+      if (btn) card.insertBefore(p, btn); else card.appendChild(p);
+    } else if (!card && typeof SayMsg === 'function') SayMsg(tx);
   }
   var SEAL = '<div class="pr-seal"><svg viewBox="0 0 24 24">' +
              '<path d="M4 12.5l5.2 5.2L20 7"/></svg></div>';
@@ -324,7 +332,7 @@ var PAIR_UI = (function () {
     var body = sd === 'parent' ? fill(t('okKidB'), { 'בן': who })
                                : fill(t('okB'), { 'הורה': who });
     show(SEAL + '<h3>' + esc(head) + '</h3>' +
-      '<p>' + esc(body) + '</p>' + (sd === 'parent' ? qzNote() : '') +
+      '<p>' + esc(body) + '</p>' +
       '<button class="pr-go" id="pr-x">' + esc(t('okGo')) + '</button>');
     var b = document.getElementById('pr-x');
     if (b) b.onclick = shut;
@@ -415,7 +423,7 @@ var PAIR_UI = (function () {
     show(SEAL + (camp ? '<p style="margin:0 0 10px;font-size:.82rem;font-weight:700;' +
                         'color:var(--gold-d,#8A6416)">' + esc(camp) + '</p>' : '') +
       '<h3>' + esc(fill(t('dfltH'), { 'בן': who })) + '</h3>' +
-      '<p>' + esc(fill(t('dfltB'), { 'בן': who })) + '</p>' + qzNote() +
+      '<p>' + esc(fill(t('dfltB'), { 'בן': who })) + '</p>' +
       '<button class="pr-go" id="pr-x">' + esc(t('okGo')) + '</button>' +
       '<button class="pr-thin" id="pr-alone">' + esc(t('alone')) + '</button>');
     var b = document.getElementById('pr-x');
@@ -523,7 +531,6 @@ var PAIR_UI = (function () {
         show((yes ? SEAL : '') +
           '<h3>' + esc(t(yes ? 'thanksH' : 'nopeH')) + '</h3>' +
           '<p>' + esc(fill(t(!yes ? 'nopeB' : late ? 'lateB' : 'thanksB'), { name: who })) + '</p>' +
-          (yes && !late ? qzNote() : '') +
           '<button class="pr-go" id="pr-x">' + esc(t('okGo')) + '</button>');
         var x = document.getElementById('pr-x');
         if (x) x.onclick = shut;
@@ -694,7 +701,7 @@ var PAIR_UI = (function () {
         h += '<div class="prl-k">' + (st ? okRow(t(st === 'late' ? 'lnGiveLate' : 'lnGiveOk'), vk)
           : '<button class="prl-b" id="prl-g' + i + '">' + esc(fill(t('lnGive'), vk)) + '</button>') + '</div>';
       });
-      put(h + (gave ? qzNote() : '') + '</div>');
+      put(h + '</div>');
       L.forEach(function (kd, i) {
         var b = document.getElementById('prl-g' + i);
         if (b) b.onclick = function () { give(kd); };

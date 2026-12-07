@@ -123,6 +123,25 @@ ok(h3 && h3.z.indexOf(tag) < 0, 'parent home: kid learned → ✓ without quiz',
 var h4 = hist('DA', '0001000001');
 ok(h4 && h4.z.indexOf(tag) < 0, 'parent home: old mark → ✓', h4);
 
+// י — ?pair= מחזיר `qz` רק כשהסימון ממתין לחידון (8.99.722): התזכורת לאבא רק אז.
+function pq(pid, ph) {
+  var out = null;
+  c.reply_ = function (e, o) { out = o; return o; };
+  c.doGetMain_({ parameter: { pair: pid, wk: tag, ph: ph } });
+  return out;
+}
+join('KJ', 'תלמיד', 'גיל', '0001000010', '0002000010', 'רון');
+join('DJ', 'הורה', 'רון', '0002000010', '0001000010', 'גיל');
+give('DJ', '0001000010', 'גיל');
+var q1 = pq('DJ', '0001000010');
+ok(q1 && q1.has && q1.qz === 1, '?pair: kid did not learn, no quiz → qz', q1);
+var q2 = pq('DG', '0001000007');
+ok(q2 && q2.has && q2.qz === 0, '?pair: kid learned → no qz', q2);
+var q3 = pq('DI', '0001000009');
+ok(q3 && q3.has && q3.qz === 0, '?pair: quiz answered → no qz', q3);
+var q4 = pq('DA', '0001000001');
+ok(q4 && q4.has && q4.qz === 0, '?pair: old mark → no qz', q4);
+
 // ח — בן שלומד לבד לא נוגע (כרטיס על הלימוד, בלי אבא): אין שורת זוגות.
 console.log(n + ' בדיקות, ' + fails + ' נכשלו');
 process.exit(fails ? 1 : 0);

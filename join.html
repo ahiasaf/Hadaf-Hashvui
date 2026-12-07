@@ -4084,7 +4084,7 @@ function ptsTog() { PTS_OPEN = !PTS_OPEN; drawPts(); }
    שנייה לאותו בן ושבוע. "ניתן ✓" — רק אחרי שהשרת מחזיר אותו. שבוע שההגרלה
    שלו נערכה (`lw`) — "ייכנס להגרלה הקרובה": כרטיס אבא בלבד (rafLateCtx_).
    לא נטען — "לנסות שוב", לא אפסים; רשימה שכבר נטענה נשארת. */
-var PTK = null, PTK_AT = 0, PTK_BUSY = false, PTK_ERR = false, PTK_OPEN = {}, PTK_GO = {}, PTK_V = {};
+var PTK = null, PTK_AT = 0, PTK_BUSY = false, PTK_ERR = false, PTK_OPEN = {}, PTK_GO = {}, PTK_V = {}, PTK_QZ = {};
 /* {בן}/{daf} — tpl מכיר רק מפתחות לטיניים. */
 function parTkFill(t, v) {
   return String(t || '').replace(/\{([^}]+)\}/g, function (m, k) { return v[k] != null ? v[k] : m; });
@@ -4110,6 +4110,7 @@ function parTkLoad(me) {
     var keep = {};
     Object.keys(PTK_V).forEach(function (k) { if (PTK_V[k] > 1) keep[k] = PTK_V[k] - 1; });
     PTK_V = keep;
+    parTkQzChk(r);
     parTkDraw();
   };
   sc.onerror = function () { clearTimeout(t0); fail(); };
@@ -4265,7 +4266,6 @@ function parTkPop(L, W, tr) {
   $('ptk-pop-y').onclick = function () {
     close();
     miss.forEach(function (x) { parTkGive(x[0], x[1], true); });
-    parTkQz();
     var b = $('partk');
     if (b && b.scrollIntoView) b.scrollIntoView({ block: 'center' });
   };
@@ -4278,10 +4278,18 @@ function parTkRetry() {
   if (window.PAIR_UI && PAIR_UI.retry) PAIR_UI.retry();
   PTK_AT = 0; parTkDraw();
 }
-/* סימון של אבא נכנס להגרלה רק עם החידון של אותו דף (8.99.712) — תזכורת עדינה. */
-function parTkQz() {
+/* תזכורת לחידון — רק כשהשרת אומר שהכרטיס שנתת ממתין לו (`z` ב-?pairHist):
+   הבן לא למד את הדף ואף אחד לא ענה (8.99.722). בן שלמד — בלי תזכורת. */
+function parTkQzChk(r) {
+  var hit = false;
+  Object.keys(PTK_QZ).forEach(function (k) {
+    var j = parseInt(k, 10), tag = k.slice(k.indexOf('|') + 1), kd = r.kids && r.kids[j];
+    var g = kd && (kd.g || []).some(function (x) { return x[0] === tag; });
+    if (g) { if ((kd.z || []).indexOf(tag) >= 0) hit = true; delete PTK_QZ[k]; }
+    else if (--PTK_QZ[k] <= 0) delete PTK_QZ[k];
+  });
   var t = (window.PAIR || {}).qzNeed;
-  if (t && typeof SayMsg === 'function') SayMsg(t);
+  if (hit && t && typeof SayMsg === 'function') SayMsg(t);
 }
 function parTkGive(j, w, quiet) {
   var kd = parTkKids()[j], tr = myTrack();
@@ -4291,7 +4299,7 @@ function parTkGive(j, w, quiet) {
   PTK_GO[qk] = 1;
   /* בלי התראה לבן — שבוע ישן אינו הודעה חדשה. */
   PAIR_UI.send(tr, w, true, kd.phone || kd.first ? { first: kd.first, phone: kd.phone } : null, true);
-  if (!quiet) parTkQz();
+  PTK_QZ[j + '|' + tr + '|' + (w + 1)] = 3;
   parTkDraw();
 }
 /* אחרי כל ניסיון אימות בתור: מה שיצא מהתור — אומת, וממתין ל"ניתן ✓" מהשרת. */
