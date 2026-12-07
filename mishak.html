@@ -162,10 +162,35 @@ h1{font-size:1.6rem;font-weight:900;color:var(--gold-l);text-align:center}
 .hj-go{display:block;margin-top:8px;padding:12px;border-radius:12px;text-align:center;font-weight:800;color:#fff;text-decoration:none;
   background:linear-gradient(140deg,#467B1A,#3A6615);box-shadow:0 4px 12px rgba(74,130,28,.3)}
 .hj-w{display:block;margin-top:6px;padding:4px;text-align:center;font-size:.92rem;font-weight:700;color:var(--ink-2);text-decoration:underline}
+/* ---------- 8.99.691: איורים, השם המוקלד, ההכרזה על הזוכים ---------- */
+.himg{object-fit:contain;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.himg.big{max-height:44vh;max-width:70vw}
+.pimg{display:block;width:100%;max-height:30vh;object-fit:contain;border-radius:14px;margin-top:12px}
+.pimg.sm{max-height:16vh}
+.nmin{display:block;width:100%;margin-top:12px;border:0;border-radius:14px;padding:14px;font-size:1.3rem;font-weight:800;text-align:center;color:var(--navy)}
+.podx{text-align:center;font-size:clamp(1.8rem,4.4vw,3.8rem);font-weight:900;color:var(--gold-l);min-height:1.4em;margin-top:2vh}
+.podx.go{animation:pulse 1s ease-in-out infinite alternate}
+@keyframes pulse{from{opacity:.55;transform:scale(.97)}to{opacity:1;transform:scale(1.03)}}
+.pod .c{opacity:0;animation:none}
+.pod .c.in{animation:rise .9s cubic-bezier(.2,1.4,.4,1) both}
+.pod .p1.in b{color:var(--gold);font-size:clamp(1.6rem,3.6vw,3.2rem);text-shadow:0 0 24px rgba(255,201,74,.7)}
+.pod .p1.in i{box-shadow:0 0 60px rgba(255,201,74,.55)}
+.rest{opacity:0;transition:opacity .6s}.rest.in{opacity:1}
+.cf{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:25}
+.cf i{position:absolute;top:-4vh;width:12px;height:18px;border-radius:3px;animation:cf linear forwards}
+@keyframes cf{to{transform:translateY(112vh) rotate(720deg)}}
+.hend{display:flex;align-items:center;justify-content:center;gap:3vw;background:#fff;color:var(--ink);border-radius:22px;padding:2vh 3vw;
+  max-width:min(900px,92vw);margin:4vh auto 0;opacity:0;transition:opacity .8s}
+.hend.in{opacity:1}
+.hend img{width:clamp(70px,9vw,130px);height:auto}
+.hend .qrs{width:clamp(130px,17vw,230px)}
+.hend .qrs svg{display:block;width:100%;height:auto}
+.hend b{display:block;font-size:clamp(1.3rem,2.8vw,2.4rem);font-weight:900;color:var(--navy);line-height:1.25}
+.hend small{display:block;font-size:clamp(1rem,1.8vw,1.5rem);font-weight:800;color:var(--ink-2);margin-top:1vh}
 </style>
 </head>
 <body>
-<main class="wrap"><div id="scr"></div><div id="hj"></div></main>
+<main class="wrap"><div id="scr"></div></main>
 <div class="net" id="net" hidden></div>
 <div class="yt" id="ytw" hidden><div class="box"><div id="yt"></div></div><button type="button" id="ytb"></button></div>
 <script src="data.js"></script>
@@ -255,27 +280,45 @@ function menorah(lit) {
   return h + '</svg>';
 }
 
-/* הזמנה לדף האינטראקטיבי — הטלפון, שורה, "אני מצטרף", ומתחתיו קישור להדגמה (/hatzaga?from=hg). */
-function hjHtml() {
+/* איורי השאלות (8.99.691) — hq-imgs/NN.jpg, NN = מספר השאלה בניהול. הרשימה מ-v.json (מתעדכנת רק בלחיצה בניהול). */
+var IMG = null;
+function imgLoad(cb) {
+  fetch('hq-imgs/v.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (d) { IMG = d && d.n ? d : { n: [] }; if (cb) cb(); })['catch'](function () { IMG = { n: [] }; if (cb) cb(); });
+}
+function imgOf(q) {
+  if (q && q.img) return q.img;
+  if (!q || !q.n || !IMG || IMG.n.indexOf(q.n) < 0) return '';
+  return 'hq-imgs/' + (q.n < 10 ? '0' : '') + q.n + '.jpg?v=' + IMG.at;
+}
+/* הזמנה לדף האינטראקטיבי — רק בסוף המשחק (אחיאסף). במשחק של לפיד — עם הישיבה; במשחק הכללי — בלי. */
+function joinHref(op) { return PageUrl('join') + (op ? '?go=1' : '?inst=lapid&go=1'); }
+function hjHtml(op) {
   if (!UI.hgJoinApp) return '';
   return '<div class="hj"><img src="weekpics/phone.webp" alt=""><div class="hj-b"><b>' + esc(UI.hgJoinApp) + '</b>' +
-    '<a class="hj-go" href="' + PageUrl('join') + '?inst=lapid&go=1" target="_blank" rel="noopener">' + esc(JOIN.goBtn + ' ←') + '</a>' +
+    '<a class="hj-go" href="' + joinHref(op) + '" target="_blank" rel="noopener">' + esc(JOIN.goBtn + ' ←') + '</a>' +
     (UI.hgJoinWhat ? '<a class="hj-w" href="' + PageUrl('hatzaga') + '?from=hg" target="_blank" rel="noopener">' + esc(UI.hgJoinWhat) + '</a>' : '') +
     '</div></div>';
 }
 
-if (HOST) host(); else player();
+/* `/mishak` בלי שום פרמטר — המשחק הכללי (מארח בלי מפתח). `?g=` — שחקן. `?v=` — המשחק של לפיד. */
+var OPENH = !HOST && QS.g == null;
+if (HOST || OPENH) host(); else player();
 
 /* ============================================================
    המארח — מוקרן בכיתה
    ============================================================ */
 function host() {
   document.body.className = 'host';
-  var AUTH = QS.v ? 'v=' + encodeURIComponent(QS.v) : 'key=' + encodeURIComponent(ADMK);
+  var AUTH0 = QS.v ? 'v=' + encodeURIComponent(QS.v) : 'key=' + encodeURIComponent(ADMK);
   var H = { gr: '', cl: '', n: 0 }, C = null, NQ = 0, PT = 0, TK = 0, G = null, SCR = '', REVQ = -9;
-  try { G = JSON.parse(sessionStorage.getItem('df:hgHost') || 'null'); } catch (e) { G = null; }
-  function hset(o) { G = o; try { if (o) sessionStorage.setItem('df:hgHost', JSON.stringify(o)); else sessionStorage.removeItem('df:hgHost'); } catch (e) {} }
-  function stop() { clearTimeout(PT); clearInterval(TK); }
+  var SK = OPENH ? 'df:hgHostO' : 'df:hgHost';
+  try { G = JSON.parse(sessionStorage.getItem(SK) || 'null'); } catch (e) { G = null; }
+  /* המשחק הכללי — האסימון של המשחק הזה; של לפיד — הקישור/הסיסמה. */
+  function auth() { return OPENH ? 'ht=' + encodeURIComponent((G && G.ht) || '') : AUTH0; }
+  imgLoad();
+  function hset(o) { G = o; try { if (o) sessionStorage.setItem(SK, JSON.stringify(o)); else sessionStorage.removeItem(SK); } catch (e) {} }
+  function stop() { clearTimeout(PT); clearInterval(TK); while (TMS.length) clearTimeout(TMS.pop()); }
 
   /* ---------- השיר ---------- */
   var YT_ID = (String(UI.hgSong || '').match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/) || [])[1] || '';
@@ -306,7 +349,7 @@ function host() {
   function setup() {
     stop(); music(false); hset(null); SCR = 'set';
     say(UI.hqLoad);
-    get('hqg=cls&' + AUTH).then(function (d) {
+    get(OPENH ? 'hqg=onq' : 'hqg=cls&' + AUTH0).then(function (d) {
       netOk();
       if (d && d.status === 'denied') return say(UI.hqDenied);
       if (!d || d.status !== 'ok') throw new Error('bad');
@@ -322,19 +365,21 @@ function host() {
     for (var k in C) { var p = k.split('|'); if (p[0] === H.gr) cs.push(p[1]); }
     cs.sort(function (a, b) { return (+a || 99) - (+b || 99) || (a < b ? -1 : 1); });
     var ns = [8, 16].filter(function (x) { return x < NQ; }).concat([NQ]);
-    var h = '<div style="max-width:40rem;margin:4vh auto 0">' + menorah(8) + '<h1 style="margin-top:12px">' + esc(UI.hgSetH) + '</h1>' +
-      (UI.hgSetP ? '<p class="sub">' + esc(UI.hgSetP) + '</p>' : '') +
-      '<div class="card"><h3>' + esc(UI.hgGr) + '</h3><div class="chips">' + gs.map(function (g) {
+    var sh = OPENH ? UI.hgOSetH : UI.hgSetH, sp = OPENH ? UI.hgOSetP : UI.hgSetP;
+    var h = '<div style="max-width:40rem;margin:4vh auto 0">' + menorah(8) + '<h1 style="margin-top:12px">' + esc(sh) + '</h1>' +
+      (sp ? '<p class="sub">' + esc(sp) + '</p>' : '') +
+      '<div class="card">';
+    if (!OPENH) h += '<h3>' + esc(UI.hgGr) + '</h3><div class="chips">' + gs.map(function (g) {
         return '<button type="button" data-g="' + g + '"' + (g === H.gr ? ' class="on"' : '') + '>' + grD(g) + '</button>';
       }).join('') + '</div>';
     if (H.gr) h += '<h3 style="margin-top:16px">' + esc(UI.hgCls) + '</h3><div class="chips">' + cs.map(function (c) {
       return '<button type="button" data-c="' + esc(c) + '"' + (c === H.cl ? ' class="on"' : '') + '>' + esc(clsD(H.gr, c)) + '<small>' + C[H.gr + '|' + c] + '</small></button>';
     }).join('') + '</div>';
-    h += '<h3 style="margin-top:16px">' + esc(UI.hgCount) + '</h3><div class="chips">' + ns.map(function (n) {
+    h += '<h3' + (OPENH ? '' : ' style="margin-top:16px"') + '>' + esc(UI.hgCount) + '</h3><div class="chips">' + ns.map(function (n) {
       return '<button type="button" data-n="' + n + '"' + (n === H.n ? ' class="on"' : '') + '>' + (n === NQ && ns.length > 1 ? esc(tp(UI.hgAll, { n: n })) : n) + '</button>';
     }).join('') + '</div></div>' +
-      '<button class="big" id="mk" type="button"' + (H.gr && H.cl ? '' : ' disabled') + '>' + esc(UI.hgCreate) + '</button>' +
-      (err ? '<p class="err">' + esc(err) + '</p>' : '') + hjHtml() + '</div>';
+      '<button class="big" id="mk" type="button"' + (OPENH || (H.gr && H.cl) ? '' : ' disabled') + '>' + esc(UI.hgCreate) + '</button>' +
+      (err ? '<p class="err">' + esc(err) + '</p>' : '') + '</div>';
     paint(h);
     each('[data-g]', function (b) { b.onclick = function () { var g = b.getAttribute('data-g'); if (g !== H.gr) { H.gr = g; H.cl = ''; } setPaint(); }; });
     each('[data-c]', function (b) { b.onclick = function () { H.cl = b.getAttribute('data-c'); setPaint(); }; });
@@ -344,12 +389,13 @@ function host() {
   function make() {
     ytLoad();
     $('mk').disabled = true;
-    get('hqg=new&' + AUTH + '&' + enc({ gr: H.gr, cl: H.cl, n: H.n })).then(function (d) {
+    var q0 = OPENH ? 'hqg=onew&n=' + H.n : 'hqg=new&' + AUTH0 + '&' + enc({ gr: H.gr, cl: H.cl, n: H.n });
+    get(q0).then(function (d) {
       netOk();
       if (d && d.status === 'nocls') return setPaint(UI.hgNoCls);
       if (d && d.status === 'noqs') return setPaint(UI.hgNoQs);
       if (!d || d.status !== 'ok') throw new Error('bad');
-      hset({ code: d.code, names: d.names, nq: d.nq, g: d.g, c: d.c, j: [] });
+      hset({ code: d.code, ht: d.ht || '', op: OPENH ? 1 : 0, names: d.names || [], nq: d.nq, g: d.g, c: d.c, j: [] });
       lobby();
     })['catch'](function () { setPaint(UI.hqLoadErr); });
   }
@@ -363,7 +409,7 @@ function host() {
     paint(menorah(0) + '<h1 style="font-size:clamp(1.8rem,4vw,3.4rem);margin-top:1vh">' + esc(UI.hgJoinH) + '</h1>' +
       /* רק הברקוד (אחיאסף) — בלי קוד להקלדה. מתחתיו הכיתה. */
       '<div class="lob">' + (qr ? '<div class="qrb">' + qr + '</div>' : '') + '</div>' +
-      '<div class="code"><small>' + esc(clsD(G.g, G.c)) + '</small></div>' +
+      (G.op ? '' : '<div class="code"><small>' + esc(clsD(G.g, G.c)) + '</small></div>') +
       '<div class="cnt" id="lc"></div><div class="ppl" id="lp"></div>' +
       '<div class="hact fix"><button class="big" id="go" type="button" disabled>' + esc(UI.hgStart) + '</button></div>');
     var shown = {};
@@ -378,11 +424,13 @@ function host() {
       $('go').disabled = !J.length;
     }
     draw();
+    /* האיורים — נטענים מראש בזמן שמחכים, כדי שיופיעו מיד בשאלה. */
+    imgLoad(function () { (IMG.n || []).forEach(function (n) { var im = new Image(); im.src = imgOf({ n: n }); }); });
     $('go').onclick = function () { ytLoad(); next(); };
     (function poll() {
-      get('hqg=hst&' + AUTH + '&g=' + G.code).then(function (d) {
+      get('hqg=hst&' + auth() + '&g=' + G.code).then(function (d) {
         netOk();
-        if (d && d.status === 'ok') { G.j = d.j || []; hset(G); draw(); }
+        if (d && d.status === 'ok') { G.j = d.j || []; if (d.names) G.names = d.names; hset(G); draw(); }
         else if (d && d.status === 'none') setup();
       })['catch'](netBad).then(function () { if (SCR === 'lobby') PT = setTimeout(poll, 2000); });
     })();
@@ -393,7 +441,7 @@ function host() {
     stop(); SCR = 'next';
     var want = (G.qi == null ? -1 : G.qi) + 1;
     $('go') && ($('go').disabled = true);
-    get('hqg=go&' + AUTH + '&g=' + G.code + '&qi=' + want).then(function (d) {
+    get('hqg=go&' + auth() + '&g=' + G.code + '&qi=' + want).then(function (d) {
       netOk();
       if (d && d.status === 'last') return finish();
       if (!d || d.status !== 'ok') throw new Error('bad');
@@ -407,7 +455,7 @@ function host() {
     var q = G.q, lit = Math.ceil((G.qi + 1) / G.nq * 8);
     paint('<div class="hbar"><span class="qn">' + esc(tp(UI.hgQn, { i: G.qi + 1, n: G.nq })) + '</span>' + menorah(lit) +
       '<button class="ghost" id="rv" type="button">' + esc(UI.hgRevNow) + '</button></div>' +
-      '<div class="hq">' + esc(q.q) + '</div>' + (q.img ? '<img class="himg" src="' + esc(q.img) + '" alt="">' : '') +
+      '<div class="hq">' + esc(q.q) + '</div>' + (imgOf(q) ? '<img class="himg big" id="qim" src="' + esc(imgOf(q)) + '" alt="">' : '') +
       '<div id="qb"></div>');
     $('rv').onclick = reveal;
     var phase = '';
@@ -420,6 +468,7 @@ function host() {
       }
       if (phase !== 'a') {
         phase = 'a';
+        if ($('qim')) $('qim').className = 'himg';
         $('qb').innerHTML = '<div class="tmr"><div class="s" id="ts"></div><div class="a" id="ta"></div></div><div class="tline"><i id="tl"></i></div>' +
           '<div class="opts">' + q.a.map(function (t, i) {
             return '<div class="op k' + i + '"><span class="l">' + LET[i] + '</span><span class="t">' + esc(t) + '</span></div>';
@@ -435,7 +484,7 @@ function host() {
     body();
     TK = setInterval(body, 200);
     (function poll() {
-      get('hqg=hst&' + AUTH + '&g=' + G.code).then(function (d) {
+      get('hqg=hst&' + auth() + '&g=' + G.code).then(function (d) {
         netOk();
         if (d && d.status === 'ok') {
           G.j = d.j || G.j; G.an = d.n || 0;
@@ -450,7 +499,7 @@ function host() {
   function reveal() {
     if (SCR === 'rev' && REVQ === G.qi) return;
     stop(); music(false); SCR = 'rev'; REVQ = G.qi;
-    get('hqg=rev&' + AUTH + '&g=' + G.code).then(function (d) {
+    get('hqg=rev&' + auth() + '&g=' + G.code).then(function (d) {
       netOk();
       if (!d || d.status !== 'ok') throw new Error('bad');
       G.rv = d; hset(G); revPaint();
@@ -459,7 +508,7 @@ function host() {
   function revPaint() {
     var d = G.rv, q = G.q, lit = Math.ceil((G.qi + 1) / G.nq * 8);
     paint('<div class="hbar"><span class="qn">' + esc(tp(UI.hgQn, { i: G.qi + 1, n: G.nq })) + '</span>' + menorah(lit) + '<span></span></div>' +
-      '<div class="hq">' + esc(q.q) + '</div><div class="opts">' + q.a.map(function (t, i) {
+      '<div class="hq">' + esc(q.q) + '</div>' + (imgOf(q) ? '<img class="himg" src="' + esc(imgOf(q)) + '" alt="">' : '') + '<div class="opts">' + q.a.map(function (t, i) {
         return '<div class="op k' + i + (i === d.k ? ' win' : ' dim') + '"><span class="l">' + LET[i] + '</span><span class="t">' + esc(t) + '</span><span class="n">' + (d.cnt[i] || 0) + '</span></div>';
       }).join('') + '</div><div class="hact"><button class="big" id="nx" type="button">' + esc(UI.hgToLead) + '</button></div>');
     $('nx').onclick = leadPaint;
@@ -476,26 +525,58 @@ function host() {
   }
 
   /* ---------- הזוכים ---------- */
+  /* ההכרזה (8.99.691): "במקום השלישי…" ← השלישי עולה, השני, תיפוף ← הראשון עם קונפטי, ואז שאר
+     הטבלה, ובסוף ההזמנה לדף האינטראקטיבי עם ברקוד. הטלפונים מחכים להכרזה (POD_MS) לפני שהם מראים את המקום. */
+  var POD_T = [300, 1500, 3700, 6000, 8000, 10200, 12200];
   function finish() {
     stop(); SCR = 'end';
-    get('hqg=end&' + AUTH + '&g=' + G.code).then(function (d) {
+    get('hqg=end&' + auth() + '&g=' + G.code).then(function (d) {
       netOk();
       if (!d || d.status !== 'ok') throw new Error('bad');
       music(true);
-      var T = d.top || [], P = [T[1], T[0], T[2]], cls = ['p2', 'p1', 'p3'], rk = [2, 1, 3];
-      paint(menorah(8) + '<div class="podh">' + esc(UI.hgEndH) + '</div><div class="pod">' + P.map(function (x, i) {
-        return x ? '<div class="c ' + cls[i] + '"><b>' + esc(x.n) + '</b><small>' + esc(tp(UI.hgPts, { p: fmt(x.p) })) + '</small><i>' + rk[i] + '</i></div>' : '';
-      }).join('') + '</div>' + (T.length > 3 ? '<div class="lead">' + T.slice(3).map(function (x, i) {
-        return '<div class="lr" style="animation-delay:' + (1.8 + i * 0.15) + 's"><span class="r">' + (i + 4) + '</span><span class="nm">' + esc(x.n) + '</span><span class="p">' + fmt(x.p) + '</span></div>';
-      }).join('') + '</div>' : '') + '<div class="hact"><button class="ghost" id="nw" type="button">' + esc(UI.hgNew) + '</button></div>');
+      var T = d.top || [], P = [T[1], T[0], T[2]], cls = ['p2', 'p1', 'p3'], rk = [2, 1, 3], op = G.op;
+      var qr = '';
+      try { qr = UI.hgJoinApp ? QR.svg(location.origin + '/' + joinHref(op), { color: '#0B1D3F' }) : ''; } catch (e) { qr = ''; }
+      paint(menorah(8) + '<div class="podh">' + esc(UI.hgEndH) + '</div><div class="podx" id="px"></div><div class="pod">' + P.map(function (x, i) {
+        return x ? '<div class="c ' + cls[i] + '" id="pd' + rk[i] + '"><b>' + esc(x.n) + '</b><small>' + esc(tp(UI.hgPts, { p: fmt(x.p) })) + '</small><i>' + rk[i] + '</i></div>' : '';
+      }).join('') + '</div>' + (T.length > 3 ? '<div class="lead rest" id="rs">' + T.slice(3).map(function (x, i) {
+        return '<div class="lr"><span class="r">' + (i + 4) + '</span><span class="nm">' + esc(x.n) + '</span><span class="p">' + fmt(x.p) + '</span></div>';
+      }).join('') + '</div>' : '') +
+        (qr ? '<div class="hend" id="he"><img src="weekpics/phone.webp" alt=""><div><b>' + esc(UI.hgJoinApp) + '</b>' +
+          (UI.hgJoinScan ? '<small>' + esc(UI.hgJoinScan) + '</small>' : '') + '</div><div class="qrs">' + qr + '</div></div>' : '') +
+        '<div class="hact"><button class="ghost" id="nw" type="button">' + esc(UI.hgNew) + '</button></div>');
       hset(null);
-      $('nw').onclick = function () { H.cl = ''; setup(); };
+      $('nw').onclick = function () { stop(); H.cl = ''; setup(); };
+      var px = $('px');
+      function at(i, fn) { var t = setTimeout(function () { if (SCR === 'end') fn(); }, POD_T[i]); TMS.push(t); }
+      function show(id) { if ($(id)) $(id).className += ' in'; }
+      at(0, function () { px.textContent = T[2] ? UI.hgPod3 : ''; });
+      at(1, function () { show('pd3'); });
+      at(2, function () { px.textContent = T[1] ? UI.hgPod2 : ''; setTimeout(function () { show('pd2'); }, 900); });
+      at(3, function () { px.textContent = UI.hgPod1; px.className = 'podx go'; });
+      at(4, function () { px.textContent = ''; px.className = 'podx'; show('pd1'); confetti(); });
+      /* על המקרן אף אחד לא גולל — המסך יורד לבד לשאר הטבלה ולהזמנה. */
+      function to(id) { var e = $(id); if (e && e.scrollIntoView) try { e.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (x) {} }
+      at(5, function () { show('rs'); to('rs'); });
+      at(6, function () { show('he'); to('he'); });
     })['catch'](function () { netBad(); PT = setTimeout(finish, 1500); });
+  }
+  var TMS = [];
+  function confetti() {
+    var c = document.createElement('div'), col = ['#FFC94A', '#D9A53A', '#FBF1D6', '#1F5FAE', '#B8344B', '#2E7D46', '#fff'], h = '';
+    c.className = 'cf';
+    for (var i = 0; i < 90; i++) {
+      h += '<i style="left:' + (Math.random() * 100) + '%;background:' + col[i % col.length] + ';animation-duration:' + (2.6 + Math.random() * 2.4) +
+        's;animation-delay:' + (Math.random() * 1.2) + 's;transform:rotate(' + Math.floor(Math.random() * 360) + 'deg)"></i>';
+    }
+    c.innerHTML = h;
+    document.body.appendChild(c);
+    setTimeout(function () { if (c.parentNode) c.parentNode.removeChild(c); }, 6500);
   }
 
   /* רענון באמצע משחק — חוזרים לאותו משחק. */
   if (G && G.code) {
-    get('hqg=hst&' + AUTH + '&g=' + G.code).then(function (d) {
+    get('hqg=hst&' + auth() + '&g=' + G.code).then(function (d) {
       if (!d || d.status !== 'ok') return setup();
       G.j = d.j || []; ytLoad();
       if (d.ph === 'lobby') return lobby();
@@ -513,7 +594,7 @@ function player() {
   var CODE = String(QS.g || '').replace(/\D/g, ''), ME = lj('df:hgMe'), PT = 0, TK = 0, ST = null, LIVE = false;
   if (ME && ME.g !== CODE) ME = null;
   function stop() { clearTimeout(PT); clearInterval(TK); }
-  $('hj').innerHTML = hjHtml();
+  imgLoad();
 
   function enter(err) {
     stop(); LIVE = false;
@@ -531,12 +612,41 @@ function player() {
       if (d && d.status === 'none') return enter(UI.hgPBad);
       if (!d || d.status !== 'ok') throw new Error('bad');
       try { history.replaceState(null, '', '?g=' + CODE); } catch (e) {}
+      if (d.op) return typeName();
       paint('<h1>' + esc(UI.hgTitle) + '</h1><p class="sub">' + esc(clsD(d.g, d.c)) + '</p><div class="card"><h3>' + esc(UI.hgPName) + '</h3><div class="list">' +
         d.names.map(function (n, i) { return '<div class="row" data-i="' + i + '">' + esc(n) + '</div>'; }).join('') + '</div></div>');
       each('[data-i]', function (r) {
         r.onclick = function () { r.className = 'row me'; join(+r.getAttribute('data-i'), r.textContent); };
       });
     })['catch'](function () { enter(UI.hqLoadErr); });
+  }
+  /* המשחק הכללי — כל אחד מקליד את השם שלו. השרת דוחה שם שכבר במשחק מטלפון אחר. */
+  function typeName(err, val) {
+    stop(); LIVE = false;
+    paint('<div style="margin-top:6vh">' + menorah(8) + '<h1 style="margin-top:14px">' + esc(UI.hgTitle) + '</h1>' +
+      '<div class="card"><h3>' + esc(UI.hgPType) + '</h3><input class="nmin" id="nm" maxlength="24" autocomplete="off" value="' + esc(val || (ME && ME.n) || '') + '">' +
+      '<button class="big" id="ng" type="button">' + esc(UI.hgPTypeGo) + '</button>' + (err ? '<p class="err">' + esc(err) + '</p>' : '') + '</div></div>');
+    function go() {
+      var v = $('nm').value.replace(/\s+/g, ' ').trim();
+      if (v.length < 2) return typeName(UI.hgPShort, v);
+      $('ng').disabled = true;
+      openJoin(v);
+    }
+    $('ng').onclick = go;
+    $('nm').onkeydown = function (e) { if (e.keyCode === 13) go(); };
+  }
+  function openJoin(n) {
+    var tk = (ME && ME.g === CODE && ME.tk) || (Date.now().toString(36) + Math.random().toString(36).slice(2, 10));
+    get('hqg=join&' + enc({ g: CODE, nm: n, tk: tk }), 8000).then(function (d) {
+      if (d && d.status === 'none') return enter(UI.hgPBad);
+      if (d && d.status === 'dup') return typeName(UI.hgPDup, n);
+      if (d && d.status === 'short') return typeName(UI.hgPShort, n);
+      if (d && d.status === 'full') return typeName(UI.hgPFull, n);
+      if (!d || d.status !== 'ok') throw new Error('bad');
+      ME = { g: CODE, i: d.i, tk: tk, n: d.n || n, op: 1 };
+      lset('df:hgMe', JSON.stringify(ME));
+      start();
+    })['catch'](function () { netBad(); typeName(UI.hqLoadErr, n); });
   }
   function join(i, n) {
     var tk = (ME && ME.tk) || (Date.now().toString(36) + Math.random().toString(36).slice(2, 10));
@@ -647,9 +757,10 @@ function player() {
     stop(); LIVE = false; SCRK = '';
     paint('<div class="me-h"><b>' + esc(ME.n) + '</b><p>' + esc(UI.hgPKick) + '</p></div>' +
       '<button class="big" id="kb" type="button">' + esc(UI.hgPBack) + '</button><button class="ghost" id="ko" type="button" style="display:block;margin:12px auto 0">' + esc(UI.hgPOther) + '</button>');
-    $('kb').onclick = function () { join(ME.i, ME.n); };
+    $('kb').onclick = function () { if (ME.op) typeName(); else join(ME.i, ME.n); };
     $('ko').onclick = function () { lset('df:hgMe', null); ME = null; names(); };
   }
+  var POD_MS = 8500, EW = 0;
   function scr(k) { if (SCRK === k) return false; SCRK = k; clearInterval(TK); return true; }
   function render(d) {
     if (d.ph === 'lobby') {
@@ -662,12 +773,23 @@ function player() {
       if (scr('q:' + d.qi)) qPaint(d);
       return;
     }
-    if (d.ph === 'r' || d.ph === 'end') { if (scr(d.ph + ':' + d.qi)) resPaint(d); }
+    if (d.ph === 'end') {
+      /* מחכים להכרזה על הלוח (8.99.691) — לא מגלים את המקום לפני שהזוכים הוכרזו. */
+      var wait = (d.te || 0) + POD_MS - sNow();
+      if (wait > 0) {
+        if (scr('ew')) paint(head() + '<div class="me-h">' + menorah(8) + '<b style="margin-top:16px">' + esc(UI.hgPodWait) + '</b><span class="spin"></span></div>');
+        clearTimeout(EW); EW = setTimeout(function () { if (ST) render(ST); }, Math.min(wait, 15000) + 50);
+        return;
+      }
+      if (scr('end')) resPaint(d);
+      return;
+    }
+    if (d.ph === 'r') { if (scr(d.ph + ':' + d.qi)) resPaint(d); }
   }
   function qPaint(d) {
     var q = d.q, qi = d.qi;
     paint(head() + '<div class="ptm"><span>' + esc(tp(UI.hgQn, { i: qi + 1, n: d.nq })) + '</span><span id="pt"></span></div>' +
-      '<div class="pq">' + esc(q.q) + '</div><div id="pb"></div>');
+      '<div class="pq">' + esc(q.q) + '</div>' + (imgOf(q) ? '<img class="pimg" id="pim" src="' + esc(imgOf(q)) + '" alt="">' : '') + '<div id="pb"></div>');
     var shown = '';
     function body() {
       if (!ST || ST.qi !== qi || !$('pb')) return clearInterval(TK);
@@ -681,6 +803,7 @@ function player() {
       if (left < -1500 && PEND !== qi) { LATE = qi; SCRK = ''; return render(ST); }
       if (shown !== 'a') {
         shown = 'a';
+        if ($('pim')) $('pim').className = 'pimg sm';
         $('pb').innerHTML = '<div class="pbtn">' + q.a.map(function (t, i) {
           return '<button type="button" class="k' + i + '" data-o="' + i + '"><span class="l">' + LET[i] + '</span><span>' + esc(t) + '</span></button>';
         }).join('') + '</div>';
@@ -719,11 +842,11 @@ function player() {
       fire();
     }, 2500);
   }
-  function latePaint() { clearInterval(TK); paint(head() + '<div class="sent"><b>' + esc(UI.hgPLate) + '</b><p>' + esc(UI.hgPWaitAll) + '</p></div>'); }
+  function latePaint() { clearInterval(TK); paint(head() + '<div class="sent"><b>' + esc(UI.hgPLate) + '</b><p>' + esc(ME && ME.op ? UI.hgOWaitAll : UI.hgPWaitAll) + '</p></div>'); }
   function sentPaint(c) {
     clearInterval(TK);
     c = c >= 0 && c < 4 ? c : 0;
-    paint(head() + '<div class="sent" id="sent"><i class="k' + c + '" style="background:var(--c' + c + ');color:#fff">' + LET[c] + '</i><b>' + esc(UI.hgPSent) + ' ✓</b><p>' + esc(UI.hgPWaitAll) + '</p><span class="spin"></span></div>');
+    paint(head() + '<div class="sent" id="sent"><i class="k' + c + '" style="background:var(--c' + c + ');color:#fff">' + LET[c] + '</i><b>' + esc(UI.hgPSent) + ' ✓</b><p>' + esc(ME && ME.op ? UI.hgOWaitAll : UI.hgPWaitAll) + '</p><span class="spin"></span></div>');
   }
   function resPaint(d) {
     var sc = d.sc || {}, s = sc[ME.i] || [0, 0, 0, -1], L = [], rk = 0;
@@ -737,7 +860,8 @@ function player() {
       '<div class="res ' + (d.ph === 'end' ? 'na' : cl) + '">' +
       (d.ph === 'end' ? menorah(8) : '<b>' + esc(t) + '</b>' + (r.ok === 1 ? '<div class="pp">+' + fmt(r.pts) + '</div>' : '') +
         (r.st > 1 ? '<div class="st">' + esc(tp(UI.hgPStreak, { n: r.st })) + '</div>' : '')) +
-      '<div class="rk">' + (r.rk ? esc(tp(UI.hgPRank, { r: r.rk, of: r.of })) + ' · ' : '') + esc(tp(UI.hgPts, { p: fmt(r.tot) })) + '</div></div>');
+      '<div class="rk">' + (r.rk ? esc(tp(UI.hgPRank, { r: r.rk, of: r.of })) + ' · ' : '') + esc(tp(UI.hgPts, { p: fmt(r.tot) })) + '</div></div>' +
+      (d.ph === 'end' ? hjHtml(ME && ME.op) : ''));
   }
 
   if (!CODE) return enter();

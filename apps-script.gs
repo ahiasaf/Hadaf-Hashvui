@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 326;
+var SCRIPT_VERSION = 327;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -23739,6 +23739,9 @@ function hqRoute_(P) {
     if (rh.status === 'ok') { hqProp_('HQ_QV', Date.now().toString(36)); hqSnapBuild_('חריג'); }
     return rh;
   }
+  /* איורי המשחק (8.99.691): רק בלחיצה של אחיאסף — מצית את ה-workflow שמושך את התיקייה
+     (hq-imgs.yml), מקטין ודוחף ל-hq-imgs/. אין שום עדכון אוטומטי. */
+  if (op === 'imgs') return hqImgsFire_();
   if (op === 'imp') { var ri = hqImp_(P); if (ri.status === 'ok') hqProp_('HQ_QV', Date.now().toString(36)); return ri; }
   /* בדיקת העומס — ספירה ומחיקה של לשונית הבדיקה בלבד. */
   if (op === 'tchk') {
@@ -23842,7 +23845,7 @@ function hqgShuf_(n) {
 /* השאלה כפי שהיא על הלוח ובטלפון — בלי הנכונה. */
 function hqgQ_(G, qi, Q) {
   var q = Q || G.qs[qi];
-  return { q: q.q, img: q.img || '', a: G.p[qi].map(function (x) { return q.a[x]; }) };
+  return { q: q.q, img: q.img || '', n: q.n || 0, a: G.p[qi].map(function (x) { return q.a[x]; }) };
 }
 function hqgRank_(sc) {
   var L = [];
@@ -23851,10 +23854,11 @@ function hqgRank_(sc) {
   return L;
 }
 function hqgJoined_(G, code) {
-  var keys = [], out = [];
-  for (var i = 0; i < G.names.length; i++) keys.push('hqg:' + code + ':j:' + i);
+  var keys = [], out = [], N = hqgNames_(G, code);
+  for (var i = 0; i < N.length; i++) keys.push('hqg:' + code + ':j:' + i);
+  if (!keys.length) return out;
   var m = hqgC_().getAll(keys);
-  for (var j = 0; j < G.names.length; j++) if (m['hqg:' + code + ':j:' + j]) out.push(j);
+  for (var j = 0; j < N.length; j++) if (m['hqg:' + code + ':j:' + j]) out.push(j);
   return out;
 }
 function hqgAns_(code, qi, ids) {
@@ -23865,8 +23869,9 @@ function hqgAns_(code, qi, ids) {
   });
   return out;
 }
-function hqgTop_(G, sc, n) {
-  return hqgRank_(sc).slice(0, n).map(function (x) { return { n: G.names[x.i], p: x.p }; });
+function hqgTop_(G, sc, n, code) {
+  var N = hqgNames_(G, code);
+  return hqgRank_(sc).slice(0, n).map(function (x) { return { n: N[x.i], p: x.p }; });
 }
 /* מדידה מהטלפון (8.99.690): בדיקות מצב שנכשלו (`nf`) והפער הארוך בלי מצב (`mg`, שניות) — ספירות בלבד. */
 function hqgFe_(P) {
@@ -23875,12 +23880,74 @@ function hqgFe_(P) {
   if (mg >= 5) o['hqgfe:gap' + (mg < 10 ? '5-9' : mg < 20 ? '10-19' : mg < 60 ? '20-59' : '60+')] = 1;
   if (Object.keys(o).length) tmBump_(o);
 }
+/* התיקייה של איורי המשחק (קישור "כל מי שיש לו הקישור"). 'שאלה NN' = השאלה ה-NN לפי הסדר בניהול. */
+var HQ_IMG_DIR_ = '13AuENzrgJOdDPd_9lRfSn2NCSSsC9f2F';
+function hqImgsFire_() {
+  var tok = prop_('GH_TOKEN', ''), repo = prop_('GH_REPO', '');
+  if (!tok || !repo) return { status: 'error', message: 'חסר GH_TOKEN/GH_REPO' };
+  var C = CacheService.getScriptCache();
+  if (C.get('hq:imgs:run')) return { status: 'ok', busy: 1 };
+  try {
+    var r = UrlFetchApp.fetch(GH_API + repo + '/dispatches', {
+      method: 'post', contentType: 'application/json',
+      headers: { Authorization: 'Bearer ' + tok, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
+      payload: JSON.stringify({ event_type: 'hq-imgs', client_payload: { dir: prop_('HQ_IMG_DIR', HQ_IMG_DIR_) } }),
+      muteHttpExceptions: true
+    });
+    var code = r.getResponseCode();
+    if (code !== 204) return { status: 'error', message: 'GitHub החזיר ' + code };
+    C.put('hq:imgs:run', '1', 90);
+    return { status: 'ok', at: Date.now() };
+  } catch (e) { return { status: 'error', message: String(e).slice(0, 200) }; }
+}
+/* ---------- המשחק הכללי (8.99.691) ----------
+   `/mishak` בלי שום מפתח — כל אחד פותח משחק ומקרין. אין רשימת שמות: כל משתתף מקליד את השם
+   שלו. המארח מקבל אסימון (`ht`) שרק איתו מתקדמים בשאלות. השמות — `hqg:<קוד>:nm`, נכתבים תחת
+   נעילה קצרה (מסמך/משתמש, לא של הסקריפט). */
+var HQG_MAXP_ = 250;
+function hqgNames_(G, code) { return G.op ? (hqgGet_('hqg:' + code + ':nm') || []) : G.names; }
+function hqgNmK_(s) { return String(s || '').replace(/[\s"'׳״\-–—.]+/g, '').toLowerCase(); }
+function hqgOpenJoin_(G, code, nm, tok) {
+  nm = String(nm || '').replace(/[<>\u0000-\u001f]/g, '').replace(/\s+/g, ' ').trim().slice(0, 24);
+  if (hqgNmK_(nm).length < 2) return { status: 'short' };
+  var lk = busLock_();
+  if (!lk.tryLock(8000)) return { status: 'busy' };
+  try {
+    var N = hqgGet_('hqg:' + code + ':nm') || [], k = hqgNmK_(nm);
+    for (var i = 0; i < N.length; i++) {
+      if (hqgNmK_(N[i]) !== k) continue;
+      /* אותו טלפון (אותו אסימון) — אותו מקום. אחר — השם תפוס. */
+      if (hqgC_().get('hqg:' + code + ':j:' + i) === tok) return { status: 'ok', i: i, n: N[i] };
+      return { status: 'dup' };
+    }
+    if (N.length >= HQG_MAXP_) return { status: 'full' };
+    N.push(nm);
+    hqgPut_('hqg:' + code + ':nm', N);
+    hqgC_().put('hqg:' + code + ':j:' + (N.length - 1), tok, HQG_TTL_);
+    return { status: 'ok', i: N.length - 1, n: nm };
+  } finally { lk.releaseLock(); }
+}
 function hqgRoute_(P) {
   var op = String(P.hqg || ''), code = String(P.g || '').replace(/\D/g, '').slice(0, 6);
   if (op === 'bdn') return { status: 'ok', np: hqPubQs_().length };
   /* ---------- המארח ---------- */
+  if (op === 'onew') {
+    var OQ = hqPubQs_(), OIDS = hqQs_().map(function (y) { return y.id; });
+    if (!OQ.length) return { status: 'noqs' };
+    var onq = Math.max(1, Math.min(OQ.length, +P.n || OQ.length)), oord = hqgShuf_(OQ.length).slice(0, onq), oc = '';
+    for (var ot = 0; ot < 20; ot++) { oc = String(10000 + Math.floor(Math.random() * 90000)); if (!hqgC_().get('hqg:' + oc)) break; }
+    var ht = Utilities.getUuid().replace(/-/g, '').slice(0, 20);
+    var OG = { op: 1, ht: ht, names: [], ph: 'lobby', qi: -1, t0: 0,
+      qs: oord.map(function (x) { var q = OQ[x]; return { q: q.q, a: q.a, k: q.k, img: q.img || '', n: OIDS.indexOf(q.id) + 1 }; }),
+      p: oord.map(function () { return hqgShuf_(4); }) };
+    hqgPut_('hqg:' + oc, OG); hqgPut_('hqg:' + oc + ':sc', {}); hqgPut_('hqg:' + oc + ':nm', []);
+    return { status: 'ok', code: oc, ht: ht, nq: onq, np: OQ.length };
+  }
+  if (op === 'onq') return { status: 'ok', nq: hqPubQs_().length };
   if (op === 'cls' || op === 'new' || op === 'hst' || op === 'go' || op === 'rev' || op === 'end') {
-    if (!hqgHost_(P)) return { status: 'denied' };
+    var GH = op === 'cls' || op === 'new' ? null : hqgGet_('hqg:' + code);
+    var okH = hqgHost_(P) || !!(GH && GH.op && GH.ht && String(P.ht || '') === GH.ht);
+    if (!okH) return { status: GH || op === 'cls' || op === 'new' ? 'denied' : 'none' };
     if (op === 'cls') {
       var R = tzmRoster_(), C = {};
       for (var k in R) C[k] = R[k].length;
@@ -23888,13 +23955,13 @@ function hqgRoute_(P) {
     }
     if (op === 'new') {
       var g = chnGr_(P.gr), c = clsK_(P.cl), names = (tzmRoster_()[g + '|' + c] || []).slice();
-      var Qs = hqPubQs_();
+      var Qs = hqPubQs_(), AIDS = hqQs_().map(function (y) { return y.id; });
       if (!names.length) return { status: 'nocls' };
       if (!Qs.length) return { status: 'noqs' };
       var nq = Math.max(1, Math.min(Qs.length, +P.n || Qs.length)), ord = hqgShuf_(Qs.length).slice(0, nq), nc = '';
       for (var t = 0; t < 20; t++) { nc = String(10000 + Math.floor(Math.random() * 90000)); if (!hqgC_().get('hqg:' + nc)) break; }
       var G0 = { g: g, c: c, names: names, ph: 'lobby', qi: -1, t0: 0,
-        qs: ord.map(function (x) { var q = Qs[x]; return { q: q.q, a: q.a, k: q.k, img: q.img || '' }; }),
+        qs: ord.map(function (x) { var q = Qs[x]; return { q: q.q, a: q.a, k: q.k, img: q.img || '', n: AIDS.indexOf(q.id) + 1 }; }),
         p: ord.map(function () { return hqgShuf_(4); }) };
       hqgPut_('hqg:' + nc, G0); hqgPut_('hqg:' + nc + ':sc', {});
       return { status: 'ok', code: nc, g: g, c: c, nq: nq, names: names };
@@ -23904,6 +23971,7 @@ function hqgRoute_(P) {
     var J = hqgJoined_(G, code), now = Date.now();
     if (op === 'hst') {
       var o = { status: 'ok', ph: G.ph, qi: G.qi, nq: G.qs.length, j: J, t: J.length };
+      if (G.op) o.names = hqgNames_(G, code);
       if (G.ph === 'q') o.n = Object.keys(hqgAns_(code, G.qi, J)).length;
       return o;
     }
@@ -23936,12 +24004,13 @@ function hqgRoute_(P) {
         hqgPut_('hqg:' + code + ':sc', sc); hqgPut_('hqg:' + code, G);
       }
       return { status: 'ok', qi: G.qi, nq: G.qs.length, k: G.rv ? G.rv.k : -1, cnt: G.rv ? G.rv.cnt : [0, 0, 0, 0],
-        top: hqgTop_(G, sc, 5), last: G.qi >= G.qs.length - 1 ? 1 : 0 };
+        top: hqgTop_(G, sc, 5, code), last: G.qi >= G.qs.length - 1 ? 1 : 0 };
     }
     if (op === 'end') {
       var sc2 = hqgGet_('hqg:' + code + ':sc') || {};
-      G.ph = 'end'; hqgPut_('hqg:' + code, G);
-      return { status: 'ok', top: hqgTop_(G, sc2, 5), t: J.length };
+      /* `te` — מתי נפתח מסך הזוכים: הטלפונים מחכים להכרזה על הלוח לפני שהם מראים את המקום. */
+      if (G.ph !== 'end') { G.ph = 'end'; G.te = Date.now(); hqgPut_('hqg:' + code, G); }
+      return { status: 'ok', top: hqgTop_(G, sc2, 10, code), t: J.length, op: G.op ? 1 : 0 };
     }
   }
   /* ---------- התלמיד ---------- */
@@ -23955,19 +24024,27 @@ function hqgRoute_(P) {
     if ((G2.ph === 'q' || G2.ph === 'r') && G2.qi >= 0) S.q = hqgQ_(G2, G2.qi);
     if (G2.ph === 'r' && G2.rv) S.k = G2.rv.k;
     if (G2.ph === 'r' || G2.ph === 'end') S.sc = hqgGet_('hqg:' + code + ':sc') || {};
+    if (G2.ph === 'end') S.te = G2.te || 0;
     return S;
   }
   if (op === 'pj') {
     if (G2.ph === 'end') return { status: 'none' };
+    if (G2.op) return { status: 'ok', op: 1 };
     return { status: 'ok', g: G2.g, c: G2.c, names: G2.names };
   }
-  var me = +P.i, tok = String(P.tk || '').slice(0, 40);
-  if (!(me >= 0 && me < G2.names.length) || !tok) return { status: 'error' };
+  var tok = String(P.tk || '').slice(0, 40);
+  if (op === 'join' && G2.op) {
+    if (G2.ph === 'end') return { status: 'none' };
+    if (!tok) return { status: 'error' };
+    return hqgOpenJoin_(G2, code, P.nm, tok);
+  }
+  var me = +P.i, N2 = hqgNames_(G2, code);
+  if (!(me >= 0 && me < N2.length) || !tok) return { status: 'error' };
   var jk = 'hqg:' + code + ':j:' + me;
   if (op === 'join') {
     if (G2.ph === 'end') return { status: 'none' };
     hqgC_().put(jk, tok, HQG_TTL_);
-    return { status: 'ok', n: G2.names[me] };
+    return { status: 'ok', n: N2[me] };
   }
   var mine = hqgC_().get(jk);
   if (mine !== tok) return { status: 'kick' };
@@ -23982,7 +24059,7 @@ function hqgRoute_(P) {
     return { status: 'ok' };
   }
   if (op === 'ps') {
-    var r = { status: 'ok', ph: G2.ph, qi: G2.qi, nq: G2.qs.length, n: G2.names[me], now: now2 };
+    var r = { status: 'ok', ph: G2.ph, qi: G2.qi, nq: G2.qs.length, n: N2[me], now: now2 };
     if (G2.ph === 'q') {
       r.rd = Math.max(0, G2.t0 - now2); r.left = G2.t0 + HQG_DUR_ - now2;
       r.q = hqgQ_(G2, G2.qi);
