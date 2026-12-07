@@ -1,0 +1,27 @@
+# ============================================================
+# HappyGift — רשימת השוברים שמותר להזמין (קריאה בלבד, דרך api/hg.js op=coupons).
+# בלוג — מזהה, שם, מחיר ונטען בלבד. אין קודים ואין סיסמה.
+# ============================================================
+name: HappyGift — רשימת השוברים
+
+on:
+  workflow_dispatch:
+
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    steps:
+      - name: רשימה
+        env:
+          READ_KEY: ${{ secrets.READ_KEY }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request
+          b = json.dumps({"op": "coupons", "key": os.environ["READ_KEY"]}).encode()
+          r = urllib.request.urlopen(urllib.request.Request("https://hadaf-hashvui.vercel.app/api/hg", b, {"Content-Type": "application/json"}), timeout=60)
+          d = json.loads(r.read())
+          print("מצב:", d.get("status"), d.get("message", ""), "מפתחות:", d.get("top"))
+          for c in d.get("coupons") or []:
+              print(c.get("id"), "|", c.get("name"), "|", c.get("price"), "|", "נטען" if c.get("isLoaded") else "", c.get("from") or "", c.get("until") or "")
+          if d.get("coupons"): print("שדות:", d["coupons"][0].get("keys"))
+          PY
