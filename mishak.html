@@ -416,12 +416,18 @@ function imgOf(q) {
   return 'hq-imgs/' + (q.n < 10 ? '0' : '') + q.n + '.jpg?v=' + IMG.at;
 }
 /* הזמנה לדף האינטראקטיבי — רק בסוף המשחק (אחיאסף). במשחק של לפיד — עם הישיבה; במשחק הכללי — בלי. */
+/* "לא יודע מה זה?" — ההדגמה המוכנה מהניהול (כלים ← להציג ← פתיחת ההדגמה):
+   הדף האינטראקטיבי מנגן את עצמו על DEMO_UNIT. */
+function demoHref() {
+  var U = window.DEMO_UNIT || { mas: 'taanit', daf: 'ב', am: 1 };
+  return PageUrl('learn') + '?mas=' + encodeURIComponent(U.mas) + '&daf=' + encodeURIComponent(U.daf) + '&amud=' + U.am + '&demo=1';
+}
 function joinHref(op) { return PageUrl('join') + (op ? '?go=1' : '?inst=lapid&go=1'); }
 function hjHtml(op) {
   if (!UI.hgJoinApp) return '';
   return '<div class="hj"><img src="weekpics/phone.webp" alt=""><div class="hj-b"><b>' + esc(UI.hgJoinApp) + '</b>' +
     '<a class="hj-go" href="' + joinHref(op) + '" target="_blank" rel="noopener">' + esc(JOIN.goBtn + ' ←') + '</a>' +
-    (UI.hgJoinWhat ? '<a class="hj-w" href="' + PageUrl('hatzaga') + '?from=hg" target="_blank" rel="noopener">' + esc(UI.hgJoinWhat) + '</a>' : '') +
+    (UI.hgJoinWhat ? '<a class="hj-w" href="' + esc(demoHref()) + '" target="_blank" rel="noopener">' + esc(UI.hgJoinWhat) + '</a>' : '') +
     '</div></div>';
 }
 
