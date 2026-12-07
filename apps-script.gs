@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 341;
+var SCRIPT_VERSION = 342;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -1889,14 +1889,14 @@ function doGetMain_(e) {
     /* `ph` — הטלפון של הבן, כשאבא נותן לכמה בנים על אותו שבוע: כל
        הענקה נבדקת לעצמה. `late` — ההגרלה של השבוע הזה כבר נעשתה,
        וההענקה לא תיכנס אליה (rafLate_). */
-    var pPh = phKey_(e.parameter.ph || ''), pHas = false;
+    var pPh = phKey_(e.parameter.ph || ''), pHas = false, pRow = null, pix = {};
     try {
       /* `sheet_` מנתב לפי שם הלשונית — "זוגות" ברשימה הפרטית,
          ולכן הוא פותח את הגיליון הסגור בלי שהשואל יידע עליו. */
       var psh = sheet_('זוגות');
       if (psh && psh.getLastRow() > 1) {
         var pr = psh.getDataRange().getValues();
-        var ph = pr[0], pix = {};
+        var ph = pr[0];
         for (var pq = 0; pq < ph.length; pq++) pix[String(ph[pq]).trim()] = pq;
         for (var pz = 1; pz < pr.length; pz++) {
           if (String(pr[pz][pix['מזהה']] || '').trim() !== pid) continue;
@@ -1905,7 +1905,7 @@ function doGetMain_(e) {
           if (ptg !== ptag) continue;
           if (pPh && pix['טלפון השותף'] !== undefined &&
               phKey_(pr[pz][pix['טלפון השותף']]) !== pPh) continue;
-          pHas = true; break;
+          pHas = true; pRow = pr[pz]; break;
         }
       }
     } catch (pe) {}
@@ -1919,7 +1919,11 @@ function doGetMain_(e) {
     }
     var pLate = false;
     try { pLate = pHas && rafLate_(ptag.split('|')[1]); } catch (ple) {}
-    return reply_(e, { status: 'ok', has: pHas, late: pLate ? 1 : 0 });
+    /* `qz` — הסימון של ההורה עדיין לא נספר: הבן לא למד את הדף, ואף אחד לא ענה
+       על החידון (dadQzOk_, 8.99.722). רק אז ההורה רואה את התזכורת לחידון. */
+    var pQz = 0;
+    try { if (pRow) pQz = pairQzNeed_(pRow, pix); } catch (pqe) {}
+    return reply_(e, { status: 'ok', has: pHas, late: pLate ? 1 : 0, qz: pQz });
   }
 
   /* ============================================================
@@ -11025,6 +11029,23 @@ function rafGrants_(P, Q, L) {
    **לא זזים:** שורות שנכתבו לפני DADQZ_FROM_ ("סימונים קיימים — בלי לשנות"),
    ושורות `אוטומטי` (pairAuto_ — רק כששניהם השלימו, כלומר הבן למד). */
 var DADQZ_FROM_ = Date.parse('2026-12-07T20:45:00Z');
+/* שורת "זוגות" שההורה כתב (?pair=) — 1 כשהיא עדיין ממתינה לחידון. */
+function pairQzNeed_(r, ix) {
+  var c = function (rw, n) { return ix[n] === undefined ? '' : String(rw[ix[n]] == null ? '' : rw[ix[n]]).trim(); };
+  if (c(r, 'דיווח') !== 'ההורה' || c(r, PAUTO_COL_) === 'כן') return 0;
+  /* מועד השורה — כמו pairMs_: "תאריך" (שהשרת מוסיף), ובלעדיו "מתי". */
+  var ms = 0;
+  ['תאריך', 'מתי'].forEach(function (n) {
+    var x = ix[n] === undefined ? '' : r[ix[n]];
+    if (!(ms > 0) && x) ms = x instanceof Date ? x.getTime() : Date.parse(String(x));
+  });
+  if (!(ms > 0) || ms < DADQZ_FROM_) return 0;
+  var P = rafPpl_(), W = pairWho_(P, pairKids_(P.ppl), c, r);
+  if (!W) return 0;
+  var cn = function (x) { var a2 = P.alias[x] || x; return a2 ? P.target[a2] || a2 : ''; };
+  return dadQzOk_(quizBest_(P.alias, P.target), W, rafKey_(c(r, 'מסלול')), c(r, 'דף'), ms, false,
+                  dadKidMap_(lrnRows_(), cn), cn) ? 0 : 1;
+}
 function dadQzOk_(Q, W, tr, daf, ms, auto, L, cn) {
   if (auto || !(ms >= DADQZ_FROM_)) return true;
   var kid = cn ? cn(W.kid) : W.kid, par = cn && W.par ? cn(W.par) : W.par;
