@@ -25,4 +25,7 @@ if [ ! -f KeterYG-Bold.ttf ]; then
   curl -sfL -o culmus.tgz "https://sourceforge.net/projects/culmus/files/culmus/0.140/culmus-0.140.tar.gz/download"
   tar xzf culmus.tgz && cp culmus-0.140/FrankRuehlCLM-Bold.otf culmus-0.140/DrugulinCLM-Bold.otf culmus-0.140/KeterYG-Bold.ttf . && rm -rf culmus.tgz culmus-0.140
 fi
+# גופן הגמרא — OT Vilna (אוצר פונט, Vilna_-_regular.ttf): אינו להורדה חופשית ואינו בריפו.
+# להעתיק ידנית ל-vendor/OTVilna-Regular.ttf בלי לשנות אותו.
+[ -f OTVilna-Regular.ttf ] || echo "חסר vendor/OTVilna-Regular.ttf (OT Vilna) — בלעדיו אין גופן גמרא"
 echo "מוכן"

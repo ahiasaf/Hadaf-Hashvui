@@ -84,6 +84,7 @@ GX = 1.0
 # קובץ (ב-vendor, setup.sh) · משקל (גופן משתנה) · gx — הרחבת האות (1 = בלי) · gk — גודל ביחס לבסיס, כך שגובה האות 18px כמו בסריקה.
 # נמדד על מגילה י ע״א (8.12): כל הגופנים בלי מתיחה, חוץ מ-Romm (צר ב-7%, וזה אושר לפני כן).
 VARS = {
+    'mekorot':  ('Mekorot-Vilna.ttf',     0,   1.0,   1.0),
     'romm':     ('RommVilna-Regular.ttf', 0,   1.073, 1.001),
     'frankclm': ('FrankRuehlCLM-Bold.otf', 0,  1.0,   1.011),
     'frankb':   ('FrankRuhlLibre.ttf',    700, 1.0,   0.911),
@@ -99,8 +100,9 @@ def page(keys, out, more):
     data = [one(k) for k in keys]
     b64 = lambda f: base64.b64encode(open(os.path.join(HERE, 'vendor', f), 'rb').read()).decode()
     t = open(os.path.join(HERE, 'tpl.html')).read()
-    # הגמרא — מקורות וילנא (בחירת אחיאסף, 8.12, אחרי השוואה ל-Romm Vilna ול-Vilna Sofer); השורה מתמלאת ברווחים, לא במתיחה
-    gv, gw, gx, gk = VARS[VAR] if VAR else ('Mekorot-Vilna.ttf', 0, GX, 1.0)
+    # הגמרא — OT Vilna, משקל 400 (בחירת אחיאסף, 8.99.733; לפני כן מקורות וילנא). הקובץ כמו שהוא, לא בריפו (רישיון) — ראו setup.sh.
+    # gk 0.853: גובה האות כמו במקורות (= הסריקה). האותיות צרות ב-4.5% מהסריקה — השורה מתמלאת ברווחים, לא במתיחה.
+    gv, gw, gx, gk = VARS[VAR] if VAR else ('OTVilna-Regular.ttf', 400, GX, 0.853)
     for x in data: x['gx'] = gx; x['gk'] = gk; x['gw'] = gw
     # גופן משתנה: טווח משקלים ב-@font-face, אחרת הדפדפן מעבה "מזויף" במקום להפעיל את המשקל האמיתי
     if gw: t = t.replace('font-family:Vilna;src:', 'font-family:Vilna;font-weight:100 900;src:', 1)
