@@ -30,6 +30,8 @@
   .wa { display: flex; gap: 6px; flex: none; }
   .wa a { position: relative; width: 38px; height: 38px; border-radius: 50%; background: #25d366; display: flex; align-items: center; justify-content: center; }
   .wa a svg { width: 22px; height: 22px; fill: #fff; }
+  .wa a.dn { background: #c9d3cd; }
+  .wa a.dn:after { content: '✓'; position: absolute; bottom: -3px; right: -3px; width: 15px; height: 15px; border-radius: 8px; background: #6b7280; color: #fff; font-size: 10px; font-weight: 800; line-height: 15px; text-align: center; }
   .wa a i { position: absolute; top: -3px; left: -3px; min-width: 15px; height: 15px; border-radius: 8px; background: #111827; color: #fff; font-size: 10px; font-style: normal; font-weight: 700; line-height: 15px; text-align: center; }
   .ck { flex: none; width: 30px; height: 30px; border-radius: 8px; border: 2px solid #cbd5e1; background: #fff; padding: 0; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 800; color: transparent; }
   .row.sent .ck { background: #16a34a; border-color: #16a34a; color: #fff; }
@@ -46,6 +48,10 @@
 <div id="app"><div class="msg">טוען…</div></div>
 <script>
 var D = null, TAB = 0, HIDE = false, PEND = {}, ERR = '', BUSY = false;
+// עיגולי וואטסאפ שכבר נלחצו — במכשיר הזה (מפתח: לשונית · שורה במקור · טלפון).
+var WDONE = {};
+try { WDONE = JSON.parse(localStorage.getItem('rk:w') || '{}') || {}; } catch (e) {}
+function wKey(ti, r, p) { return D.tabs[ti].name + '|' + r.src + '|' + intl(p); }
 try { TAB = +localStorage.getItem('rk:tab') || 0; HIDE = localStorage.getItem('rk:hide') === '1'; } catch (e) {}
 
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -85,7 +91,8 @@ function rowHtml(ti, r) {
   for (i = 0; i < 2; i++) if (intl(r.ph[i])) ph.push(r.ph[i]);
   var wa = '';
   for (i = 0; i < ph.length; i++) {
-    wa += '<a href="' + esc(waUrl(ph[i])) + '" target="_blank" rel="noopener" aria-label="וואטסאפ ' + esc(ph[i]) + '">' +
+    wa += '<a href="' + esc(waUrl(ph[i])) + '" target="_blank" rel="noopener" data-w="' + r.r + '"' +
+      (WDONE[wKey(ti, r, ph[i])] ? ' class="dn"' : '') + ' aria-label="וואטסאפ ' + esc(ph[i]) + '">' +
       WA_SVG + (ph.length > 1 ? '<i>' + (i + 1) + '</i>' : '') + '</a>';
   }
   return '<div class="row' + (s ? ' sent' : '') + '">' +
@@ -176,8 +183,30 @@ function toggle(rowNum) {
   }).rkSet(D.tabs[ti].name, r.r, r.src, r.name, v);
 }
 
+// לחיצה על עיגול: נצבע, ואם כל העיגולים של הדייר נלחצו — ✓ אוטומטית.
+// הקישור עצמו נפתח כרגיל; הציור מחדש אחרי רגע, שלא יפריע לפתיחה.
+function waHit(a) {
+  var rn = +a.getAttribute('data-w'), t = D.tabs[TAB], r = null, i;
+  for (i = 0; i < t.rows.length; i++) if (t.rows[i].r === rn) r = t.rows[i];
+  if (!r) return;
+  var p = decodeURIComponent((a.getAttribute('href').split('wa.me/')[1] || '').split('?')[0]);
+  var all = true, any = false;
+  for (i = 0; i < 2; i++) {
+    if (!intl(r.ph[i])) continue;
+    if (intl(r.ph[i]) === p) WDONE[wKey(TAB, r, r.ph[i])] = 1;
+    if (WDONE[wKey(TAB, r, r.ph[i])]) any = true; else all = false;
+  }
+  try { localStorage.setItem('rk:w', JSON.stringify(WDONE)); } catch (x) {}
+  a.className = 'dn';
+  setTimeout(function () {
+    if (all && any && !sentOf(TAB, r)) toggle(rn); else paint();
+  }, 400);
+}
 document.addEventListener('click', function (e) {
   var el = e.target;
+  for (var w = el; w && w !== document; w = w.parentNode) {
+    if (w.getAttribute && w.getAttribute('data-w')) { waHit(w); return; }
+  }
   while (el && el !== document && !(el.getAttribute && (el.getAttribute('data-t') || el.getAttribute('data-k')))) el = el.parentNode;
   if (!el || el === document) return;
   if (el.getAttribute('data-t')) {
