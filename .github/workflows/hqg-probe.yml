@@ -1,0 +1,42 @@
+# ============================================================
+# חידון חנוכה — מדידת הדרך מהטלפון לשרת (8.12): כמה זמן לוקחת בדיקת מצב המשחק
+# דרך האתר (/api/hqg) וישירות לגוגל — אחת-אחת, ובפרץ כמו כיתה שלמה.
+# קוד משחק מומצא (9xxxx) — השרת עונה "אין משחק". קריאה בלבד.
+# ============================================================
+name: חידון חנוכה — מדידת הדרך
+
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: מדידה
+        run: |
+          API=$(grep -oE "https://script.google.com/macros/s/[A-Za-z0-9_-]+/exec" data.js | head -1)
+          SITE=https://hadaf-hashvui.vercel.app
+          F='%{http_code} %{time_total} %{time_starttransfer} %{num_redirects}\n'
+          sum() { python3 -c '
+          import sys
+          r=[l.split() for l in sys.stdin if l.strip()]
+          t=sorted(float(x[1]) for x in r); c={}
+          for x in r: c[x[0]]=c.get(x[0],0)+1
+          n=len(t); q=lambda p: t[min(n-1,int(p*n))]
+          print("  n=%d codes=%s  min=%.2f med=%.2f p90=%.2f max=%.2f  >4s=%d >5s=%d" % (n,c,t[0],q(.5),q(.9),t[-1],sum(1 for v in t if v>4),sum(1 for v in t if v>5)))'; }
+          echo "== ישירות לגוגל, אחת-אחת (30)"
+          for i in $(seq 1 30); do curl -s -L -o /dev/null -w "$F" --max-time 30 "$API?hqg=st&g=9$((RANDOM%9000+1000))&t=$i"; done | tee d1.txt | sum
+          echo "== דרך האתר, אחת-אחת, כל פעם קוד אחר — בלי מטמון (30)"
+          for i in $(seq 1 30); do curl -s -o /dev/null -w "$F" --max-time 30 "$SITE/api/hqg?g=9$((RANDOM%9000+1000))"; done | tee v1.txt | sum
+          for R in 1 2 3; do
+            C=9$((RANDOM%9000+1000))
+            echo "== פרץ $R: 40 טלפונים בבת אחת, אותו משחק, דרך האתר"
+            seq 1 40 | xargs -P 40 -I{} curl -s -o /dev/null -w "$F" --max-time 30 "$SITE/api/hqg?g=$C" | sum
+            echo "== פרץ $R: 40 טלפונים בבת אחת, ישירות לגוגל"
+            seq 1 40 | xargs -P 40 -I{} curl -s -L -o /dev/null -w "$F" --max-time 30 "$API?hqg=st&g=$C&t={}" | sum
+            sleep 3
+          done
+          echo "== דרך האתר, 30 שניות של בדיקה כל שנייה מ-40 טלפונים (אותו משחק)"
+          C=9$((RANDOM%9000+1000))
+          for s in $(seq 1 30); do seq 1 40 | xargs -P 40 -I{} curl -s -o /dev/null -w "$F" --max-time 30 "$SITE/api/hqg?g=$C" & sleep 1; done > s.txt; wait; sum < s.txt
