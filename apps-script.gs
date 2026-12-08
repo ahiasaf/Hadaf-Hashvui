@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 343;
+var SCRIPT_VERSION = 344;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -148,6 +148,8 @@ var PRIVATE_ID_FALLBACK = '';
    נושא מזהי מכשירים — ולכן פרטי כמו השאר. ראו tools/sched.js. */
 var PRIVATE_TABS = ['HappyGift — הזמנות', 'HappyGift — קטלוג', 'הגרלת חנוכה', 'מאגר — לטיפול ידני', 'שיעור חי', 'תמונת בית א', 'תמונת בית ב', 'עלונים להורדה', 'סקירה — אנשי קשר', 'סקירה — קשר', 'סבבים', 'זמני שרת', 'לומדים', 'לימוד', 'זמן יומי', 'הרשמות', 'חידות', 'קודים', 'התראות',
                     'הודעות', 'תקועים', 'תזכורות', 'נשלחו',
+                    /* חידון חנוכה — שורה לכל משחק (8.99.739). מספרים בלבד, אבל לצד "זמני שרת". ראו hqgSum_. */
+                    'חידון חנוכה — משחקים',
                     /* הלימוד המשותף — אבא ובן. שמות וטלפונים, ולכן פרטית. */
                     'זוגות',
                     /* ההגרלה השבועית — זכאים, זוכים ומזהים. ראו raffleRoute_. */
@@ -8428,6 +8430,8 @@ function autoRecount() {
   try { vchFill_(); } catch (ve) {}
   /* HappyGift מזמינה לבד את מה שחסר (8.99.704) — בלי נעילת הסקריפט (הקריאה חוזרת לכאן). */
   try { hgAuto_(); } catch (hge) {}
+  /* חידון חנוכה — שורה לכל משחק שהסתיים (8.99.739). */
+  try { hqgSweep_(false); } catch (hqe) {}
   try { tmFlush_(); } catch (te) {}
   if (autoNightOk_()) autoNight();
 }
@@ -24595,11 +24599,82 @@ function hqgSrc_() {
   for (var id in L) out[byId[id]].l++;
   return { status: 'ok', s: out };
 }
+/* ---------- רישום לכל משחק (8.99.739, אחיאסף) ----------
+   המשחק עצמו נשאר במטמון בלבד. כשמשחק מתחיל (השאלה הראשונה) הקוד נכנס לאינדקס במטמון
+   (`hqg:ix:<חלון 10 דק'>:<ספרה אחרונה>`), ובטריגר השעתי (ובבקשה `?hqg=games`) — משחק שהסתיים
+   או שעומד 30 דקות נכתב כשורה אחת ללשונית "חידון חנוכה — משחקים". בלי שמות ובלי קוד המשחק.
+   במשחק: G.ts התחלה · G.lt פעולת מארח אחרונה · G.na[q] כמה ענו בשאלה q · G.nj הכי הרבה מצטרפים ·
+   G.la[i] השאלה האחרונה ש-i ענה. מהטלפון: `hqg:<קוד>:k:<i>` = [שאלה ראשונה שנתקע בה, שניות, פעמים]
+   (`?hqg=stk`), ו-`hqg:<קוד>:ck` — לחיצות על הדף השבועי מתוך המשחק. */
+var HQG_GT_ = 'חידון חנוכה — משחקים', HQG_IDLE_ = 1800000;
+var HQG_GCOLS_ = ['תאריך', 'שעת התחלה', 'סוג', 'מקרן', 'שאלות במשחק', 'הגיעו עד שאלה', 'הסתיים', 'דקות',
+  'הצטרפו', 'לא ענו אף פעם', 'הפסיקו באמצע', 'נשארו עד הסוף', 'נתקעו (20+ שנ\')', 'נתקעו וחזרו',
+  'נתקעו ואז נעלמו', 'לחיצות על הדף השבועי', 'ענו בכל שאלה'];
+function hqgIx_(code) {
+  try {
+    var k = 'hqg:ix:' + Math.floor(Date.now() / TM_WIN_) + ':' + code.slice(-1), L = hqgGet_(k) || [];
+    if (L.indexOf(code) < 0) { L.push(code); hqgPut_(k, L); }
+  } catch (e) {}
+}
+function hqgSum_(code, G) {
+  var C = hqgC_(), J = hqgJoined_(G, code), la = G.la || {}, na = G.na || [], last = na.length - 1;
+  var ks = J.map(function (i) { return 'hqg:' + code + ':k:' + i; }), K = ks.length ? C.getAll(ks) : {};
+  var never = 0, left = 0, stay = 0, stk = 0, back = 0, gone = 0;
+  J.forEach(function (i) {
+    var a = la[i] == null ? -2 : +la[i], k = null;
+    try { k = K['hqg:' + code + ':k:' + i] ? JSON.parse(K['hqg:' + code + ':k:' + i]) : null; } catch (x) {}
+    var out = a === -2 || a < last - 1;
+    if (a === -2) never++; else if (out) left++; else stay++;
+    if (k) { stk++; if (a > k[0]) back++; else if (out) gone++; }
+  });
+  var t = new Date(G.ts || Date.now()), te = G.ph === 'end' ? (G.te || G.lt) : G.lt;
+  return [Utilities.formatDate(t, 'Asia/Jerusalem', 'yyyy-MM-dd'), Utilities.formatDate(t, 'Asia/Jerusalem', 'HH:mm'),
+    G.op ? 'כללי' : 'כיתה', G.pm ? 'לא' : 'כן', G.qs.length, G.qi + 1, G.ph === 'end' ? 'כן' : 'לא',
+    Math.max(0, Math.round(((te || 0) - (G.ts || 0)) / 60000)),
+    Math.max(G.nj || 0, J.length), never, left, stay, stk, back, gone, +(C.get('hqg:' + code + ':ck') || 0) || 0, na.join(' · ')];
+}
+/* `all` — גם משחקים שעוד פתוחים (לבקשה, לא נכתבים). מחזיר אותם. */
+function hqgSweep_(all) {
+  var C = hqgC_(), w = Math.floor(Date.now() / TM_WIN_), keys = [], rows = [], live = [];
+  for (var x = w - 36; x <= w; x++) for (var d = 0; d < 10; d++) keys.push('hqg:ix:' + x + ':' + d);
+  var got = C.getAll(keys), now = Date.now();
+  keys.forEach(function (k) {
+    if (!got[k]) return;
+    var L = []; try { L = JSON.parse(got[k]) || []; } catch (e) {}
+    L.forEach(function (code) {
+      var G = hqgGet_('hqg:' + code);
+      if (!G || !G.ts || C.get('hqg:' + code + ':wr') === String(G.ts)) return;
+      var done = G.ph === 'end' || now - (G.lt || G.ts) > HQG_IDLE_;
+      if (done) { rows.push(hqgSum_(code, G)); C.put('hqg:' + code + ':wr', String(G.ts), HQG_TTL_); }
+      else if (all) live.push(hqgSum_(code, G));
+    });
+  });
+  if (rows.length) {
+    var sh = sheet_(HQG_GT_);
+    if (sh.getLastRow() < 1) sh.getRange(1, 1, 1, HQG_GCOLS_.length).setValues([HQG_GCOLS_]);
+    sh.getRange(sh.getLastRow() + 1, 1, rows.length, HQG_GCOLS_.length).setValues(rows);
+  }
+  return live;
+}
+function hqgGames_() {
+  var live = hqgSweep_(true), rows = [];
+  var sh = sheet_(HQG_GT_), n = sh.getLastRow();
+  if (n > 1) rows = sh.getRange(2, 1, n - 1, HQG_GCOLS_.length).getDisplayValues();
+  return { status: 'ok', cols: HQG_GCOLS_, rows: rows, live: live };
+}
 function hqgRoute_(P) {
   var op = String(P.hqg || ''), code = String(P.g || '').replace(/\D/g, '').slice(0, 6);
   if (op === 'bdn') return { status: 'ok', np: hqPubQs_().length };
   /* לחיצות ברצועת הדף השבועי ובסוף המשחק — נספרות בשם הבקשה ב"זמני שרת" (tmName_), בלי שום פרט. */
-  if (/^c(j|d|w|ej|ed)$/.test(op)) return { status: 'ok' };
+  if (/^c(j|d|w|ej|ed)$/.test(op)) {
+    /* 8.99.739 — לחיצה מתוך משחק (הקוד בלבד) נספרת גם בשורה של המשחק. */
+    if (code && hqgC_().get('hqg:' + code)) { try { var ck = 'hqg:' + code + ':ck'; hqgC_().put(ck, String((+hqgC_().get(ck) || 0) + 1), HQG_TTL_); } catch (ce) {} }
+    return { status: 'ok' };
+  }
+  if (op === 'games') {
+    if (!READ_KEY || String(P.key || '') !== READ_KEY) return { status: 'denied' };
+    return hqgGames_();
+  }
   if (op === 'src') {
     if (!READ_KEY || String(P.key || '') !== READ_KEY) return { status: 'denied' };
     return hqgSrc_();
@@ -24656,7 +24731,8 @@ function hqgRoute_(P) {
       if (P.qi != null && String(P.qi) !== '' && +P.qi === G.qi && G.ph === 'q') {
         return { status: 'ok', qi: G.qi, nq: G.qs.length, rd: Math.max(0, G.t0 - now), left: G.t0 + HQG_DUR_ - now, q: hqgQ_(G, G.qi) };
       }
-      G.ph = 'q'; G.qi = qi; G.t0 = now + HQG_READ_;
+      G.ph = 'q'; G.qi = qi; G.t0 = now + HQG_READ_; G.lt = now;
+      if (!G.ts) { G.ts = now; hqgIx_(code); }
       hqgPut_('hqg:' + code, G);
       return { status: 'ok', qi: qi, nq: G.qs.length, rd: HQG_READ_, left: HQG_READ_ + HQG_DUR_, q: hqgQ_(G, qi) };
     }
@@ -24674,7 +24750,10 @@ function hqgRoute_(P) {
         });
         var cnt = [0, 0, 0, 0];
         for (var x in A) if (A[x][0] >= 0 && A[x][0] < 4) cnt[A[x][0]]++;
-        G.ph = 'r'; G.rv = { k: kd, cnt: cnt };
+        G.ph = 'r'; G.rv = { k: kd, cnt: cnt }; G.lt = now;
+        /* הרישום של המשחק (8.99.739) — כמה ענו בשאלה, ומי ענה אחרון מתי. */
+        G.na = G.na || []; G.na[G.qi] = Object.keys(A).length; G.nj = Math.max(G.nj || 0, J.length);
+        G.la = G.la || {}; for (var la in A) G.la[la] = G.qi;
         hqgPut_('hqg:' + code + ':sc', sc); hqgPut_('hqg:' + code, G);
       }
       return { status: 'ok', qi: G.qi, nq: G.qs.length, k: G.rv ? G.rv.k : -1, cnt: G.rv ? G.rv.cnt : [0, 0, 0, 0],
@@ -24683,7 +24762,7 @@ function hqgRoute_(P) {
     if (op === 'end') {
       var sc2 = hqgGet_('hqg:' + code + ':sc') || {};
       /* `te` — מתי נפתח מסך הזוכים: הטלפונים מחכים להכרזה על הלוח לפני שהם מראים את המקום. */
-      if (G.ph !== 'end') { G.ph = 'end'; G.te = Date.now(); hqgPut_('hqg:' + code, G); }
+      if (G.ph !== 'end') { G.ph = 'end'; G.te = Date.now(); G.lt = G.te; hqgPut_('hqg:' + code, G); }
       return { status: 'ok', top: hqgTop_(G, sc2, 10, code), t: J.length, op: G.op ? 1 : 0 };
     }
   }
@@ -24729,6 +24808,16 @@ function hqgRoute_(P) {
   if (mine !== tok) return { status: 'kick' };
   if (op === 'ans' || op === 'ps') hqgFe_(P);
   var now2 = Date.now();
+  /* 8.99.739 — הטלפון לא קיבל את מצב המשחק 20 שניות ויותר: מדווח מיד (לא מחכה שיחזור).
+     [השאלה שבה נתקע לראשונה, הכי הרבה שניות, כמה פעמים]. */
+  if (op === 'stk') {
+    var kk = 'hqg:' + code + ':k:' + me, kv = null;
+    try { kv = JSON.parse(hqgC_().get(kk) || 'null'); } catch (ke) {}
+    var sq = Math.max(-1, Math.min(+P.q || 0, 99)), ss = Math.min(+P.s || 0, 9999);
+    kv = kv ? [kv[0], Math.max(kv[1], ss), kv[2] + 1] : [isNaN(sq) ? -1 : sq, ss, 1];
+    hqgC_().put(kk, JSON.stringify(kv), HQG_TTL_);
+    return { status: 'ok' };
+  }
   if (op === 'ans') {
     if (G2.ph !== 'q' || +P.q !== G2.qi) return { status: 'late' };
     var ms = now2 - G2.t0, o2 = +P.o;
