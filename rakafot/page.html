@@ -30,6 +30,9 @@
   .wa { display: flex; gap: 6px; flex: none; }
   .wa a { position: relative; width: 38px; height: 38px; border-radius: 50%; background: #25d366; display: flex; align-items: center; justify-content: center; }
   .wa a svg { width: 22px; height: 22px; fill: #fff; }
+  .wa a.ml { background: #2563eb; }
+  .wa a.dn { background: #c9d3cd; }
+  .wa a.dn:after { content: '✓'; position: absolute; bottom: -3px; right: -3px; width: 15px; height: 15px; border-radius: 8px; background: #6b7280; color: #fff; font-size: 10px; font-weight: 800; line-height: 15px; text-align: center; }
   .wa a i { position: absolute; top: -3px; left: -3px; min-width: 15px; height: 15px; border-radius: 8px; background: #111827; color: #fff; font-size: 10px; font-style: normal; font-weight: 700; line-height: 15px; text-align: center; }
   .ck { flex: none; width: 30px; height: 30px; border-radius: 8px; border: 2px solid #cbd5e1; background: #fff; padding: 0; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 800; color: transparent; }
   .row.sent .ck { background: #16a34a; border-color: #16a34a; color: #fff; }
@@ -38,12 +41,35 @@
   .again { margin-top: 14px; font-size: 15px; padding: 10px 20px; border-radius: 10px; border: 0; background: #2563eb; color: #fff; font-weight: 700; }
   .empty { margin: 30px 20px; text-align: center; color: #6b7280; }
   .pad { height: 30px; }
+  .pdf { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 12px; color: #4b5563; line-height: 1.3; }
+  .pdf a { flex: none; background: #dc2626; color: #fff; text-decoration: none; font-weight: 700; font-size: 13px; padding: 6px 10px; border-radius: 8px; }
 </style>
 </head>
 <body>
 <div id="app"><div class="msg">טוען…</div></div>
 <script>
 var D = null, TAB = 0, HIDE = false, PEND = {}, ERR = '', BUSY = false;
+// עיגולי וואטסאפ שכבר נלחצו — במכשיר הזה (מפתח: לשונית · שורה במקור · טלפון).
+var WDONE = {};
+try { WDONE = JSON.parse(localStorage.getItem('rk:w') || '{}') || {}; } catch (e) {}
+function wKey(ti, r, p) { return D.tabs[ti].name + '|' + r.src + '|' + intl(p); }
+function mKey(ti, r) { return D.tabs[ti].name + '|' + r.src + '|m:' + mailOf(r); }
+function mailOf(r) { var m = String(r.mail || '').trim(); return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m) ? m : ''; }
+function mailDone(ti, r) { return !!(r.msent || WDONE[mKey(ti, r)]); }
+// כל הכפתורים של הדייר נלחצו (וואטסאפ לכל טלפון, ומייל אם יש).
+function allDone(ti, r) {
+  var n = 0, i;
+  for (i = 0; i < 2; i++) if (intl(r.ph[i])) { n++; if (!WDONE[wKey(ti, r, r.ph[i])]) return false; }
+  if (mailOf(r)) { n++; if (!mailDone(ti, r)) return false; }
+  return n > 0;
+}
+function mailUrl(r) {
+  var t = msgText(), q = [];
+  if (D.subj) q.push('subject=' + encodeURIComponent(D.subj));
+  if (t) q.push('body=' + encodeURIComponent(t));
+  return 'mailto:' + mailOf(r) + (q.length ? '?' + q.join('&') : '');
+}
+var MAIL_SVG = '<svg viewBox="0 0 24 24"><path d="M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm1.4 2L12 12.2 19.6 7H4.4zM20 8.4l-7.4 5.1a1 1 0 0 1-1.2 0L4 8.4V17h16V8.4z"/></svg>';
 try { TAB = +localStorage.getItem('rk:tab') || 0; HIDE = localStorage.getItem('rk:hide') === '1'; } catch (e) {}
 
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -55,7 +81,18 @@ function intl(p) {
   if (d.charAt(0) === '0') return '972' + d.slice(1);
   return d;
 }
-function waUrl(p) { return 'https://wa.me/' + intl(p) + '?text=' + encodeURIComponent(D.msg || ''); }
+// קישור דרייב בהודעה = הקובץ שנשלח כמסמך. הוא יורד מהטקסט שנפתח בוואטסאפ,
+// ומשמש לכפתור ההורדה. כל מלל אחר ב-B1 — נשאר בהודעה.
+var DRV_RE = /https?:\/\/(?:drive|docs)\.google\.com\/\S*?(?:\/d\/|[?&]id=)([\w-]{20,})\S*/;
+function pdfId() { var m = DRV_RE.exec(D.msg || ''); return m ? m[1] : ''; }
+function msgText() { return String(D.msg || '').replace(new RegExp(DRV_RE.source, 'g'), '').replace(/[ \t]+\n/g, '\n').trim(); }
+function waUrl(p) { var t = msgText(); return 'https://wa.me/' + intl(p) + (t ? '?text=' + encodeURIComponent(t) : ''); }
+function pdfBar() {
+  var id = pdfId();
+  if (!id) return '';
+  return '<div class="pdf"><a href="https://drive.google.com/uc?export=download&amp;id=' + esc(id) + '" target="_blank" rel="noopener">⬇ הורדת ה-PDF לטלפון</a>' +
+    '<span>פעם אחת. אחר כך בכל דייר: <b>וואטסאפ / מייל ← 📎 ←</b> הקובץ</span></div>';
+}
 function sentOf(t, r) { var k = t + ':' + r.r; return PEND[k] ? PEND[k].v : r.sent; }
 
 var WA_SVG = '<svg viewBox="0 0 24 24"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.8 14.03c-.24.68-1.42 1.3-1.95 1.34-.5.05-.97.23-3.27-.68-2.77-1.09-4.52-3.92-4.66-4.1-.13-.18-1.11-1.48-1.11-2.82 0-1.34.7-2 .95-2.27.25-.27.54-.34.72-.34h.52c.17 0 .39-.06.61.47.24.56.79 1.92.86 2.06.07.14.11.3.02.48-.09.18-.14.3-.27.46-.14.16-.29.36-.41.48-.14.14-.28.28-.12.56.16.27.71 1.17 1.52 1.89 1.05.93 1.93 1.22 2.2 1.36.27.14.43.11.59-.07.16-.18.68-.79.86-1.06.18-.27.36-.23.61-.14.25.09 1.59.75 1.86.89.27.14.45.2.52.32.07.11.07.66-.17 1.34z"/></svg>';
@@ -72,8 +109,13 @@ function rowHtml(ti, r) {
   for (i = 0; i < 2; i++) if (intl(r.ph[i])) ph.push(r.ph[i]);
   var wa = '';
   for (i = 0; i < ph.length; i++) {
-    wa += '<a href="' + esc(waUrl(ph[i])) + '" target="_blank" rel="noopener" aria-label="וואטסאפ ' + esc(ph[i]) + '">' +
+    wa += '<a href="' + esc(waUrl(ph[i])) + '" target="_blank" rel="noopener" data-w="' + r.r + '"' +
+      (WDONE[wKey(ti, r, ph[i])] ? ' class="dn"' : '') + ' aria-label="וואטסאפ ' + esc(ph[i]) + '">' +
       WA_SVG + (ph.length > 1 ? '<i>' + (i + 1) + '</i>' : '') + '</a>';
+  }
+  if (mailOf(r)) {
+    wa += '<a href="' + esc(mailUrl(r)) + '" target="_blank" rel="noopener" data-w="' + r.r + '" data-m="1" class="ml' +
+      (mailDone(ti, r) ? ' dn' : '') + '" aria-label="מייל">' + MAIL_SVG + '</a>';
   }
   return '<div class="row' + (s ? ' sent' : '') + '">' +
     '<div class="apt">' + esc(r.apt || '') + '</div>' +
@@ -96,7 +138,7 @@ function paint() {
       '<small>' + counts(D.tabs[i], i) + '</small></button>';
   }
   h += '</div><div class="bar"><label class="hide"><input type="checkbox" id="hd"' + (HIDE ? ' checked' : '') +
-    '> הסתר שנשלחו</label><span class="st' + (ERR ? ' err' : '') + '">' + esc(ERR) + '</span></div></div>';
+    '> הסתר שנשלחו</label><span class="st' + (ERR ? ' err' : '') + '">' + esc(ERR) + '</span></div>' + pdfBar() + '</div>';
   var t = D.tabs[TAB], order = [], G = {}, r, j;
   for (j = 0; j < t.rows.length; j++) {
     r = t.rows[j];
@@ -163,8 +205,33 @@ function toggle(rowNum) {
   }).rkSet(D.tabs[ti].name, r.r, r.src, r.name, v);
 }
 
+// לחיצה על עיגול: נצבע, ואם כל העיגולים של הדייר נלחצו — ✓ אוטומטית.
+// הקישור עצמו נפתח כרגיל; הציור מחדש אחרי רגע, שלא יפריע לפתיחה.
+function waHit(a) {
+  var rn = +a.getAttribute('data-w'), t = D.tabs[TAB], r = null, i;
+  for (i = 0; i < t.rows.length; i++) if (t.rows[i].r === rn) r = t.rows[i];
+  if (!r) return;
+  var ti = TAB, isMail = a.getAttribute('data-m');
+  if (isMail) {
+    WDONE[mKey(ti, r)] = 1;
+    // "נשלח במייל" בגיליון — כדי שגם אוראל יראה. בלי לעצור על כישלון: העיגול כבר אפור כאן.
+    if (!r.msent) google.script.run.withSuccessHandler(function (res) { if (res && res.ok) r.msent = true; })
+      .rkSet(D.tabs[ti].name, r.r, r.src, r.name, true, 'mail');
+  } else {
+    var p = decodeURIComponent((a.getAttribute('href').split('wa.me/')[1] || '').split('?')[0]);
+    for (i = 0; i < 2; i++) if (intl(r.ph[i]) && intl(r.ph[i]) === p) WDONE[wKey(ti, r, r.ph[i])] = 1;
+  }
+  try { localStorage.setItem('rk:w', JSON.stringify(WDONE)); } catch (x) {}
+  a.className += ' dn';
+  setTimeout(function () {
+    if (allDone(ti, r) && !sentOf(ti, r) && ti === TAB) toggle(rn); else paint();
+  }, 400);
+}
 document.addEventListener('click', function (e) {
   var el = e.target;
+  for (var w = el; w && w !== document; w = w.parentNode) {
+    if (w.getAttribute && w.getAttribute('data-w')) { waHit(w); return; }
+  }
   while (el && el !== document && !(el.getAttribute && (el.getAttribute('data-t') || el.getAttribute('data-k')))) el = el.parentNode;
   if (!el || el === document) return;
   if (el.getAttribute('data-t')) {
