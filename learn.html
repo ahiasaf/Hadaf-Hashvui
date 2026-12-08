@@ -7180,9 +7180,9 @@ var TZA_ON = false, TZA_P = null;
    `TZ_OWN_TAB`, ולא ב"פירוש" — הניסוי לא נוגע בפירוש האמיתי של הדף. העורך הוא אותו עורך;
    שאר כלי הניהול (סימונים, חידות, שקפים) נשארים כבויים כמו בכל הניסוי (quiet). */
 var TZE_ON = false, TZ_OWN_TAB = 'פירוש מטקסט', TZ_OWN0 = null;
-/* גרסת גופן להשוואה (`&tzf=romm`): אותו דף, אותם קטעים ואותו פירוש — הגמרא ב-Romm Vilna
-   (daf-auto/<מסכת>/<דף>.romm.json ו-…-a.romm.webp). בלי — מקורות וילנא. */
-var TZ_SUF = /[?&]tzf=romm\b/.test(location.search) ? '.romm' : '';
+/* גרסת גופן להשוואה (`&tzf=<שם>`, TZ_FONTS ב-data.js): אותו דף, אותם קטעים ואותו פירוש — הגמרא בגופן אחר
+   (daf-auto/<מסכת>/<דף>.<שם>.json ו-…-a.<שם>.webp). בלי — מקורות וילנא. */
+var TZ_SUF = (function () { var m = /[?&]tzf=([a-z]+)\b/.exec(location.search); return m ? '.' + m[1] : ''; })();
 /* עריכת הפירוש פתוחה: תצוגת ניהול, או עריכת הדף מטקסט */
 function ownAdm_() { return SIDE_ADM || TZE_ON; }
 function tzGet_() {

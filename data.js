@@ -93,6 +93,9 @@ function asStuOn() {
 /* צורת הדף מטקסט — ניסוי (tools/tzura/app.py → daf-auto/<מסכת>/<דף>.json).
    נדלק במכשיר שפתח learn עם ?tz=1 (df:tz), ?tz=0 מכבה. רק בדפים שברשימה. */
 var TZ_AUTO = { megila: ['י'] };
+/* גופני השוואה לגמרא בדף מטקסט (tools/tzura/render.py VARS) — כפתור לכל אחד בניהול ← עוד ← דף מטקסט */
+var TZ_FONTS = [['frankclm', 'Frank Ruehl CLM'], ['frankb', 'Frank Ruhl Libre Bold'], ['frankm', 'Frank Ruhl Libre Medium'],
+  ['drugulin', 'Drugulin CLM'], ['keter', 'Keter YG'], ['noto', 'Noto Serif Hebrew'], ['david', 'David Libre']];
 function TzOn(mas, daf) {
   try {
     var m = /[?&]tz=([01])/.exec(location.search);
@@ -473,7 +476,7 @@ var SHEET_TAB = 'מוסדות';
    במטמון, ולכן היא נמשכת מהרשת מיד — גם תחת ה-Worker הישן.
 
    חייבת להיות זהה ל-APP_VERSION. `tools/preflight.py` בודק. */
-var DAF_REV = '8.99.730';
+var DAF_REV = '8.99.731';
 /* חידון חנוכה — נקודות לשאלה (אחיאסף, 30.11). */
 var HQ_PTS = 5;
 /* חידון חנוכה — הספירה לאחור אחרי השליחה, בשניות. בבדיקת העומס: 100 שליחות באותה שנייה — האחרונה נקלטה תוך 20. */
@@ -2609,6 +2612,7 @@ var UI = {
   tzLabGo: 'פתיחת מגילה דף י',
   tzLabEd: 'עריכת הפירוש לנוער',
   tzLabRomm: 'פתיחה בגופן Romm Vilna',
+  tzLabFont: 'פתיחה בגופן {f}',
   tzLabOff: 'חזרה לדף הרגיל במכשיר הזה',
   lvAdmRow: '{n} משתתפים · {q} חידות',
   lvAdmP: 'ענה על {k} מתוך {q}',
@@ -8519,6 +8523,7 @@ var TEXT_FIELDS = [
   { k:'ui.tzLabGo', lbl:'דף מטקסט (ניסוי) — כפתור פתיחה' },
   { k:'ui.tzLabEd', lbl:'דף מטקסט (ניסוי) — כפתור עריכת הפירוש' },
   { k:'ui.tzLabRomm', lbl:'דף מטקסט (ניסוי) — כפתור פתיחה בגופן Romm Vilna' },
+  { k:'ui.tzLabFont', lbl:'דף מטקסט (ניסוי) — כפתור פתיחה בגופן להשוואה ({f} = שם הגופן)' },
   { k:'ui.tzLabOff', lbl:'דף מטקסט (ניסוי) — כיבוי במכשיר' },
   { k:'ui.lvAdmRow', lbl:'ניהול ← שיעור חי — שורת מפגש · {n} {q}' },
   { k:'ui.lvAdmP', lbl:'ניהול ← שיעור חי — משתתף · {k} {q}' },

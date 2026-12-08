@@ -7,7 +7,7 @@
    COLOUR לבן, דיו #15130f, אדום הגהה #d1241b, מרקר צהוב
    TYPE גופן המערכת לממשק, מקורות-וילנא ומקורות-רש"י לדף
    LAYOUT מחשב: הממצא מימין, הדף משמאל; טלפון: ממצא, בקרות, דף */
-@font-face{font-family:Vilna;src:url(data:font/ttf;base64,__VILNA__) format('truetype');unicode-range:U+0000-05F2,U+05F5-FFFF}
+@font-face{font-family:Vilna;src:url(data:font/ttf;base64,__VILNA__);unicode-range:U+0000-05F2,U+05F5-FFFF}
 @font-face{font-family:Vilna;src:url(data:font/ttf;base64,__GERSH__) format('truetype');unicode-range:U+05F3-05F4}
 @font-face{font-family:Rashi;src:url(data:font/ttf;base64,__GERSH__) format('truetype');unicode-range:U+05F3-05F4}
 @font-face{font-family:Rashi;src:url(data:font/ttf;base64,__RASHI__) format('truetype');unicode-range:U+0000-05F2,U+05F5-FFFF}
@@ -109,14 +109,14 @@ const go=()=>{
   document.documentElement.style.setProperty('--sm',SM+'em');document.documentElement.style.setProperty('--ss',SS+'em');
   const old=document.getElementById('daf');const d=document.createElement('div');d.id='daf';old.replaceWith(d);
   d.style.position='relative';d.style.width=W+'px';d.style.height=(D.h*s)+'px';
-  const fg=D.fg*s*BOOST,fs=D.fs*s*BOOST;
+  const fg=D.fg*s*BOOST*(D.gk||1),fs=D.fs*s*BOOST;
   d.innerHTML=D.lines.map(l=>{const f=l[0]==='g'?fg:fs;const lh=(l[0]==='g'?D.gp:D.sp)*s;
     return '<div class="ln k'+l[0]+'" style="left:'+(l[1]*s)+'px;top:'+((l[2]+4)*s-lh)+'px;width:'+(l[3]*s)+'px;height:'+lh+'px;line-height:'+lh+'px;font-size:'+f+'px">'+l[4]+'</div>'}).join('');
   d.insertAdjacentHTML('afterbegin','<img class="ovimg" alt="" src="data:image/webp;base64,'+D.scan+'">');
   // הגמרא כמו בדפוס וילנא: האותיות ברוחב שלהן (D.gx — קבוע לגופן, כדי שרוחב האות יהיה כמו בסריקה; במקורות וילנא 1),
   // והשורה מתמלאת ברווחים בין המילים. שורה שלא נכנסת גם ברווח מינימלי — מצטמצמת מעט. (אחיאסף, 8.12: "המתיחה הרסה")
   const GX=+(Q0.get('gx')||D.gx||1);
-  d.querySelectorAll('.ln.kg').forEach(e=>{e.style.textAlign=e.style.textAlignLast='right';
+  d.querySelectorAll('.ln.kg').forEach(e=>{e.style.textAlign=e.style.textAlignLast='right';if(D.gw)e.style.fontWeight=D.gw;
     e.innerHTML='<span class="fill">'+e.innerHTML+'</span>';const f=e.firstChild,W=e.clientWidth,n=f.getBoundingClientRect().width;
     const gaps=(f.textContent.match(/ /g)||[]).length;if(!n)return;
     let c=GX,ws=gaps?(W/c-n)/gaps:0;const minWs=-0.12*parseFloat(e.style.fontSize);
@@ -137,7 +137,7 @@ const show=(i)=>{D=ALL[i];document.getElementById('ttl').textContent=D.title;doc
   lastW=0;document.getElementById('load').hidden=false;requestAnimationFrame(go)};
 pick.addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(+b.dataset.i)});
 let hh='';try{hh=decodeURIComponent(location.hash.slice(1))}catch(e){}const h0=ALL.findIndex(x=>x.id===hh);
-Promise.all([document.fonts.load('26px Vilna'),document.fonts.load('20px Rashi')]).then(()=>show(h0<0?0:h0),()=>show(h0<0?0:h0));
+Promise.all([document.fonts.load('26px Vilna'),document.fonts.load('20px Rashi')].concat(ALL.map(x=>document.fonts.load((x.gw||400)+' 26px Vilna')))).then(()=>show(h0<0?0:h0),()=>show(h0<0?0:h0));
 const ro=new ResizeObserver(()=>{clearTimeout(tm);tm=setTimeout(go,150)});ro.observe(stage);
 stage.addEventListener('click',e=>{const w=e.target.closest('i');if(w)w.classList.toggle('on')});
 document.querySelectorAll('button[data-v]').forEach(b=>b.addEventListener('click',()=>{sheet.dataset.v=b.dataset.v;document.querySelectorAll('button[data-v]').forEach(x=>x.setAttribute('aria-pressed',x===b));if(b.dataset.v!=='scan'){lastW=0;go()}}));

@@ -15,8 +15,14 @@ if [ ! -f gersh.ttf ]; then
   pyftsubset DavidLibre.ttf --unicodes=U+05F3,U+05F4 --output-file=gersh.ttf --no-hinting
   rm DavidLibre.ttf
 fi
-# Romm Vilna (אילן אלוביץ, OFL) — לגרסת ההשוואה (TZ_VAR=romm)
-if [ ! -f RommVilna-Regular.ttf ]; then
-  curl -sfL -o RommVilna-Regular.ttf "https://raw.githubusercontent.com/aharonium/fonts/HEAD/Fonts/Hebrew%20Letters%20only/Ilan%20Elovitz%20(OFL)/RommVilna/RommVilna-Regular.ttf"
+# גופני ההשוואה (TZ_VAR, render.py): Romm Vilna · Frank Ruhl Libre · Noto Serif Hebrew · David Libre (OFL) · Culmus (GPL + חריגת גופן)
+G=https://raw.githubusercontent.com/google/fonts/main/ofl
+[ -f RommVilna-Regular.ttf ] || curl -sfL -o RommVilna-Regular.ttf "https://raw.githubusercontent.com/aharonium/fonts/HEAD/Fonts/Hebrew%20Letters%20only/Ilan%20Elovitz%20(OFL)/RommVilna/RommVilna-Regular.ttf"
+[ -f FrankRuhlLibre.ttf ] || curl -sfL -o FrankRuhlLibre.ttf "$G/frankruhllibre/FrankRuhlLibre%5Bwght%5D.ttf"
+[ -f NotoSerifHebrew.ttf ] || curl -sfL -o NotoSerifHebrew.ttf "$G/notoserifhebrew/NotoSerifHebrew%5Bwdth,wght%5D.ttf"
+[ -f DavidLibre-Regular.ttf ] || curl -sfL -o DavidLibre-Regular.ttf "$G/davidlibre/DavidLibre-Regular.ttf"
+if [ ! -f KeterYG-Bold.ttf ]; then
+  curl -sfL -o culmus.tgz "https://sourceforge.net/projects/culmus/files/culmus/0.140/culmus-0.140.tar.gz/download"
+  tar xzf culmus.tgz && cp culmus-0.140/FrankRuehlCLM-Bold.otf culmus-0.140/DrugulinCLM-Bold.otf culmus-0.140/KeterYG-Bold.ttf . && rm -rf culmus.tgz culmus-0.140
 fi
 echo "מוכן"

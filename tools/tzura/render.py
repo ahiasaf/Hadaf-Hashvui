@@ -80,7 +80,19 @@ def one(key):
             'n': {k: len(d.get(k, [])) for k in 'grt'}, 'scan': base64.b64encode(bio.getvalue()).decode()}
 # רוחב האות של הגמרא ביחס לגופן: במקורות וילנא האותיות ברוחב של הסריקה בדיוק (נמדד על מגילה י, 8.12) — בלי מתיחה
 GX = 1.0
-# גרסה לגופן אחר (TZ_VAR=romm): Romm Vilna, אותיות רחבות ב-7.3% — רוחב האות של הסריקה (נמדד, 8.12). התוצר עם סיומת .romm
+# גרסאות לגופן אחר (TZ_VAR=<שם>) — להשוואה בלייב; התוצר עם סיומת .<שם>.
+# קובץ (ב-vendor, setup.sh) · משקל (גופן משתנה) · gx — הרחבת האות (1 = בלי) · gk — גודל ביחס לבסיס, כך שגובה האות 18px כמו בסריקה.
+# נמדד על מגילה י ע״א (8.12): כל הגופנים בלי מתיחה, חוץ מ-Romm (צר ב-7%, וזה אושר לפני כן).
+VARS = {
+    'romm':     ('RommVilna-Regular.ttf', 0,   1.073, 1.001),
+    'frankclm': ('FrankRuehlCLM-Bold.otf', 0,  1.0,   1.011),
+    'frankb':   ('FrankRuhlLibre.ttf',    700, 1.0,   0.911),
+    'frankm':   ('FrankRuhlLibre.ttf',    500, 1.0,   0.911),
+    'drugulin': ('DrugulinCLM-Bold.otf',  0,   1.0,   1.008),
+    'keter':    ('KeterYG-Bold.ttf',      0,   1.0,   0.929),
+    'noto':     ('NotoSerifHebrew.ttf',   600, 1.0,   0.835),
+    'david':    ('DavidLibre-Regular.ttf', 0,  1.0,   0.993),
+}
 VAR = os.environ.get('TZ_VAR', '')
 SUF = '.' + VAR if VAR else ''
 def page(keys, out, more):
@@ -88,8 +100,10 @@ def page(keys, out, more):
     b64 = lambda f: base64.b64encode(open(os.path.join(HERE, 'vendor', f), 'rb').read()).decode()
     t = open(os.path.join(HERE, 'tpl.html')).read()
     # הגמרא — מקורות וילנא (בחירת אחיאסף, 8.12, אחרי השוואה ל-Romm Vilna ול-Vilna Sofer); השורה מתמלאת ברווחים, לא במתיחה
-    gv, gx = ('RommVilna-Regular.ttf', 1.073) if VAR == 'romm' else ('Mekorot-Vilna.ttf', GX)
-    for x in data: x['gx'] = gx
+    gv, gw, gx, gk = VARS[VAR] if VAR else ('Mekorot-Vilna.ttf', 0, GX, 1.0)
+    for x in data: x['gx'] = gx; x['gk'] = gk; x['gw'] = gw
+    # גופן משתנה: טווח משקלים ב-@font-face, אחרת הדפדפן מעבה "מזויף" במקום להפעיל את המשקל האמיתי
+    if gw: t = t.replace('font-family:Vilna;src:', 'font-family:Vilna;font-weight:100 900;src:', 1)
     t = t.replace('__GERSH__', b64('gersh.ttf')).replace('__VILNA__', b64(gv)).replace('__RASHI__', b64('Mekorot-Rashi.ttf'))
     t = t.replace('__LIB__', '').replace('__MORE__', more)
     t = t.replace('__DATA__', json.dumps(data, ensure_ascii=False))

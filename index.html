@@ -3304,7 +3304,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.730';
+var APP_VERSION = '8.99.731';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -13014,6 +13014,10 @@ function admTzura() {
     (UI.tzLabEd ? '<a class="btn p" href="' + u + '&tz=1&tze=1">' + esc(UI.tzLabEd) + '</a> ' : '') +
     /* השוואת גופן — אותו דף, הגמרא ב-Romm Vilna (tzf=romm) */
     (UI.tzLabRomm ? '<a class="btn p" href="' + u + '&tz=1&tzf=romm">' + esc(UI.tzLabRomm) + '</a> ' : '') +
+    /* שאר גופני ההשוואה (TZ_FONTS) — כפתור לכל גופן */
+    (UI.tzLabFont ? (window.TZ_FONTS || []).map(function (f) {
+      return '<a class="btn p" href="' + u + '&tz=1&tzf=' + f[0] + '">' + esc(UI.tzLabFont.replace('{f}', f[1])) + '</a> ';
+    }).join('') : '') +
     '<a class="btn g" href="' + u + '&tz=0">' + esc(UI.tzLabOff) + '</a></div>';
 }
 function admAsStu() {
