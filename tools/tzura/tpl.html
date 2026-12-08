@@ -50,6 +50,7 @@ h1{font-size:clamp(30px,3.6vw,42px);line-height:1.08;letter-spacing:-.02em;margi
 #daf .lastc{display:block;text-align-last:center}
 #daf .lastl{display:block;text-align-last:left}
 #daf .ln{position:absolute;white-space:nowrap;text-align:justify;text-align-last:justify;direction:rtl;overflow:visible;color:#15130f}
+#daf .ln.kg .fill{display:inline-block;white-space:nowrap;transform-origin:right center}
 #daf .ln.kg{font-family:Vilna,serif;-webkit-text-stroke:var(--sm,0) currentColor}
 #daf .ln.kr,#daf .ln.kt{font-family:Rashi,serif;-webkit-text-stroke:var(--ss,0) currentColor}
 #daf .ln i{font-style:normal;cursor:pointer;border-radius:2px}
@@ -112,9 +113,13 @@ const go=()=>{
   d.innerHTML=D.lines.map(l=>{const f=l[0]==='g'?fg:fs;const lh=(l[0]==='g'?D.gp:D.sp)*s;
     return '<div class="ln k'+l[0]+'" style="left:'+(l[1]*s)+'px;top:'+((l[2]+4)*s-lh)+'px;width:'+(l[3]*s)+'px;height:'+lh+'px;line-height:'+lh+'px;font-size:'+f+'px">'+l[4]+'</div>'}).join('');
   d.insertAdjacentHTML('afterbegin','<img class="ovimg" alt="" src="data:image/webp;base64,'+D.scan+'">');
+  // הגמרא כמו בדפוס וילנא: רווח רגיל בין המילים, והאותיות עצמן מתרחבות עד שהשורה מלאה (אחיאסף, 8.12 — Romm Vilna)
+  d.querySelectorAll('.ln.kg').forEach(e=>{e.style.textAlign=e.style.textAlignLast='right';
+    e.innerHTML='<span class="fill">'+e.innerHTML+'</span>';const f=e.firstChild,n=f.getBoundingClientRect().width;
+    if(n>0)f.style.transform='scaleX('+(e.clientWidth/n)+')'});
   // שורה שלא נכנסת ברוחב שלה — מצמצמים את המרווח בין האותיות עד שתיכנס
   let tight=0;
-  d.querySelectorAll('.ln').forEach(e=>{if(e.scrollWidth>e.clientWidth+1){const n=e.textContent.length||1;e.style.letterSpacing=(-(e.scrollWidth-e.clientWidth)/n)+'px';tight++}});
+  d.querySelectorAll('.ln:not(.kg)').forEach(e=>{if(e.scrollWidth>e.clientWidth+1){const n=e.textContent.length||1;e.style.letterSpacing=(-(e.scrollWidth-e.clientWidth)/n)+'px';tight++}});
   window.dafLog=[tight];
   document.getElementById('load').hidden=true;
 };

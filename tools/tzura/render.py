@@ -81,7 +81,9 @@ def one(key):
 def page(keys, out, more):
     b64 = lambda f: base64.b64encode(open(os.path.join(HERE, 'vendor', f), 'rb').read()).decode()
     t = open(os.path.join(HERE, 'tpl.html')).read()
-    t = t.replace('__GERSH__', b64('gersh.ttf')).replace('__VILNA__', b64('Mekorot-Vilna.ttf')).replace('__RASHI__', b64('Mekorot-Rashi.ttf'))
+    # הגמרא — Romm Vilna (OFL, setup.sh); בלעדיו — מקורות וילנא
+    gv = 'RommVilna-Regular.ttf' if os.path.exists(os.path.join(HERE, 'vendor', 'RommVilna-Regular.ttf')) else 'Mekorot-Vilna.ttf'
+    t = t.replace('__GERSH__', b64('gersh.ttf')).replace('__VILNA__', b64(gv)).replace('__RASHI__', b64('Mekorot-Rashi.ttf'))
     t = t.replace('__LIB__', '').replace('__MORE__', more)
     t = t.replace('__DATA__', json.dumps([one(k) for k in keys], ensure_ascii=False))
     open(out, 'w').write(t); print(out, len(t))
