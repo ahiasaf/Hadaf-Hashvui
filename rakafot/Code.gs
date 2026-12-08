@@ -40,13 +40,31 @@ function rkRow_(v, d, i) {
   };
 }
 
-// הכול בבת אחת: שתי הלשוניות, הנוסח (B1) ונושא המייל (B2). בלי הערות.
+// ברירת מחדל למייל: נכתבת פעם אחת לגיליון (B2/B3) כשהתאים ריקים, ומשם עורכים.
+// {שולח} מתחלף בשם הלשונית (אחיאסף / אוראל).
+var RK_MAIL_DEF = [
+  ['נושא המייל', 'עדכון לבעלי הדירות'],
+  ['גוף המייל ({שולח} = שם השולח)', 'שלום רב,\n\nמצורף עדכון לבעלי הדירות.\n\nבברכה,\n{שולח}']
+];
+function rkMailSeed_(m) {
+  var g = m.getRange('A2:B3'), v = g.getValues(), ch = false;
+  for (var i = 0; i < 2; i++) {
+    if (!String(v[i][1]).trim()) { v[i][1] = RK_MAIL_DEF[i][1]; ch = true; }
+    if (!String(v[i][0]).trim()) { v[i][0] = RK_MAIL_DEF[i][0]; ch = true; }
+  }
+  if (ch) { try { g.setValues(v); } catch (e) {} }
+  return v;
+}
+
+// הכול בבת אחת: שתי הלשוניות, הנוסח (B1), ונושא וגוף המייל (B2, B3). בלי הערות.
 function rkData() {
   var ss = rkSS_();
   var out = { tabs: [], msg: '' };
   var m = ss.getSheetByName(RK_MSG_TAB);
   out.msg = m ? m.getRange('B1').getDisplayValue() : '';
-  out.subj = m ? m.getRange('B2').getDisplayValue() : '';
+  var mv = m ? rkMailSeed_(m) : [['', RK_MAIL_DEF[0][1]], ['', RK_MAIL_DEF[1][1]]];
+  out.subj = String(mv[0][1]).trim();
+  out.mbody = String(mv[1][1]).trim();
   for (var t = 0; t < RK_TABS.length; t++) {
     var sh = ss.getSheetByName(RK_TABS[t]);
     var rows = [];
