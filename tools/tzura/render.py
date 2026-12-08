@@ -27,6 +27,11 @@ def one(key):
     f = os.path.join(HERE, 'build', key.split('_')[0], key + '.json')
     if not os.path.exists(f): f = os.path.join(tz.OUT, key, 'daf.json')
     d = json.load(open(f))
+    # הגרסה המפוסקת (TZ_VAR=pisuk, pisuk.py): אותן מילים ואותן שורות, עם סימני הפיסוק
+    pf = os.path.join(HERE, 'build', key.split('_')[0], key + '.pisuk.json')
+    if os.environ.get('TZ_VAR') == 'pisuk' and os.path.exists(pf):
+        for ln, ws in zip(d['g'], json.load(open(pf))):
+            for w, t in zip(ln['w'], ws): w[0] = t
     (l0, l1), (m0, m1), (r0, r1) = d['cols']; X0, X1 = l0, r1
     inner, outer = ('r', 't')
     side = {'r': (r0, r1) if d['amud'] == 'a' else (l0, l1), 't': (l0, l1) if d['amud'] == 'a' else (r0, r1)}
@@ -80,10 +85,13 @@ def one(key):
             'n': {k: len(d.get(k, [])) for k in 'grt'}, 'scan': base64.b64encode(bio.getvalue()).decode()}
 # רוחב האות של הגמרא ביחס לגופן: במקורות וילנא האותיות ברוחב של הסריקה בדיוק (נמדד על מגילה י, 8.12) — בלי מתיחה
 GX = 1.0
+# הקו שמעבה את אותיות הגמרא (-webkit-text-stroke, ביחס לגודל האות) — הוסף למקורות וילנא כדי שייראה כמו דיו הדפוס
+GSM = 0.02
 # גרסאות לגופן אחר (TZ_VAR=<שם>) — להשוואה בלייב; התוצר עם סיומת .<שם>.
 # קובץ (ב-vendor, setup.sh) · משקל (גופן משתנה) · gx — הרחבת האות (1 = בלי) · gk — גודל ביחס לבסיס, כך שגובה האות 18px כמו בסריקה.
 # נמדד על מגילה י ע״א (8.12): כל הגופנים בלי מתיחה, חוץ מ-Romm (צר ב-7%, וזה אושר לפני כן).
 VARS = {
+    'mekorot':  ('Mekorot-Vilna.ttf',     0,   1.0,   1.0),
     'romm':     ('RommVilna-Regular.ttf', 0,   1.073, 1.001),
     'frankclm': ('FrankRuehlCLM-Bold.otf', 0,  1.0,   1.011),
     'frankb':   ('FrankRuhlLibre.ttf',    700, 1.0,   0.911),
@@ -99,11 +107,14 @@ def page(keys, out, more):
     data = [one(k) for k in keys]
     b64 = lambda f: base64.b64encode(open(os.path.join(HERE, 'vendor', f), 'rb').read()).decode()
     t = open(os.path.join(HERE, 'tpl.html')).read()
-    # הגמרא — מקורות וילנא (בחירת אחיאסף, 8.12, אחרי השוואה ל-Romm Vilna ול-Vilna Sofer); השורה מתמלאת ברווחים, לא במתיחה
-    gv, gw, gx, gk = VARS[VAR] if VAR else ('Mekorot-Vilna.ttf', 0, GX, 1.0)
-    for x in data: x['gx'] = gx; x['gk'] = gk; x['gw'] = gw
+    # הגמרא — OT Vilna, משקל 400 וקו עיבוי 0.013 (בתמונה הכפולה; 0.01 ב-1x): העובי של הדף שהתלמידים רואים היום (הסריקה) — נמדד, 8.99.736–737.
+    # (460 נבחר מול מקורות וילנא — לא היעד; ה-400 של 8.99.733 נפל בטעות לגופן מערכת.) הקובץ כמו שהוא, לא בריפו (רישיון) — ראו setup.sh.
+    # gk 0.853: גובה האות כמו במקורות (= הסריקה). האותיות צרות ב-4.5% מהסריקה — השורה מתמלאת ברווחים, לא במתיחה.
+    gv, gw, gx, gk = VARS[VAR] if VAR in VARS else ('OTVilna-Regular.ttf', 400, GX, 0.853)
+    for x in data: x['gx'] = gx; x['gk'] = gk; x['gw'] = gw; x['sm'] = float(os.environ.get('TZ_GSM', GSM if VAR in VARS else 0.013))
     # גופן משתנה: טווח משקלים ב-@font-face, אחרת הדפדפן מעבה "מזויף" במקום להפעיל את המשקל האמיתי
-    if gw: t = t.replace('font-family:Vilna;src:', 'font-family:Vilna;font-weight:100 900;src:', 1)
+    # גם לפני הגרש/גרשיים (אותה משפחה) — אחרת במשקל 400 בדיוק הדפדפן נופל לגופן מערכת לכל השורה (נמצא ב-8.99.736)
+    if gw: t = t.replace('font-family:Vilna;src:', 'font-family:Vilna;font-weight:100 900;src:')
     t = t.replace('__GERSH__', b64('gersh.ttf')).replace('__VILNA__', b64(gv)).replace('__RASHI__', b64('Mekorot-Rashi.ttf'))
     t = t.replace('__LIB__', '').replace('__MORE__', more)
     t = t.replace('__DATA__', json.dumps(data, ensure_ascii=False))
