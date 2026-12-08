@@ -3304,7 +3304,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.731';
+var APP_VERSION = '8.99.732';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -13008,16 +13008,17 @@ var MORE = [
 /* צורת הדף מטקסט — ניסוי (daf-auto/, TzOn ב-data.js). הקישור מדליק את הדגל במכשיר (tz=1). */
 function admTzura() {
   var u = PageUrl('learn') + '?mas=megila&daf=' + encodeURIComponent('י');
+  /* הגופנים ברשימה אחת, מלמעלה למטה — מהקרוב לוילנא ביותר (אחיאסף, 8.12: "מהטוב לפחות טוב").
+     ראשון — הדף הרגיל (מקורות וילנא), אחריו Romm Vilna, ואחריהם TZ_FONTS לפי הסדר שבו. */
   return '<div class="adm-card"><h4>' + esc(UI.tzLabH) + '</h4><p>' + esc(UI.tzLabP) + '</p>' +
-    '<a class="btn p" href="' + u + '&tz=1">' + esc(UI.tzLabGo) + '</a> ' +
+    '<div style="display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin-bottom:12px">' +
+    '<a class="btn p" href="' + u + '&tz=1">' + esc(UI.tzLabGo) + '</a>' +
+    (UI.tzLabRomm ? '<a class="btn p" href="' + u + '&tz=1&tzf=romm">' + esc(UI.tzLabRomm) + '</a>' : '') +
+    (UI.tzLabFont ? (window.TZ_FONTS || []).map(function (f) {
+      return '<a class="btn p" href="' + u + '&tz=1&tzf=' + f[0] + '">' + esc(UI.tzLabFont.replace('{f}', f[1])) + '</a>';
+    }).join('') : '') + '</div>' +
     /* עריכה — אותו דף, עם עורך הפירוש (tze=1); נשמר בלשונית "פירוש מטקסט" */
     (UI.tzLabEd ? '<a class="btn p" href="' + u + '&tz=1&tze=1">' + esc(UI.tzLabEd) + '</a> ' : '') +
-    /* השוואת גופן — אותו דף, הגמרא ב-Romm Vilna (tzf=romm) */
-    (UI.tzLabRomm ? '<a class="btn p" href="' + u + '&tz=1&tzf=romm">' + esc(UI.tzLabRomm) + '</a> ' : '') +
-    /* שאר גופני ההשוואה (TZ_FONTS) — כפתור לכל גופן */
-    (UI.tzLabFont ? (window.TZ_FONTS || []).map(function (f) {
-      return '<a class="btn p" href="' + u + '&tz=1&tzf=' + f[0] + '">' + esc(UI.tzLabFont.replace('{f}', f[1])) + '</a> ';
-    }).join('') : '') +
     '<a class="btn g" href="' + u + '&tz=0">' + esc(UI.tzLabOff) + '</a></div>';
 }
 function admAsStu() {

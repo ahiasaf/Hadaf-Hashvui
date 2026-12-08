@@ -93,9 +93,10 @@ function asStuOn() {
 /* צורת הדף מטקסט — ניסוי (tools/tzura/app.py → daf-auto/<מסכת>/<דף>.json).
    נדלק במכשיר שפתח learn עם ?tz=1 (df:tz), ?tz=0 מכבה. רק בדפים שברשימה. */
 var TZ_AUTO = { megila: ['י'] };
-/* גופני השוואה לגמרא בדף מטקסט (tools/tzura/render.py VARS) — כפתור לכל אחד בניהול ← עוד ← דף מטקסט */
-var TZ_FONTS = [['frankclm', 'Frank Ruehl CLM'], ['frankb', 'Frank Ruhl Libre Bold'], ['frankm', 'Frank Ruhl Libre Medium'],
-  ['drugulin', 'Drugulin CLM'], ['keter', 'Keter YG'], ['noto', 'Noto Serif Hebrew'], ['david', 'David Libre']];
+/* גופני השוואה לגמרא בדף מטקסט (tools/tzura/render.py VARS) — כפתור לכל אחד בניהול ← עוד ← דף מטקסט.
+   **הסדר הוא הדירוג** — מהקרוב לוילנא ביותר (צורת האות ורוחבה מול הסריקה, 8.12). לפניהם: מקורות וילנא, Romm Vilna. */
+var TZ_FONTS = [['drugulin', 'Drugulin CLM'], ['frankclm', 'Frank Ruehl CLM'], ['frankb', 'Frank Ruhl Libre Bold'],
+  ['keter', 'Keter YG'], ['frankm', 'Frank Ruhl Libre Medium'], ['noto', 'Noto Serif Hebrew'], ['david', 'David Libre']];
 function TzOn(mas, daf) {
   try {
     var m = /[?&]tz=([01])/.exec(location.search);
@@ -476,7 +477,7 @@ var SHEET_TAB = 'מוסדות';
    במטמון, ולכן היא נמשכת מהרשת מיד — גם תחת ה-Worker הישן.
 
    חייבת להיות זהה ל-APP_VERSION. `tools/preflight.py` בודק. */
-var DAF_REV = '8.99.731';
+var DAF_REV = '8.99.732';
 /* חידון חנוכה — נקודות לשאלה (אחיאסף, 30.11). */
 var HQ_PTS = 5;
 /* חידון חנוכה — הספירה לאחור אחרי השליחה, בשניות. בבדיקת העומס: 100 שליחות באותה שנייה — האחרונה נקלטה תוך 20. */
