@@ -5,6 +5,8 @@
 import json, os, re, sys, hashlib, html
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+# גרסה לגופן אחר (TZ_VAR=romm, ראו render.py): מקומות המילים שלה, והקובץ daf-auto/<מסכת>/<דף>.romm.json
+SUF = '.' + os.environ['TZ_VAR'] if os.environ.get('TZ_VAR') else ''
 ROOT = os.path.dirname(os.path.dirname(HERE))
 
 
@@ -12,7 +14,7 @@ def load_page(mas, daf, am):
     p = os.path.join(HERE, 'build', mas, '%s_%s%s.json' % (mas, daf, am))
     d = json.load(open(p, encoding='utf-8'))
     # מקום כל מילה בעמוד המצויר (img.py). בלעדיו — הערכה לפי מספר האותיות
-    wp = p[:-5] + '.words.json'
+    wp = p[:-5] + SUF + '.words.json'
     if os.path.exists(wp):
         gw = [x for x in json.load(open(wp)) if x['k'] == 'g']
         if len(gw) == len(d['g']) and all(len(x['w']) == len(l['w']) for x, l in zip(gw, d['g'])):
@@ -202,7 +204,7 @@ def main(mas, daf):
             own[sid(mas, daf, n)] = [{'tag': 'פירוש', 'text': to_html(pr[n]), 'slide': '', 'audio': ''}]
     out = os.path.join(ROOT, 'daf-auto', mas)
     os.makedirs(out, exist_ok=True)
-    json.dump({'v': 1, 'mas': mas, 'daf': daf, 'rows': rows, 'own': own}, open(os.path.join(out, daf + '.json'), 'w', encoding='utf-8'),
+    json.dump({'v': 1, 'mas': mas, 'daf': daf, 'rows': rows, 'own': own}, open(os.path.join(out, daf + SUF + '.json'), 'w', encoding='utf-8'),
               ensure_ascii=False)
     with open(os.path.join(HERE, 'seg', '%s_%s.gemara.txt' % (mas, daf)), 'w', encoding='utf-8') as f:
         for n, gt in segs:

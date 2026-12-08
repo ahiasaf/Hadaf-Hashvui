@@ -2041,7 +2041,7 @@ var LIB = null;
 function libSrc(daf, pg) {
   /* צורת הדף מטקסט (ניסוי) — העמוד הבנוי במקום הסריקה, באותן מידות בדיוק. */
   if (TZA_ON && dafKey(daf) === dafKey(S.daf))
-    return 'daf-auto/' + S.mas + '/' + dafKey(daf) + '-' + (pg === 2 ? 'b' : 'a') + '.webp?v=' + (window.DAF_REV || '');
+    return 'daf-auto/' + S.mas + '/' + dafKey(daf) + '-' + (pg === 2 ? 'b' : 'a') + TZ_SUF + '.webp?v=' + (window.DAF_REV || '');
   var m = LIB && LIB[S.mas];
   var a = m && m[dafKey(daf)];
   if (!a || a.indexOf(pg === 2 ? 'b' : 'a') < 0) return null;
@@ -7180,10 +7180,13 @@ var TZA_ON = false, TZA_P = null;
    `TZ_OWN_TAB`, ולא ב"פירוש" — הניסוי לא נוגע בפירוש האמיתי של הדף. העורך הוא אותו עורך;
    שאר כלי הניהול (סימונים, חידות, שקפים) נשארים כבויים כמו בכל הניסוי (quiet). */
 var TZE_ON = false, TZ_OWN_TAB = 'פירוש מטקסט', TZ_OWN0 = null;
+/* גרסת גופן להשוואה (`&tzf=romm`): אותו דף, אותם קטעים ואותו פירוש — הגמרא ב-Romm Vilna
+   (daf-auto/<מסכת>/<דף>.romm.json ו-…-a.romm.webp). בלי — מקורות וילנא. */
+var TZ_SUF = /[?&]tzf=romm\b/.test(location.search) ? '.romm' : '';
 /* עריכת הפירוש פתוחה: תצוגת ניהול, או עריכת הדף מטקסט */
 function ownAdm_() { return SIDE_ADM || TZE_ON; }
 function tzGet_() {
-  if (!TZA_P) TZA_P = fetch('daf-auto/' + S.mas + '/' + encodeURIComponent(dafKey(S.daf)) + '.json?t=' + Date.now(),
+  if (!TZA_P) TZA_P = fetch('daf-auto/' + S.mas + '/' + encodeURIComponent(dafKey(S.daf)) + TZ_SUF + '.json?t=' + Date.now(),
     { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; })
     .catch(function () { return null; });
   return TZA_P;

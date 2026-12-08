@@ -80,13 +80,16 @@ def one(key):
             'n': {k: len(d.get(k, [])) for k in 'grt'}, 'scan': base64.b64encode(bio.getvalue()).decode()}
 # רוחב האות של הגמרא ביחס לגופן: במקורות וילנא האותיות ברוחב של הסריקה בדיוק (נמדד על מגילה י, 8.12) — בלי מתיחה
 GX = 1.0
+# גרסה לגופן אחר (TZ_VAR=romm): Romm Vilna, אותיות רחבות ב-7.3% — רוחב האות של הסריקה (נמדד, 8.12). התוצר עם סיומת .romm
+VAR = os.environ.get('TZ_VAR', '')
+SUF = '.' + VAR if VAR else ''
 def page(keys, out, more):
     data = [one(k) for k in keys]
     b64 = lambda f: base64.b64encode(open(os.path.join(HERE, 'vendor', f), 'rb').read()).decode()
     t = open(os.path.join(HERE, 'tpl.html')).read()
     # הגמרא — מקורות וילנא (בחירת אחיאסף, 8.12, אחרי השוואה ל-Romm Vilna ול-Vilna Sofer); השורה מתמלאת ברווחים, לא במתיחה
-    gv = 'Mekorot-Vilna.ttf'
-    for x in data: x['gx'] = GX
+    gv, gx = ('RommVilna-Regular.ttf', 1.073) if VAR == 'romm' else ('Mekorot-Vilna.ttf', GX)
+    for x in data: x['gx'] = gx
     t = t.replace('__GERSH__', b64('gersh.ttf')).replace('__VILNA__', b64(gv)).replace('__RASHI__', b64('Mekorot-Rashi.ttf'))
     t = t.replace('__LIB__', '').replace('__MORE__', more)
     t = t.replace('__DATA__', json.dumps(data, ensure_ascii=False))

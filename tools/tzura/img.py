@@ -15,7 +15,7 @@ for k, am in zip(keys, 'ab'):
     X0 = d['cols'][0][0]; Y0 = min(l['box'][0] for t in 'grt' for l in d.get(t, [])) - 10
     c = Image.new('RGB', tuple(d['size']), 'white')
     c.paste(Image.open(os.path.join(tmp, 'ren_' + k + '.png')).convert('RGB'), (X0, Y0))
-    c.save(os.path.join(ROOT, 'daf-auto', mas, '%s-%s.webp' % (daf, am)), 'WEBP', quality=80)
+    c.save(os.path.join(ROOT, 'daf-auto', mas, '%s-%s%s.webp' % (daf, am, render.SUF)), 'WEBP', quality=80)
     # המילים במידות הסריקה, וגובה הדיו של כל שורה (מהתמונה עצמה) — לסימון הקטעים ב-app.py
     import numpy as np
     ink = np.asarray(c.convert('L')) < 140
@@ -27,5 +27,5 @@ for k, am in zip(keys, 'ab'):
         rows = [i for i, v in enumerate(band) if v > 0.02]
         y0, y1 = (Y(t) + rows[0], Y(t) + rows[-1] + 1) if rows else (Y(t), Y(b))
         out.append({'k': ln['k'], 'box': [X(l), y0, X(r), y1], 'w': [[X(a), X(cc)] for a, _, cc, _ in ln['w']]})
-    json.dump(out, open(os.path.join(HERE, 'build', mas, k + '.words.json'), 'w'))
+    json.dump(out, open(os.path.join(HERE, 'build', mas, k + render.SUF + '.words.json'), 'w'))
 print('נשמר')
