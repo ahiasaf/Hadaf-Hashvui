@@ -113,7 +113,7 @@ const go=()=>{
   d.innerHTML=D.lines.map(l=>{const f=l[0]==='g'?fg:fs;const lh=(l[0]==='g'?D.gp:D.sp)*s;
     return '<div class="ln k'+l[0]+'" style="left:'+(l[1]*s)+'px;top:'+((l[2]+4)*s-lh)+'px;width:'+(l[3]*s)+'px;height:'+lh+'px;line-height:'+lh+'px;font-size:'+f+'px">'+l[4]+'</div>'}).join('');
   d.insertAdjacentHTML('afterbegin','<img class="ovimg" alt="" src="data:image/webp;base64,'+D.scan+'">');
-  // הגמרא כמו בדפוס וילנא: רווח רגיל בין המילים, והאותיות עצמן מתרחבות עד שהשורה מלאה (אחיאסף, 8.12 — Romm Vilna)
+  // הגמרא כמו בדפוס וילנא: רווח רגיל בין המילים, והאותיות עצמן מתרחבות עד שהשורה מלאה (אחיאסף, 8.12)
   d.querySelectorAll('.ln.kg').forEach(e=>{e.style.textAlign=e.style.textAlignLast='right';
     e.innerHTML='<span class="fill">'+e.innerHTML+'</span>';const f=e.firstChild,n=f.getBoundingClientRect().width;
     if(n>0)f.style.transform='scaleX('+(e.clientWidth/n)+')'});

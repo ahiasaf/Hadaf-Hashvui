@@ -15,8 +15,4 @@ if [ ! -f gersh.ttf ]; then
   pyftsubset DavidLibre.ttf --unicodes=U+05F3,U+05F4 --output-file=gersh.ttf --no-hinting
   rm DavidLibre.ttf
 fi
-# גופן הגמרא: Romm Vilna (אילן אלוביץ, OFL) — הכי קרוב לסריקה של וילנא (בחירת אחיאסף, 8.12)
-if [ ! -f RommVilna-Regular.ttf ]; then
-  curl -sfL -o RommVilna-Regular.ttf "https://raw.githubusercontent.com/aharonium/fonts/HEAD/Fonts/Hebrew%20Letters%20only/Ilan%20Elovitz%20(OFL)/RommVilna/RommVilna-Regular.ttf"
-fi
 echo "מוכן"
