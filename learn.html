@@ -2329,9 +2329,15 @@ var YR_N = -1;
 function loadOwnMap() {
   if (TZA_ON) return tzGet_().then(function (a) {
     if (!a) return false;
+    TZ_OWN0 = a.own;
     OMAP = {}; OMAP[dmKey(S.mas, S.daf)] = a.own;
     OWN = a.own;
-    return true;
+    /* מה שנערך (TZ_OWN_TAB) גובר. קריאה שנכשלה — נשאר הנוסח מהקובץ. */
+    return sheetCsv(TZ_OWN_TAB).then(function (rows) {
+      var m = rows ? ownMap_(rows) : null;
+      if (m) { OMAP = m; OWN = m[dmKey(S.mas, S.daf)] || a.own; }
+      return true;
+    }, function () { return true; });
   });
   return sheetCsv(OWN_TAB).then(function (rows) {
     var m = dmapFromRows(rows);
@@ -2361,6 +2367,22 @@ function loadOwnMap() {
    תאימות לאחור: ערך ישן היה מחרוזת HTML בודדת ("הפירוש שלי").
    כאן היא הופכת לחלק יחיד בשם "פירוש", בלי שום מיגרציה בגיליון —
    מחרוזת נשארת מחרוזת שם, ורק כאן מתפרשת מחדש. */
+/* הלשונית של הפירוש → מפה. בדף מטקסט, הרשומה של הדף מורכבת מהנוסח שבקובץ
+   (daf-auto) ועליו מה שנערך — עד שנשמרת פעם אחת רשומה מלאה (`__full`).
+   כך כל שמירה כותבת את כל הקטעים, וקטע שנמחק בעורך לא חוזר מהקובץ. */
+function ownMap_(rows) {
+  var m = dmapFromRows(rows);
+  if (!m || !TZA_ON || !TZ_OWN0) return m;
+  var k = dmKey(S.mas, S.daf), rec = m[k];
+  if (rec && rec.__full) return m;
+  if (rec && rec.__bad) return m;
+  var out = {}, q;
+  for (q in TZ_OWN0) if (TZ_OWN0.hasOwnProperty(q)) out[q] = TZ_OWN0[q];
+  if (rec && typeof rec === 'object') for (q in rec) if (rec.hasOwnProperty(q)) out[q] = rec[q];
+  out.__full = '1';
+  m[k] = out;
+  return m;
+}
 function ownPiecesFrom_(v) {
   if (!v) return [];
   if (typeof v === 'string') return v ? [{ tag:'פירוש', text:v, slide:'', audio:'' }] : [];
@@ -2490,14 +2512,14 @@ function chavTabHtml(st, canQuiz) {
      גלויות גם כשהיא פתוחה, כדי לעבור לפירוש ולחזור. העיגול הצף
      (qfab) פותח אותה. */
   var tab = QUIZ_OPEN ? 'quiz' : CHAV_TAB;
-  if (!SIDE_ADM && !hasOwn && !canQuiz) return '<span class="cht-lbl">' + esc(UI.chavTab || '') + '</span>';
+  if (!ownAdm_() && !hasOwn && !canQuiz) return '<span class="cht-lbl">' + esc(UI.chavTab || '') + '</span>';
   /* **הלשונית של החידה בולטת תמיד כשיש חידה בקטע** (8.99.354) — לא רק
      כשהיא נבחרה, ולא רק ברמז שנעלם. ארבעה מצבים, כל אחד בצבע ובסימן משלו
      (qSegSt_): יש חידה (מסגרת זהב) · נענתה (✓ כחול) · נכון אחרי שליחה (✓ ירוק)
      · לא נכון אחרי שליחה (✗). פתוחה — מלאה בזהב, כמו כל לשונית פתוחה. */
   var qs = canQuiz ? qSegSt_(st.n) : '';
   return '<button class="' + (tab === 'chav' ? 'on' : '') + '" id="cht-chav">' + esc(UI.chavTab || '') + '</button>' +
-    (SIDE_ADM || hasOwn ? '<button class="' + (tab === 'own' ? 'on' : '') + '" id="cht-own">' + esc(UI.ownTab || '') + '</button>' : '') +
+    (ownAdm_() || hasOwn ? '<button class="' + (tab === 'own' ? 'on' : '') + '" id="cht-own">' + esc(UI.ownTab || '') + '</button>' : '') +
     (canQuiz ? '<button class="qt ' + qs + (tab === 'quiz' ? ' on' : '') + '" id="cht-quiz">' + esc(UI.quizTab || '') +
       (qs === 'ans' || qs === 'ok' ? ' \u2713' : qs === 'bad' ? ' \u2717' : '') + '</button>' : '');
 }
@@ -2809,7 +2831,7 @@ function ownDraftDrop_(n) {
 }
 /* התיבות שעל המסך → הזיכרון והטיוטה. נקרא לפני כל ציור מחדש. */
 function ownCatch_() {
-  if (!SIDE_ADM || !OWN_EDIT || !$('own-txt-0')) return;
+  if (!ownAdm_() || !OWN_EDIT || !$('own-txt-0')) return;
   ownEditSync_();
   ownDraftPut_();
 }
@@ -3182,7 +3204,7 @@ function paintOwn() {
   var st = FLAT[IDX], box = $('chb');
   if (!st) { box.innerHTML = ''; return; }
   var n = st.n;
-  if (!SIDE_ADM) { paintOwnRead_(n); return; }
+  if (!ownAdm_()) { paintOwnRead_(n); return; }
   /* עברו לקטע אחר בזמן שנשאר טקסט לא שמור — שומרים אותו ברקע
      לפני שהוא נעלם. זה בדיוק מה שקרה בפועל: כתיבה בקטע אחד,
      מעבר לקטע הבא בלי ללחוץ "שמירה", והכתיבה אבדה. */
@@ -3909,7 +3931,10 @@ function ownUploadNext_(n, list, i, failed, done) {
 /* `daf` — הרשומה שנכתבת (הדף של הקטע); בלעדיו — הדף שבכותרת. */
 function ownFresh_(apply, daf) {
   return sheetCsv(OWN_TAB).then(function (rows) {
-    var m = dmapFromRows(rows);
+    var m = ownMap_(rows);
+    /* דף מטקסט: הלשונית עוד לא נוצרה. gviz מגישה אז לשונית אחרת (כותרת בלי "מסכת")
+       או כלום — זו לשונית ריקה, לא קריאה שנכשלה (שמחזירה null). הכתיבה יוצרת אותה. */
+    if (!m && TZE_ON && rows) m = ownMap_([['מסכת', 'דף', 'פירוש']]);
     if (!m) return false;
     var k = dmKey(S.mas, daf || S.daf), me = dmKey(S.mas, S.daf), cur = m[k];
     if (cur && cur.__bad) return false;          /* שורה פגומה — לא נוגעים */
@@ -4039,7 +4064,7 @@ function ownVerify(tries, n, wantPieces, failed, others) {
     : '';
   setTimeout(function () {
     sheetCsv(OWN_TAB).then(function (rows) {
-      var m = dmapFromRows(rows);
+      var m = ownMap_(rows);
       var mine = m && m[dmKey(S.mas, segDaf_(n))];
       var got = ownPiecesIn_(mine || {}, n), pubN = !!(mine && mine.__pub);
       var allOk = others.every(function (d) {
@@ -4094,7 +4119,7 @@ function ownPublishSet(on) {
 function ownPublishVerify(tries, on) {
   setTimeout(function () {
     sheetCsv(OWN_TAB).then(function (rows) {
-      var m = dmapFromRows(rows);
+      var m = ownMap_(rows);
       var mine = m && m[dmKey(S.mas, S.daf)];
       var got = !!(mine && mine.__pub);
       if (got === !!on) {
@@ -4121,7 +4146,7 @@ function ownPublishVerify(tries, on) {
 function paintChavArea() {
   ownCatch_();
   var st = FLAT[IDX];
-  var canOwn  = !!(st && (SIDE_ADM || ownShown_(st.n)));
+  var canOwn  = !!(st && (ownAdm_() || ownShown_(st.n)));
   var canQuiz = !!(st && (SIDE_ADM || qVisible_(st.n).length));
   /* הגיעו מכפתור "הפירוש לנוער" של שאלה — הפירוש פתוח בקטע הזה,
      גם אם הוא נטען רק עכשיו. קטע אחר — הבקשה נגמרה. */
@@ -4243,7 +4268,7 @@ if (window.visualViewport) {
     var vvh0 = window.visualViewport.height;
     window.visualViewport.addEventListener('resize', function () {
       var el = document.activeElement;
-      var open = SIDE_ADM && el && el.id && el.id.indexOf('own-txt-') === 0 &&
+      var open = ownAdm_() && el && el.id && el.id.indexOf('own-txt-') === 0 &&
         (vvh0 - window.visualViewport.height) > 120;
       document.body.classList.toggle('kb-open', open);
     });
@@ -4255,7 +4280,7 @@ if (window.visualViewport) {
    זו לא נגיעה בזה: מי שסוגר את הכל באמצע כתיבה מקבל אזהרה
    סטנדרטית של הדפדפן במקום לגלות מחר שהטקסט נעלם. */
 window.addEventListener('beforeunload', function (e) {
-  if (!SIDE_ADM || !ownEditDirty_()) return;
+  if (!ownAdm_() || !ownEditDirty_()) return;
   e.preventDefault();
   e.returnValue = '';
 });
@@ -4518,7 +4543,7 @@ function sideOpen(on, auto) {
 /* ציור מחדש של הפירוש לנוער לתלמיד, רק אם הוא זה שעל המסך —
    השיוך נטען, או שהמסך עבר בין טלפון למחשב. */
 function ownReadRefresh_() {
-  if (SIDE_ADM || QUIZ_OPEN || CHAV_TAB !== 'own' || !FLAT[IDX]) return;
+  if (ownAdm_() || QUIZ_OPEN || CHAV_TAB !== 'own' || !FLAT[IDX]) return;
   paintOwnRead_(FLAT[IDX].n);
 }
 function sidePhone() {
@@ -7151,6 +7176,12 @@ var DEMO_T = null;
    ורק בדף שברשימה (TZ_AUTO ב-data.js). הסימונים והפירוש מהקובץ, לא מהגיליון; שקט — בלי
    שורות לימוד, בלי כלי עריכה (שום דבר לא נכתב לגיליון). */
 var TZA_ON = false, TZA_P = null;
+/* עריכת הפירוש לנוער בדף מטקסט (`&tze=1`, רק במכשיר ניהול). הנוסח שנכתב נשמר בלשונית נפרדת,
+   `TZ_OWN_TAB`, ולא ב"פירוש" — הניסוי לא נוגע בפירוש האמיתי של הדף. העורך הוא אותו עורך;
+   שאר כלי הניהול (סימונים, חידות, שקפים) נשארים כבויים כמו בכל הניסוי (quiet). */
+var TZE_ON = false, TZ_OWN_TAB = 'פירוש מטקסט', TZ_OWN0 = null;
+/* עריכת הפירוש פתוחה: תצוגת ניהול, או עריכת הדף מטקסט */
+function ownAdm_() { return SIDE_ADM || TZE_ON; }
 function tzGet_() {
   if (!TZA_P) TZA_P = fetch('daf-auto/' + S.mas + '/' + encodeURIComponent(dafKey(S.daf)) + '.json?t=' + Date.now(),
     { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; })
@@ -8049,6 +8080,8 @@ function boot() {
 
   S = pickDaf();
   TZA_ON = TzOn(S.mas, S.daf);
+  TZE_ON = TZA_ON && /[?&]tze=1\b/.test(location.search) && isAdminView();
+  if (TZE_ON) OWN_TAB = TZ_OWN_TAB;
   if (spotJump()) return;
   /* ב. / ב: — היחידה, ולא רק הדף. הקטע האחרון של ב. גולש לראש
      ע״ב, ובלי הסימן "דף ב ע״ב" נראה כאילו כבר עברנו ל-ב:. */

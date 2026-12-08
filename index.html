@@ -3304,7 +3304,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.728';
+var APP_VERSION = '8.99.729';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -13010,6 +13010,8 @@ function admTzura() {
   var u = PageUrl('learn') + '?mas=megila&daf=' + encodeURIComponent('י');
   return '<div class="adm-card"><h4>' + esc(UI.tzLabH) + '</h4><p>' + esc(UI.tzLabP) + '</p>' +
     '<a class="btn p" href="' + u + '&tz=1">' + esc(UI.tzLabGo) + '</a> ' +
+    /* עריכה — אותו דף, עם עורך הפירוש (tze=1); נשמר בלשונית "פירוש מטקסט" */
+    (UI.tzLabEd ? '<a class="btn p" href="' + u + '&tz=1&tze=1">' + esc(UI.tzLabEd) + '</a> ' : '') +
     '<a class="btn g" href="' + u + '&tz=0">' + esc(UI.tzLabOff) + '</a></div>';
 }
 function admAsStu() {
