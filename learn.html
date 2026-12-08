@@ -2039,6 +2039,9 @@ function grab(id) {
 var LIB = null;
 
 function libSrc(daf, pg) {
+  /* צורת הדף מטקסט (ניסוי) — העמוד הבנוי במקום הסריקה, באותן מידות בדיוק. */
+  if (TZA_ON && dafKey(daf) === dafKey(S.daf))
+    return 'daf-auto/' + S.mas + '/' + dafKey(daf) + '-' + (pg === 2 ? 'b' : 'a') + '.webp?v=' + (window.DAF_REV || '');
   var m = LIB && LIB[S.mas];
   var a = m && m[dafKey(daf)];
   if (!a || a.indexOf(pg === 2 ? 'b' : 'a') < 0) return null;
@@ -2307,7 +2310,7 @@ var CHAV_PREF = (function () {
   catch (e) { return ''; }
 })();
 function chavPref_() {
-  return CHAV_PREF || (OWN_FIRST[S.mas] ? 'own' : 'chav');
+  return CHAV_PREF || ((OWN_FIRST[S.mas] || TZA_ON) ? 'own' : 'chav');
 }
 function chavPick_(t) {
   YR_N = -1;
@@ -7669,6 +7672,9 @@ function gateClose() {
 }
 function gateOpen() {
   if (quiet()) return;            /* ולא נרשם כ"נראה" — תלמיד אמיתי עוד יראה אותו */
+  /* דף מטקסט (ניסוי) — אינו הסריקה של וגשל, ולכן בלי הקרדיט. */
+  var up = new URLSearchParams(location.search);
+  if (TzOn(up.get('mas') || '', up.get('daf') || '')) return;
   var g = $('gate'); if (!g) return;
 
   /* פעם אחת בלבד. שער שמופיע בכל כניסה ומתפוגג אחרי שנייה

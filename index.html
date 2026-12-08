@@ -3304,7 +3304,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.727';
+var APP_VERSION = '8.99.728';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -12988,7 +12988,7 @@ var MORE = [
      מתקדם — סגור. עמדת הלימוד עצמה — בכפתור הקבוע למטה. */
   { g:'moreGPrz', items:[['lottery','moreLottery','🎟'], ['prz','morePrz','🎁'], ['chal','moreChal','🍔'], ['quad','moreQuad','🎲']] },
   { g:'moreGStu', items:[['net','moreNet','📇'], ['links','moreLinks','🔗'], ['ltime','moreLtime','⏱'], ['amdaneed','moreAmdaNeed','📅'],
-                         ['hash','moreHash','🛤'], ['live','moreLive','📡']] },
+                         ['hash','moreHash','🛤'], ['live','moreLive','📡'], ['tzura','moreTzura','📜']] },
   { g:'moreGLap', items:[['amdawa','moreAmdaWa','💬']] },
   { g:'moreGSea', fold:1, items:[['hq','moreHq','🕎'], ['chn','moreChn','📚'], ['tzm','moreTzm','🚌'], ['prs','morePrs','🏆']] },
   /* מה שנסגר לשנה הזו — במגירה, ולא נמחק: בלי המלל והמערכת אין
@@ -13005,6 +13005,13 @@ var MORE = [
    התקנה, ובלי לגעת בסשן הניהול. אין לי עדיין רשומת תלמיד — טופס ההרשמה
    הרגיל. החזרה — כפתור בבית (join.html) שעושה "אחורה" בהיסטוריה, ולא
    קישור לניהול (הניהול אינו מקושר משום מקום). */
+/* צורת הדף מטקסט — ניסוי (daf-auto/, TzOn ב-data.js). הקישור מדליק את הדגל במכשיר (tz=1). */
+function admTzura() {
+  var u = PageUrl('learn') + '?mas=megila&daf=' + encodeURIComponent('י');
+  return '<div class="adm-card"><h4>' + esc(UI.tzLabH) + '</h4><p>' + esc(UI.tzLabP) + '</p>' +
+    '<a class="btn p" href="' + u + '&tz=1">' + esc(UI.tzLabGo) + '</a> ' +
+    '<a class="btn g" href="' + u + '&tz=0">' + esc(UI.tzLabOff) + '</a></div>';
+}
 function admAsStu() {
   try { sessionStorage.setItem('df:fromAdm', '1'); sessionStorage.setItem('df:asStu', '1'); } catch (e) {}
   /* חלון ההשקה של חבר מביא חבר נפתח שוב בכל כניסה — כמו אצל תלמיד שרואה
@@ -13660,6 +13667,7 @@ function admPane() {
   if (sub === 'net')     return admNet(body);
   if (sub === 'lottery') { body.innerHTML = rafTabsHtml(); return; }
   if (sub === 'test')    { body.innerHTML = admTest(); return; }
+  if (sub === 'tzura')   { body.innerHTML = admTzura(); return; }
   if (sub === 'chal')    return admChal(body);
   if (sub === 'prz')     return admPrz(body);
   if (sub === 'quad')    return admQuad(body);
