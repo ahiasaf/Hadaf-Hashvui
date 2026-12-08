@@ -3304,7 +3304,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.734';
+var APP_VERSION = '8.99.735';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -13009,7 +13009,7 @@ var MORE = [
 function admTzura() {
   var u = PageUrl('learn') + '?mas=megila&daf=' + encodeURIComponent('י');
   /* הגופנים ברשימה אחת, מלמעלה למטה — מהקרוב לוילנא ביותר (אחיאסף, 8.12: "מהטוב לפחות טוב").
-     ראשון — הדף הרגיל (מקורות וילנא), אחריו Romm Vilna, ואחריהם TZ_FONTS לפי הסדר שבו. */
+     ראשון — הדף הרגיל (OT Vilna 460, 8.99.734), אחריו Romm Vilna, ואחריהם TZ_FONTS לפי הסדר שבו. */
   return '<div class="adm-card"><h4>' + esc(UI.tzLabH) + '</h4><p>' + esc(UI.tzLabP) + '</p>' +
     '<div style="display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin-bottom:12px">' +
     '<a class="btn p" href="' + u + '&tz=1">' + esc(UI.tzLabGo) + '</a>' +
