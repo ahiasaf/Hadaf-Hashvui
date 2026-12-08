@@ -27,6 +27,11 @@ def one(key):
     f = os.path.join(HERE, 'build', key.split('_')[0], key + '.json')
     if not os.path.exists(f): f = os.path.join(tz.OUT, key, 'daf.json')
     d = json.load(open(f))
+    # הגרסה המפוסקת (TZ_VAR=pisuk, pisuk.py): אותן מילים ואותן שורות, עם סימני הפיסוק
+    pf = os.path.join(HERE, 'build', key.split('_')[0], key + '.pisuk.json')
+    if os.environ.get('TZ_VAR') == 'pisuk' and os.path.exists(pf):
+        for ln, ws in zip(d['g'], json.load(open(pf))):
+            for w, t in zip(ln['w'], ws): w[0] = t
     (l0, l1), (m0, m1), (r0, r1) = d['cols']; X0, X1 = l0, r1
     inner, outer = ('r', 't')
     side = {'r': (r0, r1) if d['amud'] == 'a' else (l0, l1), 't': (l0, l1) if d['amud'] == 'a' else (r0, r1)}
@@ -102,11 +107,11 @@ def page(keys, out, more):
     data = [one(k) for k in keys]
     b64 = lambda f: base64.b64encode(open(os.path.join(HERE, 'vendor', f), 'rb').read()).decode()
     t = open(os.path.join(HERE, 'tpl.html')).read()
-    # הגמרא — OT Vilna, משקל 400 וחצי מקו העיבוי (0.01): העובי של הדף שהתלמידים רואים היום (הסריקה) — נמדד, 8.99.736.
+    # הגמרא — OT Vilna, משקל 400 וקו עיבוי 0.013 (בתמונה הכפולה; 0.01 ב-1x): העובי של הדף שהתלמידים רואים היום (הסריקה) — נמדד, 8.99.736–737.
     # (460 נבחר מול מקורות וילנא — לא היעד; ה-400 של 8.99.733 נפל בטעות לגופן מערכת.) הקובץ כמו שהוא, לא בריפו (רישיון) — ראו setup.sh.
     # gk 0.853: גובה האות כמו במקורות (= הסריקה). האותיות צרות ב-4.5% מהסריקה — השורה מתמלאת ברווחים, לא במתיחה.
-    gv, gw, gx, gk = VARS[VAR] if VAR else ('OTVilna-Regular.ttf', 400, GX, 0.853)
-    for x in data: x['gx'] = gx; x['gk'] = gk; x['gw'] = gw; x['sm'] = float(os.environ.get('TZ_GSM', GSM if VAR else 0.01))
+    gv, gw, gx, gk = VARS[VAR] if VAR in VARS else ('OTVilna-Regular.ttf', 400, GX, 0.853)
+    for x in data: x['gx'] = gx; x['gk'] = gk; x['gw'] = gw; x['sm'] = float(os.environ.get('TZ_GSM', GSM if VAR in VARS else 0.013))
     # גופן משתנה: טווח משקלים ב-@font-face, אחרת הדפדפן מעבה "מזויף" במקום להפעיל את המשקל האמיתי
     # גם לפני הגרש/גרשיים (אותה משפחה) — אחרת במשקל 400 בדיוק הדפדפן נופל לגופן מערכת לכל השורה (נמצא ב-8.99.736)
     if gw: t = t.replace('font-family:Vilna;src:', 'font-family:Vilna;font-weight:100 900;src:')

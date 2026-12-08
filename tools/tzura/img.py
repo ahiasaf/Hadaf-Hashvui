@@ -9,13 +9,17 @@ mas, daf = sys.argv[1], sys.argv[2]
 keys = ['%s_%s%s' % (mas, daf, am) for am in 'ab']
 tmp = tempfile.mkdtemp(); html = os.path.join(tmp, 'p.html')
 render.page(keys, html, '')
-subprocess.run(['node', os.path.join(HERE, 'shot.js'), html, tmp, json.dumps([[k, render.one(k)['cw']] for k in keys])], check=True)
+# ברזולוציה כפולה (8.99.737, אחיאסף: "תמונה חדה") — הגדלה קטנה בטלפון נשארת חדה. הקטעים שמורים כשברים, אז אין שינוי בדף.
+SS = int(os.environ.get('TZ_SS', '2'))
+subprocess.run(['node', os.path.join(HERE, 'shot.js'), html, tmp, json.dumps([[k, render.one(k)['cw']] for k in keys])], check=True, env=dict(os.environ, TZ_SS=str(SS)))
 for k, am in zip(keys, 'ab'):
     d = json.load(open(os.path.join(HERE, 'build', mas, k + '.json')))
     X0 = d['cols'][0][0]; Y0 = min(l['box'][0] for t in 'grt' for l in d.get(t, [])) - 10
-    c = Image.new('RGB', tuple(d['size']), 'white')
-    c.paste(Image.open(os.path.join(tmp, 'ren_' + k + '.png')).convert('RGB'), (X0, Y0))
-    c.save(os.path.join(ROOT, 'daf-auto', mas, '%s-%s%s.webp' % (daf, am, render.SUF)), 'WEBP', quality=80)
+    big = Image.new('RGB', (d['size'][0] * SS, d['size'][1] * SS), 'white')
+    big.paste(Image.open(os.path.join(tmp, 'ren_' + k + '.png')).convert('RGB'), (X0 * SS, Y0 * SS))
+    big.save(os.path.join(ROOT, 'daf-auto', mas, '%s-%s%s.webp' % (daf, am, render.SUF)), 'WEBP', quality=80)
+    # המדידות למטה — במידות הסריקה
+    c = big if SS == 1 else big.resize(tuple(d['size']), Image.LANCZOS)
     # המילים במידות הסריקה, וגובה הדיו של כל שורה (מהתמונה עצמה) — לסימון הקטעים ב-app.py
     import numpy as np
     ink = np.asarray(c.convert('L')) < 140

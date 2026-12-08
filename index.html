@@ -3304,7 +3304,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.736';
+var APP_VERSION = '8.99.737';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -13013,6 +13013,8 @@ function admTzura() {
   return '<div class="adm-card"><h4>' + esc(UI.tzLabH) + '</h4><p>' + esc(UI.tzLabP) + '</p>' +
     '<div style="display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin-bottom:12px">' +
     '<a class="btn p" href="' + u + '&tz=1">' + esc(UI.tzLabGo) + '</a>' +
+    /* הגמרא המפוסקת (8.99.737) — אותו דף, עם סימני הפיסוק של ספריא (tools/tzura/pisuk.py) */
+    (UI.tzLabPis ? '<a class="btn p" href="' + u + '&tz=1&tzf=pisuk">' + esc(UI.tzLabPis) + '</a>' : '') +
     (UI.tzLabRomm ? '<a class="btn p" href="' + u + '&tz=1&tzf=romm">' + esc(UI.tzLabRomm) + '</a>' : '') +
     (UI.tzLabFont ? (window.TZ_FONTS || []).map(function (f) {
       return '<a class="btn p" href="' + u + '&tz=1&tzf=' + f[0] + '">' + esc(UI.tzLabFont.replace('{f}', f[1])) + '</a>';
