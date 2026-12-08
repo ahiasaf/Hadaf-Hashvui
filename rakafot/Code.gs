@@ -3,14 +3,16 @@
 //
 // סקריפט צמוד לגיליון הפרטי. הפריסה: "רץ בשם המשתמש שנכנס",
 // ולכן הקריאה והכתיבה נעשות בהרשאות שלו בגיליון — מי שהגיליון
-// לא שותף איתו לא מקבל ממנו כלום. אין כאן שמות, טלפונים או מיילים:
+// לא שותף איתו לא מקבל ממנו כלום (גם לא את המיילים, שמגיעים רק אליו
+// לכפתור המייל). אין כאן שמות, טלפונים או מיילים:
 // הכול נקרא מהגיליון בזמן ריצה. ES5 בלבד.
 // ============================================================
 
 var RK_TABS = ['אחיאסף', 'אוראל'];
 var RK_MSG_TAB = 'הודעה';
-// עמודות (1 = A): נשלח · שם · סימון · טלפון 1 · טלפון 2 · בניין · דירה · שורה במקור
-var RK_C = { sent: 1, name: 2, tag: 5, ph1: 8, ph2: 9, bld: 10, apt: 11, src: 14 };
+// עמודות (1 = A): נשלח · שם · סימון · מייל · נשלח במייל · טלפון 1 · טלפון 2 · בניין · דירה · שורה במקור
+var RK_C = { sent: 1, name: 2, tag: 5, mail: 6, msent: 7, ph1: 8, ph2: 9, bld: 10, apt: 11, src: 14 };
+function rkOn_(v, d) { return v === true || String(d).toUpperCase() === 'TRUE' || d === 'כן'; }
 
 function doGet() {
   return HtmlService.createHtmlOutputFromFile('page')
@@ -26,7 +28,9 @@ function rkSS_() {
 function rkRow_(v, d, i) {
   return {
     r: i + 1,
-    sent: v[RK_C.sent - 1] === true || String(d[RK_C.sent - 1]).toUpperCase() === 'TRUE' || d[RK_C.sent - 1] === 'כן',
+    sent: rkOn_(v[RK_C.sent - 1], d[RK_C.sent - 1]),
+    mail: String(d[RK_C.mail - 1] || '').trim(),
+    msent: rkOn_(v[RK_C.msent - 1], d[RK_C.msent - 1]),
     name: d[RK_C.name - 1],
     tag: d[RK_C.tag - 1],
     ph: [d[RK_C.ph1 - 1], d[RK_C.ph2 - 1]],
@@ -36,12 +40,13 @@ function rkRow_(v, d, i) {
   };
 }
 
-// הכול בבת אחת: שתי הלשוניות והנוסח. בלי מיילים ובלי הערות.
+// הכול בבת אחת: שתי הלשוניות, הנוסח (B1) ונושא המייל (B2). בלי הערות.
 function rkData() {
   var ss = rkSS_();
   var out = { tabs: [], msg: '' };
   var m = ss.getSheetByName(RK_MSG_TAB);
   out.msg = m ? m.getRange('B1').getDisplayValue() : '';
+  out.subj = m ? m.getRange('B2').getDisplayValue() : '';
   for (var t = 0; t < RK_TABS.length; t++) {
     var sh = ss.getSheetByName(RK_TABS[t]);
     var rows = [];
@@ -60,7 +65,8 @@ function rkData() {
 
 // סימון / ביטול. כותבים רק אחרי שווידאנו שבשורה עדיין יושב אותו דייר
 // (אותו "שורה במקור" ואותו שם). זז — מחפשים אותו; לא נמצא בדיוק אחד — לא כותבים.
-function rkSet(tab, row, src, name, val) {
+// col: 'mail' — עמודת "נשלח במייל"; אחרת "נשלח".
+function rkSet(tab, row, src, name, val, col) {
   if (RK_TABS.indexOf(tab) < 0) return { ok: false, e: 'tab' };
   var lock = LockService.getDocumentLock() || LockService.getUserLock();
   if (!lock.tryLock(15000)) return { ok: false, e: 'busy' };
@@ -82,7 +88,7 @@ function rkSet(tab, row, src, name, val) {
       if (hit.length !== 1) return { ok: false, e: 'moved' };
       at = hit[0];
     }
-    var cell = sh.getRange(at, RK_C.sent);
+    var cell = sh.getRange(at, col === 'mail' ? RK_C.msent : RK_C.sent);
     var cur = cell.getValue();
     // תיבת סימון (TRUE/FALSE) — כותבים בוליאני; טקסט — כן/לא.
     if (typeof cur === 'string' && cur !== '') cell.setValue(val ? 'כן' : 'לא');
