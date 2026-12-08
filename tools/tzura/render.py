@@ -55,8 +55,11 @@ def one(key):
     cw = X1 - X0
     import numpy as np
     def slope(L):
-        b = np.array([l['box'][1] for l in L], float)
-        return float(np.polyfit(np.arange(len(b)), b, 1)[0]) if len(b) > 5 else None
+        # המרווח בין שורות: החציון של ההפרשים בין קווי הבסיס (ממוינים). לא שיפוע לפי הסדר —
+        # כשרש"י ממלא שני טורים, הסדר הוא טור אחרי טור והקו חוזר למעלה (מגילה י:)
+        b = sorted(l['box'][1] for l in L)
+        dd = [y - x for x, y in zip(b, b[1:]) if y - x > 10]
+        return float(np.median(dd)) if len(dd) > 4 else None
     gp = slope([l for l in d['g'] if l['box'][2] >= m0 - 12 and l['box'][3] <= m1 + 12]) or 32.85 * cw / 1161
     sp = np.mean([x for x in (slope(d.get('r', [])), slope(d.get('t', []))) if x]) if (d.get('r') or d.get('t')) else 29 * cw / 1161
     # רשת אחידה: כל סוג בנפרד, כל רצף שורות ברוחב דומה (טור צר / שורות רחבות) בנפרד

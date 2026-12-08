@@ -10,7 +10,14 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 
 def load_page(mas, daf, am):
     p = os.path.join(HERE, 'build', mas, '%s_%s%s.json' % (mas, daf, am))
-    return json.load(open(p, encoding='utf-8'))
+    d = json.load(open(p, encoding='utf-8'))
+    # מקום כל מילה בעמוד המצויר (img.py). בלעדיו — הערכה לפי מספר האותיות
+    wp = p[:-5] + '.words.json'
+    if os.path.exists(wp):
+        gw = [x for x in json.load(open(wp)) if x['k'] == 'g']
+        if len(gw) == len(d['g']) and all(len(x['w']) == len(l['w']) for x, l in zip(gw, d['g'])):
+            d['gw'] = gw
+    return d
 
 
 def read_seg(mas, daf):
@@ -41,8 +48,37 @@ def word_idx(page, line, word, k):
     raise SystemExit('לא נמצא: %s בשורה %d (%s)' % (word, line, ' '.join(ws)))
 
 
+def gbox(page, line):
+    """השורה בעמוד המצויר: x מהטור, y מהדיו עצמו (img.py) — כמו שהסטודיו מודד שורה בסריקה."""
+    if 'gw' in page:
+        x0, y0, x1, y1 = page['gw'][line]['box']
+        return y0, y1, x0, x1
+    return page['g'][line]['box']
+
+
+def nip(page):
+    """ההזזה שמאלה ש-learn.html עושה בכל גבול בתוך שורה (shapes: lineH * R * 0.16), ביחידות רוחב."""
+    w, h = page['size']
+    hs = sorted((gbox(page, i)[1] - gbox(page, i)[0]) / h for i in range(len(page['g'])))
+    return hs[len(hs) // 2] * 1.4 * 0.16
+
+
 def frac(page, line, wi):
     """מקום תחילת המילה wi בשורה, כשבר מהקצה הימני (0) עד השמאלי (1)."""
+    if 'gw' in page:
+        R = page['gw'][line]['w']
+        if wi <= 0:
+            return 0.0
+        if wi >= len(R):
+            return 1.0
+        w, h = page['size']
+        t, b, x0, x1 = gbox(page, line)
+        # הגבול: ברווח שבין המילים, קרוב יותר לקצה הימני של המילה הפותחת — כך הסימון לא נוגע באף אות,
+        # ואחרי ההזזה שמאלה של learn.html הוא נוחת בדיוק שם
+        right_of_w = R[wi][1]; left_of_prev = R[wi - 1][0]
+        x = right_of_w + 0.4 * max(0, left_of_prev - right_of_w)
+        f = (x1 / w - x / w - nip(page)) / ((x1 - x0) / w)
+        return round(max(0.0, min(1.0, f)), 4)
     ws = [w for w, b in page['g'][line]['w']]
     tot = sum(len(w) for w in ws) + len(ws) - 1
     if wi <= 0:
@@ -56,8 +92,8 @@ def frac(page, line, wi):
 def zones(page):
     w, h = page['size']
     out = []
-    for l in page['g']:
-        t, b, x0, x1 = l['box']
+    for i in range(len(page['g'])):
+        t, b, x0, x1 = gbox(page, i)
         out.append({'y0': t / h, 'y1': b / h, 'a': x0 / w, 'b': x1 / w, 'inA': False, 'inB': False,
                     'lines': [[t / h, b / h]]})
     return out

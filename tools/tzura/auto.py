@@ -94,6 +94,37 @@ def classify(mas, daf, amud, G, ocr, streams):
         if b - a <= 14 and a > G['size'][1] * 0.9 and typ[n] != 'x': typ[n] = 'x'; why[n] = 'מתחת לדף'
     return typ, why
 
+def hb_lines(HBL, kk):
+    L = HBL.get(kk) or []
+    if L and len(L[-1]) == 1: L = L[:-1]      # מילת הקשר בסוף — לא שורה
+    return L
+
+def rematch(typ, why, ocr, HBL):
+    """רש"י ותוספות לפי הטקסט של HebrewBooks, לא לפי הצד.
+    כשהפירוש הקצר תופס רק תיבה, השני ממלא את שני הצדדים (מגילה י:) — ואז "צד ימין = תוספות" שגוי.
+    מופעל רק כשמספר השורות לפי הצד אינו תואם ל-HebrewBooks. כל שורת צד מותאמת לשורת דפוס אחת
+    (הזולה ביותר קודם); מחזיר את מקום השורה בדפוס, כדי שהסדר יהיה טור אחרי טור."""
+    Ls = {kk: hb_lines(HBL, kk) for kk in 'rt'}
+    if not Ls['r'] or not Ls['t']: return {}
+    side = [n for n, t in enumerate(typ) if t in 'rt']
+    if all(typ.count(kk) == len(Ls[kk]) for kk in 'rt'): return {}
+    lines = [(kk, i, letters(''.join(tz.norm(w) for w, _ in L))) for kk in 'rt' for i, L in enumerate(Ls[kk])]
+    C = []
+    for n in side:
+        ol = letters(ocr[n])
+        for j, (kk, i, tx) in enumerate(lines): C.append((wed(tx, ol) / max(len(tx), len(ol), 1), n, j))
+    C.sort(); un, uj, asg = set(), set(), {}
+    for c, n, j in C:
+        if n in un or j in uj: continue
+        asg[n] = j; un.add(n); uj.add(j)
+    if len(asg) != len(side) or len(uj) != len(lines): return {}   # לא כל שורה מצאה בן זוג — נשארים עם הצד
+    out = {}
+    for n, j in asg.items():
+        kk, i, _ = lines[j]
+        if typ[n] != kk: why[n] = 'לפי HebrewBooks'
+        typ[n] = kk; out[n] = i
+    return out
+
 def dp(ocrs, widths, pre, cur, nxt, W=3.0, counts=None):
     """חלוקה לשורות לפי OCR: מיקום תחילה חופשי סביב תחילת העמוד."""
     S = pre + cur + nxt; N = [tz.norm(w) for w, _, _ in S]
@@ -163,11 +194,13 @@ def auto(mas, daf, amud):
         e = json.load(open(hp))
         HBE = {kk: e[kk] for kk in ('g', 'r') if e.get(kk)}
         HBL = e.get('L') if os.environ.get('TZ_HBTEXT', '1') == '1' else None
+    hbord = rematch(typ, why, ocr, HBL) if HBL else {}
     ends = [None] * len(typ); starts = {}; flags = []
     res = {'mas': mas, 'daf': daf, 'amud': amud, 'size': G['size'], 'cols': G['cols'], 'auto': True}
     for kk in 'grt':
         sel = [n for n in range(len(typ)) if typ[n] == kk]
         if not sel: continue
+        if hbord: sel.sort(key=lambda n: hbord.get(n, 0))   # הסדר בדפוס: טור אחרי טור, לא שורה אחרי שורה
         pre, cur, nxt = streams[kk]
         widths = [G['items'][n][3] - G['items'][n][2] for n in sel]
         S0 = pre + cur + nxt; np_ = len(pre); nc = len(cur)
