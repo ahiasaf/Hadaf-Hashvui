@@ -100,9 +100,9 @@ def page(keys, out, more):
     data = [one(k) for k in keys]
     b64 = lambda f: base64.b64encode(open(os.path.join(HERE, 'vendor', f), 'rb').read()).decode()
     t = open(os.path.join(HERE, 'tpl.html')).read()
-    # הגמרא — OT Vilna, משקל 400 (בחירת אחיאסף, 8.99.733; לפני כן מקורות וילנא). הקובץ כמו שהוא, לא בריפו (רישיון) — ראו setup.sh.
+    # הגמרא — OT Vilna, משקל 460: העובי של מקורות וילנא שהיה באפליקציה (נמדד, 8.99.734; 400 היה דק מדי). הקובץ כמו שהוא, לא בריפו (רישיון) — ראו setup.sh.
     # gk 0.853: גובה האות כמו במקורות (= הסריקה). האותיות צרות ב-4.5% מהסריקה — השורה מתמלאת ברווחים, לא במתיחה.
-    gv, gw, gx, gk = VARS[VAR] if VAR else ('OTVilna-Regular.ttf', 400, GX, 0.853)
+    gv, gw, gx, gk = VARS[VAR] if VAR else ('OTVilna-Regular.ttf', 460, GX, 0.853)
     for x in data: x['gx'] = gx; x['gk'] = gk; x['gw'] = gw
     # גופן משתנה: טווח משקלים ב-@font-face, אחרת הדפדפן מעבה "מזויף" במקום להפעיל את המשקל האמיתי
     if gw: t = t.replace('font-family:Vilna;src:', 'font-family:Vilna;font-weight:100 900;src:', 1)
