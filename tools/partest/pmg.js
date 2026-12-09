@@ -148,16 +148,5 @@ ok(fm['יוסף לוי'][3].indexOf('עם רון וגיל.') > 0 || fm['יוסף
 ok(fm['צבי'] && fm['צבי'][1] === 'הורים יקרים' && fm['צבי'][3].indexOf('הורים יקרים,\n\n') === 0, 'no family name → הורים יקרים', fm['צבי']);
 var noParF = fd.M.filter(function (m) { return /עוז/.test(m[3]); })[0];
 ok(noParF && noParF[1] === 'משפחת בר היקרה', 'unregistered-name parent — family from kid', noParF);
-
-// כפתור לחידון בחלון ההודעה המלאה (8.99.744)
-var BQ = Q({ dry: '1', t: 'משפחת {שם המשפחה} היקרה', b: 'בונוס.', f: 'חידון!', tf: '{שם המשפחה}', ff: 'משפחת {שם המשפחה} היקרה', fb: 'הורים יקרים', qb: 'לחידון', qu: 'mishak' });
-ok(c.pmgPushOnce_(BQ).btn === 'לחידון', 'dry shows button');
-BQ.qu = 'https://evil.example'; ok(!c.pmgPushOnce_(BQ).btn, 'absolute url refused');
-BQ.qu = 'mishak'; delete BQ.dry; BQ.rq = 'btnbtn1';
-var bs = c.pmgPushOnce_(BQ);
-ok(bs.status === 'ok', 'sent with button', bs);
-c.CacheService.getScriptCache().remove('inbox:rows');
-var bi = c.inbox_('DA').filter(function (m) { return m.mid.indexOf(bs.mid) === 0; })[0];
-ok(bi && bi.btn === 'לחידון|mishak', 'inbox carries the button', bi);
 console.log(n - fails + '/' + n);
 if (fails) process.exit(1);

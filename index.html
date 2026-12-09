@@ -11508,7 +11508,7 @@ function pmgAll() {
 function pmgPushQ() {
   return { parstat:'pmgpush', key:(CFG.readKey || '').trim(), t:UI.pmgPushT, b:UI.pmgPushB, f:UI.pmgPushF,
            tp:UI.pmgTokPar, tk:[UI.pmgTokKid, UI.pmgTokKid2].join('|'), kw:UI.pmgNoKidW, and:UI.pmgAnd, to:UI.pmgPushTo,
-           tf:UI.pmgTokFam, ff:UI.pmgFamPhr, fb:UI.pmgFamNone, qb:UI.pmgQuizBtn || '', qu:UI.pmgQuizUrl || '' };
+           tf:UI.pmgTokFam, ff:UI.pmgFamPhr, fb:UI.pmgFamNone };
 }
 function pmgPvLoad() {
   if (!(CFG.readKey || '').trim()) return;
@@ -11543,8 +11543,7 @@ function pmgPushHtml() {
     h += '<details><summary class="pmg-a">' + esc(UI.pmgPushAll) + '</summary>' + d.M.map(function (m) {
       return '<div class="pmg-r"><div class="pmg-h"><b>' + esc(m[0] || '—') + '</b></div>' +
         '<p class="pmg-pv"><b>' + esc(m[1]) + '</b>\n' + esc(m[2]) + '</p>' +
-        '<p class="pmg-pv"><b>' + esc(UI.pmgPushFull) + '</b>\n' + esc(m[3]) + '</p>' +
-        (d.btn ? '<p class="pmg-pv"><span class="yr-c on">' + esc(d.btn) + '</span></p>' : '') + '</div>';
+        '<p class="pmg-pv"><b>' + esc(UI.pmgPushFull) + '</b>\n' + esc(m[3]) + '</p></div>';
     }).join('') + '</details>';
   }
   if (!d.sent && d.n) {

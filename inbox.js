@@ -113,8 +113,6 @@ var INBOX = (function () {
       'background:linear-gradient(180deg,#6FA83B 0%,#467B1A 100%);' +
       'box-shadow:0 4px 14px rgba(70,123,26,.35);-webkit-tap-highlight-color:transparent}' +
     '.ibx-ok:active{transform:scale(.98)}' +
-    '.ibx-go{text-decoration:none;margin-bottom:10px;color:#3a2a06;background:linear-gradient(180deg,#FFE08A 0%,#F2B632 100%);' +
-      'box-shadow:0 4px 14px rgba(242,182,50,.35)}' +
     '.ibx-ok:focus-visible{outline:3px solid #29ABE2;outline-offset:3px}' +
     '@media (min-width:560px){.ibx-bg{align-items:center;padding:24px}' +
       '.ibx{border-radius:24px;box-shadow:0 18px 60px rgba(11,37,80,.3)}' +
@@ -151,10 +149,6 @@ var INBOX = (function () {
     /* הסמל העגול. בעמוד שלא טען את logo.js — אותו סמל מהקובץ. */
     var logo = '<span class="ibx-m"><img src="' +
       (typeof LOGO_MARK !== 'undefined' ? LOGO_MARK : 'logo-mark.png') + '" alt=""></span>';
-    /* כפתור נוסף (8.99.744): "תווית|נתיב" — נתיב יחסי באפליקציה בלבד (בפיתוח — עם .html). */
-    var go = String(m.btn || '').split('|');
-    go = go.length === 2 && go[0] && /^[a-z][\w\-]*([?#][\w=&\-]*)?$/i.test(go[1])
-      ? [go[0], go[1].replace(/^([\w\-]+)/, function (x) { return /\.html$/.test(location.pathname) ? x + '.html' : x; })] : null;
     var bg = document.createElement('div');
     bg.className = 'ibx-bg';
     bg.innerHTML =
@@ -164,13 +158,10 @@ var INBOX = (function () {
           (when(m.at) ? '<div class="ibx-d">' + esc(when(m.at)) + '</div>' : '') + '</div>' +
         '</div>' +
         '<div class="ibx-b">' + paras + '</div>' +
-        '<div class="ibx-f">' + (go ? '<a class="ibx-ok ibx-go" href="' + esc(go[1]) + '">' + esc(go[0]) + '</a>' : '') +
-        '<button type="button" class="ibx-ok">' + esc(okText()) + '</button></div>' +
+        '<div class="ibx-f"><button type="button" class="ibx-ok">' + esc(okText()) + '</button></div>' +
       '</div>';
     document.body.appendChild(bg);
-    var gb = bg.querySelector('.ibx-go');
-    if (gb) gb.onclick = function () { markSeen(m.mid); };
-    var btn = bg.querySelector('button.ibx-ok');
+    var btn = bg.querySelector('.ibx-ok');
     btn.onclick = function () {
       markSeen(m.mid);
       if (bg.parentNode) bg.parentNode.removeChild(bg);

@@ -8894,10 +8894,7 @@ function inbox_(raw) {
     var hit = mine.some(function (m) { return ids.indexOf(',' + m + ',') >= 0; });
     if (!hit) continue;
     seen[r.mid] = 1;
-    var o = { mid: r.mid, at: r.at, title: r.title, body: r.body, url: r.url };
-    /* כפתור נוסף בחלון (8.99.744, "תווית|נתיב") — רק בשורות שנכתבו איתו. */
-    if (r.btn) o.btn = r.btn;
-    out.push(o);
+    out.push({ mid: r.mid, at: r.at, title: r.title, body: r.body, url: r.url });
   }
   return out;
 }
@@ -8921,7 +8918,7 @@ function inboxRows_() {
       var mid = g(row, 'מזהה הודעה');
       if (!mid) return;
       out.push({ mid: mid, at: at.getTime(), title: g(row, 'כותרת'), body: g(row, 'הטקסט'),
-                 url: g(row, 'קישור'), ids: g(row, 'מזהים'), btn: g(row, 'כפתור') });
+                 url: g(row, 'קישור'), ids: g(row, 'מזהים') });
     });
   }
   try { rc.put('inbox:rows', JSON.stringify(out), 60); } catch (x2) {}
@@ -11928,9 +11925,6 @@ function pmgPush_(Q) {
   var cut = function (v, n) { return String(v || '').replace(/\r/g, '').trim().slice(0, n); };
   var t = cut(Q.t, 120), b = cut(Q.b, 300), f = cut(Q.f, 2000), tp = cut(Q.tp, 20), kw = cut(Q.kw, 30), and = cut(Q.and, 5);
   var F0 = { tok: cut(Q.tf, 30), phrase: cut(Q.ff, 80), none: cut(Q.fb, 80) };
-  /* כפתור בחלון ההודעה המלאה (8.99.744) — תווית ונתיב יחסי באפליקציה. נתיב לא תקין — בלי כפתור. */
-  var qb = cut(Q.qb, 40).replace(/\|/g, ''), qu = cut(Q.qu, 60);
-  if (!/^[a-z][\w\-]*([?#][\w=&\-]*)?$/i.test(qu)) qb = qu = '';
   var tk = String(Q.tk || '').split('|').map(function (x) { return x.trim(); }).filter(function (x) { return !!x; });
   if (!t || !b || !f || !tp || !tk.length || !kw) return { status: 'error', message: 'חסר נוסח' };
   var R = pmgList_(1), L = R.L.filter(function (x) { return x[8] && x[9] && x[9].length; });
@@ -11942,8 +11936,8 @@ function pmgPush_(Q) {
     return [x[0], x[2] || x[1] || '', pmgFill_(t, tp, tk, x[1], kid, F), pmgFill_(b, tp, tk, x[1], kid, F),
             pmgFill_(f, tp, tk, x[1], kid, F), x[9]];
   });
-  var hash = pmgHash_(t + '\n' + b + '\n' + f + (qb ? '\n' + qb + '|' + qu : '')), sent = pmgSentAt_(hash);
-  if (Q.dry) return { status: 'ok', n: M.length, sent: sent, btn: qb, M: M.map(function (m) { return [m[1], m[2], m[3], m[4]]; }) };
+  var hash = pmgHash_(t + '\n' + b + '\n' + f), sent = pmgSentAt_(hash);
+  if (Q.dry) return { status: 'ok', n: M.length, sent: sent, M: M.map(function (m) { return [m[1], m[2], m[3], m[4]]; }) };
   if (sent) return { status: 'error', sent: sent, message: 'ההתראה הזו כבר נשלחה' };
   if (!M.length) return { status: 'empty', n: 0 };
   var tok = prop_('GH_TOKEN', ''), repo = prop_('GH_REPO', '');
@@ -11978,7 +11972,7 @@ function pmgPush_(Q) {
   }
   /* הנוסח המלא — בתיבה של כל הורה, רק אחרי ש-GitHub קיבל את השליחה. */
   pmgAppend_('תיבה', M.map(function (m, i) {
-    return [['מזהה הודעה', mid + '-' + i], ['כותרת', m[2]], ['הטקסט', m[4]], ['קישור', ''], ['כפתור', qb ? qb + '|' + qu : ''],
+    return [['מזהה הודעה', mid + '-' + i], ['כותרת', m[2]], ['הטקסט', m[4]], ['קישור', ''],
             ['מזהים', m[5].join(',')], ['כמה', m[5].length]];
   }));
   try { CacheService.getScriptCache().remove('inbox:rows'); } catch (eI) {}
