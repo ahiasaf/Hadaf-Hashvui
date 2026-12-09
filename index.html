@@ -1169,6 +1169,13 @@ select:focus,input:focus,textarea:focus{border-color:var(--blue)}
 .tbq-t span{font-size:.8rem;font-weight:800;line-height:1.3;color:var(--blue-d)}
 .tbq-n{margin:9px 0 0;padding:8px 11px;border-radius:10px;background:#FBF1D6;color:#6B4E0E;
   font-size:.8rem;font-weight:800;line-height:1.5}
+/* מאגר העלונים (8.99.749) — ריבוע רחב בשורה משלו: השם, ומתחתיו שורה לכל סוג (מספר והעדכני). */
+.tbq.w2{grid-template-columns:repeat(2,1fr)}
+.tbq-t.tbq-w{grid-column:1/-1;flex-direction:row;justify-content:flex-start;gap:12px;padding:12px 14px;text-align:right}
+.tbq-w .tbq-wx{display:flex;flex-direction:column;gap:3px;min-width:0}
+.tbq-w .tbq-wx>span{font-size:.92rem}
+.tbq-w small{display:block;font-size:.76rem;font-weight:700;color:var(--ink-2);line-height:1.45}
+.tbq-w small:empty{display:none}
 
 /* ============================================================
    הכפתור שמוביל לאזור הניהול.
@@ -3272,7 +3279,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.748';
+var APP_VERSION = '8.99.749';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -5525,7 +5532,9 @@ function attOpen(mode) {
 /* 8.99.468: גם "קישור לקובץ בדרייב" (?alon=dadd — השרת קורא רק את הקובץ הזה, הוא
    לא זז ולא משותף), ו"עדכון" לעלון שפורסם (rep): החדש מתפרסם, נבדק, ורק אז הקודם
    עובר ל"הוחלף". הכתיבה — רק בסיסמה, בשרת. */
-var ALDLA = { mas: '', daf: '', title: '', tEdit: false, file: null, b64: '', pages: 0,
+/* 8.99.749: סוג חובה (עלון לשבת / חוברת מלאה) · "עלון אחרון שנקלט" · סיווג של "דורש סיווג"
+   והסתרה — ?alon=cls|hide, בסיסמה, ונבדק בקריאה חוזרת. */
+var ALDLA = { ty: '', mas: '', daf: '', title: '', tEdit: false, file: null, b64: '', pages: 0,
               busy: false, msg: '', bad: false, rows: null, link: '', rep: null };
 function aldlAdmMas() {
   var out = [];
@@ -5546,6 +5555,12 @@ function admAlonim(body) {
       esc(A.rep ? fill(UI.aldlUpdH, { t: A.rep.t }) : UI.aldlUpH) + '</span>' +
       (A.rep ? '<button type="button" class="dkm-lnk" onclick="aldlAdmRepOff()">' + esc(UI.aldlUpdNo) + '</button>'
              : '<small>' + esc(UI.aldlUpOnly) + '</small>') + '</h4>' +
+    '<div class="fld"><div class="label">' + esc(UI.aldlTy) + '</div>' +
+      '<select id="aldl-y" onchange="ALDLA.ty=this.value">' +
+      '<option value=""' + (A.ty ? '' : ' selected') + '>' + esc(UI.aldlTyPick) + '</option>' +
+      ['שבת', 'חוברת'].map(function (t) {
+        return '<option value="' + t + '"' + (A.ty === t ? ' selected' : '') + '>' + esc(ALDL.tyName(t)) + '</option>';
+      }).join('') + '</select></div>' +
     '<div class="fld"><div class="label">' + esc(UI.aldlMas) + '</div>' +
       '<select id="aldl-m" onchange="ALDLA.mas=this.value;aldlAdmTitle()">' +
       aldlAdmMas().concat(A.mas && aldlAdmMas().indexOf(A.mas) < 0 ? [A.mas] : []).map(function (m) {
@@ -5581,25 +5596,62 @@ function aldlAdmList() {
     dh = D.ok && !D.why ? '<p class="h">' + esc(fill(UI.aldlDrvOk, { d: D.at || '' })) + '</p>'
        : '<p class="aldl-msg bad">' + esc(fill(UI.aldlDrvBad, { why: D.why || '' })) + '</p>';
   }
+  /* עלון אחרון שנקלט — מכל מקור, לפי מועד הקליטה. */
+  var last = null;
+  R.forEach(function (r) { if ((r.pub || r.pend || r.hid) && (!last || String(r.c) > String(last.c))) last = r; });
+  if (last) {
+    dh += '<p class="h"><b>' + esc(last.mas && last.daf && !last.fx
+      ? fill(UI.aldlLast, { mas: last.mas, daf: last.daf, d: String(last.c || '').slice(0, 16) })
+      : fill(UI.aldlLastT, { t: last.t, d: String(last.c || '').slice(0, 16) })) + '</b></p>';
+  }
   if (!R.length) return dh + '<p class="h">' + esc(UI.aldlNone) + '</p>';
   return dh + R.slice().reverse().map(function (r) {
-    var ok = !!r.pub;
+    var ok = !!r.pub, ty = r.ty ? ALDL.tyName(r.ty) : '';
     if (r.rep) {
-      return '<div class="aldl-row"><div><b>' + esc(r.t) + '</b><small>' + esc(r.mas + ' · ' + r.daf + ' · ' + r.at) +
+      return '<div class="aldl-row"><div><b>' + esc(r.t) + '</b><small>' + esc((ty ? ty + ' · ' : '') + r.mas + ' · ' + r.daf + ' · ' + r.at) +
         '</small></div><span class="aldl-st">' + esc(UI.aldlStRep) + '</span></div>';
     }
-    return '<div class="aldl-row"><div><b>' + esc(r.t) + '</b><small>' + esc(r.mas + ' · ' + r.daf) +
-      (r.pg ? ' · ' + esc(fill(UI.aldlMeta, { n: r.pg, d: r.at.slice(0, 10) })) : ok ? ' · ' + esc(r.at) : ' · ' + esc(r.c)) +
-      '</small>' + (!ok && r.why ? '<small class="bad">' + esc(r.why) + '</small>' : '') + '</div>' +
-      (ok ? '<button type="button" class="dkm-lnk" onclick="aldlAdmRep(\'' + esc(r.id) + '\')">' + esc(UI.aldlUpd) + '</button>' : '') +
-      '<span class="aldl-st' + (ok ? ' ok' : ' bad') + '">' + esc(ok ? UI.aldlStOk : UI.aldlStErr) + '</span></div>';
+    var id = esc(r.id), need = (ok || r.pend) && !r.ty;
+    /* דורש סיווג — שני כפתורים, אחד לכל סוג. */
+    var cls = need ? '<small>' + esc(UI.aldlCls) + ' ' + ['שבת', 'חוברת'].map(function (t) {
+      return '<button type="button" class="dkm-lnk" onclick="aldlAdmSet(\'cls\',\'' + id + '\',\'' + t + '\')">' +
+        esc(ALDL.tyName(t)) + '</button>';
+    }).join(' · ') + '</small>' : '';
+    var st = need ? UI.aldlStPend : r.hid ? UI.aldlStHid : ok ? UI.aldlStOk : UI.aldlStErr;
+    var stc = need || r.hid ? '' : ok ? ' ok' : ' bad';
+    var bits = [ty, r.mas, r.daf, r.pg ? fill(UI.aldlMeta, { n: r.pg, d: String(r.at || r.c).slice(0, 10) }) : ok ? r.at : r.c];
+    return '<div class="aldl-row"><div><b>' + esc(r.t) + '</b><small>' +
+      esc(bits.filter(function (x) { return !!x; }).join(' · ')) + '</small>' + (r.fx ? '<small class="bad">' + esc(UI.aldlStFix + ' — ' + r.fx) + '</small>' : '') +
+      (!ok && !r.pend && !r.hid && r.why ? '<small class="bad">' + esc(r.why) + '</small>' : '') + cls + '</div>' +
+      (ok && r.ty ? '<button type="button" class="dkm-lnk" onclick="aldlAdmRep(\'' + id + '\')">' + esc(UI.aldlUpd) + '</button>' : '') +
+      (ok ? '<button type="button" class="dkm-lnk" onclick="aldlAdmSet(\'hide\',\'' + id + '\',\'1\')">' + esc(UI.aldlHide) + '</button>' : '') +
+      (r.hid ? '<button type="button" class="dkm-lnk" onclick="aldlAdmSet(\'hide\',\'' + id + '\',\'0\')">' + esc(UI.aldlUnhide) + '</button>' : '') +
+      '<span class="aldl-st' + stc + '">' + esc(st) + '</span></div>';
   }).join('');
+}
+/* סיווג / הסתרה / החזרה — "ביטול · 4", ואז השרת; הצלחה רק כשהקריאה החוזרת מראה את המצב החדש. */
+function aldlAdmSet(op, id, v) {
+  if (!SureLater(aldlAdmSet, this, arguments)) return;
+  var q = { alon: op, key: (CFG.readKey || '').trim(), id: id };
+  if (op === 'cls') q.ty = v; else q.on = v;
+  var bad = function (why) { SayMsg(fill(UI.aldlActFail, { why: why || UI.aldlPubUnk })); };
+  scriptGet(q).then(function (d) {
+    if (!d || d.status !== 'ok') return bad(d && d.message);
+    try { localStorage.removeItem('df:aldl'); } catch (e) {}
+    return aldlAdmLoad().then(function (L) {
+      var row = null;
+      ((L && L.rows) || []).forEach(function (r) { if (r.id === id) row = r; });
+      var good = row && (op === 'cls' ? row.pub && row.ty === v : (v === '1' ? row.hid : row.pub));
+      if (!good) bad('');
+    });
+  }, function () { bad(''); });
 }
 function aldlAdmRep(id) {
   var r = null;
   (ALDLA.rows && ALDLA.rows.forEach ? ALDLA.rows : []).forEach(function (x) { if (x.id === id && x.pub) r = x; });
   if (!r) return;
   ALDLA.rep = { id: r.id, t: r.t };
+  ALDLA.ty = r.ty || '';
   ALDLA.mas = r.mas; ALDLA.daf = r.daf; ALDLA.title = r.t; ALDLA.tEdit = true;
   ALDLA.file = null; ALDLA.b64 = ''; ALDLA.link = ''; ALDLA.msg = ''; ALDLA.bad = false;
   aldlAdmPaint();
@@ -5607,7 +5659,7 @@ function aldlAdmRep(id) {
   if (fm && fm.scrollIntoView) fm.scrollIntoView({ block: 'start', behavior: 'smooth' });
 }
 function aldlAdmRepOff() {
-  ALDLA.rep = null; ALDLA.daf = ''; ALDLA.title = ''; ALDLA.tEdit = false; ALDLA.msg = '';
+  ALDLA.rep = null; ALDLA.ty = ''; ALDLA.daf = ''; ALDLA.title = ''; ALDLA.tEdit = false; ALDLA.msg = '';
   aldlAdmPaint();
 }
 function aldlAdmLoad() {
@@ -5664,6 +5716,7 @@ function aldlAdmPub() {
   if (A.busy) return;
   A.daf = String(A.daf || '').trim(); A.title = String(A.title || '').trim();
   var link = !A.b64 && A.link ? A.link : '';
+  if (!A.ty) { A.msg = UI.aldlNeedTy; A.bad = true; return aldlAdmPaint(); }
   /* מקישור — מסכת, דף וכותרת אפשר להשאיר לשם הקובץ (כשהדף ריק). */
   if (!link && (!A.mas || !A.daf || !A.title || !A.b64)) { A.msg = UI.aldlNeed; A.bad = true; return aldlAdmPaint(); }
   var id = 'A' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -5673,7 +5726,7 @@ function aldlAdmPub() {
     A.busy = false;
     if (ok) {
       A.msg = rep ? UI.aldlUpdOk : UI.aldlPubOk; A.bad = false; A.rep = null; A.link = '';
-      A.file = null; A.b64 = ''; A.pages = 0; A.daf = ''; A.title = ''; A.tEdit = false;
+      A.file = null; A.b64 = ''; A.pages = 0; A.daf = ''; A.title = ''; A.tEdit = false; A.ty = '';
       try { localStorage.removeItem('df:aldl'); } catch (e) {}
     } else {
       A.msg = why ? fill(UI.aldlPubErr, { why: why }) : UI.aldlPubUnk; A.bad = true;
@@ -5694,7 +5747,7 @@ function aldlAdmPub() {
     });
   };
   if (link) {
-    var q = { alon: 'dadd', key: (CFG.readKey || '').trim(), fid: link, id: id, rep: rep };
+    var q = { alon: 'dadd', key: (CFG.readKey || '').trim(), fid: link, id: id, rep: rep, ty: A.ty };
     if (A.daf) { q.mas = A.mas; q.daf = A.daf; q.title = A.title; }
     scriptGet(q).then(function (d) {
       if (d && d.status === 'ok' && d.dup) return fin(true);
@@ -5704,7 +5757,7 @@ function aldlAdmPub() {
     return;
   }
   fetch((CFG.api || API).trim(), { method: 'POST', mode: 'no-cors',
-    body: JSON.stringify({ action: 'aldlput', key: (CFG.readKey || '').trim(), id: id, mas: A.mas, daf: A.daf,
+    body: JSON.stringify({ action: 'aldlput', key: (CFG.readKey || '').trim(), id: id, ty: A.ty, mas: A.mas, daf: A.daf,
       title: A.title, name: A.file ? A.file.name : '', pages: A.pages || 0, data: A.b64, rep: rep }) })
     .then(function () { look(); })['catch'](function () { setTimeout(look, 3000); });
 }
@@ -5765,12 +5818,37 @@ function toolsHtml(code) {
   /* הבעלים (סיסמה) — הטבלה במצב "כל הישיבות" על הישיבה הזו; צוות — לפי המכשיר. */
   var tv = PageUrl('tavla') + (key && myOwner() ? '?inst=all&filt=' + c : '?inst=' + c) + '&tab=t';
   return '<div class="my-sec"><h3 class="tbq-h">' + TBX_ART.box + esc(PANEL.tbH) + '</h3>' +
-    '<div class="tbq">' +
-      '<a class="tbq-t" href="' + esc(PageUrl('alonim')) + '">' + TBX_ART.alon + '<span>' + esc(PANEL.tbAlon) + '</span></a>' +
+    '<div class="tbq w2">' +
+      '<a class="tbq-t tbq-w" href="' + esc(PageUrl('alonim')) + '">' + TBX_ART.alon +
+        '<span class="tbq-wx"><span>' + esc(PANEL.tbAlon) + '</span><small id="tbq-al">' +
+        tbAlonLines(window.ALDL ? ALDL.cached() : null) + '</small></span></a>' +
       '<button class="tbq-t" type="button" onclick="toolsRaf(\'' + esc(code) + '\')">' + TBX_ART.raf +
         '<span>' + esc(PANEL.tbRaf) + '</span></button>' +
       '<a class="tbq-t" href="' + esc(tv) + '">' + TBX_ART.tav + '<span>' + esc(PANEL.tbTav) + '</span></a>' +
     '</div><p class="tbq-n">' + esc(PANEL.tbRafNote) + '</p></div>';
+}
+/* שורה לכל סוג — "עלון לשבת: 5 · העדכני תענית, דף ג"; מאגר ריק — הודעה ברורה.
+   עוד לא נטען כלום (בלי מטמון) — ריק. */
+function tbAlonLines(rows) {
+  if (!rows || !window.ALDL) return '';
+  if (!rows.length) return esc(PANEL.tbAlonEmpty);
+  return ['שבת', 'חוברת'].map(function (ty) {
+    var R = ALDL.byType(rows, ty), nw = ALDL.newest(R);
+    return esc(R.length ? fill(PANEL.tbAlonLn, { ty: ALDL.tyName(ty), n: R.length, t: ALDL.nameOf(nw, true) })
+                        : ALDL.tyName(ty) + ': 0');
+  }).join('<br>');
+}
+var TBQ_AT = 0;
+function tbAlonSync() {
+  if (!window.ALDL || !document.getElementById('tbq-al')) return;
+  var put = function (rows) {
+    var x = document.getElementById('tbq-al');
+    if (x && rows) x.innerHTML = tbAlonLines(rows);
+  };
+  /* כשל — המטמון נשאר (ALDL.list מחזיר אותו). פנייה לשרת לכל היותר פעם בדקה. */
+  if (Date.now() - TBQ_AT < 60000) return;
+  TBQ_AT = Date.now();
+  ALDL.list().then(put);
 }
 function toolsRaf(code) {
   /* הבעלים — בסיסמה (כל ישיבה); איש צוות — מזהה המכשיר. */
@@ -5793,8 +5871,12 @@ function aldlFabSync(dev) {
   var show = function (rows) {
     var x = document.getElementById('aldl-fab');
     if (!x || x.getAttribute('data-busy')) return;
-    x.hidden = !(rows && rows.length);
-    x.setAttribute('data-id', rows && rows.length ? rows[0].id : '');
+    /* 8.99.749: רק עלון לשבת — העדכני. */
+    var nw = rows ? ALDL.newest(ALDL.byType(rows, 'שבת')) : null;
+    x.hidden = !nw;
+    x.setAttribute('data-id', nw ? nw.id : '');
+    var t = document.getElementById('tbq-al');
+    if (t && rows) t.innerHTML = tbAlonLines(rows);
   };
   show(ALDL.cached());
   ALDL.list('', ALDL_FAB_DEV).then(show);
@@ -5943,6 +6025,7 @@ function renderMy() {
   accCheck();
   if (myOwner()) myIpWire();
   if (instCode(myBoard())) { var amMe = ASK.get && ASK.get(); aldlFabSync(amMe && amMe.id); }
+  else tbAlonSync();
 }
 
 /* ============================================================

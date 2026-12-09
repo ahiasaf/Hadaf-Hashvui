@@ -910,6 +910,12 @@ body.prj #cards{display:grid;gap:10px;margin-top:14px}
 .aldl-card b{display:block;font-size:1.02rem;font-weight:800;color:var(--blue-d)}
 .aldl-card small{display:block;font-size:.8rem;font-weight:700;color:var(--ink-2);margin-top:2px}
 .aldl-card i{flex:none;font-style:normal;font-size:1.4rem;color:var(--ink-3)}
+/* 8.99.749: הכרטיס מציג את העלון לשבת העדכני (לחיצה — הורדה), ומתחתיו "כל העלונים". */
+.aldl-card.v2{display:block}
+.aldl-card .aldl-go{display:flex;align-items:center;gap:12px;width:100%;padding:0;border:0;background:none;
+  font:inherit;color:inherit;text-align:right;cursor:pointer}
+.aldl-card .aldl-all{display:block;margin-top:10px;padding-top:9px;border-top:1px solid var(--rule);
+  font-size:.88rem;font-weight:800;color:var(--blue);text-decoration:none}
 /* הכניסה הקבועה למאגר העלונים בשאר ימי השבוע (8.99.626) — אותו מקום של כרטיס יום שישי. */
 .aldl-row{display:flex;align-items:center;gap:10px;margin-top:12px;padding:9px 13px;border-radius:var(--r);
   background:var(--surface);border:1px solid var(--rule);text-decoration:none;color:var(--blue-d)}
