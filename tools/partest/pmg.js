@@ -51,6 +51,14 @@ ok(A[7] > 0, 'learn time', A[7]);
 ok(JSON.stringify(r.S) === '{}' && r.T.length === 0, 'empty log');
 
 // סימון "נשלח", ביטול, ושוב
+ok(A[8] === 0 && B[8] === 0 && C[8] === 0, 'no subscriptions yet', [A[8], B[8], C[8]]);
+// מנוי להתראות — להורה הרשום (DA), לא לבן
+c.appendCols_('התראות', [['מזהה', 'DA'], ['מנוי', '{"endpoint":"https://push.example/000000000000000000"}']]);
+c.appendCols_('התראות', [['מזהה', 'KB1'], ['מנוי', '{"endpoint":"https://push.example/000000000000000001"}']]);
+exec();
+r = c.pmgList_(); by = {};
+r.L.forEach(function (x) { by[x[0]] = x; });
+ok(by['ph:002000001'][8] === 1 && by['ph:002000002'][8] === 0 && by['ph:002000003'][8] === 0, 'parent subscription only', r.L.map(function (x) { return x[8]; }));
 var w = c.pmgWrite_({ a: 'sent', k: 'ph:002000001', n: 'משה כהן', tn: 'חנוכה', v: '8.99.741' });
 ok(w.status === 'ok' && w.S['ph:002000001'] && w.S['ph:002000001'][0] > 0, 'sent recorded', w);
 w = c.pmgWrite_({ a: 'undo', k: 'ph:002000001' });

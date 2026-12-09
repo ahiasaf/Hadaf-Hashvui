@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 345;
+var SCRIPT_VERSION = 346;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -11735,7 +11735,8 @@ function parLpush_(Q) {
 
    היומן (PMG_TAB_, בגיליון הפרטי) — שורה לכל פעולה, והאחרונה קובעת:
      נשלח / בוטל — לפי הורה · שם בן — השם שהושלם ביד · נוסח — שם + טקסט.
-     L: [מפתח, שם פרטי, שם מלא, טלפון, ישיבה, קוד ישיבה, [שמות הבנים], מתי למד (ms)]
+     L: [מפתח, שם פרטי, שם מלא, טלפון, ישיבה, קוד ישיבה, [שמות הבנים], מתי למד (ms),
+         יש התראות (1/0 — אחד המכשירים של ההורה רשום ב"התראות" עם מנוי; 8.99.742)]
      S: { מפתח: [מתי נשלח (ms, 0 — לא), שם בן שהושלם] } · T: [[שם, טקסט]] */
 var PMG_TAB_ = 'הודעות להורים - יומן';
 function pmgList_() {
@@ -11766,21 +11767,30 @@ function pmgList_() {
       if (!m) {
         var kp = ppl[W.kid], nm = pp ? ((pp.name || '') + ' ' + (pp.last || '')).trim() : '';
         if (!nm && cc(r, 'דיווח') !== 'ההורה') nm = cc(r, 'שם השותף') || kp.parFirst || '';
-        m = M[key] = { nm: nm, first: pp ? pp.name || '' : '', ph: pp ? pp.phone || '' : ph,
+        m = M[key] = { nm: nm, first: pp ? pp.name || '' : '', ph: pp ? pp.phone || '' : ph, pc: pc,
                        inst: (pp && pp.inst) || kp.inst || '', code: (pp && pp.code) || kp.code || '', k: [], at: 0 };
         if (!m.first) m.first = String(nm).split(/\s+/)[0] || '';
       }
+      if (!m.pc && pc) m.pc = pc;
       if (m.k.indexOf(W.kid) < 0) m.k.push(W.kid);
       if (ms[j] > m.at) m.at = ms[j];
     }
   }
+  /* מנוי פעיל — כל המזהים של ההורה, כולל מכשירים שנבלעו (כמו parLpush_). */
+  var subs = rafSubIds_() || {}, idsOf = {};
+  Object.keys(ppl).forEach(function (x) {
+    var c0 = cn(x);
+    if (c0) (idsOf[c0] = idsOf[c0] || []).push(x);
+    if (c0 && ppl[x].ids) ppl[x].ids.forEach(function (y) { idsOf[c0].push(y); });
+  });
   var L = Object.keys(M).map(function (key) {
     var m = M[key], K = [];
+    var on = m.pc && (idsOf[m.pc] || []).concat([m.pc]).some(function (x) { return subs[x]; }) ? 1 : 0;
     m.k.forEach(function (id) {
       var n = String(ppl[id].name || '').trim();
       if (n && K.indexOf(n) < 0) K.push(n);
     });
-    return [key, m.first, m.nm, m.ph, m.inst, m.code, K, m.at];
+    return [key, m.first, m.nm, m.ph, m.inst, m.code, K, m.at, on];
   });
   var o = pmgLog_();
   return { status: 'ok', L: L, S: o.S, T: o.T };

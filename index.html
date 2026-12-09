@@ -3326,7 +3326,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.741';
+var APP_VERSION = '8.99.742';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -11484,7 +11484,29 @@ function dupGo(key, same) {
    הנוסח: UI.pmgTokPar = שם ההורה, UI.pmgTokKid = שם הבן. ברירת המחדל — UI.pmgDef;
    נוסחים שנשמרו — ביומן, והנבחר — במכשיר (df:pmgTpl).
    ============================================================ */
-var PMG = { L:null, S:{}, T:[], busy:false, msg:'', f:'n', q:'', open:'', ed:0, kid:'' };
+/* all — גם הורים עם התראות פעילות (x[8]). ברירת המחדל: רק בלי (8.99.742, אחיאסף). */
+var PMG = { L:null, S:{}, T:[], busy:false, msg:'', f:'n', q:'', open:'', ed:0, kid:'', all:0 };
+function pmgBase() {
+  return (PMG.L || []).filter(function (x) { return (!ADM_INST || x[5] === ADM_INST) && (PMG.all || !x[8]); });
+}
+function pmgAll() { PMG.all = PMG.all ? 0 : 1; pmgPaint(); }
+/* ההתראה להורים עם התראות — **תצוגה מקדימה בלבד, אין ממנה שליחה** (8.99.742).
+   אותו נוסח, שם הבן בפנים (כמה בנים — מחוברים, בלי — "בנך"), ובלי שם ההורה
+   הפנייה יורדת — כמו {name} ב-push-send.js. */
+function pmgPushMsg(o) {
+  var t = String(pmgTpl()[1]).split(UI.pmgTokKid).join(o.kid || UI.pmgNoKidW);
+  if (!o.first) t = t.split(UI.pmgTokPar + ', ').join('').split(UI.pmgTokPar + ',').join('');
+  return t.split(UI.pmgTokPar).join(o.first);
+}
+function pmgPushHtml() {
+  var L = (PMG.L || []).filter(function (x) { return x[8] && (!ADM_INST || x[5] === ADM_INST); });
+  return '<div class="adm-card"><h4>' + esc(UI.pmgPushH) + '</h4><p class="h">' + esc(UI.pmgPushP) + '</p>' +
+    '<p class="h"><b>' + esc(fill(UI.pmgPushN, { n:L.length })) + '</b></p>' +
+    (L.length ? '<details><summary class="pmg-a">' + esc(UI.pmgPushAll) + '</summary>' + L.map(function (x) {
+      return '<div class="pmg-r"><div class="pmg-h"><b>' + esc(x[2] || x[1] || '—') + '</b></div>' +
+        '<p class="pmg-pv"><b>' + esc(UI.pmgPushT) + '</b>\n' + esc(pmgPushMsg(pmgInfo(x))) + '</p></div>';
+    }).join('') + '</details>' : '') + '</div>';
+}
 function admPmg(el) {
   el.innerHTML = '<div id="pmg-body"></div>';
   pmgPaint();
@@ -11603,7 +11625,7 @@ function pmgTplSave() {
 function pmgPaint() {
   var el = document.getElementById('pmg-body');
   if (!el) return;
-  var all = (PMG.L || []).filter(function (x) { return !ADM_INST || x[5] === ADM_INST; });
+  var all = pmgBase();
   var ns = all.filter(function (x) { return (PMG.S[x[0]] || [])[0]; }).length;
   var h = '<div class="adm-card"><div class="pmg-top"><h4>' + esc(UI.pmgTab) + '</h4>' +
     (PMG.L ? '<span>' + esc(fill(UI.pmgCnt, { x:ns, y:all.length })) + '</span>' : '') + '</div>';
@@ -11618,7 +11640,9 @@ function pmgPaint() {
   };
   h += '<input id="pmg-q" type="search" class="pmg-q" placeholder="' + esc(UI.pmgSearch) + '" value="' + esc(PMG.q) +
     '" oninput="pmgQ(this.value)">' +
-    '<div class="chips">' + chip('n', UI.pmgFN) + chip('s', UI.pmgFS) + chip('x', UI.pmgFX) + '</div></div>';
+    '<div class="chips">' + chip('n', UI.pmgFN) + chip('s', UI.pmgFS) + chip('x', UI.pmgFX) + '</div>' +
+    '<button type="button" class="pmg-a" style="margin-top:10px" onclick="pmgAll()">' + esc(PMG.all ? UI.pmgAllOff : UI.pmgAllOn) + '</button></div>' +
+    (PMG.all ? pmgPushHtml() : '');
   /* הנוסח — שורה אחת, והעריכה בלחיצה. */
   var tp = pmgTpl();
   h += '<div class="adm-card"><div class="pmg-tl"><span>' + esc(UI.pmgTplL) + ' "' + esc(String(tp[1]).split('\n')[0]) + '…"</span>' +
@@ -11643,7 +11667,7 @@ function pmgList() {
   var el = document.getElementById('pmg-list');
   if (!el || !PMG.L) return;
   var q = String(PMG.q || '').replace(/\s+/g, ' ').trim();
-  var L = PMG.L.filter(function (x) { return !ADM_INST || x[5] === ADM_INST; }).map(function (x) { return [x, pmgInfo(x)]; })
+  var L = pmgBase().map(function (x) { return [x, pmgInfo(x)]; })
     .filter(function (r) {
       var o = r[1];
       if (PMG.f === 's' ? !o.sent : o.sent) return false;
