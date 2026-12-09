@@ -11598,11 +11598,11 @@ function pmgInfo(x) {
   var miss = !x[3] ? 'tel' : tel === null ? 'bad' : !x[1] ? 'par' : !kid ? 'kid' : '';
   return { k:x[0], first:x[1] || '', kid:kid, tel:tel, miss:miss, sent:s[0] || 0 };
 }
-/* בסוף כל הודעה — קישור לדף הראשי (8.99.745). */
+/* בסוף כל הודעה — קישור לדף הראשי (8.99.745). `?hanuka` — כתובת שוואטסאפ לא ראה, כדי שלא יציג תמונה ישנה מהזיכרון שלו. */
 function pmgMsg(o, noKid) {
   return String(pmgTpl()[1]).split(UI.pmgTokKid).join(o.kid || (noKid ? UI.pmgNoKidW : ''))
                             .split(UI.pmgTokPar).join(o.first) +
-    '\n\n' + location.origin + location.pathname.replace(/[^\/]*$/, '');
+    '\n\n' + location.origin + location.pathname.replace(/[^\/]*$/, '') + '?hanuka';
 }
 function pmgWa(o, noKid) {
   return 'https://wa.me/' + o.tel + '?text=' + encodeURIComponent(pmgMsg(o, noKid));
