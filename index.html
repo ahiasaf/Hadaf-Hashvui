@@ -30,7 +30,30 @@ function stuHomeGo(me) {
 (function () {
   var me = stuDevice();
   if (me && (!location.hash || location.hash === '#')) stuHomeGo(me);
+  else if (!me) parLinkGo();
 })();
+/* קישור שנשלח להורים ומוביל לכאן (8.99.754). `?for=dad` — סימן
+   ההורים של התוכנית; `?hanuka` — הקישור שכבר יצא בהודעות הוואטסאפ
+   של חנוכה ואי אפשר לשנותו. מכשיר שאין בו שום סימן — לא צוות
+   (ניהול, ראש מוסד, ר"ם, ישיבה רשומה, לוח, קוד צוות) ולא תלמיד או
+   הורה רשום — עובר לעמוד ההורים. מכשיר צוות או תלמיד — כמו קודם. */
+function parLinkGo() {
+  try {
+    var q = String(location.search || '');
+    if (!/[?&](hanuka|for=dad)(&|=|$)/.test(q)) return;
+    if (/\/admin\/?$/.test(location.pathname) || /^#admin/.test(location.hash)) return;
+    var L = localStorage, i, k;
+    if (L.getItem('df:admOk') === '1' || L.getItem('df:head') || L.getItem('df:headSeen') === '1' ||
+        L.getItem('df:ram') || L.getItem('dfReg') || L.getItem('df:dfBoard') ||
+        L.getItem('df:me') || L.getItem('df:stuLock')) return;
+    for (i = 0; i < L.length; i++) {
+      k = L.key(i) || '';
+      if (k.indexOf('boardKey:') === 0) return;
+    }
+    var m = q.match(/[?&]inst=([^&#]*)/);
+    location.replace('join.html?for=dad' + (m && m[1] ? '&inst=' + m[1] : ''));
+  } catch (e) {}
+}
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="color-scheme" content="only light">
@@ -3272,7 +3295,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.753';
+var APP_VERSION = '8.99.754';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -11665,14 +11688,15 @@ function pmgInfo(x) {
   var miss = !x[3] ? 'tel' : tel === null ? 'bad' : !x[1] ? 'par' : !kid ? 'kid' : '';
   return { k:x[0], first:x[1] || '', kid:kid, tel:tel, miss:miss, sent:s[0] || 0, last:x[9] || '' };
 }
-/* בסוף כל הודעה — קישור לדף הראשי (8.99.745). `?hanuka` — כתובת שוואטסאפ לא ראה, כדי שלא יציג תמונה ישנה מהזיכרון שלו. */
+/* בסוף כל הודעה — קישור לדף הראשי (8.99.745). `?hanuka` — כתובת שוואטסאפ לא ראה, כדי שלא יציג תמונה ישנה מהזיכרון שלו.
+   `for=dad` (8.99.754) — מכשיר נקי עובר משם לעמוד ההורים (parLinkGo), ולא נשאר באפליקציה של הצוות. */
 function pmgMsg(o, noKid) {
   /* שם המשפחה — כמו pmgFill_ בשרת: בלעדיו "משפחת {שם המשפחה} היקרה" → "הורים יקרים". */
   var t = String(pmgTpl()[1]), kid = o.kid || (noKid ? UI.pmgNoKidW : '');
   if (!o.last) t = t.split(UI.pmgFamPhr).join(UI.pmgFamNone);
   return t.split(UI.pmgTokFam).join(o.last || '').split(UI.pmgTokKid).join(kid).split(UI.pmgTokKid2).join(kid)
           .split(UI.pmgTokPar).join(o.first) +
-    '\n\n' + location.origin + location.pathname.replace(/[^\/]*$/, '') + '?hanuka';
+    '\n\n' + location.origin + location.pathname.replace(/[^\/]*$/, '') + '?for=dad&hanuka';
 }
 function pmgWa(o, noKid) {
   return 'https://wa.me/' + o.tel + '?text=' + encodeURIComponent(pmgMsg(o, noKid));
