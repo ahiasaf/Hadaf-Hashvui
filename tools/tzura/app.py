@@ -218,6 +218,11 @@ def main(mas, daf):
             for n, gt in segs:
                 f.write('קטע %d · %s\n\n' % (n, gt))
     print('קטעים: %d · פירוש: %d · עמוד א: %d · עמוד ב: %d' % (len(segs), len(own) - 2, len(steps['a']), len(steps['b'])))
+    # ביאור החברותא לכל קטע (chav.py) — מודגש = לשון הגמרא, כמו בדף רגיל
+    import chav
+    cc = chav.chav_chars(mas, daf)
+    if cc:
+        print('ביאור חברותא: %d/%d קטעים' % chav.fill(os.path.join(out, daf + SUF + '.json'), cc))
 
 
 if __name__ == '__main__':

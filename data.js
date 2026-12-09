@@ -90,21 +90,30 @@ function PageUrl(n) {
 function asStuOn() {
   try { return sessionStorage.getItem('df:asStu') === '1'; } catch (e) { return false; }
 }
-/* צורת הדף מטקסט — ניסוי (tools/tzura/app.py → daf-auto/<מסכת>/<דף>.json).
-   נדלק במכשיר שפתח learn עם ?tz=1 (df:tz), ?tz=0 מכבה. רק בדפים שברשימה. */
+/* דף מטקסט (tools/tzura/app.py → daf-auto/<מסכת>/<דף>.json) — מ-9.12 במסלול הרגיל, לכל מי שמגיע לדף.
+   "חזרה לסריקה" — מתג במסך המצגות בניהול (לשונית TZ_SCAN_TAB, בלי פריסה); learn קורא אותה בפתיחה
+   ושומר במכשיר (df:tzScan) למקרה שהקריאה נכשלת. */
 var TZ_AUTO = { megila: ['י'] };
-/* גופני השוואה לגמרא בדף מטקסט (tools/tzura/render.py VARS) — כפתור לכל אחד בניהול ← עוד ← דף מטקסט.
-   **הסדר הוא הדירוג** — מהקרוב לוילנא ביותר (צורת האות ורוחבה מול הסריקה, 8.12). לפניהם: מקורות וילנא, Romm Vilna. */
+var TZ_SCAN_TAB = 'דף מטקסט';
+/* גופני השוואה לגמרא בדף מטקסט (tools/tzura/render.py VARS) — `tzf=<שם>` בכתובת.
+   **הסדר הוא הדירוג** — מהקרוב לוילנא ביותר (צורת האות ורוחבה מול הסריקה, 8.12). */
 var TZ_FONTS = [['drugulin', 'Drugulin CLM'], ['frankclm', 'Frank Ruehl CLM'], ['frankb', 'Frank Ruhl Libre Bold'],
   ['keter', 'Keter YG'], ['frankm', 'Frank Ruhl Libre Medium'], ['noto', 'Noto Serif Hebrew'], ['david', 'David Libre']];
+function tzKey_(mas, daf) { return mas + '|' + String(daf == null ? '' : daf).replace(/["'׳״\s]/g, ''); }
+function TzListed(mas, daf) {
+  return (TZ_AUTO[mas] || []).indexOf(tzKey_(mas, daf).split('|')[1]) >= 0;
+}
+/* מפה {מסכת|דף: 1} של הדפים שחזרו לסריקה, משורות הלשונית (מסכת · דף · סריקה) */
+function TzScanFrom(rows) {
+  var out = {};
+  (rows || []).slice(1).forEach(function (r) { if (r && r[0] && String(r[2] || '').trim() === '1') out[tzKey_(r[0], r[1])] = 1; });
+  return out;
+}
+function TzScanGet() {
+  try { return JSON.parse(localStorage.getItem('df:tzScan') || '{}') || {}; } catch (e) { return {}; }
+}
 function TzOn(mas, daf) {
-  try {
-    var m = /[?&]tz=([01])/.exec(location.search);
-    if (m) localStorage.setItem('df:tz', m[1]);
-    if (localStorage.getItem('df:tz') !== '1') return false;
-  } catch (e) { return false; }
-  var d = String(daf == null ? '' : daf).replace(/["'׳״\s]/g, '');
-  return (TZ_AUTO[mas] || []).indexOf(d) >= 0;
+  return TzListed(mas, daf) && !TzScanGet()[tzKey_(mas, daf)];
 }
 function isAdminView() {
   if (asStuOn()) return false;
@@ -477,7 +486,7 @@ var SHEET_TAB = 'מוסדות';
    במטמון, ולכן היא נמשכת מהרשת מיד — גם תחת ה-Worker הישן.
 
    חייבת להיות זהה ל-APP_VERSION. `tools/preflight.py` בודק. */
-var DAF_REV = '8.99.758';
+var DAF_REV = '8.99.759';
 /* חידון חנוכה — נקודות לשאלה (אחיאסף, 30.11). */
 var HQ_PTS = 5;
 /* חידון חנוכה — הספירה לאחור אחרי השליחה, בשניות. בבדיקת העומס: 100 שליחות באותה שנייה — האחרונה נקלטה תוך 20. */
@@ -2690,6 +2699,13 @@ var UI = {
   lvSetErr: 'החידה עוד לא הגיעה לטלפונים — מנסים שוב',
   moreLive: 'שיעור חי',
   moreTzura: 'דף מטקסט (ניסוי)',
+  tzScanH: 'הדף הבנוי מטקסט',
+  tzScanP: 'הדף הזה מוצג לתלמידים בנוי מטקסט, מפוסק. אפשר להחזיר אותו לסריקה הישנה — לכולם, בפתיחה הבאה.',
+  tzScanTo: 'חזרה לסריקה',
+  tzScanBack: 'חזרה לדף הבנוי מטקסט',
+  tzScanIsScan: 'עכשיו מוצגת הסריקה הישנה.',
+  tzScanFail: 'לא נשמר — נסו שוב.',
+  tzPis: 'פיסוק',
   tzLabH: 'צורת הדף מטקסט — ניסוי',
   tzLabP: 'מגילה דף י: הדף נבנה מהטקסט, מחולק לקטעים, עם פירוש לנוער. רק במכשיר הזה — התלמידים לא רואים, ושום דבר לא נשמר.',
   tzLabGo: 'פתיחה בגופן OT Vilna (הנבחר)',
@@ -8658,6 +8674,13 @@ var TEXT_FIELDS = [
   { k:'ui.lvSetErr', lbl:'שיעור חי — שליחת החידה מתעכבת' },
   { k:'ui.moreLive', lbl:'ניהול ← עוד — שיעור חי' },
   { k:'ui.moreTzura', lbl:'ניהול ← עוד — דף מטקסט (ניסוי)' },
+  { k:'ui.tzScanH', lbl:'מסך המצגות — דף מטקסט: כותרת' },
+  { k:'ui.tzScanP', lbl:'מסך המצגות — דף מטקסט: הסבר' },
+  { k:'ui.tzScanTo', lbl:'מסך המצגות — דף מטקסט: כפתור חזרה לסריקה' },
+  { k:'ui.tzScanBack', lbl:'מסך המצגות — דף מטקסט: כפתור חזרה לדף הבנוי' },
+  { k:'ui.tzScanIsScan', lbl:'מסך המצגות — דף מטקסט: כשמוצגת הסריקה' },
+  { k:'ui.tzScanFail', lbl:'מסך המצגות — דף מטקסט: לא נשמר' },
+  { k:'ui.tzPis', lbl:'הדף האינטראקטיבי — כפתור הפיסוק ליד גודל הטקסט (שם לקורא מסך)' },
   { k:'ui.tzLabH', lbl:'דף מטקסט (ניסוי) — כותרת' },
   { k:'ui.tzLabP', lbl:'דף מטקסט (ניסוי) — הסבר' },
   { k:'ui.tzLabGo', lbl:'דף מטקסט (ניסוי) — כפתור פתיחה בגופן הנבחר (OT Vilna)' },

@@ -3295,7 +3295,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.758';
+var APP_VERSION = '8.99.759';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -13415,7 +13415,7 @@ var MORE = [
      מתקדם — סגור. עמדת הלימוד עצמה — בכפתור הקבוע למטה. */
   { g:'moreGPrz', items:[['lottery','moreLottery','🎟'], ['prz','morePrz','🎁'], ['chal','moreChal','🍔'], ['quad','moreQuad','🎲']] },
   { g:'moreGStu', items:[['net','moreNet','📇'], ['links','moreLinks','🔗'], ['ltime','moreLtime','⏱'], ['amdaneed','moreAmdaNeed','📅'],
-                         ['hash','moreHash','🛤'], ['live','moreLive','📡'], ['tzura','moreTzura','📜']] },
+                         ['hash','moreHash','🛤'], ['live','moreLive','📡']] },
   { g:'moreGLap', items:[['amdawa','moreAmdaWa','💬']] },
   { g:'moreGSea', fold:1, items:[['hq','moreHq','🕎'], ['chn','moreChn','📚'], ['tzm','moreTzm','🚌'], ['prs','morePrs','🏆']] },
   /* מה שנסגר לשנה הזו — במגירה, ולא נמחק: בלי המלל והמערכת אין
@@ -13432,24 +13432,50 @@ var MORE = [
    התקנה, ובלי לגעת בסשן הניהול. אין לי עדיין רשומת תלמיד — טופס ההרשמה
    הרגיל. החזרה — כפתור בבית (join.html) שעושה "אחורה" בהיסטוריה, ולא
    קישור לניהול (הניהול אינו מקושר משום מקום). */
-/* צורת הדף מטקסט — ניסוי (daf-auto/, TzOn ב-data.js). הקישור מדליק את הדגל במכשיר (tz=1). */
-function admTzura() {
-  var u = PageUrl('learn') + '?mas=megila&daf=' + encodeURIComponent('י');
-  /* הגופנים ברשימה אחת, מלמעלה למטה — מהקרוב לוילנא ביותר (אחיאסף, 8.12: "מהטוב לפחות טוב").
-     ראשון — הדף הרגיל (OT Vilna 460, 8.99.734), אחריו Romm Vilna, ואחריהם TZ_FONTS לפי הסדר שבו. */
-  return '<div class="adm-card"><h4>' + esc(UI.tzLabH) + '</h4><p>' + esc(UI.tzLabP) + '</p>' +
-    '<div style="display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin-bottom:12px">' +
-    '<a class="btn p" href="' + u + '&tz=1">' + esc(UI.tzLabGo) + '</a>' +
-    /* הגמרא המפוסקת (8.99.738) — אותו דף, עם הפיסוק שלנו (tools/tzura/pisuk.py, docs/pisuk-style.md — 9.12, לא ספריא) */
-    (UI.tzLabPis ? '<a class="btn p" href="' + u + '&tz=1&tzf=pisuk">' + esc(UI.tzLabPis) + '</a>' : '') +
-    (UI.tzLabRomm ? '<a class="btn p" href="' + u + '&tz=1&tzf=romm">' + esc(UI.tzLabRomm) + '</a>' : '') +
-    (UI.tzLabFont ? (window.TZ_FONTS || []).map(function (f) {
-      return '<a class="btn p" href="' + u + '&tz=1&tzf=' + f[0] + '">' + esc(UI.tzLabFont.replace('{f}', f[1])) + '</a>';
-    }).join('') : '') + '</div>' +
-    /* עריכה — אותו דף, עם עורך הפירוש (tze=1); נשמר בלשונית "פירוש מטקסט". מ-8.99.758 על הגמרא המפוסקת
-       (tzf=pisuk) — ושם גם תיקון הפיסוק במקום, ✎ על הגמרא (tzp*, learn.html; אחיאסף: "הכל תוך כדי תנועה") */
-    (UI.tzLabEd ? '<a class="btn p" href="' + u + '&tz=1&tze=1&tzf=pisuk">' + esc(UI.tzLabEd) + '</a> ' : '') +
-    '<a class="btn g" href="' + u + '&tz=0">' + esc(UI.tzLabOff) + '</a></div>';
+/* דף מטקסט (9.12) — במסלול הרגיל לכולם. כאן, במסך המצגות של השבוע, מתג "חזרה לסריקה":
+   שורה בלשונית TZ_SCAN_TAB (מסכת · דף · סריקה), learn קורא אותה בפתיחה. בלי פריסה. */
+var TZS = null;        /* {מסכת|דף:1} כפי שנקרא מהגיליון; null = עוד לא נקרא / נכשל */
+function tzScanCard_() {
+  var d = LDaf(dkSel.mas, dkSel.wk - 1);
+  if (!d || !TzListed(dkSel.mas, d)) return '';
+  if (!TZS) { tzScanLoad_(); return '<div class="adm-card" id="tzs-card" style="margin-bottom:11px"><h4>' + esc(UI.tzScanH) + '</h4></div>'; }
+  var on = !!TZS[tzKey_(dkSel.mas, d)];
+  return '<div class="adm-card" id="tzs-card" style="margin-bottom:11px"><h4>' + esc(UI.tzScanH) + '</h4>' +
+    '<p class="h">' + esc(on ? UI.tzScanIsScan : UI.tzScanP) + '</p>' +
+    '<button class="btn ' + (on ? 'p' : 'g') + '" onclick="tzScanSet_(this,' + (on ? 0 : 1) + ')">' +
+    esc(on ? UI.tzScanBack : UI.tzScanTo) + '</button><p class="h" id="tzs-msg"></p></div>';
+}
+function tzScanLoad_() {
+  return fetchSheet(CFG.sheetId || SHEET_ID, TZ_SCAN_TAB).then(function (rows) {
+    if (!rows) return false;
+    /* לשונית שעוד לא נוצרה — gviz מגישה את הראשונה: אין בה "סריקה" בכותרת */
+    TZS = rows[0] && rows[0][2] === 'סריקה' ? TzScanFrom(rows) : {};
+    var c = document.getElementById('tzs-card');
+    if (c) c.outerHTML = tzScanCard_();
+    return true;
+  });
+}
+function tzScanSet_(b, on) {
+  var d = LDaf(dkSel.mas, dkSel.wk - 1), k = tzKey_(dkSel.mas, d), want = {}, q, rows = [];
+  for (q in TZS) if (TZS.hasOwnProperty(q) && q !== k) want[q] = 1;
+  if (on) want[k] = 1;
+  for (q in want) if (want.hasOwnProperty(q)) rows.push([q.split('|')[0], q.split('|')[1], '1']);
+  b.disabled = true;
+  fetch(API, { method:'POST', mode:'no-cors', body:JSON.stringify({
+    action:'table', tab:TZ_SCAN_TAB, key:(CFG.readKey || '').trim(),
+    cols:JSON.stringify(['מסכת', 'דף', 'סריקה']), rows:JSON.stringify(rows)
+  }) }).catch(function () {});
+  /* no-cors תמיד "מצליח" — קוראים שוב עד שהגיליון מראה את המצב החדש */
+  var tries = 0;
+  (function chk() {
+    setTimeout(function () {
+      tzScanLoad_().then(function () {
+        if (TZS && !!TZS[k] === !!on) return;
+        if (++tries < 5) chk();
+        else { var m = document.getElementById('tzs-msg'); if (m) m.textContent = UI.tzScanFail || ''; b.disabled = false; }
+      });
+    }, tries ? 2500 : 1400);
+  })();
 }
 function admAsStu() {
   try { sessionStorage.setItem('df:fromAdm', '1'); sessionStorage.setItem('df:asStu', '1'); } catch (e) {}
@@ -14117,7 +14143,6 @@ function admPane() {
   if (sub === 'net')     return admNet(body);
   if (sub === 'lottery') { body.innerHTML = rafTabsHtml(); return; }
   if (sub === 'test')    { body.innerHTML = admTest(); return; }
-  if (sub === 'tzura')   { body.innerHTML = admTzura(); return; }
   if (sub === 'chal')    return admChal(body);
   if (sub === 'prz')     return admPrz(body);
   if (sub === 'quad')    return admQuad(body);
@@ -22606,7 +22631,7 @@ function admDecks(el) {
     '<input type="file" id="dk-img" accept="image/*" multiple hidden onchange="dkImgPick(this)">' +
     '<input type="file" id="dk-pdf" accept="application/pdf,.pdf" hidden onchange="dkPdfPick(this)">' +
     '<div class="dk-msg"></div>' +
-    '<div id="dk-msg"></div></div>';
+    '<div id="dk-msg"></div></div>' + tzScanCard_();
 
   /* ---- המצגת עצמה ---- */
   var nSel = dkSlSel().length;

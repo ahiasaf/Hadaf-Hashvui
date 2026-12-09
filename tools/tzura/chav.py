@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+ביאור החברותא לקטעים של דף מטקסט (9.12).
+
+הקטעים של הדף הבנוי (app.py) נשאו רק את לשון הגמרא (`c.h`). כאן ה-`c.h` של כל קטע
+נבנה מביאור החברותא (chav/<מסכת>/<דף>.json, מ-tools/build-chavruta.py) — כמו בדף רגיל:
+מודגש = לשון הגמרא, ואחריו הביאור.
+
+איך מחלקים: האותיות המודגשות של הביאור מיושרות מול אותיות הגמרא של הקטעים (וילנא,
+אותיות עבריות בלבד — בלי ניקוד ופיסוק). תחילת כל קטע בגמרא → המקום שלה בביאור, והחיתוך
+בתחילת המילה. ביאור שבא אחרי לשון הגמרא שייך לקטע שלה.
+
+    python3 tools/tzura/chav.py megila י      # כל הגרסאות של הדף ב-daf-auto (רגיל, מפוסק, גופנים)
+"""
+import difflib
+import glob
+import html
+import json
+import os
+import re
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+HEB = re.compile(r'[א-ת]')
+HEAD = re.compile(r'^\s*דף\s+\S+\s*-\s*[אב]\s*$')
+
+
+def chav_chars(mas, daf):
+    """רצף התווים של הביאור: (תו, מודגש, פסקה)"""
+    p = os.path.join(ROOT, 'chav', mas, daf + '.json')
+    if not os.path.exists(p):
+        return None
+    out = []
+    for pi, par in enumerate(json.load(open(p, encoding='utf-8'))):
+        if HEAD.match(''.join(r[0] for r in par)):   # "דף י - א" — כותרת, לא ביאור
+            continue
+        for t, b in par:
+            for ch in t:
+                out.append((ch, 1 if b else 0, pi))
+    return out
+
+
+def seg_html(chars):
+    pars, cur, pi = [], [], None
+    for ch, b, p in chars:
+        if p != pi and cur:
+            pars.append(cur); cur = []
+        pi = p
+        cur.append((ch, b))
+    if cur:
+        pars.append(cur)
+    out = []
+    for par in pars:
+        s, run, rb = '', '', None
+        for ch, b in par:
+            if b != rb and run:
+                s += ('<b>%s</b>' % html.escape(run, quote=False)) if rb else html.escape(run, quote=False)
+                run = ''
+            rb = b
+            run += ch
+        if run:
+            s += ('<b>%s</b>' % html.escape(run, quote=False)) if rb else html.escape(run, quote=False)
+        s = re.sub(r'\s+', ' ', s).strip()
+        s = s.replace(' </b>', '</b> ').replace('<b> ', ' <b>').strip()
+        if s:
+            out.append('<p>' + s + '</p>')
+    return ''.join(out)
+
+
+def split(chars, segs):
+    """segs: [(מזהה, טקסט וילנא)] → {מזהה: html}"""
+    bold = [i for i, c in enumerate(chars) if c[1] and HEB.match(c[0])]
+    bs = ''.join(chars[i][0] for i in bold)
+    vs, starts = '', []
+    for _, t in segs:
+        starts.append(len(vs))
+        vs += ''.join(HEB.findall(t))
+    sm = difflib.SequenceMatcher(None, vs, bs, autojunk=False)
+    blocks = sm.get_matching_blocks()
+
+    def at(x):   # מקום באותיות הגמרא → מקום ברצף המודגש
+        for i, j, n in blocks:
+            if i <= x < i + n:
+                return j + (x - i)
+            if i > x:
+                return j
+        return len(bs)
+    cuts = []
+    for k, x in enumerate(starts):
+        if k == 0:
+            cuts.append(0); continue
+        j = at(x)
+        c = bold[j] if j < len(bold) else len(chars)
+        while 0 < c < len(chars) and not chars[c - 1][0].isspace() and chars[c - 1][2] == chars[c][2]:
+            c -= 1
+        cuts.append(max(c, cuts[-1]))
+    cuts.append(len(chars))
+    return {segs[k][0]: seg_html(chars[cuts[k]:cuts[k + 1]]) for k in range(len(segs))}
+
+
+def fill(path, chars):
+    a = json.load(open(path, encoding='utf-8'))
+    segs, seen = [], set()
+    recs = [json.loads(r[3]) for r in a['rows']]
+    for rec in recs:
+        for st in rec['steps']:
+            if st['id'] not in seen:
+                seen.add(st['id'])
+                segs.append((st['id'], st['c'].get('v') or st['c']['text']))
+    hs = split(chars, segs)
+    for rec, row in zip(recs, a['rows']):
+        for st in rec['steps']:
+            if hs.get(st['id']):
+                st['c']['h'] = hs[st['id']]
+        row[3] = json.dumps(rec, ensure_ascii=False)
+    json.dump(a, open(path, 'w', encoding='utf-8'), ensure_ascii=False)
+    return sum(1 for v in hs.values() if v), len(segs)
+
+
+def main(mas, daf):
+    chars = chav_chars(mas, daf)
+    if not chars:
+        print('אין ביאור חברותא ל-%s %s (chav/)' % (mas, daf)); return
+    for p in sorted(set(glob.glob(os.path.join(ROOT, 'daf-auto', mas, daf + '.*json')) + [os.path.join(ROOT, 'daf-auto', mas, daf + '.json')])):
+        if os.path.exists(p):
+            n, t = fill(p, chars)
+            print('%s: %d/%d קטעים עם ביאור' % (os.path.basename(p), n, t))
+
+
+if __name__ == '__main__':
+    main(sys.argv[1], sys.argv[2])

@@ -272,6 +272,10 @@ body.chav-on main{grid-template-columns:minmax(0,1fr) minmax(0,380px)}
 .chd .zoom #czc{padding:2px 6px;display:inline-flex;align-items:baseline;gap:1px}
 .chd .zoom #czc .s{font-size:.72em}
 .chd .zoom #czc .b{font-size:1.08em}
+/* פיסוק הגמרא בדף מטקסט (9.12) — מדליק ומכבה; כבוי = דהוי */
+.chd .zoom #czp{font-weight:700;padding:2px 7px}
+.chd .zoom #czp[hidden]{display:none}
+.chd .zoom #czp.off{opacity:.45;font-weight:400}
 .chb .none{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:.82rem;font-weight:700;
   color:var(--ink-3);line-height:1.7}
 
@@ -1399,6 +1403,42 @@ body.alon .qfab,body.alon .qhint,body.alon #chtog,body.alon #dktog,body.alon #si
   body.al-viewing .alp-pg:last-child{break-after:auto;page-break-after:auto}
   .alp-pg{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+
+/* ============================================================
+   עיצוב הכפתורים מ-PR #3 (I-No-oNe, 9.12) — רק הכפתורים: לשוניות המגירה
+   ("ביאור חברותא" / "פירוש לנוער") והסרגל התחתון. בלי המסגרת סביב הקטע.
+   תוספתי — דורס את הכללים שלמעלה, לא מוחק אותם.
+   ============================================================ */
+:root{--lt-ease:cubic-bezier(.22,1,.36,1);--lt-spring:cubic-bezier(.34,1.4,.5,1);
+  --lt-sunk:#EFE6D3;--lt-surface-2:#F7F1E4;--lt-sh-1:0 1px 2px rgba(37,29,12,.05),0 2px 8px rgba(37,29,12,.05)}
+.chd{background:var(--lt-surface-2)}
+.cht button{min-height:36px;padding:6px 12px;border:0;border-radius:9px;background:transparent;
+  color:var(--ink-2);font-size:.8rem;transition:background .3s var(--lt-ease),color .18s,transform .18s}
+.cht button.on{background:var(--surface);color:var(--blue-d);box-shadow:var(--lt-sh-1)}
+.cht button:active{transform:scale(.96)}
+.cht-lbl{color:var(--blue-d);font-size:.88rem}
+.chd .zoom button{min-width:36px;min-height:36px;border-radius:9px;transition:background .18s,transform .18s}
+.chd .zoom button:active{background:var(--lt-sunk);transform:scale(.94)}
+nav{background:rgba(255,253,248,.92);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  box-shadow:0 -6px 24px rgba(37,29,12,.08)}
+nav button{min-height:48px;padding:10px 14px;border-radius:14px;border-color:var(--rule);
+  background:var(--surface);color:var(--blue-d);font-size:.86rem;
+  transition:transform .3s var(--lt-spring),background .18s,color .18s,border-color .18s,box-shadow .3s}
+nav button:active{transform:scale(.95)}
+nav button.p{flex:1 1 auto;max-width:200px;padding:10px 20px;color:var(--blue-d);
+  background:linear-gradient(140deg,var(--gold-l),var(--gold));
+  box-shadow:0 2px 0 #8c6520,0 8px 20px rgba(192,143,43,.32);position:relative;overflow:hidden}
+nav button.p::after{content:'';position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.5) 50%,transparent 70%);
+  transform:translateX(120%);animation:lt-shine 5s var(--lt-ease) 1.5s infinite}
+@keyframes lt-shine{0%{transform:translateX(120%)}28%,100%{transform:translateX(-140%)}}
+nav button.p:active{transform:translateY(1px) scale(.97)}
+nav button.on{background:var(--blue-d);color:#fff;border-color:transparent;box-shadow:0 6px 16px rgba(11,37,80,.22)}
+nav button:disabled{opacity:.35}
+@media (prefers-reduced-motion:reduce){nav button.p::after{animation:none;display:none}}
+/* המסכים הצרים והאופקי — כמו שהיו (הכללים שלמעלה נדרסו כאן) */
+@media (max-width:420px){nav button{padding:10px 10px;font-size:.8rem} nav button.p{padding:10px 14px}}
+html.land2 nav button{min-height:36px}
 </style>
 <!-- ספירת כניסות של Vercel (Web Analytics) — מספרים בלבד, בלי עוגיות.
      הקובץ מוגש מהאתר עצמו, לא מ-CDN. עד שמפעילים בלוח הבקרה של
@@ -1454,7 +1494,7 @@ body.alon .qfab,body.alon .qhint,body.alon #chtog,body.alon #dktog,body.alon #si
 
   <aside class="chav" id="chav">
     <div class="chd"><span class="cht" id="cht"></span>
-      <span class="zoom"><button id="czc" title="גודל הטקסט"><span class="s">א</span><span class="b">א</span></button></span>
+      <span class="zoom"><button id="czc" title="גודל הטקסט"><span class="s">א</span><span class="b">א</span></button><button id="czp" dir="ltr" hidden>,"</button></span>
       <span class="sp"></span>
       <span id="chnum" style="font-weight:700;color:var(--ink-3);font-size:.78rem"></span>
       <button id="chclose" title="סגירה">✕</button></div>
@@ -2340,17 +2380,19 @@ var QUIZ_OPEN = false;
 var YR_N = -1;
 
 function loadOwnMap() {
+  /* דף מטקסט במסלול הרגיל (9.12): הבסיס — הקובץ ועליו מה שנערך ב"פירוש מטקסט" (TZ_BASE);
+     השמירה — בלשונית "פירוש" הרגילה, ומה שכבר היה שם לדף נשמר (ownMap_). */
   if (TZA_ON) return tzGet_().then(function (a) {
     if (!a) return false;
     TZ_OWN0 = a.own;
-    OMAP = {}; OMAP[dmKey(S.mas, S.daf)] = a.own;
-    OWN = a.own;
-    /* מה שנערך (TZ_OWN_TAB) גובר. קריאה שנכשלה — נשאר הנוסח מהקובץ. */
-    return sheetCsv(TZ_OWN_TAB).then(function (rows) {
-      var m = rows ? ownMap_(rows) : null;
-      if (m) { OMAP = m; OWN = m[dmKey(S.mas, S.daf)] || a.own; }
+    var k = dmKey(S.mas, S.daf), no = function () { return null; };
+    return Promise.all([sheetCsv(TZ_OWN_TAB).then(null, no), sheetCsv(OWN_TAB).then(null, no)]).then(function (r) {
+      TZ_BASE = r[0] ? tzBase_(r[0]) : null;
+      var m = r[1] ? ownMap_(r[1]) : null;
+      if (m) { OMAP = m; OWN = m[k] || null; }
+      else { OMAP = {}; OMAP[k] = TZ_BASE || a.own; OWN = OMAP[k]; }
       return true;
-    }, function () { return true; });
+    });
   });
   return sheetCsv(OWN_TAB).then(function (rows) {
     var m = dmapFromRows(rows);
@@ -2386,15 +2428,27 @@ function loadOwnMap() {
 function ownMap_(rows) {
   var m = dmapFromRows(rows);
   if (!m || !TZA_ON || !TZ_OWN0) return m;
+  /* מה שנערך ב"פירוש מטקסט" לא נקרא — לא בונים רשומה (ולא כותבים) בלעדיו */
+  if (!TZ_BASE) return null;
   var k = dmKey(S.mas, S.daf), rec = m[k];
   if (rec && rec.__full) return m;
   if (rec && rec.__bad) return m;
   var out = {}, q;
-  for (q in TZ_OWN0) if (TZ_OWN0.hasOwnProperty(q)) out[q] = TZ_OWN0[q];
-  if (rec && typeof rec === 'object') for (q in rec) if (rec.hasOwnProperty(q)) out[q] = rec[q];
+  for (q in TZ_BASE) if (TZ_BASE.hasOwnProperty(q)) out[q] = TZ_BASE[q];
+  /* מה שכבר היה ב"פירוש" לדף הזה (מזהי הסריקה) — נשמר, לא דורס */
+  if (rec && typeof rec === 'object') for (q in rec) if (rec.hasOwnProperty(q) && !out.hasOwnProperty(q)) out[q] = rec[q];
   out.__full = '1';
   m[k] = out;
   return m;
+}
+/* הקובץ ועליו מה שנערך בלשונית "פירוש מטקסט" (עד 9.12) */
+var TZ_BASE = null;
+function tzBase_(rows) {
+  var m = dmapFromRows(rows), rec = m && m[dmKey(S.mas, S.daf)], out = {}, q;
+  if (rec && rec.__full) return rec;
+  for (q in TZ_OWN0) if (TZ_OWN0.hasOwnProperty(q)) out[q] = TZ_OWN0[q];
+  if (rec && typeof rec === 'object' && !rec.__bad) for (q in rec) if (rec.hasOwnProperty(q)) out[q] = rec[q];
+  return out;
 }
 function ownPiecesFrom_(v) {
   if (!v) return [];
@@ -3435,7 +3489,7 @@ function paintOwnEdit_(n) {
        לתפוס את המקום הראשון שרואים בכל פתיחה של המסך. */
     weHtml(FLAT[IDX]) +
     '<button class="own-export-btn" id="own-export-open">ייצוא טקסט — פירוש לנוער / חברותא</button>' +
-    (vOfN_(n + 1) && !vOfN_(n + 1).peek && !(FLAT[IDX] || {}).peek ? '<button class="own-export-btn" id="own-merge">איחוד קטע ' + n + ' עם קטע ' + (n + 1) + '</button>' : '') +
+    (!TZA_ON && vOfN_(n + 1) && !vOfN_(n + 1).peek && !(FLAT[IDX] || {}).peek ? '<button class="own-export-btn" id="own-merge">איחוד קטע ' + n + ' עם קטע ' + (n + 1) + '</button>' : '') +
     '<div class="own-pub' + (pubOn ? ' on' : '') + '"><span>' +
     (pubOn ? 'מפורסם — כל התלמידים רואים את הדף הזה' : 'טיוטה — רק אתה רואה') +
     '</span><button id="own-pub-btn">' + (pubOn ? 'החזרה לטיוטה' : 'פרסום לכל הדף') + '</button></div>';
@@ -3620,7 +3674,7 @@ function mergeNext_() {
    הכתיבה — כל הלשונית, כמו באיחוד, עם בדיקה שלא השתנתה מאז שנפתח
    הדף וקריאה חוזרת שמאמתת. ============================================ */
 function weOk_() {
-  return SIDE_ADM && S.week >= 0 && (S.am === 1 || !!otherAfter(S.daf));
+  return SIDE_ADM && !TZA_ON && S.week >= 0 && (S.am === 1 || !!otherAfter(S.daf));
 }
 /* שבוע ע״א (ב.) נגמר בקטע שב-`amEnd` — ראו SidAmud */
 function weAmEnd_() {
@@ -3947,7 +4001,6 @@ function ownFresh_(apply, daf) {
     var m = ownMap_(rows);
     /* דף מטקסט: הלשונית עוד לא נוצרה. gviz מגישה אז לשונית אחרת (כותרת בלי "מסכת")
        או כלום — זו לשונית ריקה, לא קריאה שנכשלה (שמחזירה null). הכתיבה יוצרת אותה. */
-    if (!m && TZE_ON && rows) m = ownMap_([['מסכת', 'דף', 'פירוש']]);
     if (!m) return false;
     var k = dmKey(S.mas, daf || S.daf), me = dmKey(S.mas, S.daf), cur = m[k];
     if (cur && cur.__bad) return false;          /* שורה פגומה — לא נוגעים */
@@ -7195,7 +7248,13 @@ var TZA_ON = false, TZA_P = null;
 var TZE_ON = false, TZ_OWN_TAB = 'פירוש מטקסט', TZ_OWN0 = null;
 /* גרסת גופן להשוואה (`&tzf=<שם>`, TZ_FONTS ב-data.js): אותו דף, אותם קטעים ואותו פירוש — הגמרא בגופן אחר
    (daf-auto/<מסכת>/<דף>.<שם>.json ו-…-a.<שם>.webp). בלי — מקורות וילנא. */
-var TZ_SUF = (function () { var m = /[?&]tzf=([a-z]+)\b/.exec(location.search); return m ? '.' + m[1] : ''; })();
+/* בלי tzf — הגמרא המפוסקת, אלא אם התלמיד כיבה את הפיסוק במכשיר (`df:tzPis`, הכפתור ליד גודל הטקסט) */
+var TZ_SUF = (function () {
+  var m = /[?&]tzf=([a-z]+)\b/.exec(location.search);
+  if (m) return '.' + m[1];
+  try { if (localStorage.getItem('df:tzPis') === '0') return ''; } catch (e) {}
+  return '.pisuk';
+})();
 /* עריכת הפירוש פתוחה: תצוגת ניהול, או עריכת הדף מטקסט */
 function ownAdm_() { return SIDE_ADM || TZE_ON; }
 function tzGet_() {
@@ -7205,7 +7264,7 @@ function tzGet_() {
     .catch(function () { return null; });
   return TZA_P;
 }
-function quiet() { return DEMO || REC || TZA_ON; }
+function quiet() { return DEMO || REC; }
 
 /* ============================================================
    תיקון הפיסוק במקום (8.99.758) — רק בעריכת הדף מטקסט, בגמרא המפוסקת (`tze=1&tzf=pisuk`).
@@ -7217,7 +7276,7 @@ function quiet() { return DEMO || REC || TZA_ON; }
    השמירה: `?tzp=save` (jsonp — תשובה אמיתית, אחרי קריאה חוזרת בשרת), והשרת מצית את הבנייה
    מחדש של התמונה (tz-pisuk.yml). עד שהיא נגמרת — הטקסט שבעורך הוא מה שנשמר (`?tzp=list`). */
 var TZ_REV = '';
-function tzpOn_() { return TZE_ON && TZ_SUF === '.pisuk'; }
+function tzpOn_() { return TZA_ON && SIDE_ADM && TZ_SUF === '.pisuk'; }
 function tzpCore_(w) { return String(w).replace(/^["״]+/, '').replace(/[,.:;?!"״]+$/, ''); }
 /* null = תקין; אחרת ההודעה */
 function tzpCheck_(vilna, text) {
@@ -8195,9 +8254,45 @@ function boot() {
   if (window.PAIR_UI && !OPEN_OK) PAIR_UI.flush();
 
   S = pickDaf();
+  /* דף מטקסט: קודם המתג "חזרה לסריקה" מהגיליון (עד 2.5 שנ'; נכשל — מה שנשמר במכשיר) */
+  if (TzListed(S.mas, S.daf)) { tzScanRead_().then(boot2_); return; }
+  boot2_();
+}
+/* כפתור הפיסוק (`,"` ליד גודל הטקסט) — רק בדף מטקסט, בגמרא הרגילה או המפוסקת. ברירת מחדל: מפוסק.
+   ההחלפה טוענת את הדף מחדש על אותו קטע (התמונה והקטעים של הגרסה האחרת). */
+function tzPisPaint_() {
+  var b = $('czp'); if (!b) return;
+  b.hidden = !(TZA_ON && (TZ_SUF === '.pisuk' || TZ_SUF === ''));
+  b.title = UI.tzPis || '';
+  b.setAttribute('aria-label', UI.tzPis || '');
+  b.setAttribute('aria-pressed', TZ_SUF === '.pisuk' ? 'true' : 'false');
+  b.className = TZ_SUF === '.pisuk' ? '' : 'off';
+  b.onclick = function () {
+    try { localStorage.setItem('df:tzPis', TZ_SUF === '.pisuk' ? '0' : '1'); } catch (e) {}
+    var st = FLAT[IDX], q = location.search.replace(/^\?/, '').split('&').filter(function (x) {
+      return x && !/^(tzf|seg|yr)=/.test(x);
+    });
+    if (st) q.push('seg=' + encodeURIComponent(st.id || st.n));
+    location.replace(location.pathname + '?' + q.join('&') + location.hash);
+  };
+}
+var TZS_P = null;
+function tzScanRead_() {
+  var done = false;
+  if (TZS_P) return TZS_P;
+  return TZS_P = new Promise(function (ok) {
+    setTimeout(function () { if (!done) { done = true; ok(); } }, 2500);
+    sheetCsv(TZ_SCAN_TAB).then(function (rows) {
+      if (rows && !done) {
+        var m = rows[0] && rows[0][2] === 'סריקה' ? TzScanFrom(rows) : {};
+        try { localStorage.setItem('df:tzScan', JSON.stringify(m)); } catch (e) {}
+      }
+    }, function () {}).then(function () { if (!done) { done = true; ok(); } });
+  });
+}
+function boot2_() {
   TZA_ON = TzOn(S.mas, S.daf);
-  TZE_ON = TZA_ON && /[?&]tze=1\b/.test(location.search) && isAdminView();
-  if (TZE_ON) OWN_TAB = TZ_OWN_TAB;
+  tzPisPaint_();
   if (spotJump()) return;
   /* ב. / ב: — היחידה, ולא רק הדף. הקטע האחרון של ב. גולש לראש
      ע״ב, ובלי הסימן "דף ב ע״ב" נראה כאילו כבר עברנו ל-ב:. */
