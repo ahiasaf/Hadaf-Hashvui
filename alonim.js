@@ -172,6 +172,17 @@
   var DOC = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" ' +
             'stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2.5"/>' +
             '<path d="M8.5 8h7M8.5 11.5h7M8.5 15h4.5"/></svg>';
+  /* האיור של העלון — אותו איור של ארגז הכלים (index.html TBX_ART.alon), בקו כחול כהה. */
+  var ART = '<svg class="al-art" viewBox="0 0 84 84" aria-hidden="true">' +
+        '<rect x="26" y="9" width="44" height="58" rx="5" transform="rotate(9 48 38)" fill="#DCE6F5"/>' +
+        '<g transform="rotate(-5 40 44)">' +
+          '<rect x="14" y="13" width="46" height="60" rx="5" fill="#fff" stroke="#0B2550" stroke-width="2"/>' +
+          '<rect x="20" y="19" width="34" height="10" rx="2.5" fill="#C08F2B"/>' +
+          '<rect x="20" y="34" width="34" height="3.4" rx="1.7" fill="#BCCBE4"/>' +
+          '<rect x="20" y="41" width="34" height="3.4" rx="1.7" fill="#BCCBE4"/>' +
+          '<rect x="20" y="49" width="14" height="16" rx="2.5" fill="#29ABE2" opacity=".75"/>' +
+          '<rect x="38" y="50" width="16" height="3.4" rx="1.7" fill="#BCCBE4"/>' +
+          '<rect x="38" y="57" width="12" height="3.4" rx="1.7" fill="#BCCBE4"/></g></svg>';
   function pageUrl() { return /\.html$/.test(location.pathname) ? 'alonim.html' : 'alonim'; }
   /* ============================================================
      שני סוגים במאגר (8.99.749) — בריף "הזנה אוטומטית של עלונים לארגז הכלים".
@@ -238,16 +249,14 @@
       if (!rows.length) { el.innerHTML = ''; return; }
       var U = window.UI || {};
       if (!bigNow(rows)) {
-        el.innerHTML = '<a class="aldl-row" href="' + pageUrl() + '">' +
-          '<span class="aldl-ic">' + DOC + '</span><b>' + esc(U.aldlCardH) + '</b>' +
-          '<i aria-hidden="true">‹</i></a>';
+        el.innerHTML = '<a class="aldl-row" href="' + pageUrl() + '">' + ART +
+          '<b>' + esc(U.aldlCardH) + '</b><i aria-hidden="true">‹</i></a>';
         return;
       }
       var nw = newest(rows);
       el.innerHTML = '<div class="aldl-card v2">' +
         '<button type="button" class="aldl-go" data-id="' + esc(nw.id) + '">' +
-        '<span class="aldl-ic">' + DOC + '</span>' +
-        '<span class="aldl-tx"><b>' + esc(U.aldlCardH) + '</b><small>' + esc(nameOf(nw)) + '</small></span>' +
+        ART + '<span class="aldl-tx"><b>' + esc(U.aldlCardH) + '</b><small>' + esc(nameOf(nw)) + '</small></span>' +
         '<i aria-hidden="true">↓</i></button>' +
         '<a class="aldl-all" href="' + pageUrl() + '">' + esc(U.aldlAllLink) + ' ‹</a></div>';
       var go = el.querySelector('.aldl-go');
@@ -268,6 +277,6 @@
   }
   window.ALDL = { api: api, dev: dev, list: list, get: get, friday: friday, card: card, cached: cached,
                   weekendWin: weekendWin, weekAlon: weekAlon, sunsetMs: sunsetMs,
-                  call: call, esc: esc, DOC: DOC,
+                  call: call, esc: esc, DOC: DOC, ART: ART, dafN: dafN,
                   tyOf: tyOf, tyName: tyName, byType: byType, nameOf: nameOf, newest: newest, groups: groups, tp: tp };
 })();

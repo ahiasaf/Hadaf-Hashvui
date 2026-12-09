@@ -1169,13 +1169,6 @@ select:focus,input:focus,textarea:focus{border-color:var(--blue)}
 .tbq-t span{font-size:.8rem;font-weight:800;line-height:1.3;color:var(--blue-d)}
 .tbq-n{margin:9px 0 0;padding:8px 11px;border-radius:10px;background:#FBF1D6;color:#6B4E0E;
   font-size:.8rem;font-weight:800;line-height:1.5}
-/* מאגר העלונים (8.99.749) — ריבוע רחב בשורה משלו: השם, ומתחתיו שורה לכל סוג (מספר והעדכני). */
-.tbq.w2{grid-template-columns:repeat(2,1fr)}
-.tbq-t.tbq-w{grid-column:1/-1;flex-direction:row;justify-content:flex-start;gap:12px;padding:12px 14px;text-align:right}
-.tbq-w .tbq-wx{display:flex;flex-direction:column;gap:3px;min-width:0}
-.tbq-w .tbq-wx>span{font-size:.92rem}
-.tbq-w small{display:block;font-size:.76rem;font-weight:700;color:var(--ink-2);line-height:1.45}
-.tbq-w small:empty{display:none}
 
 /* ============================================================
    הכפתור שמוביל לאזור הניהול.
@@ -3279,7 +3272,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.750';
+var APP_VERSION = '8.99.751';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -5817,38 +5810,14 @@ function toolsHtml(code) {
   var c = encodeURIComponent(code || ''), key = (CFG.readKey || '').trim();
   /* הבעלים (סיסמה) — הטבלה במצב "כל הישיבות" על הישיבה הזו; צוות — לפי המכשיר. */
   var tv = PageUrl('tavla') + (key && myOwner() ? '?inst=all&filt=' + c : '?inst=' + c) + '&tab=t';
+  /* שלושה ריבועים שווים — איור ומתחתיו השם (אחיאסף, 9.12: "כפי שעשית"). */
   return '<div class="my-sec"><h3 class="tbq-h">' + TBX_ART.box + esc(PANEL.tbH) + '</h3>' +
-    '<div class="tbq w2">' +
-      '<a class="tbq-t tbq-w" href="' + esc(PageUrl('alonim')) + '">' + TBX_ART.alon +
-        '<span class="tbq-wx"><span>' + esc(PANEL.tbAlon) + '</span><small id="tbq-al">' +
-        tbAlonLines(window.ALDL ? ALDL.cached() : null) + '</small></span></a>' +
+    '<div class="tbq">' +
+      '<a class="tbq-t" href="' + esc(PageUrl('alonim')) + '">' + TBX_ART.alon + '<span>' + esc(PANEL.tbAlon) + '</span></a>' +
       '<button class="tbq-t" type="button" onclick="toolsRaf(\'' + esc(code) + '\')">' + TBX_ART.raf +
         '<span>' + esc(PANEL.tbRaf) + '</span></button>' +
       '<a class="tbq-t" href="' + esc(tv) + '">' + TBX_ART.tav + '<span>' + esc(PANEL.tbTav) + '</span></a>' +
     '</div><p class="tbq-n">' + esc(PANEL.tbRafNote) + '</p></div>';
-}
-/* שורה לכל סוג — "עלון לשבת: 5 · העדכני תענית, דף ג"; מאגר ריק — הודעה ברורה.
-   עוד לא נטען כלום (בלי מטמון) — ריק. */
-function tbAlonLines(rows) {
-  if (!rows || !window.ALDL) return '';
-  if (!rows.length) return esc(PANEL.tbAlonEmpty);
-  return ['שבת', 'חוברת'].map(function (ty) {
-    var R = ALDL.byType(rows, ty), nw = ALDL.newest(R);
-    return esc(R.length ? fill(PANEL.tbAlonLn, { ty: ALDL.tyName(ty), n: R.length, t: ALDL.nameOf(nw, true) })
-                        : ALDL.tyName(ty) + ': 0');
-  }).join('<br>');
-}
-var TBQ_AT = 0;
-function tbAlonSync() {
-  if (!window.ALDL || !document.getElementById('tbq-al')) return;
-  var put = function (rows) {
-    var x = document.getElementById('tbq-al');
-    if (x && rows) x.innerHTML = tbAlonLines(rows);
-  };
-  /* כשל — המטמון נשאר (ALDL.list מחזיר אותו). פנייה לשרת לכל היותר פעם בדקה. */
-  if (Date.now() - TBQ_AT < 60000) return;
-  TBQ_AT = Date.now();
-  ALDL.list().then(put);
 }
 function toolsRaf(code) {
   /* הבעלים — בסיסמה (כל ישיבה); איש צוות — מזהה המכשיר. */
@@ -5875,8 +5844,6 @@ function aldlFabSync(dev) {
     var nw = rows ? ALDL.newest(ALDL.byType(rows, 'שבת')) : null;
     x.hidden = !nw;
     x.setAttribute('data-id', nw ? nw.id : '');
-    var t = document.getElementById('tbq-al');
-    if (t && rows) t.innerHTML = tbAlonLines(rows);
   };
   show(ALDL.cached());
   ALDL.list('', ALDL_FAB_DEV).then(show);
@@ -6025,7 +5992,6 @@ function renderMy() {
   accCheck();
   if (myOwner()) myIpWire();
   if (instCode(myBoard())) { var amMe = ASK.get && ASK.get(); aldlFabSync(amMe && amMe.id); }
-  else tbAlonSync();
 }
 
 /* ============================================================
