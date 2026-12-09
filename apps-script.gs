@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 345;
+var SCRIPT_VERSION = 351;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -152,6 +152,10 @@ var PRIVATE_TABS = ['HappyGift — הזמנות', 'HappyGift — קטלוג', '�
                     'חידון חנוכה — משחקים',
                     /* הלימוד המשותף — אבא ובן. שמות וטלפונים, ולכן פרטית. */
                     'זוגות',
+                    /* הודעות אישיות להורים (8.99.741) — מי נשלח, שמות בנים שהושלמו ביד, והנוסחים. ראו pmgList_. */
+                    'הודעות להורים - יומן',
+                    /* ההתראה האישית להורים (8.99.743) — שורה לכל הורה: מזהים, כותרת, תוכן. ראו pmgPush_. */
+                    'הודעות להורים - התראות',
                     /* ההגרלה השבועית — זכאים, זוכים ומזהים. ראו raffleRoute_. */
                     'הגרלות',
                     /* הרצה שנייה של הגרלה באותו שבוע שנחסמה (8.99.683) — מזהי הגרלות ומי הפעיל. ראו rafDupLog_. */
@@ -1718,6 +1722,11 @@ function doGetMain_(e) {
     if (e.parameter.parstat === 'nkpush') return reply_(e, parNkPush_(e.parameter));
     /* בנים שאבא סימן בלי חידון (8.99.712) — מספרים בלבד. */
     if (e.parameter.parstat === 'dqz') return reply_(e, dadQzCnt_());
+    /* הודעות אישיות להורים בוואטסאפ (8.99.741) — הרשימה, והסימון "נשלח". */
+    if (e.parameter.parstat === 'pmg') return reply_(e, pmgList_());
+    if (e.parameter.parstat === 'pmgw') return reply_(e, pmgWrite_(e.parameter));
+    /* ההתראה האישית להורים עם התראות (8.99.743): dry=1 — תצוגה מקדימה; בלעדיו — שליחה, רק בלחיצה. */
+    if (e.parameter.parstat === 'pmgpush') return reply_(e, pmgPushOnce_(e.parameter));
     var ps = parStat_();
     try { ps.miss = parMiss_().n; } catch (pm) {}
     try { ps.nokid = parNoKid_().n; } catch (pn) {}
@@ -7317,7 +7326,25 @@ function alonArch_(d) {
    · ארכיון העלון (alon.js, "ארכיון עלון") — לא נגע. */
 var ALDL_TAB_ = 'עלונים להורדה';
 /* 'מקור'/'גרסת מקור' — רק בשורות שנמשכו מהדרייב (מזהה הקובץ שם, ותאריך העדכון+גודל). */
-var ALDL_COLS_ = ['מזהה', 'מסכת', 'דף', 'כותרת', 'קובץ', 'עמודים', 'גודל', 'מצב', 'סיבה', 'נוצר', 'פורסם', 'מקור', 'גרסת מקור'];
+/* 'סוג' (בריף "הזנה אוטומטית", 8.99.749): 'שבת' = עלון לשבת · 'חוברת' = חוברת מלאה של הדף · ריק = דורש סיווג.
+   'טיפול' — שם קובץ שלא זוהו ממנו מסכת ודף: העלון נקלט עם השם הגולמי, ומסומן בניהול.
+   מצבים: פורסם · ממתין (נשמר, ממתין לסיווג — לא מוצג) · מוסתר · הוחלף · שגיאה. */
+var ALDL_COLS_ = ['מזהה', 'מסכת', 'דף', 'כותרת', 'קובץ', 'עמודים', 'גודל', 'מצב', 'סיבה', 'נוצר', 'פורסם', 'מקור', 'גרסת מקור', 'סוג', 'טיפול'];
+var ALDL_TY_ = { 'שבת': 1, 'חוברת': 1 };
+function aldlTy_(v) { v = String(v || '').trim(); return ALDL_TY_[v] ? v : ''; }
+/* שם תיקיית משנה בתוך "לפרסום" → סוג. */
+function aldlTyDir_(nm) {
+  nm = String(nm || '').replace(/\s+/g, ' ').trim();
+  if (/^עלו(?:ן|נים|ני) ?לשבת/.test(nm)) return 'שבת';
+  if (/^חוברת/.test(nm) || /^חוברות/.test(nm)) return 'חוברת';
+  return '';
+}
+/* עלונים מלפני הסוג: "עלון לשבת, ..." וכל "עלון למסכת X דף ..." — עלון לשבת. השאר — דורש סיווג. */
+function aldlTyName_(t) {
+  t = String(t || '').replace(/\.pdf$/i, '').replace(/\s+/g, ' ').trim();
+  return /^עלון לשבת/.test(t) || /^עלון למסכת \S+ דף/.test(t) ? 'שבת' : '';
+}
+function aldlDafK_(d) { return String(d || '').replace(/["'׳״\s]/g, ''); }
 var ALDL_SS_KEY_ = 'ALDL_FILES_SS';
 var ALDL_CHUNK_ = 45000;
 /* 20MB — עלוני השבת המקוריים מגיעים ל-16MB (8.99.468). */
@@ -7342,6 +7369,17 @@ function aldlMeta_() {
     if (sh.getMaxColumns() < ALDL_COLS_.length) sh.insertColumnsAfter(sh.getMaxColumns(), ALDL_COLS_.length - sh.getMaxColumns());
     sh.getRange(1, 12, 1, 2).setValues([['מקור', 'גרסת מקור']]);
     sh.getRange(1, 12, sh.getMaxRows(), 2).setNumberFormat('@');
+  }
+  if (String(sh.getRange(1, 14).getValue() || '') !== 'סוג') {
+    /* לשונית מלפני הסוג (8.99.749): שתי עמודות לכותרת, והסוג של כל עלון קיים לפי שמו. */
+    if (sh.getMaxColumns() < ALDL_COLS_.length) sh.insertColumnsAfter(sh.getMaxColumns(), ALDL_COLS_.length - sh.getMaxColumns());
+    sh.getRange(1, 14, 1, 2).setValues([['סוג', 'טיפול']]);
+    sh.getRange(1, 14, sh.getMaxRows(), 2).setNumberFormat('@');
+    var n0 = sh.getLastRow() - 1;
+    if (n0 > 0) {
+      var tv = sh.getRange(2, 4, n0, 2).getDisplayValues();
+      sh.getRange(2, 14, n0, 1).setValues(tv.map(function (r) { return [aldlTyName_(r[0]) || aldlTyName_(r[1])]; }));
+    }
   }
   var rows = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, ALDL_COLS_.length).getDisplayValues() : [];
   return { sh: sh, rows: rows.map(function (r) {
@@ -7387,24 +7425,26 @@ function aldlStore_(id, data) {
 function aldlPut_(d) {
   var id = aldlId_(d.id), mas = String(d.mas || '').trim(), daf = String(d.daf || '').trim();
   var title = String(d.title || '').trim().slice(0, 200), data = String(d.data || '').replace(/\s+/g, '');
+  var ty = aldlTy_(d.ty);
   if (!id || id.length < 6) return { status: 'error', message: 'חסר מזהה' };
   var M = aldlMeta_();
   for (var i = 0; i < M.rows.length; i++) {
     if (M.rows[i]['מזהה'] === id && M.rows[i]['מצב'] === 'פורסם') return { status: 'ok', id: id, dup: true };
   }
   var base = { 'מזהה': id, 'מסכת': mas, 'דף': daf, 'כותרת': title,
-               'קובץ': String(d.name || '').slice(0, 120), 'נוצר': aldlNow_() };
+               'קובץ': String(d.name || '').slice(0, 120), 'נוצר': aldlNow_(), 'סוג': ty };
   var bad = function (why) {
     base['מצב'] = 'שגיאה'; base['סיבה'] = why;
     try { aldlRow_(M.sh, base); } catch (x) {}
     return { status: 'error', id: id, message: why };
   };
+  if (!ty) return bad('לא נבחר סוג העלון');
   if (!mas || !daf || !title) return bad('חסרים מסכת, דף או כותרת');
   if (!data) return bad('לא התקבל קובץ');
   var bytes;
   try { bytes = Utilities.base64Decode(data); } catch (x) { return bad('הקובץ לא נקרא'); }
   if (!bytes || bytes.length < 100) return bad('הקובץ ריק');
-  if (bytes.length > ALDL_MAX_) return bad('הקובץ גדול מ-12MB');
+  if (bytes.length > ALDL_MAX_) return bad('הקובץ גדול מ-20MB');
   if (String.fromCharCode(bytes[0] & 255, bytes[1] & 255, bytes[2] & 255, bytes[3] & 255) !== '%PDF') {
     return bad('הקובץ אינו PDF');
   }
@@ -7423,7 +7463,8 @@ function aldlPut_(d) {
   base['פורסם'] = aldlNow_();
   aldlRow_(M.sh, base);
   aldlRepAfter_(id, d.rep);
-  try { CacheService.getScriptCache().remove('aldl:list'); } catch (x3) {}
+  aldlSupersede_(id);
+  try { CacheService.getScriptCache().remove('aldl:list2'); } catch (x3) {}
   return { status: 'ok', id: id, pages: pages };
 }
 /* עדכון עלון (8.99.468): העלון החדש כבר "פורסם" — קריאה חוזרת מוצאת אותו, ורק אז
@@ -7443,6 +7484,53 @@ function aldlRepAfter_(id, rep) {
     }
   });
   return n > 0;
+}
+/* אחרי שהעלון `id` פורסם ונמצא בקריאה חוזרת: עלון קודם מאותו סוג על אותה מסכת ואותו דף
+   עובר ל"הוחלף" — כפילות מעדכנת גרסה ולא יוצרת עלון נוסף (8.99.749). `extra(o)` — עוד
+   שורות של אותו קובץ (הסנכרון). מחזיר כמה הוחלפו, או -1 כשהחדש לא נמצא. */
+function aldlSupersede_(id, extra) {
+  SpreadsheetApp.flush();
+  var M = aldlMeta_(), me = null, n = 0, col = ALDL_COLS_.indexOf('מצב') + 1;
+  M.rows.forEach(function (o) { if (o['מזהה'] === id && o['מצב'] === 'פורסם') me = o; });
+  if (!me) return -1;
+  var ty = aldlTy_(me['סוג']), key = me['מסכת'] && me['דף'] && !me['טיפול'] ? me['מסכת'] + '|' + aldlDafK_(me['דף']) : '';
+  M.rows.forEach(function (o, i) {
+    if (o['מזהה'] === id || (o['מצב'] !== 'פורסם' && o['מצב'] !== 'ממתין')) return;
+    var same = key && ty && o['מצב'] === 'פורסם' && !o['טיפול'] && aldlTy_(o['סוג']) === ty &&
+               o['מסכת'] + '|' + aldlDafK_(o['דף']) === key;
+    if (same || (extra && extra(o))) { M.sh.getRange(i + 2, col).setNumberFormat('@').setValue('הוחלף'); n++; }
+  });
+  return n;
+}
+/* ?alon=cls&id=&ty= — סיווג (ממתין → פורסם, או סוג אחר לעלון שפורסם).
+   ?alon=hide&id=&on=1|0 — הסתרה / החזרה. רק בסיסמה; הניהול מאמת בקריאה חוזרת. */
+function aldlSet_(P, op) {
+  var id = aldlId_(P.id), M = aldlMeta_(), hit = -1;
+  M.rows.forEach(function (o, i) { if (o['מזהה'] === id && o['מצב'] !== 'הוחלף' && o['מצב'] !== 'שגיאה') hit = i; });
+  if (hit < 0) return { status: 'none', message: 'העלון לא נמצא' };
+  var o = M.rows[hit], r = hit + 2, stC = ALDL_COLS_.indexOf('מצב') + 1;
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) return { status: 'error', message: 'השרת עסוק — נסו שוב' };
+  try {
+    if (op === 'cls') {
+      var ty = aldlTy_(P.ty);
+      if (!ty) return { status: 'error', message: 'סוג לא מוכר' };
+      if (o['מצב'] === 'מוסתר') return { status: 'error', message: 'העלון מוסתר' };
+      M.sh.getRange(r, ALDL_COLS_.indexOf('סוג') + 1).setNumberFormat('@').setValue(ty);
+      if (o['מצב'] === 'ממתין') {
+        M.sh.getRange(r, stC).setNumberFormat('@').setValue('פורסם');
+        M.sh.getRange(r, ALDL_COLS_.indexOf('פורסם') + 1).setNumberFormat('@').setValue(aldlNow_());
+        M.sh.getRange(r, ALDL_COLS_.indexOf('סיבה') + 1).setNumberFormat('@').setValue('');
+      }
+      aldlSupersede_(id);
+    } else {
+      var on = String(P.on) !== '0';
+      if (on && o['מצב'] === 'פורסם') M.sh.getRange(r, stC).setNumberFormat('@').setValue('מוסתר');
+      else if (!on && o['מצב'] === 'מוסתר') M.sh.getRange(r, stC).setNumberFormat('@').setValue('פורסם');
+    }
+  } finally { lock.releaseLock(); }
+  try { CacheService.getScriptCache().remove('aldl:list2'); } catch (x) {}
+  return { status: 'ok', id: id };
 }
 /* מזהה קובץ דרייב מקישור ("/d/<id>/", "id=<id>") או מזהה חשוף. */
 function aldlFid_(v) {
@@ -7495,7 +7583,7 @@ function aldlDAdd_(P) {
     id = 'D' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, fid + '|' + ver + '|' + Date.now()))
            .replace(/[^0-9A-Za-z]/g, '').slice(0, 14);
   }
-  var res = aldlPut_({ id: id, mas: mas, daf: daf, title: title, name: name, rep: P.rep,
+  var res = aldlPut_({ id: id, mas: mas, daf: daf, title: title, name: name, rep: P.rep, ty: P.ty,
                        data: Utilities.base64Encode(bytes) });
   if (res && res.status === 'ok') {
     /* המקור — כדי שהסנכרון מ"לפרסום" לא ייצור כפילות אם הקובץ יועבר לשם. */
@@ -7518,11 +7606,12 @@ function aldlDafN_(d) {
   return n;
 }
 function aldlPub_() {
-  var C = CacheService.getScriptCache(), hit = C.get('aldl:list');
+  var C = CacheService.getScriptCache(), hit = C.get('aldl:list2');
   if (hit) { try { return JSON.parse(hit); } catch (x) {} }
-  var out = aldlMeta_().rows.filter(function (o) { return o['מצב'] === 'פורסם'; }).map(function (o) {
-    return { id: o['מזהה'], mas: o['מסכת'], daf: o['דף'], t: o['כותרת'],
-             pg: +o['עמודים'] || 0, sz: +o['גודל'] || 0, at: o['פורסם'] };
+  /* רק מה שפורסם ויש לו סוג (8.99.749) — "דורש סיווג" אינו מוצג עד שמסווגים בניהול. */
+  var out = aldlMeta_().rows.filter(function (o) { return o['מצב'] === 'פורסם' && aldlTy_(o['סוג']); }).map(function (o) {
+    return { id: o['מזהה'], mas: o['טיפול'] ? '' : o['מסכת'], daf: o['טיפול'] ? '' : o['דף'], t: o['כותרת'],
+             pg: +o['עמודים'] || 0, sz: +o['גודל'] || 0, at: o['פורסם'], ty: aldlTy_(o['סוג']) };
   });
   /* סדר הלימוד, החדש למעלה (8.99.626): לפי הדף — שתי המסכתות באותו דף באותו שבוע —
      ובאותו דף לפי מועד הפרסום. העלאה מרוכזת של כמה עלונים לא מבלבלת את הסדר. */
@@ -7531,7 +7620,7 @@ function aldlPub_() {
     if (da !== db) return db - da;
     return a.at < b.at ? 1 : a.at > b.at ? -1 : 0;
   });
-  try { C.put('aldl:list', JSON.stringify(out), 600); } catch (x) {}
+  try { C.put('aldl:list2', JSON.stringify(out), 600); } catch (x) {}
   return out;
 }
 /* ?alon=list|get|adm|dadd
@@ -7548,12 +7637,23 @@ function aldlRoute_(e) {
       return { id: o['מזהה'], mas: o['מסכת'], daf: o['דף'], t: o['כותרת'], f: o['קובץ'],
                pg: +o['עמודים'] || 0, sz: +o['גודל'] || 0, st: o['מצב'], why: o['סיבה'],
                c: o['נוצר'], at: o['פורסם'], pub: o['מצב'] === 'פורסם', bad: o['מצב'] === 'שגיאה',
-               rep: o['מצב'] === 'הוחלף', drv: !!o['מקור'] };
+               rep: o['מצב'] === 'הוחלף', drv: !!o['מקור'], ty: aldlTy_(o['סוג']), fx: o['טיפול'],
+               pend: o['מצב'] === 'ממתין', hid: o['מצב'] === 'מוסתר' };
     }), drv: aldlDrvSt_(true) };
   }
   if (op === 'dadd') {
     if (!isAdm) return { status: 'denied', message: 'דורש את סיסמת הסקריפט' };
     return aldlDAdd_(P);
+  }
+  if (op === 'cls' || op === 'hide') {
+    if (!isAdm) return { status: 'denied', message: 'דורש את סיסמת הסקריפט' };
+    return aldlSet_(P, op);
+  }
+  /* סבב קליטה עכשיו — לבדיקה החיה אחרי הפריסה (עם הסיסמה מהסודות). */
+  if (op === 'dsync') {
+    if (!isAdm) return { status: 'denied', message: 'דורש את סיסמת הסקריפט' };
+    var sy = aldlDrvSync_();
+    return { status: 'ok', sync: sy, drv: aldlDrvSt_(true) };
   }
   if (op === 'dstat') return aldlDrvSt_(false);
   if (op === 'list') return { status: 'ok', rows: aldlPub_() };
@@ -7613,7 +7713,7 @@ function aldlDrvSt_(full) {
   if (!o) return full ? { none: true } : { status: 'ok', none: true };
   if (full) return o;
   return { status: 'ok', ok: !!o.ok, at: o.at || '', n: o.n || 0, add: o.add || 0, rep: o.rep || 0,
-           err: o.err || 0, code: o.code || '' };
+           err: o.err || 0, pend: o.pend || 0, fix: o.fix || 0, via: o.via || '', code: o.code || '' };
 }
 function aldlDrvEnsure_() {
   var P = PropertiesService.getScriptProperties();
@@ -7645,23 +7745,34 @@ function aldlDrvMas_(nm, dirName) {
 /* כל ה-PDF בתיקייה ובתתי-התיקיות (עומק 2). זורק כשאין גישה לתיקייה עצמה. */
 function aldlDrvList_(root) {
   var out = [];
-  var walk = function (dir, depth, dirName) {
+  var walk = function (dir, depth, dirName, path) {
     var fi = dir.getFiles();
     while (fi.hasNext()) {
       var f = fi.next();
       if (f.getMimeType() !== 'application/pdf' || f.isTrashed()) continue;
-      out.push({ f: f, dir: dirName });
+      out.push({ f: f, dir: dirName, path: path });
     }
     if (depth >= 2) return;
     var di = dir.getFolders();
     while (di.hasNext()) {
       var d = di.next();
       if (d.isTrashed()) continue;
-      walk(d, depth + 1, String(d.getName() || '').trim());
+      var dn = String(d.getName() || '').trim();
+      walk(d, depth + 1, dn, path.concat([dn]));
     }
   };
-  walk(root, 0, '');
+  var path = [];
+  walk(root, 0, '', path);
   return out;
+}
+/* הנתיב בתוך "לפרסום" → סוג (תיקיית "עלון לשבת" / "חוברת מלאה") ומסכת (תיקייה אחרת, אם יש). */
+function aldlPathInfo_(path) {
+  var ty = '', mas = '';
+  (path || []).forEach(function (p) {
+    var t = aldlTyDir_(p);
+    if (t) { if (!ty) ty = t; } else if (p) mas = p;
+  });
+  return { ty: ty, mas: mas };
 }
 /* ---- שתי דרכים לקרוא את "לפרסום" (8.99.626 · SCRIPT_VERSION 291) ----
    1. DriveApp — כשה-Drive API פעיל בפרויקט הגוגל של הסקריפט.
@@ -7699,17 +7810,18 @@ function aldlPubFolder_(id) {
 }
 function aldlPubList_(rootId) {
   var out = [];
-  var walk = function (id, depth, dirName) {
+  var walk = function (id, depth, dirName, path) {
     aldlPubFolder_(id).forEach(function (e) {
       if (e.dir) {
-        if (depth < 2) { try { walk(e.id, depth + 1, e.name); } catch (x) {} }
+        if (depth < 2) { try { walk(e.id, depth + 1, e.name, path.concat([e.name])); } catch (x) {} }
         return;
       }
       if (!/\.pdf$/i.test(e.name)) return;
-      out.push({ id: e.id, name: e.name, dir: dirName, stamp: e.name + '|' + e.mod, pub: true });
+      /* הנתיב בחותמת — קובץ שהועבר לתיקיית סוג נבדק שוב. */
+      out.push({ id: e.id, name: e.name, dir: dirName, path: path, stamp: path.join('/') + '|' + e.name + '|' + e.mod, pub: true });
     });
   };
-  walk(rootId, 0, '');
+  walk(rootId, 0, '', []);
   return out;
 }
 function aldlMd5_(bytes) {
@@ -7731,7 +7843,7 @@ function aldlDrvSync_() {
       root.getName();
       files = aldlDrvList_(root).map(function (x) {
         var f = x.f;
-        return { id: f.getId(), name: String(f.getName() || ''), dir: x.dir, size: f.getSize(),
+        return { id: f.getId(), name: String(f.getName() || ''), dir: x.dir, path: x.path, size: f.getSize(),
                  ver: String(f.getLastUpdated().getTime()) + ':' + String(f.getSize()),
                  bytes: function () { return f.getBlob().getBytes(); } };
       });
@@ -7761,7 +7873,29 @@ function aldlDrvSync_() {
       if (!o['מקור']) return;
       (bySrc[o['מקור']] = bySrc[o['מקור']] || []).push({ o: o, r: i + 2 });
     });
-    var seenSt = function (h) { return h.o['מצב'] === 'פורסם' || h.o['מצב'] === 'שגיאה' || h.o['מצב'] === 'הוחלף'; };
+    var seenSt = function (h) {
+      var v = h.o['מצב'];
+      return v === 'פורסם' || v === 'שגיאה' || v === 'הוחלף' || v === 'ממתין' || v === 'מוסתר';
+    };
+    /* אותו קובץ באותה גרסה, שהועבר עכשיו לתיקיית סוג (או לסוג אחר): הסוג מתעדכן,
+       ו"ממתין" מתפרסם — בלי לשמור את הקובץ שוב. */
+    var tyMove = function (had, ty) {
+      if (!ty) return;
+      had.forEach(function (h) {
+        var v = h.o['מצב'];
+        if ((v !== 'ממתין' && v !== 'פורסם') || aldlTy_(h.o['סוג']) === ty) return;
+        M.sh.getRange(h.r, ALDL_COLS_.indexOf('סוג') + 1).setNumberFormat('@').setValue(ty);
+        h.o['סוג'] = ty;
+        if (v === 'ממתין') {
+          M.sh.getRange(h.r, ALDL_COLS_.indexOf('מצב') + 1).setNumberFormat('@').setValue('פורסם');
+          M.sh.getRange(h.r, ALDL_COLS_.indexOf('פורסם') + 1).setNumberFormat('@').setValue(aldlNow_());
+          M.sh.getRange(h.r, ALDL_COLS_.indexOf('סיבה') + 1).setNumberFormat('@').setValue('');
+          h.o['מצב'] = 'פורסם';
+        }
+        aldlSupersede_(h.o['מזהה']);
+        st.cls = (st.cls || 0) + 1;
+      });
+    };
     /* גרסה שנרשמה בדרך האחרת — לפי התוכן/הגודל, בלי פרסום מחדש: רק עדכון "גרסת מקור". */
     var verCol = ALDL_COLS_.indexOf('גרסת מקור') + 1;
     for (var k = 0; k < files.length; k++) {
@@ -7769,15 +7903,17 @@ function aldlDrvSync_() {
       if (Date.now() - t0 > 240000) { st.skip = files.length - k; break; }
       var x = files[k], fid = x.id, nm = x.name;
       var had = bySrc[fid] || [], same = false, bytes = null;
+      var pinfo = aldlPathInfo_(x.path);
       if (!x.pub) {
         had.forEach(function (h) { if (h.o['גרסת מקור'] === x.ver && seenSt(h)) same = true; });
-        if (same) continue;
+        if (same) { tyMove(had, pinfo.ty); continue; }
         var pubRow = null;
         had.forEach(function (h) { if (/^pub:/.test(h.o['גרסת מקור']) && h.o['מצב'] === 'פורסם') pubRow = h; });
         if (pubRow) {
           try { bytes = x.bytes(); } catch (de0) { st.err++; st.lastWhy = 'הורדה נכשלה: ' + String(de0 && de0.message || de0).slice(0, 160); continue; }
           if ('pub:' + aldlMd5_(bytes) === pubRow.o['גרסת מקור']) {
             try { M.sh.getRange(pubRow.r, verCol).setNumberFormat('@').setValue(x.ver); } catch (we) {}
+            tyMove(had, pinfo.ty);
             continue;
           }
         }
@@ -7797,17 +7933,21 @@ function aldlDrvSync_() {
           if (seenSt(h) && (v === x.ver || (!/^pub:/.test(v) && v.split(':')[1] === String(bytes.length)))) same = true;
         });
         stamps[fid] = [x.stamp, Date.now()]; stampsDirty = true;
-        if (same) continue;
+        if (same) { tyMove(had, pinfo.ty); continue; }
       }
       var base = nm.replace(/\.pdf$/i, '').trim();
-      var mas = aldlDrvMas_(base, x.dir), daf = aldlDrvDaf_(base);
+      var mas = aldlDrvMas_(base, pinfo.mas), daf = aldlDrvDaf_(base);
+      /* הסוג — מתיקיית הסוג; אין — של הגרסה הקודמת של אותו קובץ; אין — "ממתין" (דורש סיווג). */
+      var ty = pinfo.ty;
+      if (!ty) had.forEach(function (h) { if ((h.o['מצב'] === 'פורסם' || h.o['מצב'] === 'מוסתר') && aldlTy_(h.o['סוג'])) ty = aldlTy_(h.o['סוג']); });
+      var fix = !mas || !daf ? 'לא זוהו מסכת ודף משם הקובץ' : '';
       var id = 'D' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, fid + '|' + x.ver))
                  .replace(/[^0-9A-Za-z]/g, '').slice(0, 14);
       var row = { 'מזהה': id, 'מסכת': mas, 'דף': daf, 'כותרת': base.slice(0, 200), 'קובץ': nm.slice(0, 120),
-                  'נוצר': aldlNow_(), 'מקור': fid, 'גרסת מקור': x.ver };
+                  'נוצר': aldlNow_(), 'מקור': fid, 'גרסת מקור': x.ver, 'סוג': ty, 'טיפול': fix };
       var why = '', data = '', size = 0, pages = 0;
-      if (!mas || !daf) why = 'לא זוהו מסכת ודף משם הקובץ או מהתיקייה';
-      else if ((x.size || 0) > ALDL_MAX_) why = 'הקובץ גדול מ-20MB';
+      /* שם שלא זוהה — העלון נקלט בכל זאת, עם השם הגולמי, ומסומן "דורש טיפול" (8.99.749). */
+      if ((x.size || 0) > ALDL_MAX_) why = 'הקובץ גדול מ-20MB';
       if (!why) {
         try {
           if (!bytes) bytes = x.bytes();
@@ -7842,24 +7982,31 @@ function aldlDrvSync_() {
         }
         row['עמודים'] = pages ? String(pages) : '';
         row['גודל'] = String(size);
-        row['מצב'] = 'פורסם';
+        row['מצב'] = ty ? 'פורסם' : 'ממתין';
+        if (!ty) row['סיבה'] = 'דורש סיווג';
         row['פורסם'] = aldlNow_();
         aldlRow_(M.sh, row);
         SpreadsheetApp.flush();
-        /* קריאה חוזרת: השורה החדשה קיימת ו"פורסם" — ורק אז הקודמת יורדת. */
+        /* קריאה חוזרת: השורה החדשה קיימת — ורק אז הקודמת יורדת. */
         var M2 = aldlMeta_(), okNew = false;
-        M2.rows.forEach(function (o) { if (o['מזהה'] === id && o['מצב'] === 'פורסם') okNew = true; });
+        M2.rows.forEach(function (o) { if (o['מזהה'] === id && o['מצב'] === row['מצב']) okNew = true; });
         if (!okNew) { st.err++; st.lastWhy = 'השורה החדשה לא נמצאה בקריאה חוזרת'; if (x.pub) delete stamps[fid]; continue; }
+        /* אותו קובץ בדרייב — או קובץ חדש באותו שם, כשהקודם כבר אינו בתיקייה. */
+        var mine = function (o) {
+          return o['מקור'] === fid || (o['מקור'] && !live[o['מקור']] && o['כותרת'] === row['כותרת']);
+        };
         var replaced = 0;
-        M2.rows.forEach(function (o, i) {
-          /* אותו קובץ בדרייב — או קובץ חדש באותו שם, כשהקודם כבר אינו בתיקייה. */
-          var mine = o['מקור'] === fid ||
-                     (o['מקור'] && !live[o['מקור']] && o['כותרת'] === row['כותרת']);
-          if (mine && o['מזהה'] !== id && o['מצב'] === 'פורסם') {
-            M2.sh.getRange(i + 2, ALDL_COLS_.indexOf('מצב') + 1).setNumberFormat('@').setValue('הוחלף');
-            replaced++;
-          }
-        });
+        if (ty) replaced = Math.max(0, aldlSupersede_(id, mine));
+        else {
+          M2.rows.forEach(function (o, i) {
+            if (mine(o) && o['מזהה'] !== id && o['מצב'] === 'ממתין') {
+              M2.sh.getRange(i + 2, ALDL_COLS_.indexOf('מצב') + 1).setNumberFormat('@').setValue('הוחלף');
+              replaced++;
+            }
+          });
+          st.pend = (st.pend || 0) + 1;
+        }
+        if (fix) st.fix = (st.fix || 0) + 1;
         if (replaced) st.rep++; else st.add++;
       } finally { lock.releaseLock(); }
     }
@@ -7868,7 +8015,7 @@ function aldlDrvSync_() {
       Object.keys(stamps).forEach(function (f) { if (live[f]) keep[f] = stamps[f]; });
       try { PS.setProperty(ALDL_PUB_STAMP_KEY_, JSON.stringify(keep)); } catch (xs) {}
     }
-    if (st.add || st.rep || st.err) { try { C.remove('aldl:list'); } catch (x2) {} }
+    if (st.add || st.rep || st.err || st.cls) { try { C.remove('aldl:list2'); } catch (x2) {} }
     st.ok = true;
     if (st.lastWhy) { st.why = st.lastWhy; }
     delete st.lastWhy;
@@ -11715,6 +11862,272 @@ function parLpush_(Q) {
   return r;
 }
 
+/* ============================================================
+   ניהול ← התלמידים ← הודעות להורים (8.99.741, ?parstat=pmg).
+   ============================================================
+   הודעה אישית לכל הורה, עם שמו ושם הבן — ואחיאסף שולח אותה בעצמו
+   בוואטסאפ (wa.me), שורה-שורה. השרת לא שולח כלום; הוא רק אומר למי,
+   וזוכר מה כבר נשלח.
+
+   הקהל: כל הורה שלמד עם בנו לפחות פעם — שורה ב"זוגות" (לא בדיקה):
+   ההורה סימן, או הבן סימן "למדנו יחד" וההורה לא דחה ("אושר" = "לא").
+   ההורה והבן — כמו בהגרלה (pairWho_); הורה שלא נרשם — לפי הטלפון
+   שהבן מסר, והשם — "שם השותף" בשורה או "שם ההורה" בהרשמה של הבן.
+   רק הבנים שלמד איתם, ולא כל הבנים.
+
+   המפתח של הורה — 'ph:' + הטלפון (phKey_), ובלי טלפון — 'id:' + המזהה:
+   כך הורה שנרשם אחרי שנשלחה לו הודעה נשאר "נשלח".
+
+   היומן (PMG_TAB_, בגיליון הפרטי) — שורה לכל פעולה, והאחרונה קובעת:
+     נשלח / בוטל — לפי הורה · שם בן — השם שהושלם ביד · נוסח — שם + טקסט.
+     L: [מפתח, שם פרטי, שם מלא, טלפון, ישיבה, קוד ישיבה, [שמות הבנים], מתי למד (ms),
+         יש התראות (1/0 — אחד המכשירים של ההורה רשום ב"התראות" עם מנוי; 8.99.742)]
+     S: { מפתח: [מתי נשלח (ms, 0 — לא), שם בן שהושלם] } · T: [[שם, טקסט]] */
+var PMG_TAB_ = 'הודעות להורים - יומן';
+function pmgList_(withIds) {
+  try { pairAuto_(); } catch (eA) {}
+  var P = rafPpl_(), ppl = P.ppl, cn = parCanon_(P), kids = pairKids_(ppl), byPh = {}, M = {};
+  Object.keys(ppl).forEach(function (id) {
+    var p = ppl[id], c = cn(id);
+    if (p.role !== 'הורה' || p.test || !c || !ppl[c] || ppl[c].role !== 'הורה') return;
+    var k = phKey_(p.phone);
+    if (k && !byPh[k]) byPh[k] = c;
+  });
+  var sh = sheet_('זוגות');
+  if (sh && sh.getLastRow() > 1) {
+    var v = sh.getDataRange().getDisplayValues(), ms = pairMs_(sh, v), gx = {};
+    for (var h = 0; h < v[0].length; h++) gx[String(v[0][h]).trim()] = h;
+    var cc = function (rw, k) { return gx[k] === undefined ? '' : String(rw[gx[k]] || '').trim(); };
+    for (var j = 1; j < v.length; j++) {
+      var r = v[j];
+      if (!cc(r, 'מזהה') || cc(r, 'בדיקה') === 'כן' || cc(r, 'אושר') === 'לא') continue;
+      var W = pairWho_(P, kids, cc, r);
+      if (!W || !ppl[W.kid] || ppl[W.kid].test || ppl[W.kid].role === 'הורה') continue;
+      var pc = W.par || (W.dad && W.dad !== '?' ? byPh[W.dad] || '' : '');
+      var pp = pc ? ppl[pc] : null;
+      var ph = pp ? phKey_(pp.phone) : W.dad && W.dad !== '?' ? W.dad : '';
+      var key = ph ? 'ph:' + ph : pc ? 'id:' + pc : '';
+      if (!key) continue;
+      var m = M[key];
+      if (!m) {
+        var kp = ppl[W.kid], nm = pp ? ((pp.name || '') + ' ' + (pp.last || '')).trim() : '';
+        if (!nm && cc(r, 'דיווח') !== 'ההורה') nm = cc(r, 'שם השותף') || kp.parFirst || '';
+        m = M[key] = { nm: nm, first: pp ? pp.name || '' : '', ph: pp ? pp.phone || '' : ph, pc: pc,
+                       inst: (pp && pp.inst) || kp.inst || '', code: (pp && pp.code) || kp.code || '', k: [], at: 0,
+                       /* שם המשפחה (8.99.744) — של ההורה, ובלעדיו של הבן. */
+                       last: String((pp && pp.last) || kp.last || '').trim() };
+        if (!m.first) m.first = String(nm).split(/\s+/)[0] || '';
+      }
+      if (!m.pc && pc) m.pc = pc;
+      if (!m.last && ppl[W.kid].last) m.last = String(ppl[W.kid].last).trim();
+      if (m.k.indexOf(W.kid) < 0) m.k.push(W.kid);
+      if (ms[j] > m.at) m.at = ms[j];
+    }
+  }
+  /* מנוי פעיל — כל המזהים של ההורה, כולל מכשירים שנבלעו (כמו parLpush_). */
+  var subs = rafSubIds_() || {}, idsOf = {};
+  Object.keys(ppl).forEach(function (x) {
+    var c0 = cn(x);
+    if (c0) (idsOf[c0] = idsOf[c0] || []).push(x);
+    if (c0 && ppl[x].ids) ppl[x].ids.forEach(function (y) { idsOf[c0].push(y); });
+  });
+  var L = Object.keys(M).map(function (key) {
+    var m = M[key], K = [];
+    var mine = m.pc ? (idsOf[m.pc] || []).concat([m.pc]).filter(function (x, i, a) { return x && a.indexOf(x) === i; }) : [];
+    var on = mine.some(function (x) { return subs[x]; }) ? 1 : 0;
+    m.k.forEach(function (id) {
+      var n = String(ppl[id].name || '').trim();
+      if (n && K.indexOf(n) < 0) K.push(n);
+    });
+    var row = [key, m.first, m.nm, m.ph, m.inst, m.code, K, m.at, on];
+    /* פנימי בלבד (pmgPush_) — כל המזהים של ההורה. לא יוצא ללקוח. */
+    if (withIds) row.push(mine, m.last);
+    return row;
+  });
+  var o = pmgLog_();
+  return { status: 'ok', L: L, S: o.S, T: o.T };
+}
+/* היומן: מה נשלח, שמות בנים שהושלמו, והנוסחים השמורים. כישלון קריאה — זורק. */
+function pmgLog_() {
+  var sh = sheet_(PMG_TAB_), S = {}, T = {}, ord = [];
+  if (sh.getLastRow() < 2) return { S: S, T: [] };
+  var v = sh.getDataRange().getValues(), ix = {};
+  for (var h = 0; h < v[0].length; h++) ix[String(v[0][h]).trim()] = h;
+  var c = function (rw, k) { return ix[k] === undefined ? '' : rw[ix[k]]; };
+  for (var i = 1; i < v.length; i++) {
+    var r = v[i], a = String(c(r, 'פעולה') || '').trim(), k = String(c(r, 'הורה') || '').trim();
+    var d = c(r, 'תאריך'), at = d instanceof Date ? d.getTime() : Date.parse(String(d || '')) || 0;
+    if (a === 'נוסח') {
+      var tn = String(c(r, 'נוסח') || '').trim();
+      if (!tn) continue;
+      T[tn] = String(c(r, 'טקסט') || '');
+      if (ord.indexOf(tn) >= 0) ord.splice(ord.indexOf(tn), 1);
+      ord.push(tn);
+      continue;
+    }
+    if (!k) continue;
+    var s = S[k] = S[k] || [0, ''];
+    if (a === 'נשלח') s[0] = at || 1;
+    else if (a === 'בוטל') s[0] = 0;
+    else if (a === 'שם בן') s[1] = String(c(r, 'טקסט') || '').trim();
+  }
+  return { S: S, T: ord.filter(function (n) { return T[n]; }).map(function (n) { return [n, T[n]]; }) };
+}
+/* כתיבה ליומן (?parstat=pmgw): a = sent | undo | kid | tpl. מחזיר את היומן
+   כפי שנקרא **אחרי** הכתיבה — הלקוח רואה את מה שבאמת נשמר. */
+function pmgWrite_(Q) {
+  var a = String(Q.a || ''), k = String(Q.k || '').trim();
+  var A = { sent: 'נשלח', undo: 'בוטל', kid: 'שם בן', tpl: 'נוסח' }[a];
+  if (!A) return { status: 'error', message: 'פעולה לא מוכרת' };
+  if (a !== 'tpl' && !/^(ph|id):[\w:.\-]{1,60}$/.test(k)) return { status: 'error', message: 'חסר הורה' };
+  var tn = String(Q.tn || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 60);
+  if (a === 'tpl' && !tn) return { status: 'error', message: 'חסר שם לנוסח' };
+  appendCols_(PMG_TAB_, [['פעולה', A], ['הורה', a === 'tpl' ? '' : k],
+    ['שם', String(Q.n || '').trim().slice(0, 80)], ['נוסח', tn],
+    ['טקסט', a === 'kid' || a === 'tpl' ? String(Q.t || '').slice(0, 2000) : ''],
+    ['גרסה', String(Q.v || '').slice(0, 20)]]);
+  SpreadsheetApp.flush();
+  var o = pmgLog_();
+  return { status: 'ok', S: o.S, T: o.T };
+}
+
+/* ============================================================
+   ההתראה האישית להורים עם התראות (8.99.743, ?parstat=pmgpush).
+   ============================================================
+   לכל הורה שיש לו מנוי פעיל (pmgList_ x[8]) — התראה קצרה (כותרת + תוכן),
+   ובלחיצה עליה — הנוסח המלא, דרך "תיבה" (inbox.js), עם שמו ושם הבן.
+   **הפוש הקיים (push-send.js, ghFire_) לא משתנה ולא משמש כאן**: מסלול
+   נפרד — שורה לכל הורה בלשונית PMG_JOB_, ו-tools/pmg-send.js (pmg-send.yml)
+   שולח לכל מכשיר של ההורה את מה שבשורה שלו, פעם אחת (S.once).
+     Q: t כותרת · b תוכן · f הנוסח המלא · tp הסימן לשם ההורה · tk סימני הבן
+        ('|') · kw "בנך" · and "ו" · dry=1 — רק להראות · rq — מזהה הלחיצה.
+   בלי שם הורה — הסימן יורד עם הפסיק שלידו ("חנוכה שמח, {שם}!" → "חנוכה
+   שמח!"). אותו נוסח בדיוק (כותרת+תוכן+מלא) נשלח פעם אחת בלבד.
+     dry: { n, M: [[שם, כותרת, תוכן, מלא]], sent: מתי נשלח הנוסח הזה (ms, 0 — לא) } */
+var PMG_JOB_ = 'הודעות להורים - התראות';
+function pmgFill_(txt, tp, tk, first, kid, F) {
+  var out = String(txt);
+  /* שם המשפחה (8.99.744): F = { tok, phrase, none, last }. בלי שם משפחה — כל הצירוף
+     ("משפחת {שם המשפחה} היקרה") מתחלף ב"הורים יקרים". */
+  if (F && F.tok) {
+    if (!F.last && F.phrase) out = out.split(F.phrase).join(F.none);
+    out = out.split(F.tok).join(F.last || '');
+  }
+  tk.forEach(function (k) { out = out.split(k).join(kid); });
+  if (!first) {
+    out = out.split(', ' + tp).join('').split(',' + tp).join('')
+             .split(tp + ', ').join('').split(tp + ',').join('').split(tp + ' ').join('');
+  }
+  return out.split(tp).join(first || '').replace(/^\s+/, '');
+}
+function pmgHash_(t) {
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, String(t), Utilities.Charset.UTF_8)
+    .map(function (b) { return ((b + 256) % 256).toString(16).replace(/^(.)$/, '0$1'); }).join('').slice(0, 16);
+}
+/* מתי נשלח הנוסח הזה (לפי הטביעה), 0 — לא נשלח. */
+function pmgSentAt_(hash) {
+  var sh = sheet_(PMG_JOB_);
+  if (sh.getLastRow() < 2) return 0;
+  var v = sh.getDataRange().getValues(), ix = {};
+  for (var h = 0; h < v[0].length; h++) ix[String(v[0][h]).trim()] = h;
+  if (ix['טביעה'] === undefined) return 0;
+  for (var i = 1; i < v.length; i++) {
+    if (String(v[i][ix['טביעה']]) !== hash) continue;
+    var d = v[i][ix['תאריך']];
+    return d instanceof Date ? d.getTime() : Date.parse(String(d || '')) || 1;
+  }
+  return 0;
+}
+/* הרבה שורות בכתיבה אחת — כמו appendCols_ (תאריך ראשון, cell_), בלי לקרוא כותרות לכל שורה. */
+function pmgAppend_(tab, list) {
+  if (!list.length) return;
+  var sh = sheet_(tab), head = headers_(sh), at = new Date(), di = idx_(sh, head, 'תאריך');
+  var rows = list.map(function (cols) {
+    var row = [];
+    put_(row, di, at);
+    cols.forEach(function (c) { put_(row, idx_(sh, head, String(c[0])), cell_(c[1])); });
+    return row;
+  });
+  var w = head.length;
+  rows.forEach(function (r) { while (r.length < w) r.push(''); });
+  sh.getRange(sh.getLastRow() + 1, 1, rows.length, w).setValues(rows);
+}
+function pmgPushOnce_(Q) {
+  var rq = String(Q.rq || '');
+  if (Q.dry || !/^[A-Za-z0-9_\-]{6,40}$/.test(rq)) return pmgPush_(Q);
+  var rc = CacheService.getScriptCache(), rk = 'pmgrq:' + rq, had = rc.get(rk);
+  if (had) { var o = { status: 'ok' }; try { o = JSON.parse(had); } catch (x) {} o.dup = 1; return o; }
+  rc.put(rk, '{"status":"ok"}', 1800);
+  var out = pmgPush_(Q);
+  try { rc.put(rk, JSON.stringify(out), 1800); } catch (x2) {}
+  return out;
+}
+function pmgPush_(Q) {
+  var cut = function (v, n) { return String(v || '').replace(/\r/g, '').trim().slice(0, n); };
+  var t = cut(Q.t, 120), b = cut(Q.b, 300), f = cut(Q.f, 2000), tp = cut(Q.tp, 20), kw = cut(Q.kw, 30), and = cut(Q.and, 5);
+  var F0 = { tok: cut(Q.tf, 30), phrase: cut(Q.ff, 80), none: cut(Q.fb, 80) };
+  var tk = String(Q.tk || '').split('|').map(function (x) { return x.trim(); }).filter(function (x) { return !!x; });
+  if (!t || !b || !f || !tp || !tk.length || !kw) return { status: 'error', message: 'חסר נוסח' };
+  var R = pmgList_(1), L = R.L.filter(function (x) { return x[8] && x[9] && x[9].length; });
+  var M = L.map(function (x) {
+    var K = x[6] || [], kid = K.length < 2 ? K[0] || '' : K.slice(0, -1).join(', ') + ' ' + and + K[K.length - 1];
+    if (!kid && R.S[x[0]] && R.S[x[0]][1]) kid = R.S[x[0]][1];
+    kid = kid || kw;
+    var F = { tok: F0.tok, phrase: F0.phrase, none: F0.none, last: x[10] || '' };
+    return [x[0], x[2] || x[1] || '', pmgFill_(t, tp, tk, x[1], kid, F), pmgFill_(b, tp, tk, x[1], kid, F),
+            pmgFill_(f, tp, tk, x[1], kid, F), x[9]];
+  });
+  var hash = pmgHash_(t + '\n' + b + '\n' + f), sent = pmgSentAt_(hash);
+  if (Q.dry) return { status: 'ok', n: M.length, sent: sent, M: M.map(function (m) { return [m[1], m[2], m[3], m[4]]; }) };
+  if (sent) return { status: 'error', sent: sent, message: 'ההתראה הזו כבר נשלחה' };
+  if (!M.length) return { status: 'empty', n: 0 };
+  var tok = prop_('GH_TOKEN', ''), repo = prop_('GH_REPO', '');
+  if (!tok || !repo) return { status: 'error', message: 'לא הוגדרו GH_TOKEN/GH_REPO במאפייני הסקריפט' };
+  var mid = 'pmg' + Date.now().toString(36), sid = 's' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
+  pmgAppend_(PMG_JOB_, M.map(function (m) {
+    return [['מזהה הודעה', mid], ['טביעה', hash], ['הורה', m[0]], ['שם', m[1]], ['מזהים', m[5].join(',')],
+            ['כותרת', m[2]], ['תוכן', m[3]], ['הטקסט המלא', m[4]]];
+  }));
+  SpreadsheetApp.flush();
+  var res0;
+  try {
+    var res = UrlFetchApp.fetch(GH_API + repo + '/dispatches', {
+      method: 'post', contentType: 'application/json',
+      headers: { Authorization: 'Bearer ' + tok, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
+      payload: JSON.stringify({ event_type: 'pmg-push', client_payload: { mid: mid, sid: sid } }),
+      muteHttpExceptions: true });
+    var code = res.getResponseCode();
+    res0 = code === 204 ? { status: 'ok' } : { status: 'error', message: 'GitHub החזיר ' + code };
+  } catch (err) { res0 = { status: 'error', message: String(err) }; }
+  /* ביומן ההודעות, כמו כל שליחה — והדיווח מההרצה (?sayDone=) מעדכן אותה ומתריע. */
+  try {
+    appendCols_('הודעות', [['מי', 'רכז'], ['ישיבה', 'כולם'], ['למי', String(Q.to || '').replace(/[\r\n]+/g, ' ').replace('{n}', String(M.length)).slice(0, 160)],
+      ['כותרת', t], ['הטקסט', b], ['מזהה שליחה', sid], ['מזהה הודעה', mid],
+      ['תוצאה', res0.status === 'ok' ? 'ממתין' : 'נכשלה: ' + (res0.message || '')],
+      ['סטטוס שליחה', res0.status === 'ok' ? '' : 'נכשל']]);
+  } catch (e3) {}
+  if (res0.status !== 'ok') {
+    /* לא יצא — הנוסח אינו נחשב "נשלח", ואפשר ללחוץ שוב. */
+    try { pmgUnmark_(mid); } catch (e4) {}
+    return res0;
+  }
+  /* הנוסח המלא — בתיבה של כל הורה, רק אחרי ש-GitHub קיבל את השליחה. */
+  pmgAppend_('תיבה', M.map(function (m, i) {
+    return [['מזהה הודעה', mid + '-' + i], ['כותרת', m[2]], ['הטקסט', m[4]], ['קישור', ''],
+            ['מזהים', m[5].join(',')], ['כמה', m[5].length]];
+  }));
+  try { CacheService.getScriptCache().remove('inbox:rows'); } catch (eI) {}
+  return { status: 'ok', n: M.length, sid: sid, mid: mid };
+}
+/* שליחה שלא יצאה — הטביעה נמחקת מהשורות שלה, כדי שהנוסח לא ייחשב "נשלח". */
+function pmgUnmark_(mid) {
+  var sh = sheet_(PMG_JOB_), v = sh.getDataRange().getValues(), ix = {};
+  for (var h = 0; h < v[0].length; h++) ix[String(v[0][h]).trim()] = h;
+  for (var i = 1; i < v.length; i++) {
+    if (String(v[i][ix['מזהה הודעה']]) === mid) sh.getRange(i + 1, ix['טביעה'] + 1).setValue('');
+  }
+}
+
 /* ?pairHist=<מזהה ההורה>&k=[[טלפון הבן, שם הבן], …] — לכל בן: השבועות שיש
    עליהם הענקה (`g`: [מסלול|שבוע, 1 — ההורה הזה, 2 — הורה אחר או בקשה
    שאושרה]) ובקשות של הבן שממתינות להורה (`p`). `lw` — שבוע הלימוד האחרון
@@ -12537,27 +12950,46 @@ function sum4Calc_(inst) {
     var p = ppl[id];
     if (!p || p.test || p.role === 'הורה' || p.code !== inst) return;
     L.push({ id: p.id, ids: p.ids, name: (p.name + ' ' + p.last).trim(), c: p.code, inst: p.inst || nm[p.code] || '',
-             n: Object.keys(D[id]).length });
+             n: Object.keys(D[id]).length, g: p.grade || '', k: p.klass || '' });
   });
   L.sort(function (a, b) { return a.name < b.name ? -1 : a.name > b.name ? 1 : 0; });
   return { L: L, at: new Date().toISOString() };
 }
 /* המטמון — שלוש דקות לכל מוסד: ההגרלה מגרילה מאותה רשימה שעל המסך. f=1 — טרי. */
 function sum4Get_(inst, fresh) {
-  var rc = CacheService.getScriptCache(), key = 'sum4:' + inst, hit = fresh ? null : bigGet_(rc, key);
+  var rc = CacheService.getScriptCache(), key = 'sum4b:' + inst, hit = fresh ? null : bigGet_(rc, key);
   if (hit && hit.L) return hit;
   var S = sum4Calc_(inst);
   bigPut_(rc, key, S, 180);
   return S;
 }
-function sum4List_(P, fresh) {
+/* ============================================================
+   ארגז הכלים של הרכז (8.99.746) — אותה הגרלה, לתלמידי הישיבה שלו.
+   ============================================================
+   בלי סיסמה: מכשיר צוות שאושר לישיבה הזו (accGate_, כמו הלוח וטבלת
+   הדפים), ור"ם — רק הכיתה שלו (accLim_/limHit_). המוסד תמיד של
+   המכשיר; אין דרך לבקש מוסד אחר. ההגרלה נרשמת באותה לשונית פרטית,
+   עם "מבצע" = צוות ומזהה המכשיר. בלי פרסים מהתוכנית ובלי התראות. */
+function sumStaff_(P) {
+  var inst = sumInst_(P), dev = String(P.dev || '').trim();
+  if (!inst || !dev) return { deny: { status: 'denied', message: 'אין הרשאה' } };
+  var g = accGate_(inst, dev, false);
+  if (g) return { deny: g };
+  var L = accLim_(dev, inst);
+  if (L && L.bad) return { deny: limDeny_(L) };
+  return { lim: L, dev: dev };
+}
+function sumLimF_(A) {
+  return function (x) { return !A || !A.lim || limHit_(A.lim, x.g, x.k); };
+}
+function sum4List_(P, fresh, A) {
   var inst = sumInst_(P);
   if (!inst) return { status: 'error', message: 'לא נבחר מוסד' };
   var S = sum4Get_(inst, fresh);
   return { status: 'ok', at: S.at, inst: inst, min: SUM_MIN_,
-           L: S.L.map(function (x) { return [x.id, x.name, x.c, x.inst, x.n]; }) };
+           L: S.L.filter(sumLimF_(A)).map(function (x) { return [x.id, x.name, x.c, x.inst, x.n]; }) };
 }
-function sumDraw_(P) {
+function sumDraw_(P, A) {
   var inst = sumInst_(P), min = sumMin_(P), amt = parseInt(P.amt, 10);
   if (!inst) return { status: 'error', message: 'לא נבחר מוסד' };
   if (!(amt >= 1 && amt <= 999)) return { status: 'error', message: 'לא נקבע סכום' };
@@ -12576,9 +13008,9 @@ function sumDraw_(P) {
       }
     }
   }
-  var S = sum4Get_(inst, false);
+  var S = sum4Get_(inst, false), lf = sumLimF_(A);
   var L = S.L.filter(function (x) {
-    if (x.n < min) return false;
+    if (x.n < min || !lf(x)) return false;
     return !(won[x.id] || x.ids.some(function (y) { return won[y]; }));
   });
   if (!L.length) return { status: 'error', message: 'אין מי להגריל' };
@@ -12588,7 +13020,7 @@ function sumDraw_(P) {
       ['מזהה הגרלה', rid], ['סכום', amt], ['מינימום דפים', min], ['זוכה', w.id], ['מזהי הזוכה', w.ids.join(' ')],
       ['שם הזוכה', w.name], ['ישיבה', w.inst], ['קוד ישיבה', w.c], ['דפים', w.n],
       ['משתתפים', L.length], ['מוסדות', inst], ['רשימה מ', S.at], ['סשן', ses],
-      ['מבצע', String(P.who || 'רכז').slice(0, 40)]
+      ['מבצע', A ? 'צוות ' + A.dev.slice(0, 30) : String(P.who || 'רכז').slice(0, 40)]
     ]);
   }
   return { status: 'ok', rid: dry ? '' : rid, dry: dry ? 1 : 0, amt: amt, min: min, n: L.length,
@@ -16055,6 +16487,12 @@ function raffleRoute_(e) {
     if (op === 'wseen') return reply_(e, rafWSeen_(P));
     if (op === 'all') return reply_(e, rafAll_());
     if (op === 'vinfo') return reply_(e, hgVInfo_());
+    /* ארגז הכלים של הרכז (8.99.746): הגרלת הסכום בלי סיסמה — מכשיר צוות מאושר. */
+    if ((op === 'sum4' || op === 'sumdraw') && P.dev && !(READ_KEY && String(P.key || '') === READ_KEY)) {
+      var SA = sumStaff_(P);
+      if (SA.deny) return reply_(e, SA.deny);
+      return reply_(e, op === 'sum4' ? sum4List_(P, String(P.f || '') === '1', SA) : sumDraw_(P, SA));
+    }
     if (!READ_KEY || String(P.key || '') !== READ_KEY) return reply_(e, { status: 'denied', message: 'אין הרשאה' });
     if (op === 'pic') {
       var pc = rafPic_();

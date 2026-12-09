@@ -63,6 +63,13 @@ header{padding:calc(env(safe-area-inset-top) + 4px) 0 0}
 .er{margin-top:6px;font-size:.85rem;font-weight:700;color:var(--stop)}
 .msg{text-align:center;color:var(--ink-2);font-weight:700;padding:26px 6px}
 .msg .dl{display:inline-block;width:auto;padding:10px 22px}
+/* שתי קטגוריות (8.99.749): עלון לשבת · חוברת מלאה של הדף — כל אחת עם הספירה והעדכני שלה,
+   ובתוכה לפי מסכת ולפי דף. */
+.cat{margin:4px 0 22px}
+.cat h3{font-size:1.18rem;font-weight:800;color:var(--blue-d);letter-spacing:-.01em}
+.cat .cm{font-size:.86rem;font-weight:700;color:var(--ink-2);margin:1px 0 10px}
+.cat .gm{font-size:.95rem;font-weight:800;color:var(--gold-t);margin:12px 2px 7px}
+.cat .ce{font-size:.9rem;font-weight:700;color:var(--ink-3);padding:6px 2px 2px}
 </style>
 </head>
 <body>
@@ -140,25 +147,37 @@ function paint() {
     return '<button type="button" class="chip' + (m === FLT ? ' on' : '') + '" data-m="' + esc(m) + '">' +
       esc(m || UI.aldlAll) + '</button>';
   }).join('') : '';
-  var q = norm($('q').value), newest = ROWS[0] && ROWS[0].id;
+  var q = norm($('q').value);
   var hit = ROWS.filter(function (r) {
     if (FLT && r.mas !== FLT) return false;
     if (!q) return true;
-    var hay = norm(r.t + ' ' + r.mas + ' ' + r.daf + ' ' + r.mas + ' ' + UI.aldlDaf + ' ' + r.daf);
+    var hay = norm(r.t + ' ' + r.mas + ' ' + r.daf + ' ' + r.mas + ' ' + UI.aldlDaf + ' ' + r.daf + ' ' + ALDL.tyName(ALDL.tyOf(r)));
     return q.split(' ').every(function (w) { return hay.indexOf(w) >= 0; });
   });
   if (!hit.length) { el.innerHTML = '<div class="msg">' + esc(UI.aldlNoHit) + '</div>'; return; }
-  el.innerHTML = hit.map(function (r) {
+  /* שתי קטגוריות נפרדות — הספירה והעדכני לפי כל הקטגוריה, הרשימה לפי החיפוש. */
+  el.innerHTML = ['שבת', 'חוברת'].map(function (ty) {
+    var all = ALDL.byType(ROWS, ty), nw = ALDL.newest(all), mine = ALDL.byType(hit, ty);
+    var h = '<section class="cat"><h3>' + esc(ALDL.tyName(ty)) + '</h3>';
+    if (!all.length) return h + '<div class="ce">' + esc(UI.aldlCatEmpty) + '</div></section>';
+    h += '<div class="cm">' + esc((all.length === 1 ? UI.aldlCatN1 : tp(UI.aldlCatN, { n: all.length })) + ' · ' +
+      tp(UI.aldlCatNew, { t: ALDL.nameOf(nw, true) })) + '</div>';
+    if (!mine.length) return h + '<div class="ce">' + esc(UI.aldlNoHit) + '</div></section>';
+    return h + ALDL.groups(mine).map(function (g) {
+      return '<div class="gm">' + esc(g.mas || UI.aldlOther) + '</div>' + g.rows.map(function (r) { return item(r, nw && r.id === nw.id); }).join('');
+    }).join('') + '</section>';
+  }).join('');
+}
+function item(r, isNew) {
     var d = dm(r.at);
     return '<div class="it"><div class="tx">' +
-      (r.id === newest ? '<span class="nw">' + esc(UI.aldlNew) + '</span>' : '') +
-      '<b>' + esc(r.t) + '</b>' +
+      (isNew ? '<span class="nw">' + esc(UI.aldlNew) + '</span>' : '') +
+      '<b>' + esc(ALDL.nameOf(r)) + '</b>' +
       '<small>' + esc(r.pg ? tp(UI.aldlMeta, { n: r.pg, d: d }) : tp(UI.aldlMetaD, { d: d })) + '</small>' +
       '<button class="dl" type="button" data-id="' + esc(r.id) + '"' + (BUSY[r.id] ? ' disabled' : '') + '>' +
       esc(BUSY[r.id] ? UI.aldlDling : UI.aldlDl) + '</button>' +
       (ERR[r.id] ? '<div class="er">' + esc(UI.aldlDlFail) + '</div>' : '') +
       '</div><div class="th"><span>' + ALDL.DOC + '</span>' + esc(r.mas) + '<br>' + esc(r.daf) + '</div></div>';
-  }).join('');
 }
 $('chips').onclick = function (ev) {
   var b = ev.target.closest ? ev.target.closest('.chip') : null;

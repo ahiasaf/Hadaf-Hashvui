@@ -167,7 +167,8 @@ var INBOX = (function () {
       if (bg.parentNode) bg.parentNode.removeChild(bg);
       OPEN = false;
       /* פתיחת מבצע חנוכה — אחרי הסגירה, גלילה רכה לבאנר (join.html, 8.99.677). */
-      if (m.mid === 'hnk-launch' && typeof window.hnkFocus === 'function') { try { window.hnkFocus(); } catch (e) {} }
+      /* גם ההתראה האישית להורים (pmg…-מספר, 8.99.744). */
+      if ((m.mid === 'hnk-launch' || /^pmg[a-z0-9]+-\d+$/.test(m.mid)) && typeof window.hnkFocus === 'function') { try { window.hnkFocus(); } catch (e) {} }
       next(first);
     };
   }
