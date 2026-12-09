@@ -1156,6 +1156,19 @@ select:focus,input:focus,textarea:focus{border-color:var(--blue)}
 .tile.sel{outline:2px solid var(--c);outline-offset:-2px}
 .tile .chev{position:absolute;inset-block-start:8px;inset-inline-start:9px;
   font-style:normal;color:var(--ink-3);font-size:.72rem;font-weight:800}
+/* ארגז הכלים (8.99.748) — באזור הניהול האישי, לאיש צוות מאושר. ריבועים כמו משבצות הלוח:
+   איור, ומתחתיו השם. */
+.tbq-h{display:flex;align-items:center;gap:8px}
+.tbq-h svg{width:26px;height:26px;flex:none}
+.tbq{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.tbq-t{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:8px;padding:14px 6px 12px;
+  border-radius:13px;border:1px solid var(--rule);background:var(--surface);box-shadow:var(--sh-1);
+  font:inherit;color:var(--ink);text-align:center;text-decoration:none;cursor:pointer;transition:transform .14s}
+.tbq-t:active{transform:scale(.975)}
+.tbq-t svg{width:58px;height:58px}
+.tbq-t span{font-size:.8rem;font-weight:800;line-height:1.3;color:var(--blue-d)}
+.tbq-n{margin:9px 0 0;padding:8px 11px;border-radius:10px;background:#FBF1D6;color:#6B4E0E;
+  font-size:.8rem;font-weight:800;line-height:1.5}
 
 /* ============================================================
    הכפתור שמוביל לאזור הניהול.
@@ -3259,7 +3272,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.747';
+var APP_VERSION = '8.99.748';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -5696,6 +5709,75 @@ function aldlAdmPub() {
     .then(function () { look(); })['catch'](function () { setTimeout(look, 3000); });
 }
 
+/* ============================================================
+   ארגז הכלים (8.99.746–748) — בריף "ארגז כלים לרכז".
+   ============================================================
+   באזור הניהול האישי, רק אחרי האישור: שלושה ריבועים — העלון השבועי
+   (/alonim), הגרלה פנימית (sum.js — לתלמידי הישיבה; בשרת לפי המכשיר,
+   ר"ם — הכיתה שלו; בעלים — בסיסמה), וטבלת הלמידה להדפסה (tavla). */
+var TBX_ART = {
+  box: '<svg viewBox="0 0 64 64" aria-hidden="true">' +
+    '<rect x="39" y="6" width="7" height="20" rx="2" transform="rotate(16 42.5 16)" fill="#29ABE2"/>' +
+    '<rect x="17" y="9" width="5" height="16" rx="2" transform="rotate(-14 19.5 17)" fill="#C08F2B"/>' +
+    '<path d="M24 18v-4a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v4" fill="none" stroke="#F4D27A" stroke-width="3.2" stroke-linecap="round"/>' +
+    '<rect x="7" y="18" width="50" height="36" rx="7" fill="#E5B854"/>' +
+    '<path d="M7 25a7 7 0 0 1 7-7h36a7 7 0 0 1 7 7v6H7z" fill="#F4D27A"/>' +
+    '<path d="M7 31h50" stroke="#B07E1E" stroke-width="2"/>' +
+    '<rect x="27" y="27" width="10" height="8" rx="2" fill="#FFFDF8" stroke="#B07E1E" stroke-width="1.6"/></svg>',
+  alon: '<svg viewBox="0 0 84 84" aria-hidden="true">' +
+    '<rect x="26" y="9" width="44" height="58" rx="5" transform="rotate(9 48 38)" fill="#DCE6F5"/>' +
+    '<g transform="rotate(-5 40 44)">' +
+      '<rect x="14" y="13" width="46" height="60" rx="5" fill="#fff" stroke="#0B2550" stroke-width="2"/>' +
+      '<rect x="20" y="19" width="34" height="10" rx="2.5" fill="#C08F2B"/>' +
+      '<rect x="20" y="34" width="34" height="3.4" rx="1.7" fill="#BCCBE4"/>' +
+      '<rect x="20" y="41" width="34" height="3.4" rx="1.7" fill="#BCCBE4"/>' +
+      '<rect x="20" y="49" width="14" height="16" rx="2.5" fill="#29ABE2" opacity=".75"/>' +
+      '<rect x="38" y="50" width="16" height="3.4" rx="1.7" fill="#BCCBE4"/>' +
+      '<rect x="38" y="57" width="12" height="3.4" rx="1.7" fill="#BCCBE4"/></g></svg>',
+  raf: '<svg viewBox="0 0 84 84" aria-hidden="true">' +
+    '<g transform="rotate(12 46 36)"><rect x="22" y="22" width="50" height="28" rx="5" fill="#0B2550"/>' +
+      '<circle cx="22" cy="36" r="5" fill="#FFFDF8"/><circle cx="72" cy="36" r="5" fill="#FFFDF8"/>' +
+      '<path d="M57 26v20" stroke="#E5B854" stroke-width="1.6" stroke-dasharray="3 3"/>' +
+      '<path d="M40 29l2.4 5 5.4.6-4 3.7 1.1 5.3-4.9-2.7-4.9 2.7 1.1-5.3-4-3.7 5.4-.6z" fill="#F4D27A"/></g>' +
+    '<g transform="rotate(-10 38 52)"><rect x="12" y="38" width="52" height="29" rx="5" fill="#F4D27A" stroke="#0B2550" stroke-width="2"/>' +
+      '<circle cx="12" cy="52.5" r="5" fill="#FFFDF8" stroke="#0B2550" stroke-width="2"/><circle cx="64" cy="52.5" r="5" fill="#FFFDF8" stroke="#0B2550" stroke-width="2"/>' +
+      '<rect x="6" y="46" width="6" height="13" fill="#FFFDF8"/><rect x="64" y="46" width="6" height="13" fill="#FFFDF8"/>' +
+      '<path d="M26 42v21" stroke="#0B2550" stroke-width="1.6" stroke-dasharray="3 3"/>' +
+      '<path d="M44 45l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.2-4.1 5.8-.8z" fill="#0B2550"/></g>' +
+    '<circle cx="12" cy="16" r="3" fill="#2A62B8"/><circle cx="70" cy="12" r="2.6" fill="#E5B854"/>' +
+    '<circle cx="76" cy="66" r="3" fill="#2A62B8"/><rect x="58" y="70" width="6" height="3" rx="1.5" transform="rotate(30 61 71)" fill="#E5B854"/>' +
+    '<rect x="26" y="8" width="6" height="3" rx="1.5" transform="rotate(-25 29 9)" fill="#0B2550"/></svg>',
+  tav: '<svg viewBox="0 0 84 84" aria-hidden="true">' +
+    '<g transform="rotate(-4 42 42)"><rect x="8" y="16" width="68" height="54" rx="6" fill="#fff" stroke="#0B2550" stroke-width="2"/>' +
+      '<path d="M8 22a6 6 0 0 1 6-6h56a6 6 0 0 1 6 6v6H8z" fill="#0B2550"/>' +
+      '<path d="M8 41h68M8 55h68M30 28v42" stroke="#E5DAC3" stroke-width="1.5"/>' +
+      '<rect x="13" y="33" width="13" height="3.4" rx="1.7" fill="#BCCBE4"/><rect x="13" y="47" width="13" height="3.4" rx="1.7" fill="#BCCBE4"/>' +
+      '<rect x="13" y="61" width="13" height="3.4" rx="1.7" fill="#BCCBE4"/>' +
+      '<g fill="#C08F2B"><circle cx="40" cy="34.5" r="4.6"/><circle cx="52" cy="34.5" r="4.6"/><circle cx="64" cy="34.5" r="4.6"/>' +
+      '<circle cx="40" cy="48.5" r="4.6"/><circle cx="52" cy="48.5" r="4.6"/><circle cx="40" cy="62.5" r="4.6"/></g>' +
+      '<g fill="none" stroke="#CDBF9F" stroke-width="1.5"><circle cx="64" cy="48.5" r="4.2"/><circle cx="52" cy="62.5" r="4.2"/><circle cx="64" cy="62.5" r="4.2"/></g>' +
+      '<g fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' +
+      '<path d="M38 34.6l1.5 1.5 2.7-3M50 34.6l1.5 1.5 2.7-3M62 34.6l1.5 1.5 2.7-3M38 48.6l1.5 1.5 2.7-3M50 48.6l1.5 1.5 2.7-3M38 62.6l1.5 1.5 2.7-3"/></g>' +
+    '</g></svg>'
+};
+function toolsHtml(code) {
+  var c = encodeURIComponent(code || ''), key = (CFG.readKey || '').trim();
+  /* הבעלים (סיסמה) — הטבלה במצב "כל הישיבות" על הישיבה הזו; צוות — לפי המכשיר. */
+  var tv = PageUrl('tavla') + (key && myOwner() ? '?inst=all&filt=' + c : '?inst=' + c) + '&tab=t';
+  return '<div class="my-sec"><h3 class="tbq-h">' + TBX_ART.box + esc(PANEL.tbH) + '</h3>' +
+    '<div class="tbq">' +
+      '<a class="tbq-t" href="' + esc(PageUrl('alonim')) + '">' + TBX_ART.alon + '<span>' + esc(PANEL.tbAlon) + '</span></a>' +
+      '<button class="tbq-t" type="button" onclick="toolsRaf(\'' + esc(code) + '\')">' + TBX_ART.raf +
+        '<span>' + esc(PANEL.tbRaf) + '</span></button>' +
+      '<a class="tbq-t" href="' + esc(tv) + '">' + TBX_ART.tav + '<span>' + esc(PANEL.tbTav) + '</span></a>' +
+    '</div><p class="tbq-n">' + esc(PANEL.tbRafNote) + '</p></div>';
+}
+function toolsRaf(code) {
+  /* הבעלים — בסיסמה (כל ישיבה); איש צוות — מזהה המכשיר. */
+  var me = typeof ASK !== 'undefined' && ASK.get ? ASK.get() : null;
+  sumOpen(code, (CFG.readKey || '').trim() && myOwner() ? '' : (me && me.id) || '');
+}
+
 /* ---- הכפתור המרחף באזור הניהול האישי (איש צוות מאושר) ----
    מוריד ישר את העלון האחרון שפורסם, דרך אותה בדיקה בשרת. אין עלון — אין
    כפתור. מוסתר כשהמקלדת פתוחה; עמדת הנוכחות מכסה אותו (z-index). */
@@ -5825,6 +5907,9 @@ function renderMy() {
     (myKids(code) ? '<div class="my-sec"><h3>' + esc(PANEL.brdH) + '</h3>' +
       '<p>' + esc(PANEL.brdSub) + '</p>' +
       '<div id="my-brd"></div></div>' : '') +
+
+    /* ארגז הכלים (8.99.748) — רק לאיש צוות מאושר (או לבעלים). */
+    (stOk ? toolsHtml(code) : '') +
 
     /* לכרטיס ההודעה יש כותרת משלו — `sayHtml()` — ולכן אין
        לו כותרת שנייה כאן. שתי כותרות זו מעל זו על אותו
