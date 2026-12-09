@@ -64,7 +64,7 @@ function allDone(ti, r) {
   return n > 0;
 }
 function mailUrl(ti, r) {
-  var t = String(D.mbody || msgText()).replace(/\{שולח\}/g, D.tabs[ti].name), q = [];
+  var t = fillName(String(D.mbody || msgText()).replace(/\{שולח\}/g, D.tabs[ti].name), r), q = [];
   if (D.subj) q.push('subject=' + encodeURIComponent(D.subj));
   if (t) q.push('body=' + encodeURIComponent(t));
   return 'mailto:' + mailOf(r) + (q.length ? '?' + q.join('&') : '');
@@ -86,7 +86,15 @@ function intl(p) {
 var DRV_RE = /https?:\/\/(?:drive|docs)\.google\.com\/\S*?(?:\/d\/|[?&]id=)([\w-]{20,})\S*/;
 function pdfId() { var m = DRV_RE.exec(D.msg || ''); return m ? m[1] : ''; }
 function msgText() { return String(D.msg || '').replace(new RegExp(DRV_RE.source, 'g'), '').replace(/[ \t]+\n/g, '\n').trim(); }
-function waUrl(p) { var t = msgText(); return 'https://wa.me/' + intl(p) + (t ? '?text=' + encodeURIComponent(t) : ''); }
+// {שם} בנוסח ← שם הדייר בסדר רגיל: "אפט נינה (הרצוג 8 / 3)" ← "נינה אפט". בלי שם ← בלי המילה.
+function persName(r) {
+  var n = String(r.name || '').replace(/\([^)]*\/[^)]*\)\s*$/, '').replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!n || /^מדינת ישראל/.test(n)) return '';
+  var w = n.split(' ');
+  return w.length < 2 ? n : w.slice(1).join(' ') + ' ' + w[0];
+}
+function fillName(t, r) { return String(t).replace(/\{שם\}/g, persName(r)).replace(/[ \t]+([,.!])/g, '$1').replace(/[ \t]{2,}/g, ' '); }
+function waUrl(p, r) { var t = fillName(msgText(), r); return 'https://wa.me/' + intl(p) + (t ? '?text=' + encodeURIComponent(t) : ''); }
 function pdfBar() {
   var id = pdfId();
   if (!id) return '';
@@ -109,7 +117,7 @@ function rowHtml(ti, r) {
   for (i = 0; i < 2; i++) if (intl(r.ph[i])) ph.push(r.ph[i]);
   var wa = '';
   for (i = 0; i < ph.length; i++) {
-    wa += '<a href="' + esc(waUrl(ph[i])) + '" target="_blank" rel="noopener" data-w="' + r.r + '"' +
+    wa += '<a href="' + esc(waUrl(ph[i], r)) + '" target="_blank" rel="noopener" data-w="' + r.r + '"' +
       (WDONE[wKey(ti, r, ph[i])] ? ' class="dn"' : '') + ' aria-label="וואטסאפ ' + esc(ph[i]) + '">' +
       WA_SVG + (ph.length > 1 ? '<i>' + (i + 1) + '</i>' : '') + '</a>';
   }

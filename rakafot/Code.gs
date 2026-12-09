@@ -46,6 +46,20 @@ var RK_MAIL_DEF = [
   ['נושא המייל', 'עדכון לבעלי הדירות'],
   ['גוף המייל ({שולח} = שם השולח)', 'שלום רב,\n\nמצורף עדכון לבעלי הדירות.\n\nבברכה,\n{שולח}']
 ];
+// נוסח הוואטסאפ (B1): כשאין בו מלל מלבד הקישור ל-PDF — נכתבת ברכה, והקישור נשאר
+// בשורה נפרדת (הוא משמש רק את כפתור ההורדה ואינו נשלח).
+var RK_WA_DEF = 'חנוכה שמח {שם}, אני שולח לכם מסמך עדכון.';
+function rkMsgSeed_(m) {
+  var c = m.getRange('B1'), v = c.getDisplayValue();
+  var txt = v.replace(/https?:\/\/\S+/g, '').trim();
+  if (txt) return v;
+  var nv = RK_WA_DEF + (v.trim() ? '\n' + v.trim() : '');
+  try {
+    c.setValue(nv);
+    m.getRange('A1').setValue('נוסח הוואטסאפ ({שם} = שם הדייר). הקישור ל-PDF כאן משמש רק את כפתור ההורדה ולא נשלח.');
+  } catch (e) {}
+  return nv;
+}
 function rkMailSeed_(m) {
   var g = m.getRange('A2:B3'), v = g.getValues(), ch = false;
   for (var i = 0; i < 2; i++) {
@@ -61,7 +75,7 @@ function rkData() {
   var ss = rkSS_();
   var out = { tabs: [], msg: '' };
   var m = ss.getSheetByName(RK_MSG_TAB);
-  out.msg = m ? m.getRange('B1').getDisplayValue() : '';
+  out.msg = m ? rkMsgSeed_(m) : '';
   var mv = m ? rkMailSeed_(m) : [['', RK_MAIL_DEF[0][1]], ['', RK_MAIL_DEF[1][1]]];
   out.subj = String(mv[0][1]).trim();
   out.mbody = String(mv[1][1]).trim();
