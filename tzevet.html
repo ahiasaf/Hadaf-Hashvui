@@ -585,6 +585,23 @@ body.panel-on #panel{display:block}
 #my-sec.lit .mycard{border-color:var(--gold);
   box-shadow:0 0 0 3px rgba(192,143,43,.18),var(--sh-1)}
 #my-sec .mycard{transition:border-color .5s,box-shadow .5s}
+/* ============================================================
+   ארגז הכלים (8.99.746) — שלושה כלים קבועים באזור האישי.
+   ============================================================ */
+#tb-sec{margin:22px 0 0}
+.tbx{background:var(--surface);border:1.5px solid var(--blue-d);border-radius:var(--r);
+  padding:14px 14px 16px;box-shadow:var(--sh-1)}
+.tbx-h{display:flex;align-items:center;gap:10px;margin:0 2px 12px}
+.tbx-h svg{width:34px;height:34px;flex:none}
+.tbx-h b{font-size:1.1rem;font-weight:800;letter-spacing:-.02em;color:var(--blue-d)}
+.tbx-b{display:flex;align-items:center;justify-content:space-between;width:100%;
+  margin:8px 0 0;padding:13px 14px;border:1.5px solid var(--blue);border-radius:var(--r-s);
+  background:#fff;color:var(--blue-d);font:inherit;font-size:.98rem;font-weight:800;
+  text-align:right;text-decoration:none;cursor:pointer}
+.tbx-b:active{transform:scale(.99);background:var(--sunk)}
+.tbx-b i{font-style:normal;color:var(--blue);font-weight:800}
+.tbx-note{margin:6px 0 0;padding:8px 11px;border-radius:10px;background:#FFF3C4;
+  color:#6B4E0E;font-size:.84rem;font-weight:800;line-height:1.5}
 </style>
 <!-- ספירת כניסות של Vercel (Web Analytics) — מספרים בלבד, בלי עוגיות.
      הקובץ מוגש מהאתר עצמו, לא מ-CDN. עד שמפעילים בלוח הבקרה של
@@ -767,6 +784,9 @@ body.panel-on #panel{display:block}
          אינו כאן, כי הוא כבר יושב למעלה בתוך המשימה. -->
     <div id="brd"></div>
   </section>
+
+  <!-- ארגז הכלים (8.99.746): העלון השבועי · הגרלה פנימית · טבלת למידה להדפסה. -->
+  <section id="tb-sec" hidden><div id="tbx"></div></section>
   </div>
 
   <hr>
@@ -801,6 +821,7 @@ body.panel-on #panel{display:block}
 <script src="inbox.js"></script>
 <script src="guide.js"></script>
 <script src="ask.js"></script>
+<script src="sum.js"></script>
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
@@ -1881,7 +1902,41 @@ function panelOn(on) {
   document.body.className = document.body.className.replace(/ ?panel-on/g, '') +
                             (on ? ' panel-on' : '');
   window.scrollTo(0, 0);
-  if (on) { drawBoard(); myDraw(); }
+  if (on) { drawBoard(); myDraw(); tbDraw(); }
+}
+
+/* ============================================================
+   ארגז הכלים (8.99.746) — בריף "ארגז כלים לרכז".
+   ============================================================
+   שלושה כלים, תמיד באותו מקום בסוף האזור:
+     · העלון השבועי — המאגר הציבורי (/alonim).
+     · הגרלה — הגרלת הסכום החיה (sum.js), לתלמידי הישיבה הזו בלבד.
+       ההרשאה בשרת לפי המכשיר (צוות מאושר; ר"ם — הכיתה שלו).
+     · טבלת למידה להדפסה — tavla, אותה טבלה שנפתחת מהלוח. */
+var TBX_SVG = '<svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">' +
+  '<path d="M15 11V8.5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2V11" stroke="#0B2550" stroke-width="2.2"/>' +
+  '<rect x="5" y="11" width="30" height="21" rx="3.5" stroke="#0B2550" stroke-width="2.2"/>' +
+  '<path d="M5 19.5h30" stroke="#0B2550" stroke-width="2.2"/>' +
+  '<rect x="16.5" y="17" width="7" height="5.5" rx="1.4" fill="#C08F2B" stroke="#0B2550" stroke-width="1.8"/></svg>';
+function tbDraw() {
+  var sec = $('tb-sec'), el = $('tbx');
+  if (!sec || !el) return;
+  var P = window.PANEL || {};
+  sec.hidden = !instCode;
+  if (sec.hidden) { el.innerHTML = ''; return; }
+  var ar = '<i aria-hidden="true">‹</i>';
+  el.innerHTML = '<div class="tbx">' +
+    '<div class="tbx-h">' + TBX_SVG + '<b>' + esc(P.tbH || '') + '</b></div>' +
+    '<a class="tbx-b" href="' + esc(PageUrl('alonim')) + '">' + esc(P.tbAlon || '') + ar + '</a>' +
+    '<button class="tbx-b" type="button" onclick="tbRaf()">' + esc(P.tbRaf || '') + ar + '</button>' +
+    '<p class="tbx-note">' + esc(P.tbRafNote || '') + '</p>' +
+    '<a class="tbx-b" href="' + esc(PageUrl('tavla') + '?inst=' + encodeURIComponent(instCode) + '&tab=t') + '">' +
+      esc(P.tbTav || '') + ar + '</a>' +
+    '</div>';
+}
+function tbRaf() {
+  var me = ramGet();
+  if (typeof sumOpen === 'function') sumOpen(instCode, me && me.id);
 }
 
 function myDraw() {

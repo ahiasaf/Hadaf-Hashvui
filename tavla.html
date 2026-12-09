@@ -254,7 +254,7 @@ function gK(g) { return String(g || '').replace(/["'׳״\s]/g, ''); }
 function cK(c) { var s = String(c || '').replace(/["'׳״`\s]/g, ''); return s.replace(/\D/g, '') || s; }
 
 /* ---------- המצב ---------- */
-var D = null, TAB = qs('tab') === 'r' ? 'r' : '', MAS = '', UP = '', CLS = '';
+var D = null, TAB = qs('tab') === 'r' ? 'r' : qs('tab') === 't' ? 't' : '', MAS = '', UP = '', CLS = '';
 try { MAS = ls('df:tvMas') || ''; } catch (e) {}
 
 function load(fresh) {

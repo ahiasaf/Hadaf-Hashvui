@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 348;
+var SCRIPT_VERSION = 349;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -12809,27 +12809,46 @@ function sum4Calc_(inst) {
     var p = ppl[id];
     if (!p || p.test || p.role === 'הורה' || p.code !== inst) return;
     L.push({ id: p.id, ids: p.ids, name: (p.name + ' ' + p.last).trim(), c: p.code, inst: p.inst || nm[p.code] || '',
-             n: Object.keys(D[id]).length });
+             n: Object.keys(D[id]).length, g: p.grade || '', k: p.klass || '' });
   });
   L.sort(function (a, b) { return a.name < b.name ? -1 : a.name > b.name ? 1 : 0; });
   return { L: L, at: new Date().toISOString() };
 }
 /* המטמון — שלוש דקות לכל מוסד: ההגרלה מגרילה מאותה רשימה שעל המסך. f=1 — טרי. */
 function sum4Get_(inst, fresh) {
-  var rc = CacheService.getScriptCache(), key = 'sum4:' + inst, hit = fresh ? null : bigGet_(rc, key);
+  var rc = CacheService.getScriptCache(), key = 'sum4b:' + inst, hit = fresh ? null : bigGet_(rc, key);
   if (hit && hit.L) return hit;
   var S = sum4Calc_(inst);
   bigPut_(rc, key, S, 180);
   return S;
 }
-function sum4List_(P, fresh) {
+/* ============================================================
+   ארגז הכלים של הרכז (8.99.746) — אותה הגרלה, לתלמידי הישיבה שלו.
+   ============================================================
+   בלי סיסמה: מכשיר צוות שאושר לישיבה הזו (accGate_, כמו הלוח וטבלת
+   הדפים), ור"ם — רק הכיתה שלו (accLim_/limHit_). המוסד תמיד של
+   המכשיר; אין דרך לבקש מוסד אחר. ההגרלה נרשמת באותה לשונית פרטית,
+   עם "מבצע" = צוות ומזהה המכשיר. בלי פרסים מהתוכנית ובלי התראות. */
+function sumStaff_(P) {
+  var inst = sumInst_(P), dev = String(P.dev || '').trim();
+  if (!inst || !dev) return { deny: { status: 'denied', message: 'אין הרשאה' } };
+  var g = accGate_(inst, dev, false);
+  if (g) return { deny: g };
+  var L = accLim_(dev, inst);
+  if (L && L.bad) return { deny: limDeny_(L) };
+  return { lim: L, dev: dev };
+}
+function sumLimF_(A) {
+  return function (x) { return !A || !A.lim || limHit_(A.lim, x.g, x.k); };
+}
+function sum4List_(P, fresh, A) {
   var inst = sumInst_(P);
   if (!inst) return { status: 'error', message: 'לא נבחר מוסד' };
   var S = sum4Get_(inst, fresh);
   return { status: 'ok', at: S.at, inst: inst, min: SUM_MIN_,
-           L: S.L.map(function (x) { return [x.id, x.name, x.c, x.inst, x.n]; }) };
+           L: S.L.filter(sumLimF_(A)).map(function (x) { return [x.id, x.name, x.c, x.inst, x.n]; }) };
 }
-function sumDraw_(P) {
+function sumDraw_(P, A) {
   var inst = sumInst_(P), min = sumMin_(P), amt = parseInt(P.amt, 10);
   if (!inst) return { status: 'error', message: 'לא נבחר מוסד' };
   if (!(amt >= 1 && amt <= 999)) return { status: 'error', message: 'לא נקבע סכום' };
@@ -12848,9 +12867,9 @@ function sumDraw_(P) {
       }
     }
   }
-  var S = sum4Get_(inst, false);
+  var S = sum4Get_(inst, false), lf = sumLimF_(A);
   var L = S.L.filter(function (x) {
-    if (x.n < min) return false;
+    if (x.n < min || !lf(x)) return false;
     return !(won[x.id] || x.ids.some(function (y) { return won[y]; }));
   });
   if (!L.length) return { status: 'error', message: 'אין מי להגריל' };
@@ -12860,7 +12879,7 @@ function sumDraw_(P) {
       ['מזהה הגרלה', rid], ['סכום', amt], ['מינימום דפים', min], ['זוכה', w.id], ['מזהי הזוכה', w.ids.join(' ')],
       ['שם הזוכה', w.name], ['ישיבה', w.inst], ['קוד ישיבה', w.c], ['דפים', w.n],
       ['משתתפים', L.length], ['מוסדות', inst], ['רשימה מ', S.at], ['סשן', ses],
-      ['מבצע', String(P.who || 'רכז').slice(0, 40)]
+      ['מבצע', A ? 'צוות ' + A.dev.slice(0, 30) : String(P.who || 'רכז').slice(0, 40)]
     ]);
   }
   return { status: 'ok', rid: dry ? '' : rid, dry: dry ? 1 : 0, amt: amt, min: min, n: L.length,
@@ -16327,6 +16346,12 @@ function raffleRoute_(e) {
     if (op === 'wseen') return reply_(e, rafWSeen_(P));
     if (op === 'all') return reply_(e, rafAll_());
     if (op === 'vinfo') return reply_(e, hgVInfo_());
+    /* ארגז הכלים של הרכז (8.99.746): הגרלת הסכום בלי סיסמה — מכשיר צוות מאושר. */
+    if ((op === 'sum4' || op === 'sumdraw') && P.dev && !(READ_KEY && String(P.key || '') === READ_KEY)) {
+      var SA = sumStaff_(P);
+      if (SA.deny) return reply_(e, SA.deny);
+      return reply_(e, op === 'sum4' ? sum4List_(P, String(P.f || '') === '1', SA) : sumDraw_(P, SA));
+    }
     if (!READ_KEY || String(P.key || '') !== READ_KEY) return reply_(e, { status: 'denied', message: 'אין הרשאה' });
     if (op === 'pic') {
       var pc = rafPic_();

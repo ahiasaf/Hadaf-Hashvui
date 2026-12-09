@@ -1,7 +1,7 @@
 /* ============================================================
    מאגר העלונים להורדה — הלקוח (8.99.449). בריף 3.11, חלק א׳.
    ============================================================
-   משותף ל-join.html (כרטיס בבית בימי שישי, שורה קבועה בשאר הימים), alonim.html (המאגר)
+   משותף ל-join.html (כרטיס בבית — ראו card; שורה קבועה בשאר הזמן), alonim.html (המאגר)
    ו-index.html (הכפתור המרחף באזור הניהול האישי, ההעלאה בניהול).
    הרשימה וההורדה עוברות דרך הסקריפט (?alon=list|get), שמזהה את
    המכשיר לפי התפקיד שלו בשרת — ראו aldlRoute_ ב-apps-script.gs.
@@ -102,6 +102,68 @@
     } catch (e) {}
     return new Date().getDay() === 5;
   }
+  /* ============================================================
+     תזמון הכרטיס בבית (8.99.746) — בריף "ארגז כלים לרכז", חלק 2.
+     ============================================================
+     תלמיד: מחמישי ועד צאת השבת, ורק כשיש עלון של השבוע הזה.
+     הורה: תמיד, כשיש עלון. מחוץ לזה — השורה הקבועה (8.99.626).
+     הכול בשעון ישראל. צאת השבת = השקיעה בירושלים + 40 דקות. */
+  var TZ = 'Asia/Jerusalem';
+  /* עכשיו בשעון ישראל: { y, m, d, dow (0=ראשון) }. דפדפן בלי Intl — שעון המכשיר. */
+  function ilNow(t) {
+    var n = t ? new Date(t) : new Date();
+    try {
+      var P = new Intl.DateTimeFormat('en-US', { timeZone: TZ, weekday: 'short', year: 'numeric',
+        month: 'numeric', day: 'numeric' }).formatToParts(n), o = {};
+      for (var i = 0; i < P.length; i++) o[P[i].type] = P[i].value;
+      var dw = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(String(o.weekday).slice(0, 3));
+      if (dw >= 0 && +o.year && +o.month && +o.day) return { y: +o.year, m: +o.month, d: +o.day, dow: dw };
+    } catch (e) {}
+    return { y: n.getFullYear(), m: n.getMonth() + 1, d: n.getDate(), dow: n.getDay() };
+  }
+  /* השקיעה בירושלים (NOAA) באותו תאריך — מילישניות UTC. */
+  function sunsetMs(y, m, d) {
+    var R = Math.PI / 180, lat = 31.778, lng = 35.235;
+    var N = Math.round((Date.UTC(y, m - 1, d) - Date.UTC(y, 0, 0)) / 864e5);
+    var g = 2 * Math.PI / 365 * (N - 1);
+    var eq = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) -
+             0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
+    var de = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g) +
+             0.000907 * Math.sin(2 * g) - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
+    var ha = Math.acos(Math.cos(90.833 * R) / (Math.cos(lat * R) * Math.cos(de)) - Math.tan(lat * R) * Math.tan(de)) / R;
+    return Date.UTC(y, m - 1, d) + (720 - 4 * (lng - ha) - eq) * 6e4;
+  }
+  /* חמישי, שישי, ושבת עד צאת השבת. */
+  function weekendWin(t) {
+    var n = ilNow(t);
+    if (n.dow === 4 || n.dow === 5) return true;
+    if (n.dow !== 6) return false;
+    return (t || Date.now()) < sunsetMs(n.y, n.m, n.d) + 40 * 6e4;
+  }
+  function p2(x) { return (x < 10 ? '0' : '') + x; }
+  function dk(d) { return String(d || '').replace(/["'׳״\s]/g, '').replace(/[.:]$/, ''); }
+  /* העלון של השבוע: פורסם מיום ראשון של השבוע הזה (שעון ישראל), או שהוא על הדף של השבוע. */
+  function weekAlon(rows, t) {
+    var n = ilNow(t), s = new Date(Date.UTC(n.y, n.m - 1, n.d - n.dow));
+    var sun = s.getUTCFullYear() + '-' + p2(s.getUTCMonth() + 1) + '-' + p2(s.getUTCDate());
+    var cur = {};
+    try {
+      var w = typeof LWeek === 'function' ? LWeek() : -1;
+      if (w >= 0 && window.TRACKS) for (var i = 0; i < TRACKS.length; i++) {
+        var r = TRACKS[i].cal && TRACKS[i].cal[w];
+        if (r && r[2] && r[2] !== 'סיום') cur[TRACKS[i].masechet + '|' + dk(r[2])] = 1;
+      }
+    } catch (e) {}
+    for (var j = 0; j < (rows || []).length; j++) {
+      var a = rows[j];
+      if (String(a.at || '').slice(0, 10) >= sun) return true;
+      if (cur[String(a.mas || '').trim() + '|' + dk(a.daf)]) return true;
+    }
+    return false;
+  }
+  function isDad() { var m = jget('df:me'); return !!(m && m.role === 'dad'); }
+  /* הכרטיס הגדול עכשיו? (`rows` — הרשימה, לא ריקה) */
+  function bigNow(rows) { return isDad() || (weekendWin() && weekAlon(rows)); }
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -112,8 +174,9 @@
             '<path d="M8.5 8h7M8.5 11.5h7M8.5 15h4.5"/></svg>';
   function pageUrl() { return /\.html$/.test(location.pathname) ? 'alonim.html' : 'alonim'; }
   /* הכניסה בבית (join), לתלמיד ולהורה, כשיש לפחות עלון אחד:
-     ביום שישי — הכרטיס הגדול (כמו שהיה); בשאר הימים — שורה קבועה באותו מקום,
-     שמובילה לאותו מאגר (8.99.626 — "מקום ברור וקבוע בדף הראשי"). */
+     הכרטיס הגדול — להורה תמיד, לתלמיד מחמישי עד צאת השבת כשיש עלון של השבוע
+     (8.99.746, bigNow); אחרת — שורה קבועה באותו מקום, שמובילה לאותו מאגר
+     (8.99.626 — "מקום ברור וקבוע בדף הראשי"). */
   function card(el) {
     if (!el) return;
     el.innerHTML = '';
@@ -121,7 +184,7 @@
     var paint = function (rows) {
       if (!rows || !rows.length) { el.innerHTML = ''; return; }
       var U = window.UI || {};
-      if (!friday()) {
+      if (!bigNow(rows)) {
         el.innerHTML = '<a class="aldl-row" href="' + pageUrl() + '">' +
           '<span class="aldl-ic">' + DOC + '</span><b>' + esc(U.aldlCardH) + '</b>' +
           '<i aria-hidden="true">‹</i></a>';
@@ -139,5 +202,6 @@
     list().then(paint);
   }
   window.ALDL = { api: api, dev: dev, list: list, get: get, friday: friday, card: card, cached: cached,
+                  weekendWin: weekendWin, weekAlon: weekAlon, sunsetMs: sunsetMs,
                   call: call, esc: esc, DOC: DOC };
 })();
