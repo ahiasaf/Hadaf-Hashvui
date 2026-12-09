@@ -56,6 +56,13 @@ jobs:
               raise SystemExit('הסקריפט החזיר: %s' % d)
           json.dump(d['rows'], open('/tmp/rows.json', 'w'), ensure_ascii=False)
           print('שורות:', len(d['rows']))
+          # עריכת הדף (איחוד/פיצול קטעים, תיקון הביאור) — לשונית "עריכת דף", ?tzd=list (8.99.762)
+          q = urllib.parse.urlencode({'tzd': 'list', 'mas': os.environ['MAS'], 'daf': os.environ['DAF'], 'key': os.environ['READ_KEY']})
+          d = json.loads(urllib.request.urlopen(url + '?' + q, timeout=60).read().decode('utf-8'))
+          if d.get('status') != 'ok':
+              raise SystemExit('הסקריפט החזיר (עריכת דף): %s' % d)
+          json.dump(d['rows'], open('/tmp/edits.json', 'w'), ensure_ascii=False)
+          print('עריכות:', len(d['rows']))
           EOF
       - name: בנייה
         env:
@@ -64,9 +71,12 @@ jobs:
         run: |
           cd tools/tzura
           python3 pisuk_apply.py "$MAS" "$DAF" /tmp/rows.json
+          # אחרי הפיסוק (שממופה לפי הקטעים הישנים) — החלוקה החדשה והביאור שתוקן
+          python3 edit_apply.py "$MAS" "$DAF" /tmp/edits.json
           python3 pisuk.py "$MAS" "$DAF"
           TZ_VAR=pisuk python3 img.py "$MAS" "$DAF"
           TZ_VAR=pisuk python3 app.py "$MAS" "$DAF"
+          python3 app.py "$MAS" "$DAF"   # הגמרא בלי פיסוק — אותה חלוקה (התמונה לא השתנתה)
       - name: דחיפה
         env:
           MAS: ${{ github.event.client_payload.mas || inputs.mas }}
@@ -74,8 +84,8 @@ jobs:
         run: |
           git config user.name 'hadaf-bot'
           git config user.email 'hadaf-bot@users.noreply.github.com'
-          git add daf-auto tools/tzura/pisuk tools/tzura/build docs/pisuk-tikunim.md
+          git add daf-auto tools/tzura/pisuk tools/tzura/build docs/pisuk-tikunim.md tools/tzura/seg tools/tzura/peirush tools/tzura/edits tools/tzura/chavfix
           if git diff --cached --quiet; then echo 'אין שינוי'; exit 0; fi
-          git commit -q -m "פיסוק: $MAS $DAF — תיקונים מהדף"
+          git commit -q -m "הדף מטקסט: $MAS $DAF — תיקונים מהדף (פיסוק, חלוקה, ביאור)"
           for i in 1 2 3 4; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep $((i*5)); done
           exit 1

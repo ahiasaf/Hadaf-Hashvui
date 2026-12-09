@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 354;
+var SCRIPT_VERSION = 355;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -387,7 +387,7 @@ var TM_KEYS_ = ['file', 'help', 'setup', 'fire', 'helpdone', 'conflictdone', 'sa
   'parstat', 'ltime', 'amdaneed', 'test', 'sayCount', 'inbox', 'mark', 'funnel', 'trails', 'arrived', 'push',
   'pairHist', 'pair', 'pairok', 'pairSeen', 'pairFor', 'idFor', 'amdaFor', 'whoIs', 'wid', 'acc', 'accset',
   'netbaks', 'netrun', 'netuni', 'netmarks', 'board', 'ov', 'team', 'recount', 'delrow', 'contactSave', 'archived',
-  'dedupe', 'studioInv', 'sidStep', 'tm', 'read', 'dtime', 'alon', 'amdaok', 'lapid', 'hasaa', 'hlpq', 'acclim', 'chn', 'tzm', 'bus', 'prs', 'mechika', 'limme', 'live', 'hq', 'hqg', 'tavla', 'ghls', 'hnk', 'tzp'];
+  'dedupe', 'studioInv', 'sidStep', 'tm', 'read', 'dtime', 'alon', 'amdaok', 'lapid', 'hasaa', 'hlpq', 'acclim', 'chn', 'tzm', 'bus', 'prs', 'mechika', 'limme', 'live', 'hq', 'hqg', 'tavla', 'ghls', 'hnk', 'tzp', 'tzd'];
 /* שם הבקשה — המפתח הראשון ברשימה שקיים, ועם ערכו רק כשהוא מילה קצרה
    באנגלית (op של האתגר/ההגרלה). מזהה או מספר לעולם אינו נכנס. */
 function tmName_(e, post) {
@@ -552,6 +552,8 @@ function doPostMain_(e) {
      שורות הלימוד של התלמידים, ובעומס (30.10.2026) waitLock פקע בשקט —
      והשקפים האחרונים בסדרה פשוט לא הגיעו. ראו ghRoute_. */
   if (hd && (hd.action === 'ghput' || hd.action === 'ghdel')) return json_(ghRoute_(hd));
+  /* עריכת הדף מטקסט — ביאור ארוך לא נכנס בכתובת, ולכן גם ב-POST (הדף מאמת ב-?tzd=list). ראו tzdRoute_. */
+  if (hd && hd.tzd === 'save') return json_(tzdRoute_(hd));
   /* עלון להורדה — לפני הנעילה: כותב לגיליון נפרד, ומגה-בייטים בתוך הנעילה
      היו מעכבים את שורות הלימוד. ראו aldlPut_. */
   /* הזנת מלאי השוברים — לוקחת את הנעילה בעצמה (vchAdd_). */
@@ -1224,6 +1226,11 @@ function doGetMain_(e) {
   if (e && e.parameter && e.parameter.tzp) {
     try { return reply_(e, tzpRoute_(e.parameter)); }
     catch (eTzp) { return reply_(e, { status: 'error' }); }
+  }
+  /* עריכת הדף מטקסט — איחוד/פיצול קטעים ותיקון הביאור (learn.html, אחיאסף בלבד). ראו tzdRoute_. */
+  if (e && e.parameter && e.parameter.tzd) {
+    try { return reply_(e, tzdRoute_(e.parameter)); }
+    catch (eTzd) { return reply_(e, { status: 'error' }); }
   }
   /* חידון חנוכה — ראו hqRoute_. */
   if (e && e.parameter && e.parameter.hq) {
@@ -25027,6 +25034,39 @@ function tzpRoute_(P) {
     sh.appendRow([mas, daf, id, String(+P.n || 0), "'" + String(P.was || '').slice(0, 4000), "'" + text, "'" + ts]);
   } finally { lk.releaseLock(); }
   var ok = read().some(function (r) { return r[0] === id && r[4] === ts && r[3] === text; });
+  if (!ok) return { status: 'error', message: 'לא נמצא אחרי הכתיבה' };
+  return { status: 'ok', at: ts, build: tzpFire_(mas, daf) };
+}
+/* עריכת הדף מטקסט מהדף האינטראקטיבי (10.12): כל פעולה שורה בלשונית "עריכת דף" — סוג (merge · split · chav),
+   הקטע, הטקסט (מקום הפיצול "a:12:3" / הביאור כ-HTML), זמן. השמירה מאומתת בקריאה חוזרת ומציתה את אותה בנייה
+   מחדש כמו הפיסוק (tz-pisuk.yml → tools/tzura/edit_apply.py). */
+var TZD_TAB_ = 'עריכת דף', TZD_COLS_ = ['מסכת', 'דף', 'סוג', 'קטע', 'טקסט', 'זמן'];
+function tzdRoute_(P) {
+  if (!READ_KEY || String(P.key || '') !== READ_KEY) return { status: 'denied' };
+  var op = String(P.tzd), mas = String(P.mas || '').slice(0, 20), daf = String(P.daf || '').slice(0, 8);
+  if (!/^[a-z]+$/.test(mas) || !daf) return { status: 'error', message: 'מסכת/דף' };
+  var sh = sheet_(TZD_TAB_);
+  if (sh.getLastRow() < 1) sh.appendRow(TZD_COLS_);
+  var read = function () {
+    var n = sh.getLastRow();
+    if (n < 2) return [];
+    return sh.getRange(2, 1, n - 1, TZD_COLS_.length).getDisplayValues().filter(function (r) {
+      return r[0] === mas && r[1] === daf;
+    }).map(function (r) { return [r[2], r[3], r[4], r[5]]; });
+  };
+  if (op === 'list') return { status: 'ok', rows: read() };
+  if (op !== 'save') return { status: 'error' };
+  var kind = String(P.kind || ''), id = String(P.id || '').slice(0, 12), text = String(P.text || '').slice(0, 40000);
+  if (!/^z[a-z]+$/.test(id) || ['merge', 'split', 'chav'].indexOf(kind) < 0) return { status: 'error', message: 'סוג/קטע' };
+  if (kind === 'split' && !/^[ab]:\d+:\d+$/.test(text)) return { status: 'error', message: 'מקום' };
+  if (kind === 'chav' && !text.trim()) return { status: 'error', message: 'טקסט' };
+  var ts = new Date().toISOString();
+  var lk = LockService.getScriptLock();
+  if (!lk.tryLock(10000)) return { status: 'busy' };
+  try {
+    sh.appendRow([mas, daf, kind, id, "'" + text, "'" + ts]);
+  } finally { lk.releaseLock(); }
+  var ok = read().some(function (r) { return r[0] === kind && r[1] === id && r[3] === ts && r[2] === text; });
   if (!ok) return { status: 'error', message: 'לא נמצא אחרי הכתיבה' };
   return { status: 'ok', at: ts, build: tzpFire_(mas, daf) };
 }

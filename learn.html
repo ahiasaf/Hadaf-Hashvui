@@ -1432,6 +1432,11 @@ body.alon .qfab,body.alon .qhint,body.alon #chtog,body.alon #dktog,body.alon #si
 .chd .zoom #czp.off{opacity:1;color:var(--ink-3);font-weight:400}
 /* `,"` כתוב משמאל לימין — הקו המפריד בצד ימין שלו במפורש */
 .chd .zoom #czp{border-inline-start:0;border-right:1px solid var(--rule)}
+/* א קטנה וא גדולה — באמצע הכפתור, על קו בסיס אחד */
+.chd .zoom #czc{display:flex;align-items:center;justify-content:center;padding:0 9px}
+.chd .zoom #czc .w{display:block;line-height:1;white-space:nowrap}
+.chd .zoom #czc .s{font-size:.74em}
+.chd .zoom #czc .b{font-size:1.12em}
 .cht button{white-space:nowrap}
 .chd{padding:10px;gap:6px}
 .cht button{padding:6px 9px}
@@ -1442,6 +1447,22 @@ body.alon .qfab,body.alon .qhint,body.alon #chtog,body.alon #dktog,body.alon #si
 .chb b{color:var(--gold-t)}
 /* וגם בפירוש לנוער (אחיאסף, 10.12) — המודגש בזהב כהה */
 .own-read b,.own-read strong{color:var(--gold-t)}
+/* עריכת הדף מטקסט בדף (8.99.762) — בחירת המילה לפיצול, ועורך הביאור */
+.tzd-pick{margin:0 0 10px;padding:9px 10px;border:1px dashed rgba(192,143,43,.6);border-radius:10px;line-height:2.1}
+.tzd-pick p{margin:0 0 4px;font-size:.8rem;font-weight:700;color:var(--ink-2)}
+.tzd-pick button,.tzd-pick span{font:inherit;font-size:.92rem;padding:1px 5px;border-radius:6px}
+.tzd-pick button{border:1px solid var(--rule);background:#fff;color:var(--blue-d);cursor:pointer}
+.tzd-pick span{color:var(--ink-3)}
+.chb .tzd-open{margin-top:14px}
+.tzd-ed{min-height:120px;padding:10px 12px;border:1px solid var(--gold);border-radius:10px;background:#fff;outline:none}
+.tzd-ed p{margin:0 0 10px}
+.tzd-bar{display:flex;align-items:center;gap:8px;margin-top:10px}
+.tzd-bar .sp{flex:1}
+.tzd-bar button{min-height:38px;padding:6px 14px;border-radius:10px;border:1px solid var(--rule);background:#fff;
+  font:inherit;font-weight:800;color:var(--blue-d);cursor:pointer}
+.tzd-bar .tzd-b{min-width:44px}
+.tzd-bar .tzd-x{color:var(--ink-2)}
+.tzd-bar .tzd-s{background:linear-gradient(140deg,var(--gold-l),var(--gold));border-color:transparent}
 .chd button#chclose{display:grid;place-items:center;width:36px;min-width:36px;height:36px;padding:0;
   border:0;border-radius:50%;background:var(--lt-sunk);color:var(--blue-d);transition:transform .18s}
 .chd button#chclose:active{transform:scale(.94)}
@@ -1525,7 +1546,7 @@ html.land2 nav button.p{min-height:36px}
 
   <aside class="chav" id="chav">
     <div class="chd"><span class="cht" id="cht"></span>
-      <span class="zoom"><button id="czm"></button><button id="czb"></button><button id="czp" dir="ltr" hidden>,"</button></span>
+      <span class="zoom"><button id="czc" title="גודל הטקסט"><span class="w"><span class="s">א</span><span class="b">א</span></span></button><button id="czp" dir="ltr" hidden>,"</button></span>
       <span class="sp"></span>
       <span id="chnum" style="font-weight:700;color:var(--ink-3);font-size:.78rem"></span>
       <button id="chclose" title="סגירה"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
@@ -2365,6 +2386,7 @@ function paintChav() {
   }
   box.innerHTML = chavNoRefs(html);
   box.scrollTop = 0;
+  tzdChavPaint_(box, st);
 }
 
 /* ============================================================
@@ -3524,6 +3546,7 @@ function paintOwnEdit_(n) {
     weHtml(FLAT[IDX]) +
     '<button class="own-export-btn" id="own-export-open">ייצוא טקסט — פירוש לנוער / חברותא</button>' +
     (!TZA_ON && vOfN_(n + 1) && !vOfN_(n + 1).peek && !(FLAT[IDX] || {}).peek ? '<button class="own-export-btn" id="own-merge">איחוד קטע ' + n + ' עם קטע ' + (n + 1) + '</button>' : '') +
+    tzdOwnBtns_(n) +
     '<div class="own-pub' + (pubOn ? ' on' : '') + '"><span>' +
     (pubOn ? 'מפורסם — כל התלמידים רואים את הדף הזה' : 'טיוטה — רק אתה רואה') +
     '</span><button id="own-pub-btn">' + (pubOn ? 'החזרה לטיוטה' : 'פרסום לכל הדף') + '</button></div>';
@@ -3542,6 +3565,7 @@ function paintOwnEdit_(n) {
   $('own-save').onclick = function () { ownEditSync_(); ownSaveAll(n); };
   $('own-export-open').onclick = ownExportOpen;
   if ($('own-merge')) $('own-merge').onclick = function () { ownEditSync_(); mergeNext_(); };
+  tzdBind_();
   weBind(FLAT[IDX]);
   OWN_EDIT.forEach(function (p, i) {
     var e = $('own-txt-' + i);
@@ -5497,6 +5521,14 @@ function setWhole(on) {
   var el = $('whole');
   el.classList.toggle('on', on);
   if (!on) ZM = 1;                /* החזרה למיקוד — בגודל הרגיל */
+  /* רוחב קבוע לשני הכיתובים (אחיאסף, 10.12: "צריך תמיד להישאר יציב") — נמדד פעם אחת, כשהכפתור על המסך */
+  if (!el.style.minWidth && el.offsetWidth) {
+    var w0 = el.textContent; el.style.minWidth = '';
+    el.textContent = 'מיקוד'; var wa = el.offsetWidth;
+    el.textContent = 'כל הדף'; var wb = el.offsetWidth;
+    el.textContent = w0;
+    el.style.minWidth = Math.max(wa, wb) + 'px';
+  }
   el.textContent = on ? 'מיקוד' : 'כל הדף';
   el.title = on ? 'חזרה למיקוד בקטע' : 'הצגת הדף כולו, עם אפשרות לגרור';
   document.body.classList.toggle('whole', on);
@@ -8310,6 +8342,137 @@ function tzPisPaint_() {
     location.replace(location.pathname + '?' + q.join('&') + location.hash);
   };
 }
+/* ============================================================
+   עריכת הדף מטקסט מתוך הדף (8.99.762) — רק בתצוגת ניהול, בדף מטקסט.
+   ============================================================
+   אחיאסף: "את הסטודיו אני כבר לא משתמש" — מה שעשה שם עובר לכאן, במקום שבו הוא עובד:
+   * בלשונית "פירוש לנוער" של הקטע — "איחוד עם הקטע הבא" ו"✂ פיצול" (לוחצים על המילה שפותחת קטע חדש).
+   * בלשונית "ביאור חברותא" — "✎ תיקון הביאור": עורכים במקום (הדגשה = לשון הגמרא) ושומרים.
+   כל פעולה — שורה בלשונית "עריכת דף" (tzdRoute_; POST, ואימות ב-?tzd=list), והשרת מצית את הבנייה
+   מחדש (tz-pisuk.yml → tools/tzura/edit_apply.py). המזהים של הקטעים קבועים: הפירוש, השאלות והאיורים
+   של קטע שאוחד עוברים עם `also`; קטע שפוצל — החלק הראשון שומר את המזהה. */
+function tzdOn_() { return TZA_ON && SIDE_ADM; }
+function tzdSave_(kind, id, text) {
+  var key = writeKey_();
+  if (!API || !key) { toast(NOKEY_MSG); return Promise.resolve(false); }
+  var since = new Date(Date.now() - 5 * 60000).toISOString();
+  fetch(API, { method: 'POST', mode: 'no-cors', body: JSON.stringify({ tzd: 'save', mas: S.mas, daf: dafKey(S.daf),
+    kind: kind, id: id, text: text, key: key }) }).catch(function () {});
+  /* no-cors תמיד "מצליח" — קוראים את הלשונית עד שהשורה שם */
+  var tries = 0;
+  return new Promise(function (ok) {
+    (function chk() {
+      setTimeout(function () {
+        jsonp(tzpUrl_({ tzd: 'list', mas: S.mas, daf: dafKey(S.daf), key: key })).then(function (j) {
+          var hit = j && j.status === 'ok' && (j.rows || []).some(function (r) {
+            return r[0] === kind && r[1] === id && String(r[2]).trim() === String(text).trim() && r[3] > since;
+          });
+          if (hit) ok(true); else if (++tries < 5) chk(); else ok(false);
+        }, function () { if (++tries < 5) chk(); else ok(false); });
+      }, tries ? 2500 : 1500);
+    })();
+  });
+}
+function tzdDone_(good) { toast(good ? (UI.tzdSaved || '') : (UI.tzdFail || '')); }
+/* ---- איחוד ופיצול: בלשונית "פירוש לנוער" ---- */
+var TZD_SPLIT = '';      /* מזהה הקטע שבוחרים בו מילה לפיצול */
+function tzdOwnBtns_(n) {
+  var st = FLAT[IDX];
+  if (!tzdOn_() || !st || !st.id || !st.c || !st.c.pos) return '';
+  var nx = vOfN_(n + 1), h = '';
+  if (nx && nx.id) h += '<button class="own-export-btn" id="tzd-merge">' + esc(fillT(UI.tzdMerge || '', { a: n, b: n + 1 })) + '</button>';
+  h += '<button class="own-export-btn" id="tzd-split">' + esc(fillT(UI.tzdSplit || '', { n: n })) + '</button>';
+  if (TZD_SPLIT === st.id) {
+    var ws = String(st.c.text || '').split(/\s+/).filter(Boolean);
+    h += '<div class="tzd-pick"><p>' + esc(UI.tzdSplitH || '') + '</p>' + ws.map(function (w, i) {
+      return i ? '<button data-i="' + i + '">' + esc(w) + '</button>' : '<span>' + esc(w) + '</span>';
+    }).join(' ') + '</div>';
+  }
+  return h;
+}
+function tzdBind_() {
+  var m = $('tzd-merge'), sp = $('tzd-split');
+  if (m) m.onclick = function () { ownEditSync_(); tzdMerge_(); };
+  if (sp) sp.onclick = function () { var st = FLAT[IDX]; TZD_SPLIT = TZD_SPLIT === st.id ? '' : st.id; paintChavArea(); };
+  Array.prototype.forEach.call(document.querySelectorAll('.tzd-pick button'), function (b) {
+    b.onclick = function () { tzdSplit_(+b.getAttribute('data-i')); };
+  });
+}
+function tzdMerge_() {
+  var st = FLAT[IDX], nx = st && vOfN_(st.n + 1);
+  if (!st || !nx || !nx.id) return;
+  if (!SureLater(tzdMerge_, this, arguments, null, fillT(UI.tzdMergeSure || '', { a: st.n, b: nx.n }))) return;
+  toast(UI.tzdBusy || '');
+  tzdSave_('merge', st.id, '').then(tzdDone_);
+}
+function tzdSplit_(i) {
+  var st = FLAT[IDX];
+  if (!st || !st.c || !st.c.pos) return;
+  var pos = String(st.c.pos).split(' ')[i], w = String(st.c.text || '').split(/\s+/).filter(Boolean)[i];
+  if (!pos || !w) return;
+  if (!SureLater(tzdSplit_, this, arguments, null, fillT(UI.tzdSplitSure || '', { n: st.n, w: w }))) return;
+  TZD_SPLIT = '';
+  paintChavArea();
+  toast(UI.tzdBusy || '');
+  tzdSave_('split', st.id, pos).then(tzdDone_);
+}
+/* ---- תיקון הביאור: בלשונית "ביאור חברותא" ---- */
+var TZD_ED = null;       /* {id, html} — הטיוטה, שורדת ציור מחדש של המגירה */
+function tzdChavPaint_(box, st) {
+  if (!tzdOn_() || !st || !st.id || !st.c) return;
+  if (TZD_ED && TZD_ED.id === st.id) {
+    box.innerHTML = '<div class="tzd-ed" id="tzd-ed" contenteditable="true">' + TZD_ED.html + '</div>' +
+      '<div class="tzd-bar"><button class="tzd-b" id="tzd-b"><b>B</b></button><span class="sp"></span>' +
+      '<button class="tzd-x" id="tzd-x">' + esc(UI.tzdChavCancel || '') + '</button>' +
+      '<button class="tzd-s" id="tzd-s">' + esc(UI.tzdChavSave || '') + '</button></div>';
+    var ed = $('tzd-ed');
+    ed.oninput = function () { TZD_ED.html = ed.innerHTML; };
+    $('tzd-b').onmousedown = function (e) { e.preventDefault(); };
+    $('tzd-b').onclick = function () { document.execCommand('bold'); TZD_ED.html = ed.innerHTML; };
+    $('tzd-x').onclick = function () { TZD_ED = null; paintChav(); };
+    $('tzd-s').onclick = tzdChavSave_;
+    return;
+  }
+  var b = document.createElement('button');
+  b.className = 'own-export-btn tzd-open';
+  b.textContent = UI.tzdChavEd || '';
+  b.onclick = function () { TZD_ED = { id: st.id, html: chavNoRefs(st.c.h || '') }; paintChav(); };
+  box.appendChild(b);
+}
+/* רק פסקאות והדגשה — כל השאר יורד (גם מה שנדבק מבחוץ) */
+function tzdClean_(root) {
+  var out = [], cur = '';
+  function flush() { if (cur.replace(/<\/?b>/g, '').trim()) out.push('<p>' + cur.replace(/\s+/g, ' ').trim() + '</p>'); cur = ''; }
+  function walk(n, bold) {
+    if (n.nodeType === 3) { var t = esc(n.nodeValue); cur += bold ? '<b>' + t + '</b>' : t; return; }
+    if (n.nodeType !== 1) return;
+    var tg = n.tagName, bb = bold || tg === 'B' || tg === 'STRONG' || /bold|[6-9]00/.test(n.style && n.style.fontWeight || '');
+    var blk = tg === 'P' || tg === 'DIV' || tg === 'LI';
+    if (tg === 'BR') { flush(); return; }
+    if (blk) flush();
+    for (var c = n.firstChild; c; c = c.nextSibling) walk(c, bb);
+    if (blk) flush();
+  }
+  for (var c = root.firstChild; c; c = c.nextSibling) walk(c, false);
+  flush();
+  return out.join('').replace(/<\/b><b>/g, '');
+}
+function tzdChavSave_() {
+  var st = FLAT[IDX], ed = $('tzd-ed');
+  if (!st || !ed || !TZD_ED) return;
+  var html = tzdClean_(ed), id = st.id, sv = $('tzd-s');
+  if (!html) return;
+  if (sv) sv.disabled = true;
+  toast(UI.tzdBusy || '');
+  tzdSave_('chav', id, html).then(function (good) {
+    tzdDone_(good);
+    if (sv) sv.disabled = false;
+    if (!good) return;
+    FLAT.forEach(function (x) { if (x && x.id === id && x.c) x.c.h = html; });
+    TZD_ED = null;
+    if (FLAT[IDX] && FLAT[IDX].id === id) paintChav();
+  });
+}
 var TZS_P = null;
 function tzScanRead_() {
   var done = false;
@@ -8624,12 +8787,8 @@ window.addEventListener('DOMContentLoaded', function () {
     drawer(!body.classList.contains('chav-on'));
   };
   $('chclose').onclick = function () { drawer(false); };
-  /* א− / א+ (עיצוב PR #3, 10.12 — במקום הכפתור האחד) */
-  $('czm').textContent = UI.czMinus || ''; $('czm').title = UI.czMinusT || '';
-  $('czb').textContent = UI.czPlus || ''; $('czb').title = UI.czPlusT || '';
-  $('czm').setAttribute('aria-label', UI.czMinusT || ''); $('czb').setAttribute('aria-label', UI.czPlusT || '');
-  $('czm').onclick = function () { chavZoom(-1); };
-  $('czb').onclick = function () { chavZoom(1); };
+  /* כפתור אחד לגודל הטקסט (8.99.379; אחיאסף 10.12: "זה כבר שיפור שעשינו") */
+  $('czc').onclick = function () { chavZoom(CZ === CZS.length - 1 ? -CZ : 1); };
   $('prev').setAttribute('aria-label', UI.navPrevT || ''); $('prev').title = UI.navPrevT || '';
   $('whole').onclick = function () {
     setWhole(DIM);

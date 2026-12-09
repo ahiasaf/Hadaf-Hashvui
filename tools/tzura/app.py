@@ -26,25 +26,41 @@ def load_page(mas, daf, am):
     return d
 
 
-def read_seg(mas, daf):
+def read_seg(mas, daf, meta=None):
+    """שורה: עמוד · שורה · מילה [#מופע] [@מזהה] [+מזהים,שאוחדו]. מילה `=N` — המילה ה-N בשורה (מ-0), כך
+    כותב edit_apply.py (העריכה בדף). `meta` (רשימה) מקבל לכל קטע (מזהה או None, [also])."""
     starts, end = [], None
     for ln in open(os.path.join(HERE, 'seg', '%s_%s.txt' % (mas, daf)), encoding='utf-8'):
         ln = ln.strip()
         if not ln or ln.startswith('#'):
             continue
         a = ln.split()
-        k = 1
-        if a[-1].startswith('#'):
-            k = int(a[-1][1:]); a = a[:-1]
+        k, id_, also = 1, None, []
+        while len(a) > 3 and a[-1][:1] in '#@+':
+            t = a.pop()
+            if t[0] == '#': k = int(t[1:])
+            elif t[0] == '@': id_ = t[1:]
+            else: also = [x for x in t[1:].split(',') if x]
         if a[0] == 'end':
             end = (a[1], int(a[2]), a[3], k)
         else:
             starts.append((a[0], int(a[1]), a[2], k))
+            if meta is not None:
+                meta.append((id_, also))
     return starts, end
+
+
+def seg_ids(mas, daf):
+    """המזהים של הקטעים לפי הסדר — המפורש בשורה, ובלעדיו לפי המספר (sid)"""
+    meta = []
+    read_seg(mas, daf, meta)
+    return [m[0] or sid(mas, daf, n + 1) for n, m in enumerate(meta)]
 
 
 def word_idx(page, line, word, k):
     ws = [w for w, b in page['g'][line]['w']]
+    if word.startswith('=') and word[1:].isdigit():
+        return int(word[1:])
     n = 0
     for i, w in enumerate(ws):
         if w == word:
@@ -105,6 +121,24 @@ def zones(page):
     return out
 
 
+def word_pos(pages, a, b):
+    """מקום כל מילה מ-a עד b (לא כולל), כמו text_of: 'a:שורה:מילה'"""
+    out = []
+    am, li, wi = a
+    order = ['a', 'b']
+    while (order.index(am), li, wi) < (order.index(b[0]), b[1], b[2]):
+        ws = pages[am]['g'][li]['w'] if li < len(pages[am]['g']) else []
+        if wi < len(ws):
+            out.append('%s:%d:%d' % (am, li, wi)); wi += 1
+        else:
+            li += 1; wi = 0
+            if li >= len(pages[am]['g']):
+                if am == 'b':
+                    break
+                am, li, wi = 'b', 0, 0
+    return out
+
+
 def text_of(pages, a, b, raw=False):
     """מילות הגמרא מנקודה a (עמוד, שורה, מילה) עד b (לא כולל)."""
     out = []
@@ -136,11 +170,12 @@ def read_peirush(mas, daf):
         return {}
     out, cur, buf = {}, None, []
     for ln in open(p, encoding='utf-8').read().split('\n'):
-        m = re.match(r'^קטע (\d+)\s*·', ln)
+        m = re.match(r'^קטע (\d+|@z[a-z]+)\s*·', ln)
         if m:
             if cur is not None:
                 out[cur] = '\n'.join(buf).strip()
-            cur, buf = int(m.group(1)), []
+            g = m.group(1)
+            cur, buf = (g[1:] if g[0] == '@' else int(g)), []
         elif cur is not None:
             buf.append(ln)
     if cur is not None:
@@ -163,7 +198,8 @@ def to_html(t):
 
 def main(mas, daf):
     pages = {am: load_page(mas, daf, am) for am in 'ab'}
-    starts, end = read_seg(mas, daf)
+    meta = []
+    starts, end = read_seg(mas, daf, meta)
     pts = [(am, li, word_idx(pages[am], li, w, k)) for am, li, w, k in starts]
     e = (end[0], end[1], word_idx(pages[end[0]], end[1], end[2], end[3]) + 1)
     pts.append(e)
@@ -172,11 +208,13 @@ def main(mas, daf):
     for n in range(len(pts) - 1):
         a, b = pts[n], pts[n + 1]
         gt = text_of(pages, a, b)
-        id_ = sid(mas, daf, n + 1)
-        c = {'from': None, 'to': None, 'text': gt, 'h': '<p><b>' + html.escape(gt, quote=False) + '</b></p>'}
+        id_ = meta[n][0] or sid(mas, daf, n + 1)
+        c = {'from': None, 'to': None, 'text': gt, 'h': '<p><b>' + html.escape(gt, quote=False) + '</b></p>',
+             'pos': ' '.join(word_pos(pages, a, b))}   # מקום כל מילה (עמוד:שורה:מילה) — לפיצול בדף (learn.html)
         if SUF == '.pisuk':
             c['v'] = text_of(pages, a, b, True)   # וילנא בלי הפיסוק — השומר של העריכה בדף (learn.html)
-        segs.append((n + 1, gt))
+        segs.append((n + 1, gt, id_))
+        also = {'also': meta[n][1]} if meta[n][1] else {}
 
         def end_on(am, li, wi):
             # הנקודה שבה הקטע נגמר: לפני המילה wi; wi=0 → סוף השורה הקודמת
@@ -187,11 +225,11 @@ def main(mas, daf):
         if a[0] == b[0]:
             to = end_on(b[0], b[1], b[2])
             steps[a[0]].append({'g': {'from': {'line': a[1], 'x': frac(pages[a[0]], a[1], a[2])},
-                                      'to': {'line': to[0], 'x': to[1]}}, 'c': c, 'id': id_})
+                                      'to': {'line': to[0], 'x': to[1]}}, 'c': c, 'id': id_, **also})
         else:
             last = len(pages['a']['g']) - 1
             steps['a'].append({'g': {'from': {'line': a[1], 'x': frac(pages['a'], a[1], a[2])},
-                                     'to': {'line': last, 'x': 1.0}}, 'c': c, 'id': id_})
+                                     'to': {'line': last, 'x': 1.0}}, 'c': c, 'id': id_, **also})
             to = end_on('b', b[1], b[2])
             if to[0] >= 0:
                 steps['b'].append({'g': {'from': {'line': 0, 'x': 0.0}, 'to': {'line': to[0], 'x': to[1]}},
@@ -206,16 +244,21 @@ def main(mas, daf):
         rows.append([mas, daf, '0|%d' % pg, json.dumps(rec, ensure_ascii=False)])
     pr = read_peirush(mas, daf)
     own = {'__ids': 1, '__pub': 1}
-    for n, gt in segs:
-        if pr.get(n):
-            own[sid(mas, daf, n)] = [{'tag': 'פירוש', 'text': to_html(pr[n]), 'slide': '', 'audio': ''}]
+    for n, gt, id_ in segs:
+        t = pr.get(id_) or pr.get(n)   # "קטע @<מזהה>" (אחרי עריכה בדף) או "קטע N"
+        if t:
+            own[id_] = [{'tag': 'פירוש', 'text': to_html(t), 'slide': '', 'audio': ''}]
+    for _, also in meta:   # קטע שאוחד — הפירוש שלו נשאר תחת המזהה שלו (learn מציג אותו לפי also)
+        for x in also:
+            if pr.get(x):
+                own[x] = [{'tag': 'פירוש', 'text': to_html(pr[x]), 'slide': '', 'audio': ''}]
     out = os.path.join(ROOT, 'daf-auto', mas)
     os.makedirs(out, exist_ok=True)
     json.dump({'v': 1, 'rev': int(time.time()), 'mas': mas, 'daf': daf, 'rows': rows, 'own': own}, open(os.path.join(out, daf + SUF + '.json'), 'w', encoding='utf-8'),
               ensure_ascii=False)
     if not SUF:   # הטקסט לכותב ולמפסק — וילנא כמו שהוא, לא גרסת גופן ולא המפוסקת
         with open(os.path.join(HERE, 'seg', '%s_%s.gemara.txt' % (mas, daf)), 'w', encoding='utf-8') as f:
-            for n, gt in segs:
+            for n, gt, _ in segs:
                 f.write('קטע %d · %s\n\n' % (n, gt))
     print('קטעים: %d · פירוש: %d · עמוד א: %d · עמוד ב: %d' % (len(segs), len(own) - 2, len(steps['a']), len(steps['b'])))
     # ביאור החברותא לכל קטע (chav.py) — מודגש = לשון הגמרא, כמו בדף רגיל

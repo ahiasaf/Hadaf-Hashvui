@@ -118,6 +118,13 @@ def fill(path, chars):
                 seen.add(st['id'])
                 segs.append((st['id'], st['c'].get('v') or st['c']['text']))
     hs = split(chars, segs)
+    # מה שאחיאסף תיקן בביאור בדף (edit_apply.py → chavfix/) גובר על החלוקה האוטומטית
+    mas, daf = a['mas'], a['daf']
+    fx = os.path.join(HERE, 'chavfix', '%s_%s.json' % (mas, daf))
+    if os.path.exists(fx):
+        for k, v in json.load(open(fx, encoding='utf-8')).items():
+            if k in hs:
+                hs[k] = v
     for rec, row in zip(recs, a['rows']):
         for st in rec['steps']:
             if hs.get(st['id']):

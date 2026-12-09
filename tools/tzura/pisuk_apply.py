@@ -21,9 +21,12 @@ def main(mas, daf, rows_file):
     parts = pisuk.read_src(mas, daf)
     base = pisuk.page_words(mas, daf)
     ids = {}
+    import app
+    sids = app.seg_ids(mas, daf)   # מזהה קבוע מהחלוקה (אחרי עריכה בדף), ובלעדיו לפי המספר
     for k, (name, ws) in enumerate(parts):
         if name.startswith('קטע '):
-            ids[sid(mas, daf, int(name.split()[1]))] = k
+            n = int(name.split()[1])
+            ids[sids[n - 1] if n <= len(sids) else sid(mas, daf, n)] = k
     last = {}
     for r in sorted(rows, key=lambda r: r[4]):
         last[r[0]] = r
