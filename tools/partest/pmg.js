@@ -81,5 +81,55 @@ ok(c.PRIVATE_TABS.indexOf(c.PMG_TAB_) >= 0, 'log tab is private');
 exec();
 r = c.pmgList_();
 ok(r.S['ph:002000001'][0] > 0 && r.S['ph:002000003'][1] === 'נתנאל' && r.T.length === 2, 'list sees the log', r.S);
+
+// ההתראה האישית (8.99.743) — תצוגה מקדימה, ושליחה דרך מסלול נפרד
+var TP = { t: 'חנוכה שמח, {שם}!', b: 'מודים לכם, ומעודדים להמשיך ללמוד עם {הבן}.',
+           f: '{שם}, חנוכה שמח!\n\nישר כוח על הלימוד עם {הבן}.', tp: '{שם}', tk: '{שם הבן}|{הבן}', kw: 'בנך', and: 'ו', to: 'הורים ({n})' };
+function Q(x) { var o = {}; for (var k in TP) o[k] = TP[k]; for (var k2 in (x || {})) o[k2] = x[k2]; return o; }
+// הורה עם שני בנים ומנוי; הורה בלי שם עם מנוי; הורה בלי שם בן עם מנוי
+c.appendCols_('התראות', [['מזהה', 'DB'], ['מנוי', '{"endpoint":"https://push.example/000000000000000002"}']]);
+join('DN', 'הורה', '', '', '0002000007', '0001000007', 'עוז');
+join('KN', 'תלמיד', 'עוז', 'בר', '0001000007', '0002000007', '');
+pair('DN', 'ההורה', '0001000007', 'עוז', [['אושר', 'כן']]);
+c.appendCols_('התראות', [['מזהה', 'DN'], ['מנוי', '{"endpoint":"https://push.example/000000000000000003"}']]);
+join('KQ', 'תלמיד', '', 'בר', '0001000008', '0002000008', 'רפי');
+join('DQ', 'הורה', 'רפי', 'בר', '0002000008', '0001000008', '');
+pair('DQ', 'ההורה', '0001000008', '', [['אושר', 'כן']]);
+c.appendCols_('התראות', [['מזהה', 'DQ'], ['מנוי', '{"endpoint":"https://push.example/000000000000000004"}']]);
+exec();
+var d = c.pmgPushOnce_(Q({ dry: '1' })), dm = {};
+d.M.forEach(function (m) { dm[m[0]] = m; });
+ok(d.status === 'ok' && d.n === 4 && d.sent === 0, 'dry: four parents with subscriptions', d);
+ok(dm['משה כהן'] && dm['משה כהן'][1] === 'חנוכה שמח, משה!' && dm['משה כהן'][2] === 'מודים לכם, ומעודדים להמשיך ללמוד עם אבי.', 'one kid', dm['משה כהן']);
+ok(dm['יוסף לוי'] && /עם רון וגיל\.|עם גיל ורון\./.test(dm['יוסף לוי'][2]), 'two kids joined', dm['יוסף לוי']);
+ok(dm['רפי בר'] && /עם בנך\./.test(dm['רפי בר'][2]) && /עם בנך\./.test(dm['רפי בר'][3]), 'no kid name → בנך', dm['רפי בר']);
+var noPar = d.M.filter(function (m) { return /עוז/.test(m[2]); })[0];
+ok(noPar && noPar[1] === 'חנוכה שמח!' && noPar[3].indexOf('חנוכה שמח!\n\n') === 0, 'no parent name — greeting without name', noPar);
+ok(!c.sheet_(c.PMG_JOB_).getLastRow() || c.sheet_(c.PMG_JOB_).getLastRow() < 2, 'dry wrote nothing');
+// שליחה: GitHub מקבל
+var fired = [];
+c.prop_ = function (n0) { return n0 === 'GH_TOKEN' ? 'x' : n0 === 'GH_REPO' ? 'o/r' : ''; };
+c.UrlFetchApp.fetch = function (u, o) { fired.push(JSON.parse(o.payload)); return { getResponseCode: function () { return 204; } }; };
+var s1 = c.pmgPushOnce_(Q({ rq: 'abcdef1' }));
+ok(s1.status === 'ok' && s1.n === 4 && fired.length === 1 && fired[0].event_type === 'pmg-push' && fired[0].client_payload.mid === s1.mid, 'sent once via pmg-push', [s1, fired]);
+var jr = c.sheet_(c.PMG_JOB_).getDataRange().getValues(), jh = jr[0];
+ok(jr.length === 5 && jr[1][jh.indexOf('מזהה הודעה')] === s1.mid, 'job rows', jr.length);
+var DAj = jr.filter(function (r) { return r[jh.indexOf('הורה')] === 'ph:002000001'; })[0];
+ok(DAj && String(DAj[jh.indexOf('מזהים')]).split(',').indexOf('DA') >= 0, 'job row has parent ids', DAj);
+var ib = c.sheet_('תיבה').getDataRange().getValues(), ih = ib[0];
+ok(ib.length === 5 && ib.some(function (r) { return r[ih.indexOf('כותרת')] === 'חנוכה שמח, משה!' && /^משה, חנוכה שמח!/.test(r[ih.indexOf('הטקסט')]); }), 'inbox rows with full text', ib.length);
+ok(c.inbox_('DA').length === 1 && c.inbox_('DA')[0].title === 'חנוכה שמח, משה!', 'parent sees it in the app');
+// אותה לחיצה שוב (ניסיון חוזר) — לא נשלח שוב
+var s2 = c.pmgPushOnce_(Q({ rq: 'abcdef1' }));
+ok(s2.dup === 1 && fired.length === 1, 'same click — no second send', s2);
+// לחיצה חדשה, אותו נוסח — נדחה
+var s3 = c.pmgPushOnce_(Q({ rq: 'abcdef2' }));
+ok(s3.status === 'error' && s3.sent > 0 && fired.length === 1, 'same text — refused', s3);
+ok(c.pmgPushOnce_(Q({ dry: '1' })).sent > 0, 'dry shows sent');
+// GitHub סירב — לא נחשב נשלח, ואין שורות בתיבה
+c.UrlFetchApp.fetch = function () { return { getResponseCode: function () { return 401; } }; };
+var ib0 = c.sheet_('תיבה').getLastRow();
+var s4 = c.pmgPushOnce_(Q({ rq: 'abcdef3', t: 'פורים שמח, {שם}!' }));
+ok(s4.status === 'error' && c.sheet_('תיבה').getLastRow() === ib0 && c.pmgPushOnce_(Q({ dry: '1', t: 'פורים שמח, {שם}!' })).sent === 0, 'github refused — not marked', s4);
 console.log(n - fails + '/' + n);
 if (fails) process.exit(1);

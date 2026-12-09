@@ -1,0 +1,44 @@
+# ============================================================
+# ההתראה האישית להורים (8.99.743) — tools/pmg-send.js.
+# ============================================================
+# מוצת רק מלחיצה של אחיאסף בניהול ← הודעות להורים (pmgPush_ בסקריפט),
+# אחרי "ביטול · 4". נפרד משליחת ההתראה הכללית (push-send.yml), שלא השתנתה.
+# במטען — רק מזהים (mid, sid). השמות והנוסחים נקראים מהגיליון הפרטי,
+# ולא עוברים דרך env (היומן של ריפו ציבורי גלוי לכל).
+name: התראה אישית להורים
+
+on:
+  repository_dispatch:
+    types: [pmg-push]
+
+permissions:
+  contents: read
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: התקנת ספריית השליחה
+        run: npm install --no-save web-push@3.6.7
+
+      - name: שליחה
+        env:
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
+          READ_KEY:      ${{ secrets.READ_KEY }}
+          MID:           ${{ github.event.client_payload.mid }}
+          SID:           ${{ github.event.client_payload.sid }}
+        run: node tools/pmg-send.js
+
+      - name: דיווח על כישלון
+        if: failure()
+        env:
+          READ_KEY: ${{ secrets.READ_KEY }}
+          SID:      ${{ github.event.client_payload.sid }}
+        run: node tools/push-report.js crash

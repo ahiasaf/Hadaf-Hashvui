@@ -3326,7 +3326,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.742';
+var APP_VERSION = '8.99.743';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -11274,6 +11274,7 @@ function admRefreshAll() {
     admRosterLoad();
     /* הודעות להורים — רק כשהמסך פתוח (הרשימה כבדה). */
     if (admTab === 'pmg' && !PMG.busy) pmgLoad();
+    if (admTab === 'pmg' && PMG.all && !PMG.pvBusy) pmgPvLoad();
     try { pullCalls().then(function () { if (admTab === 'inst') admPane(); })['catch'](function () {}); } catch (e) {}
     /* גם סקירת הישיבות — ספירה וסנכרון עכשיו, בלי ההמתנה. */
     ovLoad(true, 'force');
@@ -11485,27 +11486,70 @@ function dupGo(key, same) {
    נוסחים שנשמרו — ביומן, והנבחר — במכשיר (df:pmgTpl).
    ============================================================ */
 /* all — גם הורים עם התראות פעילות (x[8]). ברירת המחדל: רק בלי (8.99.742, אחיאסף). */
-var PMG = { L:null, S:{}, T:[], busy:false, msg:'', f:'n', q:'', open:'', ed:0, kid:'', all:0 };
+var PMG = { L:null, S:{}, T:[], busy:false, msg:'', f:'n', q:'', open:'', ed:0, kid:'', all:0,
+            pv:null, pvBusy:false, pvMsg:'', pushing:false };
 function pmgBase() {
   return (PMG.L || []).filter(function (x) { return (!ADM_INST || x[5] === ADM_INST) && (PMG.all || !x[8]); });
 }
-function pmgAll() { PMG.all = PMG.all ? 0 : 1; pmgPaint(); }
-/* ההתראה להורים עם התראות — **תצוגה מקדימה בלבד, אין ממנה שליחה** (8.99.742).
-   אותו נוסח, שם הבן בפנים (כמה בנים — מחוברים, בלי — "בנך"), ובלי שם ההורה
-   הפנייה יורדת — כמו {name} ב-push-send.js. */
-function pmgPushMsg(o) {
-  var t = String(pmgTpl()[1]).split(UI.pmgTokKid).join(o.kid || UI.pmgNoKidW);
-  if (!o.first) t = t.split(UI.pmgTokPar + ', ').join('').split(UI.pmgTokPar + ',').join('');
-  return t.split(UI.pmgTokPar).join(o.first);
+function pmgAll() {
+  PMG.all = PMG.all ? 0 : 1;
+  if (PMG.all && !PMG.pvBusy && !PMG.pv) pmgPvLoad();
+  pmgPaint();
+}
+/* ============================================================
+   ההתראה האישית להורים עם התראות (8.99.743, pmgPush_ בשרת).
+   ============================================================
+   התראה קצרה (UI.pmgPushT כותרת, UI.pmgPushB תוכן), ובלחיצה עליה — הנוסח
+   המלא (UI.pmgPushF) בתיבה באפליקציה. השמות נכנסים בשרת: {שם} — שם ההורה
+   (בלעדיו הפנייה יורדת עם הפסיק), {הבן}/{שם הבן} — הבנים מחוברים, או "בנך".
+   **התצוגה המקדימה היא מה שהשרת יבנה בפועל** (dry=1) — לא חישוב מקביל כאן.
+   שליחה — רק בלחיצה, אחרי "ביטול · 4", במסלול נפרד (pmg-send.yml); הפוש
+   הקיים לא משתנה. אותו נוסח נשלח פעם אחת בלבד (השרת מסרב לשני). */
+function pmgPushQ() {
+  return { parstat:'pmgpush', key:(CFG.readKey || '').trim(), t:UI.pmgPushT, b:UI.pmgPushB, f:UI.pmgPushF,
+           tp:UI.pmgTokPar, tk:[UI.pmgTokKid, UI.pmgTokKid2].join('|'), kw:UI.pmgNoKidW, and:UI.pmgAnd, to:UI.pmgPushTo };
+}
+function pmgPvLoad() {
+  if (!(CFG.readKey || '').trim()) return;
+  PMG.pvBusy = true; PMG.pvMsg = ''; pmgPaint();
+  var q = pmgPushQ(); q.dry = 1;
+  scriptGet(q).then(function (d) {
+    PMG.pvBusy = false;
+    if (d && d.status === 'ok' && d.M) PMG.pv = d; else PMG.pvMsg = UI.parFail;
+    pmgPaint();
+  }, function () { PMG.pvBusy = false; PMG.pvMsg = UI.parFail; pmgPaint(); });
+}
+function pmgPushGo() {
+  if (PMG.pushing || !PMG.pv || PMG.pv.sent || !PMG.pv.n) return;
+  if (!SureLater(pmgPushGo, this, arguments)) return;
+  PMG.pushing = true; pmgPaint();
+  var q = pmgPushQ(); q.rq = 'p' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
+  scriptGet(q).then(function (r) {
+    PMG.pushing = false;
+    if (r && r.status === 'ok') { SayMsg(fill(UI.pmgPushOk, { n:r.n || 0 })); PMG.pv.sent = Date.now(); }
+    else SayMsg(r && r.message ? r.message : UI.pmgPushFail);
+    pmgPaint(); pmgPvLoad();
+  }, function () { PMG.pushing = false; SayMsg(UI.pmgPushFail); pmgPaint(); });
 }
 function pmgPushHtml() {
-  var L = (PMG.L || []).filter(function (x) { return x[8] && (!ADM_INST || x[5] === ADM_INST); });
-  return '<div class="adm-card"><h4>' + esc(UI.pmgPushH) + '</h4><p class="h">' + esc(UI.pmgPushP) + '</p>' +
-    '<p class="h"><b>' + esc(fill(UI.pmgPushN, { n:L.length })) + '</b></p>' +
-    (L.length ? '<details><summary class="pmg-a">' + esc(UI.pmgPushAll) + '</summary>' + L.map(function (x) {
-      return '<div class="pmg-r"><div class="pmg-h"><b>' + esc(x[2] || x[1] || '—') + '</b></div>' +
-        '<p class="pmg-pv"><b>' + esc(UI.pmgPushT) + '</b>\n' + esc(pmgPushMsg(pmgInfo(x))) + '</p></div>';
-    }).join('') + '</details>' : '') + '</div>';
+  var h = '<div class="adm-card"><h4>' + esc(UI.pmgPushH) + '</h4>';
+  if (PMG.pvMsg) h += '<div class="cond" style="margin-bottom:10px">' + esc(PMG.pvMsg) + '</div>';
+  var d = PMG.pv;
+  if (!d) return h + '<p class="h">' + esc(PMG.pvBusy ? UI.chaLoading : '') + '</p></div>';
+  h += '<p class="h">' + esc(d.sent ? fill(UI.pmgPushSent, { t:pmgWhen(d.sent) }) : UI.pmgPushP) + '</p>' +
+    '<p class="h"><b>' + esc(fill(UI.pmgPushN, { n:d.n })) + '</b></p>';
+  if (d.M.length) {
+    h += '<details><summary class="pmg-a">' + esc(UI.pmgPushAll) + '</summary>' + d.M.map(function (m) {
+      return '<div class="pmg-r"><div class="pmg-h"><b>' + esc(m[0] || '—') + '</b></div>' +
+        '<p class="pmg-pv"><b>' + esc(m[1]) + '</b>\n' + esc(m[2]) + '</p>' +
+        '<p class="pmg-pv"><b>' + esc(UI.pmgPushFull) + '</b>\n' + esc(m[3]) + '</p></div>';
+    }).join('') + '</details>';
+  }
+  if (!d.sent && d.n) {
+    h += '<button class="btn p" type="button" style="margin-top:12px"' + (PMG.pushing ? ' disabled' : '') +
+      ' onclick="pmgPushGo()">' + esc(PMG.pushing ? UI.chaLoading : fill(UI.pmgPushGo, { n:d.n })) + '</button>';
+  }
+  return h + '</div>';
 }
 function admPmg(el) {
   el.innerHTML = '<div id="pmg-body"></div>';

@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 346;
+var SCRIPT_VERSION = 347;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -154,6 +154,8 @@ var PRIVATE_TABS = ['HappyGift — הזמנות', 'HappyGift — קטלוג', '�
                     'זוגות',
                     /* הודעות אישיות להורים (8.99.741) — מי נשלח, שמות בנים שהושלמו ביד, והנוסחים. ראו pmgList_. */
                     'הודעות להורים - יומן',
+                    /* ההתראה האישית להורים (8.99.743) — שורה לכל הורה: מזהים, כותרת, תוכן. ראו pmgPush_. */
+                    'הודעות להורים - התראות',
                     /* ההגרלה השבועית — זכאים, זוכים ומזהים. ראו raffleRoute_. */
                     'הגרלות',
                     /* הרצה שנייה של הגרלה באותו שבוע שנחסמה (8.99.683) — מזהי הגרלות ומי הפעיל. ראו rafDupLog_. */
@@ -1720,6 +1722,8 @@ function doGetMain_(e) {
     /* הודעות אישיות להורים בוואטסאפ (8.99.741) — הרשימה, והסימון "נשלח". */
     if (e.parameter.parstat === 'pmg') return reply_(e, pmgList_());
     if (e.parameter.parstat === 'pmgw') return reply_(e, pmgWrite_(e.parameter));
+    /* ההתראה האישית להורים עם התראות (8.99.743): dry=1 — תצוגה מקדימה; בלעדיו — שליחה, רק בלחיצה. */
+    if (e.parameter.parstat === 'pmgpush') return reply_(e, pmgPushOnce_(e.parameter));
     var ps = parStat_();
     try { ps.miss = parMiss_().n; } catch (pm) {}
     try { ps.nokid = parNoKid_().n; } catch (pn) {}
@@ -11739,7 +11743,7 @@ function parLpush_(Q) {
          יש התראות (1/0 — אחד המכשירים של ההורה רשום ב"התראות" עם מנוי; 8.99.742)]
      S: { מפתח: [מתי נשלח (ms, 0 — לא), שם בן שהושלם] } · T: [[שם, טקסט]] */
 var PMG_TAB_ = 'הודעות להורים - יומן';
-function pmgList_() {
+function pmgList_(withIds) {
   try { pairAuto_(); } catch (eA) {}
   var P = rafPpl_(), ppl = P.ppl, cn = parCanon_(P), kids = pairKids_(ppl), byPh = {}, M = {};
   Object.keys(ppl).forEach(function (id) {
@@ -11785,12 +11789,16 @@ function pmgList_() {
   });
   var L = Object.keys(M).map(function (key) {
     var m = M[key], K = [];
-    var on = m.pc && (idsOf[m.pc] || []).concat([m.pc]).some(function (x) { return subs[x]; }) ? 1 : 0;
+    var mine = m.pc ? (idsOf[m.pc] || []).concat([m.pc]).filter(function (x, i, a) { return x && a.indexOf(x) === i; }) : [];
+    var on = mine.some(function (x) { return subs[x]; }) ? 1 : 0;
     m.k.forEach(function (id) {
       var n = String(ppl[id].name || '').trim();
       if (n && K.indexOf(n) < 0) K.push(n);
     });
-    return [key, m.first, m.nm, m.ph, m.inst, m.code, K, m.at, on];
+    var row = [key, m.first, m.nm, m.ph, m.inst, m.code, K, m.at, on];
+    /* פנימי בלבד (pmgPush_) — כל המזהים של ההורה. לא יוצא ללקוח. */
+    if (withIds) row.push(mine);
+    return row;
   });
   var o = pmgLog_();
   return { status: 'ok', L: L, S: o.S, T: o.T };
@@ -11837,6 +11845,135 @@ function pmgWrite_(Q) {
   SpreadsheetApp.flush();
   var o = pmgLog_();
   return { status: 'ok', S: o.S, T: o.T };
+}
+
+/* ============================================================
+   ההתראה האישית להורים עם התראות (8.99.743, ?parstat=pmgpush).
+   ============================================================
+   לכל הורה שיש לו מנוי פעיל (pmgList_ x[8]) — התראה קצרה (כותרת + תוכן),
+   ובלחיצה עליה — הנוסח המלא, דרך "תיבה" (inbox.js), עם שמו ושם הבן.
+   **הפוש הקיים (push-send.js, ghFire_) לא משתנה ולא משמש כאן**: מסלול
+   נפרד — שורה לכל הורה בלשונית PMG_JOB_, ו-tools/pmg-send.js (pmg-send.yml)
+   שולח לכל מכשיר של ההורה את מה שבשורה שלו, פעם אחת (S.once).
+     Q: t כותרת · b תוכן · f הנוסח המלא · tp הסימן לשם ההורה · tk סימני הבן
+        ('|') · kw "בנך" · and "ו" · dry=1 — רק להראות · rq — מזהה הלחיצה.
+   בלי שם הורה — הסימן יורד עם הפסיק שלידו ("חנוכה שמח, {שם}!" → "חנוכה
+   שמח!"). אותו נוסח בדיוק (כותרת+תוכן+מלא) נשלח פעם אחת בלבד.
+     dry: { n, M: [[שם, כותרת, תוכן, מלא]], sent: מתי נשלח הנוסח הזה (ms, 0 — לא) } */
+var PMG_JOB_ = 'הודעות להורים - התראות';
+function pmgFill_(txt, tp, tk, first, kid) {
+  var out = String(txt);
+  tk.forEach(function (k) { out = out.split(k).join(kid); });
+  if (!first) {
+    out = out.split(', ' + tp).join('').split(',' + tp).join('')
+             .split(tp + ', ').join('').split(tp + ',').join('').split(tp + ' ').join('');
+  }
+  return out.split(tp).join(first || '').replace(/^\s+/, '');
+}
+function pmgHash_(t) {
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, String(t), Utilities.Charset.UTF_8)
+    .map(function (b) { return ((b + 256) % 256).toString(16).replace(/^(.)$/, '0$1'); }).join('').slice(0, 16);
+}
+/* מתי נשלח הנוסח הזה (לפי הטביעה), 0 — לא נשלח. */
+function pmgSentAt_(hash) {
+  var sh = sheet_(PMG_JOB_);
+  if (sh.getLastRow() < 2) return 0;
+  var v = sh.getDataRange().getValues(), ix = {};
+  for (var h = 0; h < v[0].length; h++) ix[String(v[0][h]).trim()] = h;
+  if (ix['טביעה'] === undefined) return 0;
+  for (var i = 1; i < v.length; i++) {
+    if (String(v[i][ix['טביעה']]) !== hash) continue;
+    var d = v[i][ix['תאריך']];
+    return d instanceof Date ? d.getTime() : Date.parse(String(d || '')) || 1;
+  }
+  return 0;
+}
+/* הרבה שורות בכתיבה אחת — כמו appendCols_ (תאריך ראשון, cell_), בלי לקרוא כותרות לכל שורה. */
+function pmgAppend_(tab, list) {
+  if (!list.length) return;
+  var sh = sheet_(tab), head = headers_(sh), at = new Date(), di = idx_(sh, head, 'תאריך');
+  var rows = list.map(function (cols) {
+    var row = [];
+    put_(row, di, at);
+    cols.forEach(function (c) { put_(row, idx_(sh, head, String(c[0])), cell_(c[1])); });
+    return row;
+  });
+  var w = head.length;
+  rows.forEach(function (r) { while (r.length < w) r.push(''); });
+  sh.getRange(sh.getLastRow() + 1, 1, rows.length, w).setValues(rows);
+}
+function pmgPushOnce_(Q) {
+  var rq = String(Q.rq || '');
+  if (Q.dry || !/^[A-Za-z0-9_\-]{6,40}$/.test(rq)) return pmgPush_(Q);
+  var rc = CacheService.getScriptCache(), rk = 'pmgrq:' + rq, had = rc.get(rk);
+  if (had) { var o = { status: 'ok' }; try { o = JSON.parse(had); } catch (x) {} o.dup = 1; return o; }
+  rc.put(rk, '{"status":"ok"}', 1800);
+  var out = pmgPush_(Q);
+  try { rc.put(rk, JSON.stringify(out), 1800); } catch (x2) {}
+  return out;
+}
+function pmgPush_(Q) {
+  var cut = function (v, n) { return String(v || '').replace(/\r/g, '').trim().slice(0, n); };
+  var t = cut(Q.t, 120), b = cut(Q.b, 300), f = cut(Q.f, 2000), tp = cut(Q.tp, 20), kw = cut(Q.kw, 30), and = cut(Q.and, 5);
+  var tk = String(Q.tk || '').split('|').map(function (x) { return x.trim(); }).filter(function (x) { return !!x; });
+  if (!t || !b || !f || !tp || !tk.length || !kw) return { status: 'error', message: 'חסר נוסח' };
+  var R = pmgList_(1), L = R.L.filter(function (x) { return x[8] && x[9] && x[9].length; });
+  var M = L.map(function (x) {
+    var K = x[6] || [], kid = K.length < 2 ? K[0] || '' : K.slice(0, -1).join(', ') + ' ' + and + K[K.length - 1];
+    if (!kid && R.S[x[0]] && R.S[x[0]][1]) kid = R.S[x[0]][1];
+    kid = kid || kw;
+    return [x[0], x[2] || x[1] || '', pmgFill_(t, tp, tk, x[1], kid), pmgFill_(b, tp, tk, x[1], kid),
+            pmgFill_(f, tp, tk, x[1], kid), x[9]];
+  });
+  var hash = pmgHash_(t + '\n' + b + '\n' + f), sent = pmgSentAt_(hash);
+  if (Q.dry) return { status: 'ok', n: M.length, sent: sent, M: M.map(function (m) { return [m[1], m[2], m[3], m[4]]; }) };
+  if (sent) return { status: 'error', sent: sent, message: 'ההתראה הזו כבר נשלחה' };
+  if (!M.length) return { status: 'empty', n: 0 };
+  var tok = prop_('GH_TOKEN', ''), repo = prop_('GH_REPO', '');
+  if (!tok || !repo) return { status: 'error', message: 'לא הוגדרו GH_TOKEN/GH_REPO במאפייני הסקריפט' };
+  var mid = 'pmg' + Date.now().toString(36), sid = 's' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
+  pmgAppend_(PMG_JOB_, M.map(function (m) {
+    return [['מזהה הודעה', mid], ['טביעה', hash], ['הורה', m[0]], ['שם', m[1]], ['מזהים', m[5].join(',')],
+            ['כותרת', m[2]], ['תוכן', m[3]], ['הטקסט המלא', m[4]]];
+  }));
+  SpreadsheetApp.flush();
+  var res0;
+  try {
+    var res = UrlFetchApp.fetch(GH_API + repo + '/dispatches', {
+      method: 'post', contentType: 'application/json',
+      headers: { Authorization: 'Bearer ' + tok, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
+      payload: JSON.stringify({ event_type: 'pmg-push', client_payload: { mid: mid, sid: sid } }),
+      muteHttpExceptions: true });
+    var code = res.getResponseCode();
+    res0 = code === 204 ? { status: 'ok' } : { status: 'error', message: 'GitHub החזיר ' + code };
+  } catch (err) { res0 = { status: 'error', message: String(err) }; }
+  /* ביומן ההודעות, כמו כל שליחה — והדיווח מההרצה (?sayDone=) מעדכן אותה ומתריע. */
+  try {
+    appendCols_('הודעות', [['מי', 'רכז'], ['ישיבה', 'כולם'], ['למי', String(Q.to || '').replace(/[\r\n]+/g, ' ').replace('{n}', String(M.length)).slice(0, 160)],
+      ['כותרת', t], ['הטקסט', b], ['מזהה שליחה', sid], ['מזהה הודעה', mid],
+      ['תוצאה', res0.status === 'ok' ? 'ממתין' : 'נכשלה: ' + (res0.message || '')],
+      ['סטטוס שליחה', res0.status === 'ok' ? '' : 'נכשל']]);
+  } catch (e3) {}
+  if (res0.status !== 'ok') {
+    /* לא יצא — הנוסח אינו נחשב "נשלח", ואפשר ללחוץ שוב. */
+    try { pmgUnmark_(mid); } catch (e4) {}
+    return res0;
+  }
+  /* הנוסח המלא — בתיבה של כל הורה, רק אחרי ש-GitHub קיבל את השליחה. */
+  pmgAppend_('תיבה', M.map(function (m, i) {
+    return [['מזהה הודעה', mid + '-' + i], ['כותרת', m[2]], ['הטקסט', m[4]], ['קישור', ''],
+            ['מזהים', m[5].join(',')], ['כמה', m[5].length]];
+  }));
+  try { CacheService.getScriptCache().remove('inbox:rows'); } catch (eI) {}
+  return { status: 'ok', n: M.length, sid: sid, mid: mid };
+}
+/* שליחה שלא יצאה — הטביעה נמחקת מהשורות שלה, כדי שהנוסח לא ייחשב "נשלח". */
+function pmgUnmark_(mid) {
+  var sh = sheet_(PMG_JOB_), v = sh.getDataRange().getValues(), ix = {};
+  for (var h = 0; h < v[0].length; h++) ix[String(v[0][h]).trim()] = h;
+  for (var i = 1; i < v.length; i++) {
+    if (String(v[i][ix['מזהה הודעה']]) === mid) sh.getRange(i + 1, ix['טביעה'] + 1).setValue('');
+  }
 }
 
 /* ?pairHist=<מזהה ההורה>&k=[[טלפון הבן, שם הבן], …] — לכל בן: השבועות שיש
