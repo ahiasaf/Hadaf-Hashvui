@@ -2598,6 +2598,28 @@ footer i{display:block;width:34px;height:1px;background:var(--rule);margin:0 aut
 .yr-c.auto{border-style:dashed;cursor:default}
 button.yr-c.auto{cursor:pointer}
 .yr-c button{font:inherit;border:0;background:none;color:inherit;padding:0 0 0 2px;cursor:pointer}
+/* הודעות להורים (8.99.741, admPmg) — שורה לכל הורה; חסר פרט — באדום. */
+.yr-c.x{background:var(--stop);border-color:var(--stop);color:#fff}
+.pmg-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.pmg-top span{font-size:.86rem;font-weight:800;color:var(--ink-2)}
+.pmg-q{display:block;width:100%;box-sizing:border-box;font:inherit;font-size:.95rem;padding:9px 11px;
+  border:1px solid var(--rule);border-radius:var(--r-s);background:var(--surface);color:var(--ink)}
+textarea.pmg-q{resize:vertical;line-height:1.5}
+.pmg-lb{display:block;margin:10px 0 4px}
+.pmg-tl{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:.88rem;font-weight:600;color:var(--ink-2)}
+.pmg-tl span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pmg-a{font:inherit;font-weight:800;background:none;border:0;padding:0;color:var(--blue);text-decoration:underline;cursor:pointer}
+.pmg-sv{margin-top:12px;border-top:1px solid var(--rule)}
+.pmg-sv div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--rule);font-size:.88rem}
+.pmg-r{background:var(--surface);border:1px solid var(--rule);border-radius:var(--r-s);padding:10px 12px;margin-top:8px}
+.pmg-r.x{border-color:var(--stop)}
+.pmg-h{font-size:.88rem;color:var(--ink-2);cursor:pointer;line-height:1.5}
+.pmg-h b{font-weight:800;color:var(--ink)}
+.pmg-x{color:var(--stop);font-weight:700}
+.pmg-ok{color:var(--green-d);font-weight:700}
+.pmg-d{font-size:.8rem;color:var(--ink-3);margin-top:4px}
+.pmg-pv{font-size:.8rem;color:var(--ink-2);white-space:pre-line;margin:6px 0 0;line-height:1.5}
+.pmg-kid{display:flex;gap:6px;align-items:center;margin-top:8px}
 .yr-tmp{border-top:1px dashed var(--rule);padding-top:8px}
 .yr-f{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px;font-size:.78rem;font-weight:700;color:var(--ink-2)}
 .yr-hist{margin-top:8px;border-top:1px dashed var(--rule);padding-top:6px}
@@ -3304,7 +3326,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.740';
+var APP_VERSION = '8.99.741';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -11250,6 +11272,8 @@ function admRefreshAll() {
     chDueLoad();
     vtLoad();
     admRosterLoad();
+    /* הודעות להורים — רק כשהמסך פתוח (הרשימה כבדה). */
+    if (admTab === 'pmg' && !PMG.busy) pmgLoad();
     try { pullCalls().then(function () { if (admTab === 'inst') admPane(); })['catch'](function () {}); } catch (e) {}
     /* גם סקירת הישיבות — ספירה וסנכרון עכשיו, בלי ההמתנה. */
     ovLoad(true, 'force');
@@ -11448,6 +11472,227 @@ function dupGo(key, same) {
    מהשרת (?parstat=1, parStat_): כרטיס אבא כמו בהגרלה — ההורה נתן, או
    בקשה של הבן שאושרה. מספרים בלבד. מסנן הישיבה שבראש הניהול חל: הורה
    לפי הישיבה שלו, כרטיס לפי הישיבה של הבן. כישלון — מה שעל המסך נשאר. */
+/* ============================================================
+   ניהול ← התלמידים ← הודעות להורים (8.99.741, ?parstat=pmg → pmgList_).
+   ============================================================
+   הודעה אישית לכל הורה שלמד עם בנו, עם שמו ושם הבן — ואחיאסף שולח
+   אותה בעצמו: "שליחה בוואטסאפ" פותח את וואטסאפ עם ההודעה מוכנה, והלחיצה
+   על "שלח" שם היא האישור. **שום דבר לא יוצא מכאן לבד.**
+   אחרי הלחיצה השורה מסומנת "נשלח" ונרשמת ביומן בגיליון הפרטי — כדי שלא
+   יישלח פעמיים, וכדי שיראו את זה מכל מכשיר. התשובה של השרת היא היומן
+   כפי שנקרא אחרי הכתיבה; כישלון — הסימון חוזר, והודעה.
+   הנוסח: UI.pmgTokPar = שם ההורה, UI.pmgTokKid = שם הבן. ברירת המחדל — UI.pmgDef;
+   נוסחים שנשמרו — ביומן, והנבחר — במכשיר (df:pmgTpl).
+   ============================================================ */
+var PMG = { L:null, S:{}, T:[], busy:false, msg:'', f:'n', q:'', open:'', ed:0, kid:'' };
+function admPmg(el) {
+  el.innerHTML = '<div id="pmg-body"></div>';
+  pmgPaint();
+  if (!PMG.busy && !PMG.L) pmgLoad();
+}
+function pmgLoad() {
+  if (!(CFG.readKey || '').trim()) { PMG.msg = UI.przNoKey; pmgPaint(); return; }
+  PMG.busy = true; PMG.msg = ''; pmgPaint();
+  scriptGet({ parstat:'pmg', key:(CFG.readKey || '').trim() }).then(function (d) {
+    PMG.busy = false;
+    /* כישלון משאיר את מה שעל המסך; רק תשובה תקינה מחליפה. */
+    if (d && d.status === 'ok' && d.L) { PMG.L = d.L; PMG.S = d.S || {}; PMG.T = d.T || []; }
+    else PMG.msg = UI.parFail;
+    pmgPaint();
+  }, function () { PMG.busy = false; PMG.msg = UI.parFail; pmgPaint(); });
+}
+/* הנוסח הנבחר: [שם, טקסט]. שם שאינו ברשימה — ברירת המחדל. */
+function pmgTpl() {
+  var n = Store.get('pmgTpl', '');
+  for (var i = 0; i < PMG.T.length; i++) if (PMG.T[i][0] === n) return PMG.T[i];
+  return [UI.pmgDefName, UI.pmgDef];
+}
+/* "א" · "א וב" · "א, ב וג" */
+function pmgJoin(K) {
+  if (K.length < 2) return K[0] || '';
+  return K.slice(0, -1).join(', ') + ' ' + UI.pmgAnd + K[K.length - 1];
+}
+/* 972 + המספר בלי 0 ובלי סימנים. '' — אין טלפון; null — לא תקין. */
+function pmgTel(p) {
+  var d = digits(p);
+  if (!d) return '';
+  if (d.indexOf('972') === 0) d = d.slice(3);
+  d = d.replace(/^0+/, '');
+  return /^(5\d|7[2-9])\d{7}$/.test(d) ? '972' + d : null;
+}
+function pmgRow(k) {
+  for (var i = 0; i < (PMG.L || []).length; i++) if (PMG.L[i][0] === k) return PMG.L[i];
+  return null;
+}
+/* מצב השורה: מה חסר, שם הבן (כולל שהושלם ביד), והאם נשלח. */
+function pmgInfo(x) {
+  var s = PMG.S[x[0]] || [0, ''], kid = pmgJoin(x[6] || []) || s[1] || '', tel = pmgTel(x[3]);
+  var miss = !x[3] ? 'tel' : tel === null ? 'bad' : !x[1] ? 'par' : !kid ? 'kid' : '';
+  return { k:x[0], first:x[1] || '', kid:kid, tel:tel, miss:miss, sent:s[0] || 0 };
+}
+function pmgMsg(o, noKid) {
+  return String(pmgTpl()[1]).split(UI.pmgTokKid).join(o.kid || (noKid ? UI.pmgNoKidW : ''))
+                            .split(UI.pmgTokPar).join(o.first);
+}
+function pmgWa(o, noKid) {
+  return 'https://wa.me/' + o.tel + '?text=' + encodeURIComponent(pmgMsg(o, noKid));
+}
+function pmgWhen(ms) {
+  var d = new Date(ms), p = function (n) { return (n < 10 ? '0' : '') + n; };
+  return d.getDate() + '.' + (d.getMonth() + 1) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+function pmgF(v) { PMG.f = v; pmgPaint(); }
+function pmgQ(v) { PMG.q = v; pmgList(); }
+function pmgOpen(k) { PMG.open = PMG.open === k ? '' : k; pmgList(); }
+function pmgEd() { PMG.ed = PMG.ed ? 0 : 1; pmgPaint(); }
+function pmgKidEd(k) { PMG.kid = PMG.kid === k ? '' : k; pmgList(); }
+function pmgUse(i) { var t = PMG.T[i]; if (t) Store.set('pmgTpl', t[0]); PMG.ed = 0; pmgPaint(); }
+function pmgUseDef() { Store.set('pmgTpl', ''); PMG.ed = 0; pmgPaint(); }
+function pmgCopy(k, noKid) {
+  var x = pmgRow(k);
+  if (x) copyText(pmgMsg(pmgInfo(x), noKid), UI.pmgCopied);
+}
+/* כתיבה ליומן. `undo` — מה להחזיר כשנכשל. */
+function pmgW(p, undo) {
+  p.parstat = 'pmgw'; p.key = (CFG.readKey || '').trim(); p.v = APP_VERSION;
+  return scriptGet(p).then(function (r) {
+    if (r && r.status === 'ok' && r.S) { PMG.S = r.S; PMG.T = r.T || PMG.T; pmgPaint(); return r; }
+    if (undo) undo();
+    SayMsg(UI.pmgSaveFail); pmgPaint(); return null;
+  }, function () { if (undo) undo(); SayMsg(UI.pmgSaveFail); pmgPaint(); return null; });
+}
+/* נלחץ "שליחה בוואטסאפ" — הקישור נפתח מעצמו (<a>), וכאן רק הסימון. */
+function pmgSent(k) {
+  var x = pmgRow(k);
+  if (!x) return;
+  var old = PMG.S[k] ? PMG.S[k].slice() : null;
+  PMG.S[k] = [Date.now(), old ? old[1] : ''];
+  setTimeout(pmgPaint, 300);
+  pmgW({ a:'sent', k:k, n:x[2] || x[1] || '', tn:pmgTpl()[0] }, function () {
+    if (old) PMG.S[k] = old; else delete PMG.S[k];
+  });
+}
+function pmgUndo(k) {
+  var x = pmgRow(k), old = PMG.S[k] ? PMG.S[k].slice() : null;
+  if (!x || !old) return;
+  PMG.S[k] = [0, old[1]];
+  pmgPaint();
+  pmgW({ a:'undo', k:k, n:x[2] || x[1] || '' }, function () { PMG.S[k] = old; });
+}
+function pmgKidSave(k) {
+  var x = pmgRow(k), el = document.getElementById('pmg-kid'), v = el ? el.value.replace(/\s+/g, ' ').trim() : '';
+  if (!x || !v) return;
+  var old = PMG.S[k] ? PMG.S[k].slice() : null;
+  PMG.S[k] = [old ? old[0] : 0, v];
+  PMG.kid = '';
+  pmgPaint();
+  pmgW({ a:'kid', k:k, n:x[2] || x[1] || '', t:v }, function () {
+    if (old) PMG.S[k] = old; else delete PMG.S[k];
+  });
+}
+function pmgTplSave() {
+  var n = (document.getElementById('pmg-tn') || {}).value || '', t = (document.getElementById('pmg-tt') || {}).value || '';
+  n = n.replace(/\s+/g, ' ').trim(); t = t.replace(/\s+$/, '');
+  if (!n || !t.trim()) return;
+  pmgW({ a:'tpl', tn:n, t:t }).then(function (r) {
+    if (!r) return;
+    Store.set('pmgTpl', n); PMG.ed = 0; pmgPaint();
+    SayMsg(UI.pmgTplOk);
+  });
+}
+function pmgPaint() {
+  var el = document.getElementById('pmg-body');
+  if (!el) return;
+  var all = (PMG.L || []).filter(function (x) { return !ADM_INST || x[5] === ADM_INST; });
+  var ns = all.filter(function (x) { return (PMG.S[x[0]] || [])[0]; }).length;
+  var h = '<div class="adm-card"><div class="pmg-top"><h4>' + esc(UI.pmgTab) + '</h4>' +
+    (PMG.L ? '<span>' + esc(fill(UI.pmgCnt, { x:ns, y:all.length })) + '</span>' : '') + '</div>';
+  if (PMG.msg) h += '<div class="cond" style="margin-bottom:10px">' + esc(PMG.msg) + '</div>';
+  if (!PMG.L) {
+    el.innerHTML = h + (PMG.busy ? '<p class="h">' + esc(UI.chaLoading) + '</p>' :
+      '<button class="btn g" type="button" onclick="pmgLoad()">' + esc(UI.dupRetry) + '</button>') + '</div>';
+    return;
+  }
+  var chip = function (k, t) {
+    return '<button type="button" class="chip' + (PMG.f === k ? ' on' : '') + '" onclick="pmgF(\'' + k + '\')">' + esc(t) + '</button>';
+  };
+  h += '<input id="pmg-q" type="search" class="pmg-q" placeholder="' + esc(UI.pmgSearch) + '" value="' + esc(PMG.q) +
+    '" oninput="pmgQ(this.value)">' +
+    '<div class="chips">' + chip('n', UI.pmgFN) + chip('s', UI.pmgFS) + chip('x', UI.pmgFX) + '</div></div>';
+  /* הנוסח — שורה אחת, והעריכה בלחיצה. */
+  var tp = pmgTpl();
+  h += '<div class="adm-card"><div class="pmg-tl"><span>' + esc(UI.pmgTplL) + ' "' + esc(String(tp[1]).split('\n')[0]) + '…"</span>' +
+    '<button type="button" class="pmg-a" onclick="pmgEd()">' + esc(UI.pmgTplEd) + '</button></div>';
+  if (PMG.ed) {
+    h += '<label class="h pmg-lb" for="pmg-tn">' + esc(UI.pmgTplName) + '</label>' +
+      '<input id="pmg-tn" class="pmg-q" value="' + esc(tp[0]) + '">' +
+      '<label class="h pmg-lb" for="pmg-tt">' + esc(UI.pmgTplHelp) + '</label>' +
+      '<textarea id="pmg-tt" class="pmg-q" rows="6">' + esc(tp[1]) + '</textarea>' +
+      '<button class="btn p" type="button" style="margin-top:8px" onclick="pmgTplSave()">' + esc(UI.pmgTplSave) + '</button>';
+    var L = [[UI.pmgDefName + ' · ' + UI.pmgTplDef, -1]].concat(PMG.T.map(function (t, i) { return [t[0], i]; }));
+    h += '<div class="pmg-sv">' + L.map(function (t) {
+      return '<div><span>' + esc(t[0]) + '</span><button type="button" class="yr-c" onclick="' +
+        (t[1] < 0 ? 'pmgUseDef()' : 'pmgUse(' + t[1] + ')') + '">' + esc(UI.pmgTplUse) + '</button></div>';
+    }).join('') + '</div>';
+  }
+  h += '</div><div id="pmg-list"></div>';
+  el.innerHTML = h;
+  pmgList();
+}
+function pmgList() {
+  var el = document.getElementById('pmg-list');
+  if (!el || !PMG.L) return;
+  var q = String(PMG.q || '').replace(/\s+/g, ' ').trim();
+  var L = PMG.L.filter(function (x) { return !ADM_INST || x[5] === ADM_INST; }).map(function (x) { return [x, pmgInfo(x)]; })
+    .filter(function (r) {
+      var o = r[1];
+      if (PMG.f === 's' ? !o.sent : o.sent) return false;
+      if (PMG.f === 'x' && !o.miss) return false;
+      return !q || (r[0][2] + ' ' + r[0][1] + ' ' + o.kid).indexOf(q) >= 0;
+    }).sort(function (a, b) {
+      return PMG.f === 's' ? b[1].sent - a[1].sent : (a[1].miss ? 1 : 0) - (b[1].miss ? 1 : 0) || (a[0][2] < b[0][2] ? -1 : 1);
+    });
+  if (!L.length) { el.innerHTML = '<p class="h" style="margin-top:12px">' + esc(UI.pmgNone) + '</p>'; return; }
+  el.innerHTML = L.map(function (r) {
+    var x = r[0], o = r[1], k = esc(o.k), red = o.miss && !o.sent;
+    var what = o.sent ? '<span class="pmg-ok">✔ ' + esc(fill(UI.pmgSentAt, { t:pmgWhen(o.sent) })) + '</span>' : '';
+    var lbl = red ? '<span class="pmg-x">' + esc({ tel:UI.pmgNoTel, bad:UI.pmgBadTel, par:UI.pmgNoPar, kid:UI.pmgNoKid }[o.miss]) + '</span>' : '';
+    var h = '<div class="pmg-r' + (red ? ' x' : '') + '"><div class="pmg-h" onclick="pmgOpen(\'' + k + '\')"><b>' +
+      esc(x[2] || x[1] || '—') + '</b>' + (o.kid ? ' · ' + esc(fill(UI.pmgKid, { k:o.kid })) : '') +
+      (lbl ? ' · ' + lbl : '') + (what ? ' ' + what : '') + '</div>';
+    if (PMG.open === o.k) {
+      var tel = digits(x[3]);
+      if (tel.indexOf('972') === 0) tel = tel.slice(3);
+      tel = tel ? '0' + tel.replace(/^0+/, '') : '';
+      h += '<div class="pmg-d">' + [tel ? '📞 ' + tel : '', x[4] || '', x[7] ? fill(UI.pmgLrn, { d:pmgWhen(x[7]) }) : '']
+        .filter(function (s) { return !!s; }).map(esc).join(' · ') + '</div>';
+    }
+    if (!o.sent && !o.miss) h += '<p class="pmg-pv">"' + esc(pmgMsg(o)) + '"</p>';
+    var B = [];
+    var wa = function (t, cls, noKid) {
+      return '<a class="yr-c' + cls + '" target="_blank" rel="noopener" href="' + esc(pmgWa(o, noKid)) +
+        '" onclick="pmgSent(\'' + k + '\')">' + esc(t) + '</a>';
+    };
+    var cp = function (noKid) {
+      return '<button type="button" class="yr-c" onclick="pmgCopy(\'' + k + '\'' + (noKid ? ',1' : '') + ')">' + esc(UI.pmgCopy) + '</button>';
+    };
+    if (o.sent) {
+      if (o.tel) B.push(wa(UI.pmgAgain, '', !o.kid));
+      B.push('<button type="button" class="yr-c" onclick="pmgUndo(\'' + k + '\')">' + esc(UI.pmgUndo) + '</button>');
+    } else if (!o.miss) {
+      B.push(wa(UI.pmgWa, ' on'), cp());
+    } else if (o.miss === 'kid') {
+      B.push('<button type="button" class="yr-c x" onclick="pmgKidEd(\'' + k + '\')">' + esc(UI.pmgKidAdd) + '</button>',
+             wa(UI.pmgNoKidGo, '', 1), cp(1));
+    } else B.push(cp());
+    h += '<div class="yr-ch">' + B.join('') + '</div>';
+    if (PMG.kid === o.k) {
+      h += '<div class="pmg-kid"><input id="pmg-kid" class="pmg-q" placeholder="' + esc(UI.pmgKidPh) + '">' +
+        '<button class="yr-c on" type="button" onclick="pmgKidSave(\'' + k + '\')">' + esc(UI.pmgKidSave) + '</button></div>';
+    }
+    return h + '</div>';
+  }).join('');
+}
 var PAR = { d:null, busy:false, msg:'', push:false, L:null, lbusy:false, lmsg:'', f:'', lpush:false };
 function admPar(el) {
   el.innerHTML = '<div id="par-body"></div><div id="par-list"></div>';
@@ -12495,7 +12740,7 @@ function renderAdmin() {
      מסכים, אותם שמות פנימיים (admTab 'setup'/'push'), ולכן כל מה
      שבודק `admTab === 'setup'` ממשיך לעבוד. "דחוף" (admTab 'hot')
      אינו לשונית: הפס האדום מוביל אליו, ורק כשיש בו משהו. */
-  var grp = admTab === 'setup' || admTab === 'push' ? 'stu' : admTab;
+  var grp = admTab === 'setup' || admTab === 'push' || admTab === 'pmg' ? 'stu' : admTab;
   /* ============================================================
      **אותו מסך כמו אזור הניהול האישי של ישיבה.**
      ============================================================
@@ -12526,7 +12771,7 @@ function renderAdmin() {
             esc(UI.instChipX) + '">🏫 ' + esc(admInstName(ADM_INST)) + ' <span aria-hidden="true">✕</span></button>' : '') +
           /* "התלמידים": הלוח · שליחה והודעות · התקנה. */
           (grp === 'stu' ? '<div class="tabs sub" style="margin-top:10px">' +
-            [['stu', UI.stuSubBoard], ['push', UI.stuSubSend], ['setup', UI.stuSubSetup]].map(function (t) {
+            [['stu', UI.stuSubBoard], ['push', UI.stuSubSend], ['pmg', UI.pmgTab], ['setup', UI.stuSubSetup]].map(function (t) {
               return '<button class="' + (admTab === t[0] ? 'on' : '') + '" onclick="admGo(\'' + t[0] + '\')">' +
                      esc(t[1]) + '</button>';
             }).join('') + '</div>' : '') +
@@ -13043,6 +13288,7 @@ function admHome(leaf) {
   if (leaf === 'people') return 'stu';
   if (leaf === 'push' || leaf === 'tmpl') return 'push';
   if (leaf === 'setup') return 'setup';
+  if (leaf === 'pmg') return 'pmg';
   if (leaf === 'calls' || leaf === 'inst') return 'inst';
   if (leaf === 'daf' || leaf === 'qbank' || leaf === 'alonim') return 'daf';
   if (leaf === 'hot') return 'hot';
@@ -13673,6 +13919,7 @@ function admPane() {
   if (sub === 'dup')     return admDup(body);
   if (sub === 'par')     return admPar(body);
   if (sub === 'setup')   return admSetup(body);
+  if (sub === 'pmg')     return admPmg(body);
   if (sub === 'amda')    return admAmda(body);
   if (sub === 'amdawa')  return admAmdaWa(body);
   if (sub === 'net')     return admNet(body);

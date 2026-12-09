@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 344;
+var SCRIPT_VERSION = 345;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -152,6 +152,8 @@ var PRIVATE_TABS = ['HappyGift — הזמנות', 'HappyGift — קטלוג', '�
                     'חידון חנוכה — משחקים',
                     /* הלימוד המשותף — אבא ובן. שמות וטלפונים, ולכן פרטית. */
                     'זוגות',
+                    /* הודעות אישיות להורים (8.99.741) — מי נשלח, שמות בנים שהושלמו ביד, והנוסחים. ראו pmgList_. */
+                    'הודעות להורים - יומן',
                     /* ההגרלה השבועית — זכאים, זוכים ומזהים. ראו raffleRoute_. */
                     'הגרלות',
                     /* הרצה שנייה של הגרלה באותו שבוע שנחסמה (8.99.683) — מזהי הגרלות ומי הפעיל. ראו rafDupLog_. */
@@ -1715,6 +1717,9 @@ function doGetMain_(e) {
     if (e.parameter.parstat === 'nkpush') return reply_(e, parNkPush_(e.parameter));
     /* בנים שאבא סימן בלי חידון (8.99.712) — מספרים בלבד. */
     if (e.parameter.parstat === 'dqz') return reply_(e, dadQzCnt_());
+    /* הודעות אישיות להורים בוואטסאפ (8.99.741) — הרשימה, והסימון "נשלח". */
+    if (e.parameter.parstat === 'pmg') return reply_(e, pmgList_());
+    if (e.parameter.parstat === 'pmgw') return reply_(e, pmgWrite_(e.parameter));
     var ps = parStat_();
     try { ps.miss = parMiss_().n; } catch (pm) {}
     try { ps.nokid = parNoKid_().n; } catch (pn) {}
@@ -11710,6 +11715,118 @@ function parLpush_(Q) {
                   false, '', String(Q.to || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 160));
   if (r && r.status === 'ok') r.n = n;
   return r;
+}
+
+/* ============================================================
+   ניהול ← התלמידים ← הודעות להורים (8.99.741, ?parstat=pmg).
+   ============================================================
+   הודעה אישית לכל הורה, עם שמו ושם הבן — ואחיאסף שולח אותה בעצמו
+   בוואטסאפ (wa.me), שורה-שורה. השרת לא שולח כלום; הוא רק אומר למי,
+   וזוכר מה כבר נשלח.
+
+   הקהל: כל הורה שלמד עם בנו לפחות פעם — שורה ב"זוגות" (לא בדיקה):
+   ההורה סימן, או הבן סימן "למדנו יחד" וההורה לא דחה ("אושר" = "לא").
+   ההורה והבן — כמו בהגרלה (pairWho_); הורה שלא נרשם — לפי הטלפון
+   שהבן מסר, והשם — "שם השותף" בשורה או "שם ההורה" בהרשמה של הבן.
+   רק הבנים שלמד איתם, ולא כל הבנים.
+
+   המפתח של הורה — 'ph:' + הטלפון (phKey_), ובלי טלפון — 'id:' + המזהה:
+   כך הורה שנרשם אחרי שנשלחה לו הודעה נשאר "נשלח".
+
+   היומן (PMG_TAB_, בגיליון הפרטי) — שורה לכל פעולה, והאחרונה קובעת:
+     נשלח / בוטל — לפי הורה · שם בן — השם שהושלם ביד · נוסח — שם + טקסט.
+     L: [מפתח, שם פרטי, שם מלא, טלפון, ישיבה, קוד ישיבה, [שמות הבנים], מתי למד (ms)]
+     S: { מפתח: [מתי נשלח (ms, 0 — לא), שם בן שהושלם] } · T: [[שם, טקסט]] */
+var PMG_TAB_ = 'הודעות להורים - יומן';
+function pmgList_() {
+  try { pairAuto_(); } catch (eA) {}
+  var P = rafPpl_(), ppl = P.ppl, cn = parCanon_(P), kids = pairKids_(ppl), byPh = {}, M = {};
+  Object.keys(ppl).forEach(function (id) {
+    var p = ppl[id], c = cn(id);
+    if (p.role !== 'הורה' || p.test || !c || !ppl[c] || ppl[c].role !== 'הורה') return;
+    var k = phKey_(p.phone);
+    if (k && !byPh[k]) byPh[k] = c;
+  });
+  var sh = sheet_('זוגות');
+  if (sh && sh.getLastRow() > 1) {
+    var v = sh.getDataRange().getDisplayValues(), ms = pairMs_(sh, v), gx = {};
+    for (var h = 0; h < v[0].length; h++) gx[String(v[0][h]).trim()] = h;
+    var cc = function (rw, k) { return gx[k] === undefined ? '' : String(rw[gx[k]] || '').trim(); };
+    for (var j = 1; j < v.length; j++) {
+      var r = v[j];
+      if (!cc(r, 'מזהה') || cc(r, 'בדיקה') === 'כן' || cc(r, 'אושר') === 'לא') continue;
+      var W = pairWho_(P, kids, cc, r);
+      if (!W || !ppl[W.kid] || ppl[W.kid].test || ppl[W.kid].role === 'הורה') continue;
+      var pc = W.par || (W.dad && W.dad !== '?' ? byPh[W.dad] || '' : '');
+      var pp = pc ? ppl[pc] : null;
+      var ph = pp ? phKey_(pp.phone) : W.dad && W.dad !== '?' ? W.dad : '';
+      var key = ph ? 'ph:' + ph : pc ? 'id:' + pc : '';
+      if (!key) continue;
+      var m = M[key];
+      if (!m) {
+        var kp = ppl[W.kid], nm = pp ? ((pp.name || '') + ' ' + (pp.last || '')).trim() : '';
+        if (!nm && cc(r, 'דיווח') !== 'ההורה') nm = cc(r, 'שם השותף') || kp.parFirst || '';
+        m = M[key] = { nm: nm, first: pp ? pp.name || '' : '', ph: pp ? pp.phone || '' : ph,
+                       inst: (pp && pp.inst) || kp.inst || '', code: (pp && pp.code) || kp.code || '', k: [], at: 0 };
+        if (!m.first) m.first = String(nm).split(/\s+/)[0] || '';
+      }
+      if (m.k.indexOf(W.kid) < 0) m.k.push(W.kid);
+      if (ms[j] > m.at) m.at = ms[j];
+    }
+  }
+  var L = Object.keys(M).map(function (key) {
+    var m = M[key], K = [];
+    m.k.forEach(function (id) {
+      var n = String(ppl[id].name || '').trim();
+      if (n && K.indexOf(n) < 0) K.push(n);
+    });
+    return [key, m.first, m.nm, m.ph, m.inst, m.code, K, m.at];
+  });
+  var o = pmgLog_();
+  return { status: 'ok', L: L, S: o.S, T: o.T };
+}
+/* היומן: מה נשלח, שמות בנים שהושלמו, והנוסחים השמורים. כישלון קריאה — זורק. */
+function pmgLog_() {
+  var sh = sheet_(PMG_TAB_), S = {}, T = {}, ord = [];
+  if (sh.getLastRow() < 2) return { S: S, T: [] };
+  var v = sh.getDataRange().getValues(), ix = {};
+  for (var h = 0; h < v[0].length; h++) ix[String(v[0][h]).trim()] = h;
+  var c = function (rw, k) { return ix[k] === undefined ? '' : rw[ix[k]]; };
+  for (var i = 1; i < v.length; i++) {
+    var r = v[i], a = String(c(r, 'פעולה') || '').trim(), k = String(c(r, 'הורה') || '').trim();
+    var d = c(r, 'תאריך'), at = d instanceof Date ? d.getTime() : Date.parse(String(d || '')) || 0;
+    if (a === 'נוסח') {
+      var tn = String(c(r, 'נוסח') || '').trim();
+      if (!tn) continue;
+      T[tn] = String(c(r, 'טקסט') || '');
+      if (ord.indexOf(tn) >= 0) ord.splice(ord.indexOf(tn), 1);
+      ord.push(tn);
+      continue;
+    }
+    if (!k) continue;
+    var s = S[k] = S[k] || [0, ''];
+    if (a === 'נשלח') s[0] = at || 1;
+    else if (a === 'בוטל') s[0] = 0;
+    else if (a === 'שם בן') s[1] = String(c(r, 'טקסט') || '').trim();
+  }
+  return { S: S, T: ord.filter(function (n) { return T[n]; }).map(function (n) { return [n, T[n]]; }) };
+}
+/* כתיבה ליומן (?parstat=pmgw): a = sent | undo | kid | tpl. מחזיר את היומן
+   כפי שנקרא **אחרי** הכתיבה — הלקוח רואה את מה שבאמת נשמר. */
+function pmgWrite_(Q) {
+  var a = String(Q.a || ''), k = String(Q.k || '').trim();
+  var A = { sent: 'נשלח', undo: 'בוטל', kid: 'שם בן', tpl: 'נוסח' }[a];
+  if (!A) return { status: 'error', message: 'פעולה לא מוכרת' };
+  if (a !== 'tpl' && !/^(ph|id):[\w:.\-]{1,60}$/.test(k)) return { status: 'error', message: 'חסר הורה' };
+  var tn = String(Q.tn || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 60);
+  if (a === 'tpl' && !tn) return { status: 'error', message: 'חסר שם לנוסח' };
+  appendCols_(PMG_TAB_, [['פעולה', A], ['הורה', a === 'tpl' ? '' : k],
+    ['שם', String(Q.n || '').trim().slice(0, 80)], ['נוסח', tn],
+    ['טקסט', a === 'kid' || a === 'tpl' ? String(Q.t || '').slice(0, 2000) : ''],
+    ['גרסה', String(Q.v || '').slice(0, 20)]]);
+  SpreadsheetApp.flush();
+  var o = pmgLog_();
+  return { status: 'ok', S: o.S, T: o.T };
 }
 
 /* ?pairHist=<מזהה ההורה>&k=[[טלפון הבן, שם הבן], …] — לכל בן: השבועות שיש
