@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 343;
+var SCRIPT_VERSION = 349;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -148,8 +148,14 @@ var PRIVATE_ID_FALLBACK = '';
    נושא מזהי מכשירים — ולכן פרטי כמו השאר. ראו tools/sched.js. */
 var PRIVATE_TABS = ['HappyGift — הזמנות', 'HappyGift — קטלוג', 'הגרלת חנוכה', 'מאגר — לטיפול ידני', 'שיעור חי', 'תמונת בית א', 'תמונת בית ב', 'עלונים להורדה', 'סקירה — אנשי קשר', 'סקירה — קשר', 'סבבים', 'זמני שרת', 'לומדים', 'לימוד', 'זמן יומי', 'הרשמות', 'חידות', 'קודים', 'התראות',
                     'הודעות', 'תקועים', 'תזכורות', 'נשלחו',
+                    /* חידון חנוכה — שורה לכל משחק (8.99.739). מספרים בלבד, אבל לצד "זמני שרת". ראו hqgSum_. */
+                    'חידון חנוכה — משחקים',
                     /* הלימוד המשותף — אבא ובן. שמות וטלפונים, ולכן פרטית. */
                     'זוגות',
+                    /* הודעות אישיות להורים (8.99.741) — מי נשלח, שמות בנים שהושלמו ביד, והנוסחים. ראו pmgList_. */
+                    'הודעות להורים - יומן',
+                    /* ההתראה האישית להורים (8.99.743) — שורה לכל הורה: מזהים, כותרת, תוכן. ראו pmgPush_. */
+                    'הודעות להורים - התראות',
                     /* ההגרלה השבועית — זכאים, זוכים ומזהים. ראו raffleRoute_. */
                     'הגרלות',
                     /* הרצה שנייה של הגרלה באותו שבוע שנחסמה (8.99.683) — מזהי הגרלות ומי הפעיל. ראו rafDupLog_. */
@@ -1713,6 +1719,11 @@ function doGetMain_(e) {
     if (e.parameter.parstat === 'nkpush') return reply_(e, parNkPush_(e.parameter));
     /* בנים שאבא סימן בלי חידון (8.99.712) — מספרים בלבד. */
     if (e.parameter.parstat === 'dqz') return reply_(e, dadQzCnt_());
+    /* הודעות אישיות להורים בוואטסאפ (8.99.741) — הרשימה, והסימון "נשלח". */
+    if (e.parameter.parstat === 'pmg') return reply_(e, pmgList_());
+    if (e.parameter.parstat === 'pmgw') return reply_(e, pmgWrite_(e.parameter));
+    /* ההתראה האישית להורים עם התראות (8.99.743): dry=1 — תצוגה מקדימה; בלעדיו — שליחה, רק בלחיצה. */
+    if (e.parameter.parstat === 'pmgpush') return reply_(e, pmgPushOnce_(e.parameter));
     var ps = parStat_();
     try { ps.miss = parMiss_().n; } catch (pm) {}
     try { ps.nokid = parNoKid_().n; } catch (pn) {}
@@ -8428,6 +8439,8 @@ function autoRecount() {
   try { vchFill_(); } catch (ve) {}
   /* HappyGift מזמינה לבד את מה שחסר (8.99.704) — בלי נעילת הסקריפט (הקריאה חוזרת לכאן). */
   try { hgAuto_(); } catch (hge) {}
+  /* חידון חנוכה — שורה לכל משחק שהסתיים (8.99.739). */
+  try { hqgSweep_(false); } catch (hqe) {}
   try { tmFlush_(); } catch (te) {}
   if (autoNightOk_()) autoNight();
 }
@@ -11708,6 +11721,272 @@ function parLpush_(Q) {
   return r;
 }
 
+/* ============================================================
+   ניהול ← התלמידים ← הודעות להורים (8.99.741, ?parstat=pmg).
+   ============================================================
+   הודעה אישית לכל הורה, עם שמו ושם הבן — ואחיאסף שולח אותה בעצמו
+   בוואטסאפ (wa.me), שורה-שורה. השרת לא שולח כלום; הוא רק אומר למי,
+   וזוכר מה כבר נשלח.
+
+   הקהל: כל הורה שלמד עם בנו לפחות פעם — שורה ב"זוגות" (לא בדיקה):
+   ההורה סימן, או הבן סימן "למדנו יחד" וההורה לא דחה ("אושר" = "לא").
+   ההורה והבן — כמו בהגרלה (pairWho_); הורה שלא נרשם — לפי הטלפון
+   שהבן מסר, והשם — "שם השותף" בשורה או "שם ההורה" בהרשמה של הבן.
+   רק הבנים שלמד איתם, ולא כל הבנים.
+
+   המפתח של הורה — 'ph:' + הטלפון (phKey_), ובלי טלפון — 'id:' + המזהה:
+   כך הורה שנרשם אחרי שנשלחה לו הודעה נשאר "נשלח".
+
+   היומן (PMG_TAB_, בגיליון הפרטי) — שורה לכל פעולה, והאחרונה קובעת:
+     נשלח / בוטל — לפי הורה · שם בן — השם שהושלם ביד · נוסח — שם + טקסט.
+     L: [מפתח, שם פרטי, שם מלא, טלפון, ישיבה, קוד ישיבה, [שמות הבנים], מתי למד (ms),
+         יש התראות (1/0 — אחד המכשירים של ההורה רשום ב"התראות" עם מנוי; 8.99.742)]
+     S: { מפתח: [מתי נשלח (ms, 0 — לא), שם בן שהושלם] } · T: [[שם, טקסט]] */
+var PMG_TAB_ = 'הודעות להורים - יומן';
+function pmgList_(withIds) {
+  try { pairAuto_(); } catch (eA) {}
+  var P = rafPpl_(), ppl = P.ppl, cn = parCanon_(P), kids = pairKids_(ppl), byPh = {}, M = {};
+  Object.keys(ppl).forEach(function (id) {
+    var p = ppl[id], c = cn(id);
+    if (p.role !== 'הורה' || p.test || !c || !ppl[c] || ppl[c].role !== 'הורה') return;
+    var k = phKey_(p.phone);
+    if (k && !byPh[k]) byPh[k] = c;
+  });
+  var sh = sheet_('זוגות');
+  if (sh && sh.getLastRow() > 1) {
+    var v = sh.getDataRange().getDisplayValues(), ms = pairMs_(sh, v), gx = {};
+    for (var h = 0; h < v[0].length; h++) gx[String(v[0][h]).trim()] = h;
+    var cc = function (rw, k) { return gx[k] === undefined ? '' : String(rw[gx[k]] || '').trim(); };
+    for (var j = 1; j < v.length; j++) {
+      var r = v[j];
+      if (!cc(r, 'מזהה') || cc(r, 'בדיקה') === 'כן' || cc(r, 'אושר') === 'לא') continue;
+      var W = pairWho_(P, kids, cc, r);
+      if (!W || !ppl[W.kid] || ppl[W.kid].test || ppl[W.kid].role === 'הורה') continue;
+      var pc = W.par || (W.dad && W.dad !== '?' ? byPh[W.dad] || '' : '');
+      var pp = pc ? ppl[pc] : null;
+      var ph = pp ? phKey_(pp.phone) : W.dad && W.dad !== '?' ? W.dad : '';
+      var key = ph ? 'ph:' + ph : pc ? 'id:' + pc : '';
+      if (!key) continue;
+      var m = M[key];
+      if (!m) {
+        var kp = ppl[W.kid], nm = pp ? ((pp.name || '') + ' ' + (pp.last || '')).trim() : '';
+        if (!nm && cc(r, 'דיווח') !== 'ההורה') nm = cc(r, 'שם השותף') || kp.parFirst || '';
+        m = M[key] = { nm: nm, first: pp ? pp.name || '' : '', ph: pp ? pp.phone || '' : ph, pc: pc,
+                       inst: (pp && pp.inst) || kp.inst || '', code: (pp && pp.code) || kp.code || '', k: [], at: 0,
+                       /* שם המשפחה (8.99.744) — של ההורה, ובלעדיו של הבן. */
+                       last: String((pp && pp.last) || kp.last || '').trim() };
+        if (!m.first) m.first = String(nm).split(/\s+/)[0] || '';
+      }
+      if (!m.pc && pc) m.pc = pc;
+      if (!m.last && ppl[W.kid].last) m.last = String(ppl[W.kid].last).trim();
+      if (m.k.indexOf(W.kid) < 0) m.k.push(W.kid);
+      if (ms[j] > m.at) m.at = ms[j];
+    }
+  }
+  /* מנוי פעיל — כל המזהים של ההורה, כולל מכשירים שנבלעו (כמו parLpush_). */
+  var subs = rafSubIds_() || {}, idsOf = {};
+  Object.keys(ppl).forEach(function (x) {
+    var c0 = cn(x);
+    if (c0) (idsOf[c0] = idsOf[c0] || []).push(x);
+    if (c0 && ppl[x].ids) ppl[x].ids.forEach(function (y) { idsOf[c0].push(y); });
+  });
+  var L = Object.keys(M).map(function (key) {
+    var m = M[key], K = [];
+    var mine = m.pc ? (idsOf[m.pc] || []).concat([m.pc]).filter(function (x, i, a) { return x && a.indexOf(x) === i; }) : [];
+    var on = mine.some(function (x) { return subs[x]; }) ? 1 : 0;
+    m.k.forEach(function (id) {
+      var n = String(ppl[id].name || '').trim();
+      if (n && K.indexOf(n) < 0) K.push(n);
+    });
+    var row = [key, m.first, m.nm, m.ph, m.inst, m.code, K, m.at, on];
+    /* פנימי בלבד (pmgPush_) — כל המזהים של ההורה. לא יוצא ללקוח. */
+    if (withIds) row.push(mine, m.last);
+    return row;
+  });
+  var o = pmgLog_();
+  return { status: 'ok', L: L, S: o.S, T: o.T };
+}
+/* היומן: מה נשלח, שמות בנים שהושלמו, והנוסחים השמורים. כישלון קריאה — זורק. */
+function pmgLog_() {
+  var sh = sheet_(PMG_TAB_), S = {}, T = {}, ord = [];
+  if (sh.getLastRow() < 2) return { S: S, T: [] };
+  var v = sh.getDataRange().getValues(), ix = {};
+  for (var h = 0; h < v[0].length; h++) ix[String(v[0][h]).trim()] = h;
+  var c = function (rw, k) { return ix[k] === undefined ? '' : rw[ix[k]]; };
+  for (var i = 1; i < v.length; i++) {
+    var r = v[i], a = String(c(r, 'פעולה') || '').trim(), k = String(c(r, 'הורה') || '').trim();
+    var d = c(r, 'תאריך'), at = d instanceof Date ? d.getTime() : Date.parse(String(d || '')) || 0;
+    if (a === 'נוסח') {
+      var tn = String(c(r, 'נוסח') || '').trim();
+      if (!tn) continue;
+      T[tn] = String(c(r, 'טקסט') || '');
+      if (ord.indexOf(tn) >= 0) ord.splice(ord.indexOf(tn), 1);
+      ord.push(tn);
+      continue;
+    }
+    if (!k) continue;
+    var s = S[k] = S[k] || [0, ''];
+    if (a === 'נשלח') s[0] = at || 1;
+    else if (a === 'בוטל') s[0] = 0;
+    else if (a === 'שם בן') s[1] = String(c(r, 'טקסט') || '').trim();
+  }
+  return { S: S, T: ord.filter(function (n) { return T[n]; }).map(function (n) { return [n, T[n]]; }) };
+}
+/* כתיבה ליומן (?parstat=pmgw): a = sent | undo | kid | tpl. מחזיר את היומן
+   כפי שנקרא **אחרי** הכתיבה — הלקוח רואה את מה שבאמת נשמר. */
+function pmgWrite_(Q) {
+  var a = String(Q.a || ''), k = String(Q.k || '').trim();
+  var A = { sent: 'נשלח', undo: 'בוטל', kid: 'שם בן', tpl: 'נוסח' }[a];
+  if (!A) return { status: 'error', message: 'פעולה לא מוכרת' };
+  if (a !== 'tpl' && !/^(ph|id):[\w:.\-]{1,60}$/.test(k)) return { status: 'error', message: 'חסר הורה' };
+  var tn = String(Q.tn || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 60);
+  if (a === 'tpl' && !tn) return { status: 'error', message: 'חסר שם לנוסח' };
+  appendCols_(PMG_TAB_, [['פעולה', A], ['הורה', a === 'tpl' ? '' : k],
+    ['שם', String(Q.n || '').trim().slice(0, 80)], ['נוסח', tn],
+    ['טקסט', a === 'kid' || a === 'tpl' ? String(Q.t || '').slice(0, 2000) : ''],
+    ['גרסה', String(Q.v || '').slice(0, 20)]]);
+  SpreadsheetApp.flush();
+  var o = pmgLog_();
+  return { status: 'ok', S: o.S, T: o.T };
+}
+
+/* ============================================================
+   ההתראה האישית להורים עם התראות (8.99.743, ?parstat=pmgpush).
+   ============================================================
+   לכל הורה שיש לו מנוי פעיל (pmgList_ x[8]) — התראה קצרה (כותרת + תוכן),
+   ובלחיצה עליה — הנוסח המלא, דרך "תיבה" (inbox.js), עם שמו ושם הבן.
+   **הפוש הקיים (push-send.js, ghFire_) לא משתנה ולא משמש כאן**: מסלול
+   נפרד — שורה לכל הורה בלשונית PMG_JOB_, ו-tools/pmg-send.js (pmg-send.yml)
+   שולח לכל מכשיר של ההורה את מה שבשורה שלו, פעם אחת (S.once).
+     Q: t כותרת · b תוכן · f הנוסח המלא · tp הסימן לשם ההורה · tk סימני הבן
+        ('|') · kw "בנך" · and "ו" · dry=1 — רק להראות · rq — מזהה הלחיצה.
+   בלי שם הורה — הסימן יורד עם הפסיק שלידו ("חנוכה שמח, {שם}!" → "חנוכה
+   שמח!"). אותו נוסח בדיוק (כותרת+תוכן+מלא) נשלח פעם אחת בלבד.
+     dry: { n, M: [[שם, כותרת, תוכן, מלא]], sent: מתי נשלח הנוסח הזה (ms, 0 — לא) } */
+var PMG_JOB_ = 'הודעות להורים - התראות';
+function pmgFill_(txt, tp, tk, first, kid, F) {
+  var out = String(txt);
+  /* שם המשפחה (8.99.744): F = { tok, phrase, none, last }. בלי שם משפחה — כל הצירוף
+     ("משפחת {שם המשפחה} היקרה") מתחלף ב"הורים יקרים". */
+  if (F && F.tok) {
+    if (!F.last && F.phrase) out = out.split(F.phrase).join(F.none);
+    out = out.split(F.tok).join(F.last || '');
+  }
+  tk.forEach(function (k) { out = out.split(k).join(kid); });
+  if (!first) {
+    out = out.split(', ' + tp).join('').split(',' + tp).join('')
+             .split(tp + ', ').join('').split(tp + ',').join('').split(tp + ' ').join('');
+  }
+  return out.split(tp).join(first || '').replace(/^\s+/, '');
+}
+function pmgHash_(t) {
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, String(t), Utilities.Charset.UTF_8)
+    .map(function (b) { return ((b + 256) % 256).toString(16).replace(/^(.)$/, '0$1'); }).join('').slice(0, 16);
+}
+/* מתי נשלח הנוסח הזה (לפי הטביעה), 0 — לא נשלח. */
+function pmgSentAt_(hash) {
+  var sh = sheet_(PMG_JOB_);
+  if (sh.getLastRow() < 2) return 0;
+  var v = sh.getDataRange().getValues(), ix = {};
+  for (var h = 0; h < v[0].length; h++) ix[String(v[0][h]).trim()] = h;
+  if (ix['טביעה'] === undefined) return 0;
+  for (var i = 1; i < v.length; i++) {
+    if (String(v[i][ix['טביעה']]) !== hash) continue;
+    var d = v[i][ix['תאריך']];
+    return d instanceof Date ? d.getTime() : Date.parse(String(d || '')) || 1;
+  }
+  return 0;
+}
+/* הרבה שורות בכתיבה אחת — כמו appendCols_ (תאריך ראשון, cell_), בלי לקרוא כותרות לכל שורה. */
+function pmgAppend_(tab, list) {
+  if (!list.length) return;
+  var sh = sheet_(tab), head = headers_(sh), at = new Date(), di = idx_(sh, head, 'תאריך');
+  var rows = list.map(function (cols) {
+    var row = [];
+    put_(row, di, at);
+    cols.forEach(function (c) { put_(row, idx_(sh, head, String(c[0])), cell_(c[1])); });
+    return row;
+  });
+  var w = head.length;
+  rows.forEach(function (r) { while (r.length < w) r.push(''); });
+  sh.getRange(sh.getLastRow() + 1, 1, rows.length, w).setValues(rows);
+}
+function pmgPushOnce_(Q) {
+  var rq = String(Q.rq || '');
+  if (Q.dry || !/^[A-Za-z0-9_\-]{6,40}$/.test(rq)) return pmgPush_(Q);
+  var rc = CacheService.getScriptCache(), rk = 'pmgrq:' + rq, had = rc.get(rk);
+  if (had) { var o = { status: 'ok' }; try { o = JSON.parse(had); } catch (x) {} o.dup = 1; return o; }
+  rc.put(rk, '{"status":"ok"}', 1800);
+  var out = pmgPush_(Q);
+  try { rc.put(rk, JSON.stringify(out), 1800); } catch (x2) {}
+  return out;
+}
+function pmgPush_(Q) {
+  var cut = function (v, n) { return String(v || '').replace(/\r/g, '').trim().slice(0, n); };
+  var t = cut(Q.t, 120), b = cut(Q.b, 300), f = cut(Q.f, 2000), tp = cut(Q.tp, 20), kw = cut(Q.kw, 30), and = cut(Q.and, 5);
+  var F0 = { tok: cut(Q.tf, 30), phrase: cut(Q.ff, 80), none: cut(Q.fb, 80) };
+  var tk = String(Q.tk || '').split('|').map(function (x) { return x.trim(); }).filter(function (x) { return !!x; });
+  if (!t || !b || !f || !tp || !tk.length || !kw) return { status: 'error', message: 'חסר נוסח' };
+  var R = pmgList_(1), L = R.L.filter(function (x) { return x[8] && x[9] && x[9].length; });
+  var M = L.map(function (x) {
+    var K = x[6] || [], kid = K.length < 2 ? K[0] || '' : K.slice(0, -1).join(', ') + ' ' + and + K[K.length - 1];
+    if (!kid && R.S[x[0]] && R.S[x[0]][1]) kid = R.S[x[0]][1];
+    kid = kid || kw;
+    var F = { tok: F0.tok, phrase: F0.phrase, none: F0.none, last: x[10] || '' };
+    return [x[0], x[2] || x[1] || '', pmgFill_(t, tp, tk, x[1], kid, F), pmgFill_(b, tp, tk, x[1], kid, F),
+            pmgFill_(f, tp, tk, x[1], kid, F), x[9]];
+  });
+  var hash = pmgHash_(t + '\n' + b + '\n' + f), sent = pmgSentAt_(hash);
+  if (Q.dry) return { status: 'ok', n: M.length, sent: sent, M: M.map(function (m) { return [m[1], m[2], m[3], m[4]]; }) };
+  if (sent) return { status: 'error', sent: sent, message: 'ההתראה הזו כבר נשלחה' };
+  if (!M.length) return { status: 'empty', n: 0 };
+  var tok = prop_('GH_TOKEN', ''), repo = prop_('GH_REPO', '');
+  if (!tok || !repo) return { status: 'error', message: 'לא הוגדרו GH_TOKEN/GH_REPO במאפייני הסקריפט' };
+  var mid = 'pmg' + Date.now().toString(36), sid = 's' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
+  pmgAppend_(PMG_JOB_, M.map(function (m) {
+    return [['מזהה הודעה', mid], ['טביעה', hash], ['הורה', m[0]], ['שם', m[1]], ['מזהים', m[5].join(',')],
+            ['כותרת', m[2]], ['תוכן', m[3]], ['הטקסט המלא', m[4]]];
+  }));
+  SpreadsheetApp.flush();
+  var res0;
+  try {
+    var res = UrlFetchApp.fetch(GH_API + repo + '/dispatches', {
+      method: 'post', contentType: 'application/json',
+      headers: { Authorization: 'Bearer ' + tok, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
+      payload: JSON.stringify({ event_type: 'pmg-push', client_payload: { mid: mid, sid: sid } }),
+      muteHttpExceptions: true });
+    var code = res.getResponseCode();
+    res0 = code === 204 ? { status: 'ok' } : { status: 'error', message: 'GitHub החזיר ' + code };
+  } catch (err) { res0 = { status: 'error', message: String(err) }; }
+  /* ביומן ההודעות, כמו כל שליחה — והדיווח מההרצה (?sayDone=) מעדכן אותה ומתריע. */
+  try {
+    appendCols_('הודעות', [['מי', 'רכז'], ['ישיבה', 'כולם'], ['למי', String(Q.to || '').replace(/[\r\n]+/g, ' ').replace('{n}', String(M.length)).slice(0, 160)],
+      ['כותרת', t], ['הטקסט', b], ['מזהה שליחה', sid], ['מזהה הודעה', mid],
+      ['תוצאה', res0.status === 'ok' ? 'ממתין' : 'נכשלה: ' + (res0.message || '')],
+      ['סטטוס שליחה', res0.status === 'ok' ? '' : 'נכשל']]);
+  } catch (e3) {}
+  if (res0.status !== 'ok') {
+    /* לא יצא — הנוסח אינו נחשב "נשלח", ואפשר ללחוץ שוב. */
+    try { pmgUnmark_(mid); } catch (e4) {}
+    return res0;
+  }
+  /* הנוסח המלא — בתיבה של כל הורה, רק אחרי ש-GitHub קיבל את השליחה. */
+  pmgAppend_('תיבה', M.map(function (m, i) {
+    return [['מזהה הודעה', mid + '-' + i], ['כותרת', m[2]], ['הטקסט', m[4]], ['קישור', ''],
+            ['מזהים', m[5].join(',')], ['כמה', m[5].length]];
+  }));
+  try { CacheService.getScriptCache().remove('inbox:rows'); } catch (eI) {}
+  return { status: 'ok', n: M.length, sid: sid, mid: mid };
+}
+/* שליחה שלא יצאה — הטביעה נמחקת מהשורות שלה, כדי שהנוסח לא ייחשב "נשלח". */
+function pmgUnmark_(mid) {
+  var sh = sheet_(PMG_JOB_), v = sh.getDataRange().getValues(), ix = {};
+  for (var h = 0; h < v[0].length; h++) ix[String(v[0][h]).trim()] = h;
+  for (var i = 1; i < v.length; i++) {
+    if (String(v[i][ix['מזהה הודעה']]) === mid) sh.getRange(i + 1, ix['טביעה'] + 1).setValue('');
+  }
+}
+
 /* ?pairHist=<מזהה ההורה>&k=[[טלפון הבן, שם הבן], …] — לכל בן: השבועות שיש
    עליהם הענקה (`g`: [מסלול|שבוע, 1 — ההורה הזה, 2 — הורה אחר או בקשה
    שאושרה]) ובקשות של הבן שממתינות להורה (`p`). `lw` — שבוע הלימוד האחרון
@@ -12530,27 +12809,46 @@ function sum4Calc_(inst) {
     var p = ppl[id];
     if (!p || p.test || p.role === 'הורה' || p.code !== inst) return;
     L.push({ id: p.id, ids: p.ids, name: (p.name + ' ' + p.last).trim(), c: p.code, inst: p.inst || nm[p.code] || '',
-             n: Object.keys(D[id]).length });
+             n: Object.keys(D[id]).length, g: p.grade || '', k: p.klass || '' });
   });
   L.sort(function (a, b) { return a.name < b.name ? -1 : a.name > b.name ? 1 : 0; });
   return { L: L, at: new Date().toISOString() };
 }
 /* המטמון — שלוש דקות לכל מוסד: ההגרלה מגרילה מאותה רשימה שעל המסך. f=1 — טרי. */
 function sum4Get_(inst, fresh) {
-  var rc = CacheService.getScriptCache(), key = 'sum4:' + inst, hit = fresh ? null : bigGet_(rc, key);
+  var rc = CacheService.getScriptCache(), key = 'sum4b:' + inst, hit = fresh ? null : bigGet_(rc, key);
   if (hit && hit.L) return hit;
   var S = sum4Calc_(inst);
   bigPut_(rc, key, S, 180);
   return S;
 }
-function sum4List_(P, fresh) {
+/* ============================================================
+   ארגז הכלים של הרכז (8.99.746) — אותה הגרלה, לתלמידי הישיבה שלו.
+   ============================================================
+   בלי סיסמה: מכשיר צוות שאושר לישיבה הזו (accGate_, כמו הלוח וטבלת
+   הדפים), ור"ם — רק הכיתה שלו (accLim_/limHit_). המוסד תמיד של
+   המכשיר; אין דרך לבקש מוסד אחר. ההגרלה נרשמת באותה לשונית פרטית,
+   עם "מבצע" = צוות ומזהה המכשיר. בלי פרסים מהתוכנית ובלי התראות. */
+function sumStaff_(P) {
+  var inst = sumInst_(P), dev = String(P.dev || '').trim();
+  if (!inst || !dev) return { deny: { status: 'denied', message: 'אין הרשאה' } };
+  var g = accGate_(inst, dev, false);
+  if (g) return { deny: g };
+  var L = accLim_(dev, inst);
+  if (L && L.bad) return { deny: limDeny_(L) };
+  return { lim: L, dev: dev };
+}
+function sumLimF_(A) {
+  return function (x) { return !A || !A.lim || limHit_(A.lim, x.g, x.k); };
+}
+function sum4List_(P, fresh, A) {
   var inst = sumInst_(P);
   if (!inst) return { status: 'error', message: 'לא נבחר מוסד' };
   var S = sum4Get_(inst, fresh);
   return { status: 'ok', at: S.at, inst: inst, min: SUM_MIN_,
-           L: S.L.map(function (x) { return [x.id, x.name, x.c, x.inst, x.n]; }) };
+           L: S.L.filter(sumLimF_(A)).map(function (x) { return [x.id, x.name, x.c, x.inst, x.n]; }) };
 }
-function sumDraw_(P) {
+function sumDraw_(P, A) {
   var inst = sumInst_(P), min = sumMin_(P), amt = parseInt(P.amt, 10);
   if (!inst) return { status: 'error', message: 'לא נבחר מוסד' };
   if (!(amt >= 1 && amt <= 999)) return { status: 'error', message: 'לא נקבע סכום' };
@@ -12569,9 +12867,9 @@ function sumDraw_(P) {
       }
     }
   }
-  var S = sum4Get_(inst, false);
+  var S = sum4Get_(inst, false), lf = sumLimF_(A);
   var L = S.L.filter(function (x) {
-    if (x.n < min) return false;
+    if (x.n < min || !lf(x)) return false;
     return !(won[x.id] || x.ids.some(function (y) { return won[y]; }));
   });
   if (!L.length) return { status: 'error', message: 'אין מי להגריל' };
@@ -12581,7 +12879,7 @@ function sumDraw_(P) {
       ['מזהה הגרלה', rid], ['סכום', amt], ['מינימום דפים', min], ['זוכה', w.id], ['מזהי הזוכה', w.ids.join(' ')],
       ['שם הזוכה', w.name], ['ישיבה', w.inst], ['קוד ישיבה', w.c], ['דפים', w.n],
       ['משתתפים', L.length], ['מוסדות', inst], ['רשימה מ', S.at], ['סשן', ses],
-      ['מבצע', String(P.who || 'רכז').slice(0, 40)]
+      ['מבצע', A ? 'צוות ' + A.dev.slice(0, 30) : String(P.who || 'רכז').slice(0, 40)]
     ]);
   }
   return { status: 'ok', rid: dry ? '' : rid, dry: dry ? 1 : 0, amt: amt, min: min, n: L.length,
@@ -16048,6 +16346,12 @@ function raffleRoute_(e) {
     if (op === 'wseen') return reply_(e, rafWSeen_(P));
     if (op === 'all') return reply_(e, rafAll_());
     if (op === 'vinfo') return reply_(e, hgVInfo_());
+    /* ארגז הכלים של הרכז (8.99.746): הגרלת הסכום בלי סיסמה — מכשיר צוות מאושר. */
+    if ((op === 'sum4' || op === 'sumdraw') && P.dev && !(READ_KEY && String(P.key || '') === READ_KEY)) {
+      var SA = sumStaff_(P);
+      if (SA.deny) return reply_(e, SA.deny);
+      return reply_(e, op === 'sum4' ? sum4List_(P, String(P.f || '') === '1', SA) : sumDraw_(P, SA));
+    }
     if (!READ_KEY || String(P.key || '') !== READ_KEY) return reply_(e, { status: 'denied', message: 'אין הרשאה' });
     if (op === 'pic') {
       var pc = rafPic_();
@@ -24595,11 +24899,82 @@ function hqgSrc_() {
   for (var id in L) out[byId[id]].l++;
   return { status: 'ok', s: out };
 }
+/* ---------- רישום לכל משחק (8.99.739, אחיאסף) ----------
+   המשחק עצמו נשאר במטמון בלבד. כשמשחק מתחיל (השאלה הראשונה) הקוד נכנס לאינדקס במטמון
+   (`hqg:ix:<חלון 10 דק'>:<ספרה אחרונה>`), ובטריגר השעתי (ובבקשה `?hqg=games`) — משחק שהסתיים
+   או שעומד 30 דקות נכתב כשורה אחת ללשונית "חידון חנוכה — משחקים". בלי שמות ובלי קוד המשחק.
+   במשחק: G.ts התחלה · G.lt פעולת מארח אחרונה · G.na[q] כמה ענו בשאלה q · G.nj הכי הרבה מצטרפים ·
+   G.la[i] השאלה האחרונה ש-i ענה. מהטלפון: `hqg:<קוד>:k:<i>` = [שאלה ראשונה שנתקע בה, שניות, פעמים]
+   (`?hqg=stk`), ו-`hqg:<קוד>:ck` — לחיצות על הדף השבועי מתוך המשחק. */
+var HQG_GT_ = 'חידון חנוכה — משחקים', HQG_IDLE_ = 1800000;
+var HQG_GCOLS_ = ['תאריך', 'שעת התחלה', 'סוג', 'מקרן', 'שאלות במשחק', 'הגיעו עד שאלה', 'הסתיים', 'דקות',
+  'הצטרפו', 'לא ענו אף פעם', 'הפסיקו באמצע', 'נשארו עד הסוף', 'נתקעו (20+ שנ\')', 'נתקעו וחזרו',
+  'נתקעו ואז נעלמו', 'לחיצות על הדף השבועי', 'ענו בכל שאלה'];
+function hqgIx_(code) {
+  try {
+    var k = 'hqg:ix:' + Math.floor(Date.now() / TM_WIN_) + ':' + code.slice(-1), L = hqgGet_(k) || [];
+    if (L.indexOf(code) < 0) { L.push(code); hqgPut_(k, L); }
+  } catch (e) {}
+}
+function hqgSum_(code, G) {
+  var C = hqgC_(), J = hqgJoined_(G, code), la = G.la || {}, na = G.na || [], last = na.length - 1;
+  var ks = J.map(function (i) { return 'hqg:' + code + ':k:' + i; }), K = ks.length ? C.getAll(ks) : {};
+  var never = 0, left = 0, stay = 0, stk = 0, back = 0, gone = 0;
+  J.forEach(function (i) {
+    var a = la[i] == null ? -2 : +la[i], k = null;
+    try { k = K['hqg:' + code + ':k:' + i] ? JSON.parse(K['hqg:' + code + ':k:' + i]) : null; } catch (x) {}
+    var out = a === -2 || a < last - 1;
+    if (a === -2) never++; else if (out) left++; else stay++;
+    if (k) { stk++; if (a > k[0]) back++; else if (out) gone++; }
+  });
+  var t = new Date(G.ts || Date.now()), te = G.ph === 'end' ? (G.te || G.lt) : G.lt;
+  return [Utilities.formatDate(t, 'Asia/Jerusalem', 'yyyy-MM-dd'), Utilities.formatDate(t, 'Asia/Jerusalem', 'HH:mm'),
+    G.op ? 'כללי' : 'כיתה', G.pm ? 'לא' : 'כן', G.qs.length, G.qi + 1, G.ph === 'end' ? 'כן' : 'לא',
+    Math.max(0, Math.round(((te || 0) - (G.ts || 0)) / 60000)),
+    Math.max(G.nj || 0, J.length), never, left, stay, stk, back, gone, +(C.get('hqg:' + code + ':ck') || 0) || 0, na.join(' · ')];
+}
+/* `all` — גם משחקים שעוד פתוחים (לבקשה, לא נכתבים). מחזיר אותם. */
+function hqgSweep_(all) {
+  var C = hqgC_(), w = Math.floor(Date.now() / TM_WIN_), keys = [], rows = [], live = [];
+  for (var x = w - 36; x <= w; x++) for (var d = 0; d < 10; d++) keys.push('hqg:ix:' + x + ':' + d);
+  var got = C.getAll(keys), now = Date.now();
+  keys.forEach(function (k) {
+    if (!got[k]) return;
+    var L = []; try { L = JSON.parse(got[k]) || []; } catch (e) {}
+    L.forEach(function (code) {
+      var G = hqgGet_('hqg:' + code);
+      if (!G || !G.ts || C.get('hqg:' + code + ':wr') === String(G.ts)) return;
+      var done = G.ph === 'end' || now - (G.lt || G.ts) > HQG_IDLE_;
+      if (done) { rows.push(hqgSum_(code, G)); C.put('hqg:' + code + ':wr', String(G.ts), HQG_TTL_); }
+      else if (all) live.push(hqgSum_(code, G));
+    });
+  });
+  if (rows.length) {
+    var sh = sheet_(HQG_GT_);
+    if (sh.getLastRow() < 1) sh.getRange(1, 1, 1, HQG_GCOLS_.length).setValues([HQG_GCOLS_]);
+    sh.getRange(sh.getLastRow() + 1, 1, rows.length, HQG_GCOLS_.length).setValues(rows);
+  }
+  return live;
+}
+function hqgGames_() {
+  var live = hqgSweep_(true), rows = [];
+  var sh = sheet_(HQG_GT_), n = sh.getLastRow();
+  if (n > 1) rows = sh.getRange(2, 1, n - 1, HQG_GCOLS_.length).getDisplayValues();
+  return { status: 'ok', cols: HQG_GCOLS_, rows: rows, live: live };
+}
 function hqgRoute_(P) {
   var op = String(P.hqg || ''), code = String(P.g || '').replace(/\D/g, '').slice(0, 6);
   if (op === 'bdn') return { status: 'ok', np: hqPubQs_().length };
   /* לחיצות ברצועת הדף השבועי ובסוף המשחק — נספרות בשם הבקשה ב"זמני שרת" (tmName_), בלי שום פרט. */
-  if (/^c(j|d|w|ej|ed)$/.test(op)) return { status: 'ok' };
+  if (/^c(j|d|w|ej|ed)$/.test(op)) {
+    /* 8.99.739 — לחיצה מתוך משחק (הקוד בלבד) נספרת גם בשורה של המשחק. */
+    if (code && hqgC_().get('hqg:' + code)) { try { var ck = 'hqg:' + code + ':ck'; hqgC_().put(ck, String((+hqgC_().get(ck) || 0) + 1), HQG_TTL_); } catch (ce) {} }
+    return { status: 'ok' };
+  }
+  if (op === 'games') {
+    if (!READ_KEY || String(P.key || '') !== READ_KEY) return { status: 'denied' };
+    return hqgGames_();
+  }
   if (op === 'src') {
     if (!READ_KEY || String(P.key || '') !== READ_KEY) return { status: 'denied' };
     return hqgSrc_();
@@ -24656,7 +25031,8 @@ function hqgRoute_(P) {
       if (P.qi != null && String(P.qi) !== '' && +P.qi === G.qi && G.ph === 'q') {
         return { status: 'ok', qi: G.qi, nq: G.qs.length, rd: Math.max(0, G.t0 - now), left: G.t0 + HQG_DUR_ - now, q: hqgQ_(G, G.qi) };
       }
-      G.ph = 'q'; G.qi = qi; G.t0 = now + HQG_READ_;
+      G.ph = 'q'; G.qi = qi; G.t0 = now + HQG_READ_; G.lt = now;
+      if (!G.ts) { G.ts = now; hqgIx_(code); }
       hqgPut_('hqg:' + code, G);
       return { status: 'ok', qi: qi, nq: G.qs.length, rd: HQG_READ_, left: HQG_READ_ + HQG_DUR_, q: hqgQ_(G, qi) };
     }
@@ -24674,7 +25050,10 @@ function hqgRoute_(P) {
         });
         var cnt = [0, 0, 0, 0];
         for (var x in A) if (A[x][0] >= 0 && A[x][0] < 4) cnt[A[x][0]]++;
-        G.ph = 'r'; G.rv = { k: kd, cnt: cnt };
+        G.ph = 'r'; G.rv = { k: kd, cnt: cnt }; G.lt = now;
+        /* הרישום של המשחק (8.99.739) — כמה ענו בשאלה, ומי ענה אחרון מתי. */
+        G.na = G.na || []; G.na[G.qi] = Object.keys(A).length; G.nj = Math.max(G.nj || 0, J.length);
+        G.la = G.la || {}; for (var la in A) G.la[la] = G.qi;
         hqgPut_('hqg:' + code + ':sc', sc); hqgPut_('hqg:' + code, G);
       }
       return { status: 'ok', qi: G.qi, nq: G.qs.length, k: G.rv ? G.rv.k : -1, cnt: G.rv ? G.rv.cnt : [0, 0, 0, 0],
@@ -24683,7 +25062,7 @@ function hqgRoute_(P) {
     if (op === 'end') {
       var sc2 = hqgGet_('hqg:' + code + ':sc') || {};
       /* `te` — מתי נפתח מסך הזוכים: הטלפונים מחכים להכרזה על הלוח לפני שהם מראים את המקום. */
-      if (G.ph !== 'end') { G.ph = 'end'; G.te = Date.now(); hqgPut_('hqg:' + code, G); }
+      if (G.ph !== 'end') { G.ph = 'end'; G.te = Date.now(); G.lt = G.te; hqgPut_('hqg:' + code, G); }
       return { status: 'ok', top: hqgTop_(G, sc2, 10, code), t: J.length, op: G.op ? 1 : 0 };
     }
   }
@@ -24729,6 +25108,16 @@ function hqgRoute_(P) {
   if (mine !== tok) return { status: 'kick' };
   if (op === 'ans' || op === 'ps') hqgFe_(P);
   var now2 = Date.now();
+  /* 8.99.739 — הטלפון לא קיבל את מצב המשחק 20 שניות ויותר: מדווח מיד (לא מחכה שיחזור).
+     [השאלה שבה נתקע לראשונה, הכי הרבה שניות, כמה פעמים]. */
+  if (op === 'stk') {
+    var kk = 'hqg:' + code + ':k:' + me, kv = null;
+    try { kv = JSON.parse(hqgC_().get(kk) || 'null'); } catch (ke) {}
+    var sq = Math.max(-1, Math.min(+P.q || 0, 99)), ss = Math.min(+P.s || 0, 9999);
+    kv = kv ? [kv[0], Math.max(kv[1], ss), kv[2] + 1] : [isNaN(sq) ? -1 : sq, ss, 1];
+    hqgC_().put(kk, JSON.stringify(kv), HQG_TTL_);
+    return { status: 'ok' };
+  }
   if (op === 'ans') {
     if (G2.ph !== 'q' || +P.q !== G2.qi) return { status: 'late' };
     var ms = now2 - G2.t0, o2 = +P.o;

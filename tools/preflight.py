@@ -22,6 +22,7 @@ HTML אחד לכל אפליקציה, `git push` הוא הפריסה. המחיר 
 import glob
 import io
 import json
+import datetime
 import os
 import re
 import sys
@@ -467,7 +468,9 @@ def check_share_card():
                    if 'property="%s"' % k not in t]
         if missing:
             bad.append('%s (%s)' % (f, ', '.join(missing)))
-        elif card not in t:
+        elif card not in t and not (f == 'index.html' and 'mishak-share.jpg' in t
+                                    and datetime.date.today() < datetime.date(2026, 12, 13)):
+            # חריג זמני: בחנוכה הדף הראשי נושא את איור החידון (אחיאסף, 9.12). מ-13.12 — נופל, ומחזירים.
             bad.append('%s (מצביע על תמונה אחרת)' % f)
     if bad:
         BAD.append('תצוגה מקדימה בוואטסאפ — חסרה ב: %s' % ' · '.join(bad))

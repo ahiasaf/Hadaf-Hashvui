@@ -256,6 +256,12 @@ h1{font-size:1.6rem;font-weight:900;color:var(--gold-l);text-align:center}
 .hact.fix .ghost{padding:6px 16px;font-size:.95rem}
 .big.sec{background:transparent;border:0;box-shadow:inset 0 0 0 2px rgba(255,255,255,.55);color:#fff}
 .host #scr{padding-bottom:calc(env(safe-area-inset-bottom) + 15vh)}
+/* 8.99.738 — לובי: חץ החזרה לצד "מתחילים!" באותה שורה; "מתחילים!" מלא גם לפני שמישהו הצטרף. */
+.hact.fix.lb{flex-direction:row;align-items:stretch}
+.hact.fix.lb .bka{flex:none;width:58px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:16px}
+.hact.fix.lb .big{width:min(350px,calc(84vw - 74px))}
+.hact.fix.lb .big[disabled]{opacity:1;background:#B08530;color:var(--navy)}
+.hact.fix.lb .big:not([disabled]){box-shadow:0 6px 24px rgba(217,165,58,.5)}
 .hbar{display:grid;grid-template-columns:1fr auto 1fr}
 .hbar>span:last-child{justify-self:end}
 /* התמונה — גודל אחד מהקריאה ועד החשיפה. */
@@ -461,7 +467,8 @@ function fromHtml() {
 /* `src` — מאיפה הגיע להרשמה (נשמר במכשיר ונכתב בשורת ההרשמה): hg מסך הפתיחה · hgw קישור מוואטסאפ · hge סוף המשחק. */
 function joinHref(op) { return PageUrl('join') + (op ? '?go=1' : '?inst=lapid&go=1') + '&src=hge'; }
 /* ספירת לחיצה (`?hqg=c<k>` → "זמני שרת") — בלי שום פרט מזהה, ובלי לחכות לתשובה. */
-function clk(k) { try { fetch(api() + '?hqg=c' + k + '&t=' + Date.now(), { mode: 'no-cors', keepalive: true })['catch'](function () {}); } catch (e) {} }
+var CKG = '';
+function clk(k) { try { fetch(api() + '?hqg=c' + k + (CKG ? '&g=' + CKG : '') + '&t=' + Date.now(), { mode: 'no-cors', keepalive: true })['catch'](function () {}); } catch (e) {} }
 /* 8.99.716 (אחיאסף): הרצועה של הדף השבועי במסך הפתיחה של המשחק הכללי — רקע נפרד, צנועה,
    רק איור הטלפון (בלי הסמל העגול). שלושה כפתורים: הצטרפות · ההדגמה · שליחה בוואטסאפ. */
 /* 8.99.722 (אחיאסף): אותה רצועה גם בסוף המשחק — רק בטלפון של התלמיד, מתחת לתוצאה. המקרן — המסך של 8.99.700 (ברקוד גדול).
@@ -671,7 +678,9 @@ function host() {
         (G.op && G.pm && !G.me && UI.hgMePlay ? '<button class="ghost" id="mep" type="button">' + esc(UI.hgMePlay) + '</button>' : '') + '</div>' +
       '<div class="cnt" id="lc"></div><div class="ppl" id="lp"></div>' +
       /* 8.99.726 (אחיאסף): "חזרה" — המשחק עוד לא התחיל, חוזרים לבחירה (מקרן / בלי מקרן, מספר שאלות). */
-      '<div class="hact fix">' + (UI.hgBack ? '<button class="ghost" id="bk" type="button">' + esc(UI.hgBack) + '</button>' : '') +
+      /* 8.99.738 (אחיאסף): החזרה — חץ בלבד, לצד "מתחילים!". המלל נשאר לקורא המסך. */
+      '<div class="hact fix lb">' + (UI.hgBack ? '<button class="ghost bka" id="bk" type="button" aria-label="' + esc(UI.hgBack) + '">' +
+        '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' : '') +
         '<button class="big" id="go" type="button" disabled>' + esc(UI.hgStart) + '</button></div>');
     var shown = {};
     function draw() {
@@ -990,11 +999,21 @@ function player() {
      עכשיו: מצב משותף לכל הכיתה (?hqg=st, דרך /api/hqg שנשמר באתר לשנייה), בדיקה כל שנייה,
      בקשה שלא חזרה תוך 3 שניות — יוצאת חדשה במקומה, וחזרה למסך / לרשת — בדיקה מיד.
      הזמנים מוחלטים בשעון השרת; הטלפון מתקן לפי ההפרש מהשעון שלו (OFFS). */
-  var SEQ = 0, INF = 0, LASTNOW = 0, OFFS = [], CACHED = false, VIABAD = 0, SCRK = '', PEND = -1, LATE = -1;
+  var SEQ = 0, LASTNOW = 0, OFFS = [], CACHED = false, VIABAD = 0, SCRK = '', PEND = -1, LATE = -1;
   var MYA = {};
   /* מדידה (8.99.690): כמה בדיקות מצב נכשלו, והפער הארוך ביותר בלי מצב — יוצאים רק עם התשובה /
      הבדיקה האישית הבאה (בלי בקשה נוספת), ונספרים בשרת ב"זמני שרת" (hqgfe:*). */
   var FE = { nf: 0, mg: 0, ok: 0, sent: null };
+  /* 8.99.739: 20 שניות ויותר בלי מצב המשחק (כשהמסך דלוק) — דיווח אחד מיד, ישירות לשרת, בלי לחכות
+     שהטלפון יחזור. `STK.t` — מתי היה מצב אחרון (או חזרה למסך), `STK.on` — כבר דווח בהיתקעות הזו. */
+  var STK = { t: 0, on: 0 };
+  function stkChk() {
+    if (!LIVE || !ME || document.hidden || !STK.t || STK.on) return;
+    var g = Date.now() - STK.t;
+    if (g < 20000) return;
+    STK.on = 1;
+    get('hqg=stk&' + enc({ g: CODE, i: ME.i, tk: ME.tk, q: ST ? ST.qi : -1, s: Math.round(g / 1000) }), 8000)['catch'](function () { STK.on = 0; });
+  }
   function feQ(o) {
     var g = FE.ok ? Date.now() - FE.ok : 0, mg = Math.max(FE.mg, g);
     if (FE.nf) o.nf = FE.nf;
@@ -1015,26 +1034,38 @@ function player() {
   }
   function sNow() { return Date.now() + off(); }
   function mySave() { lset(myKey(), JSON.stringify(MYA)); }
-  function direct() { return get('hqg=st&g=' + CODE, 5000); }
+  /* 8.99.740 (אחיאסף, "הטלפון נתקע"): בקשה ישירה לגוגל לוקחת 1.5–3 שנ' גם בלי עומס, ובפרץ גם 5–8;
+     דרך האתר (המטמון המשותף) — עשירית שנייה. עד עכשיו בקשה איטית אחת (4 שנ') שלחה את הטלפון ל-20 שנ'
+     בדרך הישירה, שם נזרקה כל בקשה אחרי 5 שנ' — וכך שוב ושוב. עכשיו: עוזבים את האתר רק אחרי 3 כישלונות
+     ברצף, ובודקים כל שנייה בלי לחכות לבקשה הקודמת (עד 3 במקביל) — התשובה הראשונה שמגיעה (והחדשה ביותר) גוברת. */
+  var VIAF = 0, INFL = 0;
+  function direct() { return get('hqg=st&g=' + CODE, 8000); }
   function fetchSt() {
     if (!viaOk() || Date.now() < VIABAD) return direct();
-    return tmo(fetch('/api/hqg?g=' + CODE, { cache: 'no-store' }), 4000).then(function (r) {
+    return tmo(fetch('/api/hqg?g=' + CODE, { cache: 'no-store' }), 6000).then(function (r) {
       if (!r.ok) throw new Error('http');
+      VIAF = 0;
       if (/HIT|STALE/i.test(r.headers.get('x-vercel-cache') || '')) CACHED = true;
       var age = +(r.headers.get('age') || 0) || 0;
       return r.json().then(function (d) { d._age = age; return d; });
-    })['catch'](function () { if (navigator.onLine !== false) VIABAD = Date.now() + 20000; return direct(); });
+    })['catch'](function (e) {
+      if (navigator.onLine === false) throw e;
+      if (++VIAF >= 3) { VIAF = 0; VIABAD = Date.now() + 20000; return direct(); }
+      throw e;
+    });
   }
-  function soon(ms) { clearTimeout(PT); PT = setTimeout(poll, ms); }
   function gap() {
     if (ST && ST.ph === 'lobby') return 1500;
     return (CACHED ? 1000 : 2500) + Math.random() * 250;
   }
   function poll() {
-    if (!LIVE) return;
-    if (INF && Date.now() - INF < 3000) return soon(300);
-    INF = Date.now();
-    var my = ++SEQ;
+    clearTimeout(PT);
+    if (!LIVE || (ST && ST.ph === 'end')) return;
+    stkChk();
+    PT = setTimeout(poll, gap());
+    if (INFL >= 3) return;
+    INFL++;
+    var my = SEQ;
     fetchSt().then(function (d) {
       if (!d) throw new Error('bad');
       if (d.status === 'none') { LIVE = false; lset('df:hgMe', null); return enter(UI.hgPBad); }
@@ -1042,14 +1073,12 @@ function player() {
       sample(d.now, d._age);
       var tn = Date.now();
       if (FE.ok && tn - FE.ok > FE.mg) FE.mg = tn - FE.ok;
-      FE.ok = tn;
+      FE.ok = tn; STK.t = tn; STK.on = 0;
       netOk();
       if (d.now < LASTNOW) return;
       LASTNOW = d.now; ST = d; render(d);
     })['catch'](function () { FE.nf++; netBad(); }).then(function () {
-      if (my !== SEQ) return;
-      INF = 0;
-      if (LIVE && (!ST || ST.ph !== 'end')) soon(gap());
+      if (my === SEQ) INFL = Math.max(0, INFL - 1);
     });
   }
   /* בדיקה אישית (מי בשם הזה, ומה ענית) — בכניסה ובחזרה למסך בלבד. */
@@ -1064,17 +1093,17 @@ function player() {
   }
   function wake() {
     if (!LIVE) return;
-    INF = 0; SEQ++; VIABAD = 0; check(); poll();
+    INFL = 0; VIAF = 0; SEQ++; VIABAD = 0; check(); poll();
   }
   var WK = 0;
   function wakeSoft() { if (Date.now() - WK < 1000) return; WK = Date.now(); wake(); }
-  document.addEventListener('visibilitychange', function () { if (document.hidden) FE.ok = 0; else wakeSoft(); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) FE.ok = 0; else { STK.t = Date.now(); STK.on = 0; wakeSoft(); } });
   window.addEventListener('online', wakeSoft);
   window.addEventListener('focus', wakeSoft);
   window.addEventListener('pageshow', wakeSoft);
   function start() {
-    MYA = lj(myKey()) || {}; ST = null; LASTNOW = 0; LATE = -1; PEND = -1; SCRK = ''; INF = 0; SEQ++;
-    LIVE = true; check(); poll();
+    MYA = lj(myKey()) || {}; ST = null; LASTNOW = 0; LATE = -1; PEND = -1; SCRK = ''; INFL = 0; SEQ++;
+    LIVE = true; STK.t = Date.now(); STK.on = 0; CKG = CODE; check(); poll();
   }
 
   function kick() {
@@ -1088,7 +1117,7 @@ function player() {
   function scr(k) { if (SCRK === k) return false; SCRK = k; clearInterval(TK); return true; }
   function render(d) {
     if (d.ph === 'lobby') {
-      if (scr('l')) paint(head() + '<div class="me-h">' + menorah(HnkNight()) + '<b style="margin-top:16px">' + esc(UI.hgPIn) + '</b><p>' + esc(d.pm ? UI.hgPWaitT : UI.hgPWait) + '</p>' + srcHtml() + '<span class="spin"></span></div>');
+      if (scr('l')) paint(head() + '<div class="me-h">' + menorah(HnkNight()) + '<b style="margin-top:16px">' + esc(UI.hgPIn) + '</b><p>' + esc(d.pm ? UI.hgPWaitT : UI.hgPWait) + '</p>' + srcHtml() + '</div>');
       return;
     }
     if (d.ph === 'q') {

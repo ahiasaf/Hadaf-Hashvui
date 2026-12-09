@@ -33,6 +33,7 @@ function srv() {
   qs.getRange(2, 1, 3, 11).setValues([1, 2, 3].map(function (i) {
     return ['q' + i, i, 'שאלה ' + i + '?', 'א' + i, 'ב' + i, 'ג' + i, 'ד' + i, 2, '', 'פורסם', ''];
   }));
+  var REAL = process.env.NET === 'real';
   var GO = {}, CALLS = { st: 0, ps: 0, origin: 0, hung: 0 };
   function run(Q) { return W.ctx.doGet({ parameter: Q }).t; }
   /* /api/hqg כמו באתר: שמירה לשנייה, stale-while-revalidate. */
@@ -50,6 +51,8 @@ function srv() {
       if (Q.hqg === 'ps') CALLS.ps++;
       var slow = 400 + rnd() * 2100;
       if (phone && Q.hqg !== 'pj' && Q.hqg !== 'join' && rnd() < 0.12) { CALLS.hung++; slow = 25000; }
+      /* NET=real (8.99.740) — כפי שנמדד מול גוגל: 1.5–3 שנ', ו-6% 5–8 שנ'. */
+      if (REAL) { slow = 1500 + rnd() * 1500; if (rnd() < 0.06) slow = 5000 + rnd() * 3000; }
       await wait(slow);
       var body = run(Q);
       if (Q.hqg === 'ans' && process.env.DBG) console.log('ans', Q.i, 'q', Q.q, Math.round(slow), body);
@@ -58,6 +61,8 @@ function srv() {
     });
     await ctx.route(/\/api\/hqg/, async function (rt) {
       var code = new URL(rt.request().url()).searchParams.get('g'), age = Date.now() - CDN.at, h = 'HIT';
+      /* NET=real — דרך האתר: 6% מתעכבות 4.5–8 שנ', 1% נתקעות. */
+      if (REAL && phone) { var rr = rnd(); if (rr < 0.01) { await wait(30000); } else if (rr < 0.07) { await wait(4500 + rnd() * 3500); } else await wait(80 + rnd() * 150); }
       if (!CDN.body) { await origin(code); h = 'MISS'; }
       else if (age > 1000) { h = 'STALE'; if (!CDN.busy) { CDN.busy = true; origin(code).then(function () { CDN.busy = false; }); } }
       try {
