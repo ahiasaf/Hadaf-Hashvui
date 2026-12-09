@@ -24,6 +24,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 HEB = re.compile(r'[א-ת]')
+FOOT = re.compile(r'\s*\(\d{1,4}\)')
 HEAD = re.compile(r'^\s*דף\s+\S+\s*-\s*[אב]\s*$')
 
 
@@ -36,9 +37,16 @@ def chav_chars(mas, daf):
     for pi, par in enumerate(json.load(open(p, encoding='utf-8'))):
         if HEAD.match(''.join(r[0] for r in par)):   # "דף י - א" — כותרת, לא ביאור
             continue
-        for t, b in par:
-            for ch in t:
-                out.append((ch, 1 if b else 0, pi))
+        cs = [(ch, 1 if b else 0, pi) for t, b in par for ch in t]
+        # מספרי ההערות של החברותא — "(325)" — יורדים (אחיאסף, 10.12), וגם הרווח שלפני סימן שנשאר אחריהם
+        txt = ''.join(c[0] for c in cs)
+        drop = set()
+        for m in FOOT.finditer(txt):
+            drop.update(range(m.start(), m.end()))
+        cs = [c for i, c in enumerate(cs) if i not in drop]
+        txt = ''.join(c[0] for c in cs)
+        drop = set(i for i in range(len(cs)) if cs[i][0].isspace() and re.match(r'\s*[.,:;]', txt[i:]))
+        out.extend(c for i, c in enumerate(cs) if i not in drop)
     return out
 
 

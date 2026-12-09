@@ -1405,40 +1405,69 @@ body.alon .qfab,body.alon .qhint,body.alon #chtog,body.alon #dktog,body.alon #si
 }
 
 /* ============================================================
-   עיצוב הכפתורים מ-PR #3 (I-No-oNe, 9.12) — רק הכפתורים: לשוניות המגירה
-   ("ביאור חברותא" / "פירוש לנוער") והסרגל התחתון. בלי המסגרת סביב הקטע.
-   תוספתי — דורס את הכללים שלמעלה, לא מוחק אותם.
+   עיצוב הכפתורים מ-PR #3 (I-No-oNe) — כמו במקור, לפי הצילום של אחיאסף (10.12):
+   לשוניות המגירה בקבוצה אחת, א− / א+ בקבוצה, סגירה עגולה; בסרגל — הקודם כחץ עגול,
+   המתגים כקבוצה (הפעיל לבן עם צל, לא כחול), הבא בזהב. **בלי** המסגרת סביב הקטע
+   ו**בלי** הברק על "הבא" (אחיאסף). תוספתי — דורס את הכללים שלמעלה, לא מוחק אותם.
    ============================================================ */
 :root{--lt-ease:cubic-bezier(.22,1,.36,1);--lt-spring:cubic-bezier(.34,1.4,.5,1);
   --lt-sunk:#EFE6D3;--lt-surface-2:#F7F1E4;--lt-sh-1:0 1px 2px rgba(37,29,12,.05),0 2px 8px rgba(37,29,12,.05)}
-.chd{background:var(--lt-surface-2)}
-.cht button{min-height:36px;padding:6px 12px;border:0;border-radius:9px;background:transparent;
+/* ---- כותרת המגירה ---- */
+.chd{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px;
+  padding:10px 14px;background:var(--lt-surface-2);border-bottom:1px solid var(--rule)}
+.chd .sp,.chd #chnum{display:none}
+.cht{display:flex;align-items:center;gap:4px;min-width:0}
+.cht:has(button){padding:3px;border-radius:12px;background:var(--lt-sunk)}
+.cht button{flex:1 1 auto;min-height:36px;padding:6px 12px;border:0;border-radius:9px;background:transparent;
   color:var(--ink-2);font-size:.8rem;transition:background .3s var(--lt-ease),color .18s,transform .18s}
-.cht button.on{background:var(--surface);color:var(--blue-d);box-shadow:var(--lt-sh-1)}
+.cht button.on{background:var(--surface);border-color:transparent;color:var(--blue-d);box-shadow:var(--lt-sh-1)}
 .cht button:active{transform:scale(.96)}
 .cht-lbl{color:var(--blue-d);font-size:.88rem}
-.chd .zoom button{min-width:36px;min-height:36px;border-radius:9px;transition:background .18s,transform .18s}
-.chd .zoom button:active{background:var(--lt-sunk);transform:scale(.94)}
+.chd .zoom{display:flex;gap:0;border:1px solid var(--rule);border-radius:10px;overflow:hidden;background:var(--surface)}
+.chd .zoom button{display:grid;place-items:center;min-width:40px;min-height:36px;padding:0 8px;border:0;border-radius:0;
+  background:transparent;font-weight:800;font-size:.82rem;line-height:1;color:var(--blue-d);transition:background .18s}
+.chd .zoom button + button{border-inline-start:1px solid var(--rule)}
+.chd .zoom button:active{background:var(--lt-sunk)}
+.chd .zoom #czp{font-weight:800;padding:0 8px}
+.chd .zoom #czp.off{opacity:1;color:var(--ink-3);font-weight:400}
+/* `,"` כתוב משמאל לימין — הקו המפריד בצד ימין שלו במפורש */
+.chd .zoom #czp{border-inline-start:0;border-right:1px solid var(--rule)}
+.cht button{white-space:nowrap}
+.chd{padding:10px;gap:6px}
+.cht button{padding:6px 9px}
+.chd .zoom button{min-width:34px;padding:0 6px}
+/* לשונית שלישית (חידה בניהול) או מגירה צרה — השורה נשברת, לא נחתכת */
+.cht:has(button){flex-wrap:wrap;overflow:visible}
+/* לשון הגמרא בביאור — זהב כהה, כמו במקור */
+.chb b{color:var(--gold-t)}
+.chd button#chclose{display:grid;place-items:center;width:36px;min-width:36px;height:36px;padding:0;
+  border:0;border-radius:50%;background:var(--lt-sunk);color:var(--blue-d);transition:transform .18s}
+.chd button#chclose:active{transform:scale(.94)}
+/* ---- הסרגל התחתון ---- */
 nav{background:rgba(255,253,248,.92);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
   box-shadow:0 -6px 24px rgba(37,29,12,.08)}
-nav button{min-height:48px;padding:10px 14px;border-radius:14px;border-color:var(--rule);
-  background:var(--surface);color:var(--blue-d);font-size:.86rem;
-  transition:transform .3s var(--lt-spring),background .18s,color .18s,border-color .18s,box-shadow .3s}
+.nrow{flex-wrap:nowrap;gap:8px}
+nav .sp{display:none}
+nav button{min-height:48px;border-radius:14px;border-color:var(--rule);background:var(--surface);color:var(--blue-d);
+  font-size:.86rem;transition:transform .3s var(--lt-spring),background .18s,color .18s,border-color .18s,box-shadow .3s}
 nav button:active{transform:scale(.95)}
-nav button.p{flex:1 1 auto;max-width:200px;padding:10px 20px;color:var(--blue-d);
-  background:linear-gradient(140deg,var(--gold-l),var(--gold));
-  box-shadow:0 2px 0 #8c6520,0 8px 20px rgba(192,143,43,.32);position:relative;overflow:hidden}
-nav button.p::after{content:'';position:absolute;inset:0;pointer-events:none;
-  background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.5) 50%,transparent 70%);
-  transform:translateX(120%);animation:lt-shine 5s var(--lt-ease) 1.5s infinite}
-@keyframes lt-shine{0%{transform:translateX(120%)}28%,100%{transform:translateX(-140%)}}
+nav button#prev{flex:none;width:48px;min-width:48px;padding:0;border-radius:50%;display:grid;place-items:center}
+nav button#prev svg{display:block}
+nav .tools{display:flex;gap:2px;padding:3px;border-radius:14px;background:var(--lt-sunk);flex:0 1 auto;min-width:0}
+nav .tools button{min-height:42px;padding:8px 12px;border:0;border-radius:11px;background:transparent;
+  color:var(--ink-2);font-size:.82rem;box-shadow:none}
+nav .tools button.on{background:var(--surface);color:var(--blue-d);box-shadow:var(--lt-sh-1)}
+nav .tools button.lit{background:var(--surface);box-shadow:inset 0 0 0 2px var(--gold-l)}
+nav button.p{flex:1 1 auto;min-width:0;min-height:52px;padding:10px 20px;border-radius:16px;font-size:.98rem;
+  color:var(--blue-d);border-color:transparent;background:linear-gradient(140deg,var(--gold-l),var(--gold));
+  box-shadow:0 2px 0 #8c6520,0 8px 20px rgba(192,143,43,.32)}
 nav button.p:active{transform:translateY(1px) scale(.97)}
-nav button.on{background:var(--blue-d);color:#fff;border-color:transparent;box-shadow:0 6px 16px rgba(11,37,80,.22)}
 nav button:disabled{opacity:.35}
-@media (prefers-reduced-motion:reduce){nav button.p::after{animation:none;display:none}}
-/* המסכים הצרים והאופקי — כמו שהיו (הכללים שלמעלה נדרסו כאן) */
-@media (max-width:420px){nav button{padding:10px 10px;font-size:.8rem} nav button.p{padding:10px 14px}}
+@media (max-width:360px){nav .tools button{padding-inline:9px;font-size:.78rem}}
+@media (min-width:1000px){nav button.p{max-width:240px;margin-inline-start:auto}}
 html.land2 nav button{min-height:36px}
+html.land2 nav button#prev{width:36px;min-width:36px}
+html.land2 nav button.p{min-height:36px}
 </style>
 <!-- ספירת כניסות של Vercel (Web Analytics) — מספרים בלבד, בלי עוגיות.
      הקובץ מוגש מהאתר עצמו, לא מ-CDN. עד שמפעילים בלוח הבקרה של
@@ -1494,10 +1523,10 @@ html.land2 nav button{min-height:36px}
 
   <aside class="chav" id="chav">
     <div class="chd"><span class="cht" id="cht"></span>
-      <span class="zoom"><button id="czc" title="גודל הטקסט"><span class="s">א</span><span class="b">א</span></button><button id="czp" dir="ltr" hidden>,"</button></span>
+      <span class="zoom"><button id="czm"></button><button id="czb"></button><button id="czp" dir="ltr" hidden>,"</button></span>
       <span class="sp"></span>
       <span id="chnum" style="font-weight:700;color:var(--ink-3);font-size:.78rem"></span>
-      <button id="chclose" title="סגירה">✕</button></div>
+      <button id="chclose" title="סגירה"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
     <div class="chb" id="chb"></div>
   </aside>
 </main>
@@ -1517,12 +1546,15 @@ html.land2 nav button{min-height:36px}
 <div class="lv-bar" id="lvbar" hidden><span id="lvbt"></span>
   <button type="button" id="lvbq"></button><button type="button" id="lvbe"></button></div>
 <nav><div class="qbs" id="qbs"></div><div class="nrow">
-  <button id="prev">▸ הקודם</button>
+  <button id="prev"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   <span class="sp"></span>
+  <!-- מתגי התצוגה כקבוצה אחת (עיצוב PR #3) -->
+  <span class="tools">
   <button id="chtog">פירוש</button>
   <!-- מוסתר עד שיודעים שיש לדף הזה מצגת. ראו sideInit(). -->
   <button id="dktog" style="display:none">איור</button>
   <button id="whole" title="מעבר בין מיקוד לדף המלא">כל הדף</button>
+  </span>
   <button class="p" id="next">הבא ◂</button>
 </div></nav>
 
@@ -8590,7 +8622,13 @@ window.addEventListener('DOMContentLoaded', function () {
     drawer(!body.classList.contains('chav-on'));
   };
   $('chclose').onclick = function () { drawer(false); };
-  $('czc').onclick = function () { chavZoom(CZ === CZS.length - 1 ? -CZ : 1); };
+  /* א− / א+ (עיצוב PR #3, 10.12 — במקום הכפתור האחד) */
+  $('czm').textContent = UI.czMinus || ''; $('czm').title = UI.czMinusT || '';
+  $('czb').textContent = UI.czPlus || ''; $('czb').title = UI.czPlusT || '';
+  $('czm').setAttribute('aria-label', UI.czMinusT || ''); $('czb').setAttribute('aria-label', UI.czPlusT || '');
+  $('czm').onclick = function () { chavZoom(-1); };
+  $('czb').onclick = function () { chavZoom(1); };
+  $('prev').setAttribute('aria-label', UI.navPrevT || ''); $('prev').title = UI.navPrevT || '';
   $('whole').onclick = function () {
     setWhole(DIM);
     if (!DIM) toast('אפשר לגרור את הדף · הקשה מחזירה וממשיכה');

@@ -3295,7 +3295,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.759';
+var APP_VERSION = '8.99.760';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -13406,7 +13406,7 @@ function paintAdmChip() {
    כל מסך הוא "עלה" עם שם קבוע (people, push, calls…). השמות
    הישנים של הלשוניות (what, show, links, sys) עדיין עובדים —
    כפתור שנכתב פעם `admGo('sys')` נוחת במקום הנכון. */
-var SUB = { daf: [['daf', 'moreDaf'], ['qbank', 'moreQBank'], ['alonim', 'moreAlonim']], stu: [['people', 'admTStu'], ['dup', 'dupTab'], ['par', 'parTab']] };
+var SUB = { daf: [['daf', 'moreDaf'], ['qbank', 'moreQBank'], ['alonim', 'moreAlonim'], ['tzn', 'moreTzNew']], stu: [['people', 'admTStu'], ['dup', 'dupTab'], ['par', 'parTab']] };
 /* "עוד" — רשימה מקובצת, ולא שורת לשוניות: עשרה מסכים בשורה
    אחת הם רצועה שנגררת בטלפון. */
 var MORE = [
@@ -13432,15 +13432,14 @@ var MORE = [
    התקנה, ובלי לגעת בסשן הניהול. אין לי עדיין רשומת תלמיד — טופס ההרשמה
    הרגיל. החזרה — כפתור בבית (join.html) שעושה "אחורה" בהיסטוריה, ולא
    קישור לניהול (הניהול אינו מקושר משום מקום). */
-/* דף מטקסט (9.12) — במסלול הרגיל לכולם. כאן, במסך המצגות של השבוע, מתג "חזרה לסריקה":
-   שורה בלשונית TZ_SCAN_TAB (מסכת · דף · סריקה), learn קורא אותה בפתיחה. בלי פריסה. */
+/* הדף החדש (דף מטקסט) — החלטה כללית (אחיאסף, 10.12): ניהול ← דף ← "הדף החדש". מתג אחד לכל הדפים
+   שב-TZ_AUTO: הדף החדש לתלמידים, או הסריקה הישנה. שורה `*` בלשונית TZ_SCAN_TAB; learn קורא אותה בפתיחה. בלי פריסה. */
 var TZS = null;        /* {מסכת|דף:1} כפי שנקרא מהגיליון; null = עוד לא נקרא / נכשל */
+var TZS_ALL = tzKey_('*', '');
 function tzScanCard_() {
-  var d = LDaf(dkSel.mas, dkSel.wk - 1);
-  if (!d || !TzListed(dkSel.mas, d)) return '';
-  if (!TZS) { tzScanLoad_(); return '<div class="adm-card" id="tzs-card" style="margin-bottom:11px"><h4>' + esc(UI.tzScanH) + '</h4></div>'; }
-  var on = !!TZS[tzKey_(dkSel.mas, d)];
-  return '<div class="adm-card" id="tzs-card" style="margin-bottom:11px"><h4>' + esc(UI.tzScanH) + '</h4>' +
+  if (!TZS) { tzScanLoad_(); return '<div class="adm-card" id="tzs-card"><h4>' + esc(UI.tzScanH) + '</h4></div>'; }
+  var on = !!TZS[TZS_ALL];
+  return '<div class="adm-card" id="tzs-card"><h4>' + esc(UI.tzScanH) + '</h4>' +
     '<p class="h">' + esc(on ? UI.tzScanIsScan : UI.tzScanP) + '</p>' +
     '<button class="btn ' + (on ? 'p' : 'g') + '" onclick="tzScanSet_(this,' + (on ? 0 : 1) + ')">' +
     esc(on ? UI.tzScanBack : UI.tzScanTo) + '</button><p class="h" id="tzs-msg"></p></div>';
@@ -13456,7 +13455,7 @@ function tzScanLoad_() {
   });
 }
 function tzScanSet_(b, on) {
-  var d = LDaf(dkSel.mas, dkSel.wk - 1), k = tzKey_(dkSel.mas, d), want = {}, q, rows = [];
+  var k = TZS_ALL, want = {}, q, rows = [];
   for (q in TZS) if (TZS.hasOwnProperty(q) && q !== k) want[q] = 1;
   if (on) want[k] = 1;
   for (q in want) if (want.hasOwnProperty(q)) rows.push([q.split('|')[0], q.split('|')[1], '1']);
@@ -14183,6 +14182,7 @@ function admPane() {
   if (sub === 'guide')   { body.innerHTML = guCard(); return setTimeout(guPaint, 0); }
   if (sub === 'daf')     return admDecks(body);
   if (sub === 'qbank')   return admQBank(body);
+  if (sub === 'tzn')     { body.innerHTML = tzScanCard_(); return; }
   if (sub === 'alonim')  return admAlonim(body);
   if (sub === 'open')    return admOpen(body);
   if (sub === 'price')   return admPrice(body);
@@ -22631,7 +22631,7 @@ function admDecks(el) {
     '<input type="file" id="dk-img" accept="image/*" multiple hidden onchange="dkImgPick(this)">' +
     '<input type="file" id="dk-pdf" accept="application/pdf,.pdf" hidden onchange="dkPdfPick(this)">' +
     '<div class="dk-msg"></div>' +
-    '<div id="dk-msg"></div></div>' + tzScanCard_();
+    '<div id="dk-msg"></div></div>';
 
   /* ---- המצגת עצמה ---- */
   var nSel = dkSlSel().length;
