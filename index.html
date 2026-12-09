@@ -3327,7 +3327,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.745';
+var APP_VERSION = '8.99.746';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -12589,16 +12589,32 @@ function admScr() {
    מתעדכן לבד כל 30 שניות כל עוד הלשונית פתוחה.
    ============================================================ */
 var admLiveT = null;
+/* 8.99.746 (אחיאסף: "לא אוהב גלילה ארוכה — לפרק ללשוניות"): ארבע לשוניות פנימיות, כמו בהגרלה
+   (rafTabsHtml): שליחה · מה יצא · מי מקבל · נוסחים לרכזים. `PU_TAB` ב-sessionStorage `df:puTab`.
+   `#adm-send` ו-`#pu-viz` נמצאים בכל לשונית — הרענון החי (admLive, כל 30 שניות) נשען עליהם. */
+var PU_TAB = 'send';
+try { PU_TAB = sessionStorage.getItem('df:puTab') || 'send'; } catch (e) {}
+function puTabGo(t) {
+  PU_TAB = t;
+  try { sessionStorage.setItem('df:puTab', t); } catch (e) {}
+  /* admPane מצייר כאן רק את #adm-send (הרענון החי) — את הלשוניות מציירים מחדש במפורש. */
+  var as = document.getElementById('adm-send');
+  if (as && as.parentNode) admPushTab(as.parentNode); else admPane();
+  try { window.scrollTo(0, 0); } catch (e) {}
+}
 function admPushTab(el) {
-  /* 8.99.711 — השליחה ראשונה; הנתונים (שימוש, מצב ההתראות) — במגירה בתחתית. */
-  el.innerHTML = '<div id="adm-send"></div><div class="sec" style="margin-top:16px"><b>' +
-    esc(UI.sendTmpl) + '</b><i></i></div><div id="adm-tmpl"></div>' +
-    '<details class="adm-card mo-g mo-f" style="margin-top:14px"><summary>' + esc(UI.pushStatsH) + '</summary>' +
-    '<div id="pu-viz" style="margin-top:10px"></div></details>';
+  if (['send', 'log', 'who', 'tmpl'].indexOf(PU_TAB) < 0) PU_TAB = 'send';
+  var bar = '<div class="tabs sub adm-tb" style="margin-bottom:12px">' +
+    [['send', 'puTabSend'], ['log', 'puTabLog'], ['who', 'puTabWho'], ['tmpl', 'puTabTmpl']].map(function (t) {
+      return '<button class="' + (PU_TAB === t[0] ? 'on' : '') + '" onclick="puTabGo(\'' + t[0] + '\')">' + esc(UI[t[1]]) + '</button>';
+    }).join('') + '</div>';
+  el.innerHTML = bar + '<div id="adm-send"></div>' +
+    (PU_TAB === 'tmpl' ? '<div id="adm-tmpl"></div>' : '') +
+    '<div id="pu-viz"' + (PU_TAB === 'who' ? ' class="adm-card"' : ' hidden') + '></div>';
   pplLast = {};
   admLive();
   admPush(document.getElementById('adm-send'));
-  admTmpl(document.getElementById('adm-tmpl'));
+  if (PU_TAB === 'tmpl') admTmpl(document.getElementById('adm-tmpl'));
   if (!admLiveT) admLiveT = setInterval(function () {
     if (admTab !== 'push' || document.hidden || !document.getElementById('pu-viz')) {
       clearInterval(admLiveT); admLiveT = null; return;
@@ -13944,7 +13960,16 @@ function admPane() {
   /* `#adm-pane` במפורש: יש `calls-body` נוסף במסך המוקד הישן (v-calls). */
   if (admTab === 'inst' && document.querySelector('#adm-pane #calls-body')) { admLive(); return renderCalls(); }
   if (admTab === 'push' && document.getElementById('pu-viz') && document.getElementById('adm-send')) {
-    admLive(); return admPush(document.getElementById('adm-send'));
+    admLive();
+    /* "נוסחים לרכזים" (8.99.746) — גם הרשימה מתעדכנת אחרי טעינה ושמירה; מה שבאמצע הקלדה נשמר. */
+    var tm = document.getElementById('adm-tmpl');
+    if (tm) {
+      var tx = document.getElementById('tm-txt'), tv = tx ? tx.value : '', tf = tx && document.activeElement === tx;
+      admTmpl(tm);
+      tx = document.getElementById('tm-txt');
+      if (tx && tv) { tx.value = tv; if (tf) try { tx.focus(); } catch (e) {} }
+    }
+    return admPush(document.getElementById('adm-send'));
   }
   /* ציור מחדש שומר את מקום הגלילה — ראו ההערה ההיסטורית: שורת
      הודעה שהשתנתה שינתה גובה, והדפדפן "קפץ" למקום אחר. */
@@ -21692,9 +21717,16 @@ function pushInvite(code) {
   pushView.body  = PUSH_INVITE.body;
   pushMsg = 'ההודעה מוכנה למעלה. בדקו, ושלחו.';
   admPane();
+  /* הטופס מעל ההודעות המוכנות (8.99.746) — עולים אליו. */
+  try { window.scrollTo(0, 0); } catch (e) {}
 }
 
 function admPush(el) {
+  if (PU_TAB === 'tmpl') { el.innerHTML = ''; return; }
+  if (PU_TAB === 'log') {
+    el.innerHTML = sayLogCard() || '<div class="adm-card"><p class="h">' + esc(sayLog ? UI.puLogNone : UI.chaLoading) + '</p></div>';
+    return;
+  }
   if (pushMsg === 'nokey') {
     el.innerHTML = '<div class="adm-card"><h4>חסרה סיסמת הקריאה</h4>' +
       '<p class="h">רשימת ההתראות יושבת בגיליון סגור. הדביקו בהגדרות ← ' +
@@ -21718,12 +21750,26 @@ function admPush(el) {
   var tLen = (pushView.title || '').length, bLen = (pushView.body || '').length, meter = ntMeter;
   var outL = (mode === 'nolapid' || mode === 'pick') ? sndCodes().filter(function (c) {
     return ins.indexOf(c) < 0; }).map(sndName) : [];
+  /* "מי מקבל" — הרשימה (נטענת לבד בכניסה ללשונית הראשית, admPane). */
+  if (PU_TAB === 'who') {
+    el.innerHTML = admPushWho(c);
+    return;
+  }
+  /* 8.99.746: "למי" — בחירה אחת (כולם · צוות · תלמידים); הישיבות — מקופלות מתחת, נפתחות בלחיצה. */
+  var MODES = [['', UI.sndAll], ['nolapid', UI.sndNoLapid], ['lapid', UI.sndLapid], ['pick', UI.sndPick]], modeL = UI.sndAll;
+  MODES.forEach(function (o) { if (o[0] === mode) modeL = o[1]; });
   var h = '<div class="adm-card"><h4>שליחת התראה</h4>' +
-    '<p class="h">ההתראה נחתמת ונשלחת ב-GitHub — המפתח הפרטי אינו ' +
-    'בדפדפן ואינו יכול להיות. כאן כותבים, ומשם זה יוצא.</p>' +
     '<div class="fld"><div class="label">' + esc(UI.sndWho) + '</div><select ' +
+    'onchange="pushSet(\'role\',this.value);admPane()">' +
+    ROLES.map(function (o) {
+        return '<option value="' + esc(o[0]) + '"' +
+               (pushView.role === o[0] ? ' selected' : '') + '>' +
+               esc(o[1]) + '</option>';
+      }).join('') + '</select></div>' +
+    '<details class="hx"' + (mode ? ' open' : '') + ' style="margin:-4px 0 12px"><summary>' + esc(modeL) + '</summary>' +
+    '<div class="fld" style="margin-top:8px"><select ' +
     'onchange="sndMode(this.value)">' +
-    [['', UI.sndAll], ['nolapid', UI.sndNoLapid], ['lapid', UI.sndLapid], ['pick', UI.sndPick]].map(function (o) {
+    MODES.map(function (o) {
       return '<option value="' + o[0] + '"' + (mode === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>';
     }).join('') + '</select></div>' +
     ((mode === 'nolapid' || mode === 'pick')
@@ -21735,14 +21781,7 @@ function admPush(el) {
             '<input type="checkbox"' + (ins.indexOf(c) >= 0 ? ' checked' : '') +
             ' onchange="sndTog(\'' + c + '\',this.checked)"> ' + esc(sndName(c)) + '</label>';
         }).join('') + '</details>'
-      : '') +
-    '<div class="fld"><div class="label">איזה קהל</div><select ' +
-    'onchange="pushSet(\'role\',this.value);admPane()">' +
-    ROLES.map(function (o) {
-        return '<option value="' + esc(o[0]) + '"' +
-               (pushView.role === o[0] ? ' selected' : '') + '>' +
-               esc(o[1]) + '</option>';
-      }).join('') + '</select></div>' +
+      : '') + '</details>' +
     '<div class="pp-h">' + esc(UI.sndPopH) + '</div>' +
     '<div class="fld"><div class="label">כותרת <i>· רשות</i> ' + meter('snd-mt', tLen, 40) + '</div>' +
     '<input type="text" value="' + esc(pushView.title) +
@@ -21753,7 +21792,9 @@ function admPush(el) {
     esc(pushView.body) + '</textarea></div>' +
     ntPop('snd-pt', 'snd-pb', pushView.title, pushView.body) +
     '<p class="myto">' + esc(UI.sndPopNote) + '</p>' +
-    '<div class="pp-h">' + esc(UI.sndOpenH) + '</div>' +
+    /* "מה רואים אחרי הלחיצה" — מקופל כשזו האפליקציה (ברירת המחדל). */
+    '<details class="hx"' + (op !== 'app' ? ' open' : '') + ' style="margin-bottom:12px"><summary>' +
+    esc(UI.sndOpenH + ': ' + sndOpenText()) + '</summary><div style="margin-top:8px">' +
     '<div class="fld"><select onchange="sndOpen(this.value)">' +
     [['app', UI.sndOpApp], ['promo', UI.sndOpPromo], ['other', UI.sndOpOther]].map(function (o) {
       return '<option value="' + o[0] + '"' + (op === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>';
@@ -21764,7 +21805,7 @@ function admPush(el) {
         '<input type="text" value="' + esc(pushView.link) +
         '" placeholder="tzevet?inst=lapid#my" ' +
         'oninput="pushSet(\'link\',this.value)"></div>'
-      : '') +
+      : '') + '</div></details>' +
     (pushView.ck && pushView.ck.sig === sndSig()
       ? '<div class="pp-h">' + esc(UI.sndSumH) + '</div><p class="h">' +
         esc(fill(UI.sndSumAud, { aud: sndAudText() })) + '<br>' +
@@ -21777,9 +21818,13 @@ function admPush(el) {
     '<p class="myto">' + esc(UI.sayLate) + '</p>' +
     (pushMsg ? '<div class="cond" style="margin-top:10px">' +
                esc(pushMsg) + '</div>' : '') +
-    '</div>' +
-    /* היומן — אחרי הטופס: קודם שולחים, ואז רואים מה יצא. */
-    sayLogCard();
+    '</div>';
+  /* היומן — בלשונית "מה יצא" (8.99.746). ההודעות המוכנות — מתחת לטופס. */
+  el.innerHTML = h + admPushReady();
+}
+/* ההודעות המוכנות — כרטיס אחד מתחת לטופס ב"שליחה" (8.99.746). ההתנהגות — כמו קודם. */
+function admPushReady() {
+  var h = '';
 
   /* ============================================================
      ההזמנה לפינה האישית.
@@ -21787,16 +21832,16 @@ function admPush(el) {
      ר"ם שקיבל אותה ולחץ עליה נחת בדיוק במקום שבו הוא בוחר
      מתי לקבל ומה לשלוח. וזו גם הבדיקה: מי שהגיע לשם הבין
      מה זו התראה, ומי שלא — פשוט לא לחץ. */
-  h += '<div class="adm-card"><h4>כמה מכיתתך הצטרפו</h4>' +
+  h += '<div class="adm-card"><div class="pp-h">כמה מכיתתך הצטרפו</div>' +
     '<p class="h">עדכון אישי לכל ר"ם שנרשם — כל אחד מקבל את המספר ' +
     'של הכיתה שלו. למי שעוד לא קבע מתי נוח לו לקבל עדכונים, ' +
     'מתווספת לסוף ההודעה השאלה, ולחיצה פותחת אותה.</p>' +
     '<button class="btn p"' + (pushBusy ? ' disabled' : '') +
     ' onclick="pushJoined()">' +
-    (pushBusy ? 'שולח…' : 'שליחה לכל הר"מים') + '</button></div>';
+    (pushBusy ? 'שולח…' : 'שליחה לכל הר"מים') + '</button>';
 
-  h += '<div class="adm-card"><h4>הזמנה לפינה האישית</h4>' +
-    '<p class="h">ממלא את ההודעה שלמעלה: לצוות בלבד, ופותחת ' +
+  h += '<div class="pp-h" style="margin-top:14px">הזמנה לפינה האישית</div>' +
+    '<p class="h">ממלא את הטופס שלמעלה: לצוות בלבד, ופותחת ' +
     'ישר בפינה שבעמוד הצוות. צריך לבחור ישיבה — הקישור נושא ' +
     'את הקוד שלה.</p>' +
     '<div class="fld"><div class="label">הישיבה</div><select ' +
@@ -21805,9 +21850,11 @@ function admPush(el) {
     INSTITUTIONS.map(function (o) {
       return '<option value="' + esc(o.code) + '">' + esc(o.name) + '</option>';
     }).join('') + '</select></div></div>';
-
-  /* ---- מי נרשם, ומה עלה בגורלו ---- */
-  h += '<div class="adm-card"><h4>מי נרשם</h4>';
+  return h;
+}
+/* ---- מי נרשם, ומה עלה בגורלו ("מי מקבל", 8.99.746) ---- */
+function admPushWho(c) {
+  var h = '<div class="adm-card"><h4>מי נרשם</h4>';
   if (!pushRows) {
     h += '<p class="h">הרשימה נקראת מהגיליון הפרטי.</p>' +
          '<button class="btn g" onclick="pushLoad()">טעינה מהגיליון</button>';
@@ -21846,7 +21893,7 @@ function admPush(el) {
   if (pushMsg && pushMsg !== 'nokey' && !pushRows) {
     h += '<div class="cond" style="margin-top:10px">' + esc(pushMsg) + '</div>';
   }
-  el.innerHTML = h + '</div>';
+  return h + '</div>';
 }
 
 /* ============================================================
