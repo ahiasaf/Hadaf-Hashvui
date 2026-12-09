@@ -46,6 +46,20 @@ var RK_MAIL_DEF = [
   ['נושא המייל', 'עדכון לבעלי הדירות'],
   ['גוף המייל ({שולח} = שם השולח)', 'שלום רב,\n\nמצורף עדכון לבעלי הדירות.\n\nבברכה,\n{שולח}']
 ];
+// נוסח הוואטסאפ (B1): כשאין בו מלל מלבד הקישור ל-PDF — נכתבת ברכה, והקישור נשאר
+// בשורה נפרדת (הוא משמש רק את כפתור ההורדה ואינו נשלח).
+var RK_WA_DEF = 'חנוכה שמח {שם}, אני שולח לכם מסמך עדכון.';
+function rkMsgSeed_(m) {
+  var c = m.getRange('B1'), v = c.getDisplayValue();
+  var txt = v.replace(/https?:\/\/\S+/g, '').trim();
+  if (txt) return v;
+  var nv = RK_WA_DEF + (v.trim() ? '\n' + v.trim() : '');
+  try {
+    c.setValue(nv);
+    m.getRange('A1').setValue('נוסח הוואטסאפ ({שם} = שם הדייר). הקישור ל-PDF כאן משמש רק את כפתור ההורדה ולא נשלח.');
+  } catch (e) {}
+  return nv;
+}
 function rkMailSeed_(m) {
   var g = m.getRange('A2:B3'), v = g.getValues(), ch = false;
   for (var i = 0; i < 2; i++) {
@@ -61,7 +75,7 @@ function rkData() {
   var ss = rkSS_();
   var out = { tabs: [], msg: '' };
   var m = ss.getSheetByName(RK_MSG_TAB);
-  out.msg = m ? m.getRange('B1').getDisplayValue() : '';
+  out.msg = m ? rkMsgSeed_(m) : '';
   var mv = m ? rkMailSeed_(m) : [['', RK_MAIL_DEF[0][1]], ['', RK_MAIL_DEF[1][1]]];
   out.subj = String(mv[0][1]).trim();
   out.mbody = String(mv[1][1]).trim();
@@ -84,6 +98,88 @@ function rkData() {
 // סימון / ביטול. כותבים רק אחרי שווידאנו שבשורה עדיין יושב אותו דייר
 // (אותו "שורה במקור" ואותו שם). זז — מחפשים אותו; לא נמצא בדיוק אחד — לא כותבים.
 // col: 'mail' — עמודת "נשלח במייל"; אחרת "נשלח".
+// השורה של הדייר: קודם המספר שהעמוד מכיר, ואם הגיליון זז — לפי שורה-במקור ושם.
+function rkFind_(sh, row, src, name) {
+  var last = sh.getLastRow();
+  var same = function (r) {
+    if (r < 2 || r > last) return false;
+    var d = sh.getRange(r, 1, 1, RK_C.src).getDisplayValues()[0];
+    return String(d[RK_C.src - 1]) === String(src) && String(d[RK_C.name - 1]) === String(name);
+  };
+  if (same(row)) return row;
+  var D = sh.getRange(1, 1, last, RK_C.src).getDisplayValues(), hit = [];
+  for (var i = 1; i < D.length; i++) {
+    if (String(D[i][RK_C.src - 1]) === String(src) && String(D[i][RK_C.name - 1]) === String(name)) hit.push(i + 1);
+  }
+  return hit.length === 1 ? hit[0] : 0;
+}
+
+// ה-PDF מהקישור שב'הודעה'!B1 — כקובץ מצורף. קודם ישירות מהדרייב (בהרשאת מי שלוחץ),
+// ואם לא — הורדה מהקישור הפתוח. נבדק שזה באמת PDF (מתחיל ב-%PDF), לא דף של גוגל.
+function rkIsPdf_(b) {
+  try { var x = b.getBytes(); return x.length > 4 && x[0] === 37 && x[1] === 80 && x[2] === 68 && x[3] === 70; } catch (e) { return false; }
+}
+function rkPdf_() {
+  var m = rkSS_().getSheetByName(RK_MSG_TAB);
+  var v = m ? m.getRange('B1').getDisplayValue() : '';
+  var id = (/(?:\/d\/|[?&]id=)([\w-]{20,})/.exec(v) || [])[1];
+  if (!id) return null;
+  try {
+    var f = DriveApp.getFileById(id), b = f.getBlob();
+    if (rkIsPdf_(b)) { b.setName(f.getName()); return b; }
+  } catch (e) { console.warn('rkPdf_ drive: ' + e); }
+  var urls = ['https://drive.usercontent.google.com/download?id=' + id + '&export=download&confirm=t',
+              'https://drive.google.com/uc?export=download&id=' + id];
+  for (var i = 0; i < urls.length; i++) {
+    try {
+      var res = UrlFetchApp.fetch(urls[i], { muteHttpExceptions: true, followRedirects: true });
+      var bb = res.getBlob();
+      if (res.getResponseCode() === 200 && rkIsPdf_(bb)) {
+        var cd = String(res.getHeaders()['Content-Disposition'] || ''), nm = '';
+        var fn = /filename\*=UTF-8''([^;]+)/i.exec(cd), f2 = /filename="([^"]+)"/i.exec(cd);
+        try { nm = fn ? decodeURIComponent(fn[1]) : (f2 ? f2[1] : ''); } catch (e) {}
+        bb.setName(nm || 'עדכון.pdf');
+        return bb;
+      }
+      console.warn('rkPdf_ fetch ' + i + ': ' + res.getResponseCode() + ' ' + bb.getContentType());
+    } catch (e) { console.warn('rkPdf_ fetch ' + i + ': ' + e); }
+  }
+  return null;
+}
+
+// ה-PDF לעמוד (base64), לכפתור השיתוף לוואטסאפ.
+function rkPdfB64() {
+  var b = rkPdf_();
+  return b ? { name: b.getName(), b64: Utilities.base64Encode(b.getBytes()) } : null;
+}
+
+// שליחת המייל ישירות מהחשבון של מי שלוחץ, עם ה-PDF מצורף, ואז "נשלח במייל".
+// הכתובת נלקחת מהגיליון, לא מהעמוד. מי שכבר סומן — לא נשלח לו שוב.
+function rkMail(tab, row, src, name, subj, body) {
+  if (RK_TABS.indexOf(tab) < 0) return { ok: false, e: 'tab' };
+  var lock = LockService.getDocumentLock() || LockService.getUserLock();
+  if (!lock.tryLock(15000)) return { ok: false, e: 'busy' };
+  try {
+    var sh = rkSS_().getSheetByName(tab);
+    if (!sh) return { ok: false, e: 'tab' };
+    var at = rkFind_(sh, row, src, name);
+    if (!at) return { ok: false, e: 'moved' };
+    var to = String(sh.getRange(at, RK_C.mail).getDisplayValue()).trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return { ok: false, e: 'addr' };
+    var cell = sh.getRange(at, RK_C.msent), cur = cell.getValue();
+    if (cur === true || cur === 'כן') return { ok: true, r: at, already: true };
+    if (MailApp.getRemainingDailyQuota() < 1) return { ok: false, e: 'quota' };
+    var pdf = rkPdf_();
+    if (!pdf) return { ok: false, e: 'pdf' };
+    MailApp.sendEmail({ to: to, subject: String(subj || ''), body: String(body || ''), attachments: [pdf] });
+    if (typeof cur === 'string' && cur !== '') cell.setValue('כן'); else cell.setValue(true);
+    SpreadsheetApp.flush();
+    return { ok: true, r: at };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 function rkSet(tab, row, src, name, val, col) {
   if (RK_TABS.indexOf(tab) < 0) return { ok: false, e: 'tab' };
   var lock = LockService.getDocumentLock() || LockService.getUserLock();
@@ -91,21 +187,8 @@ function rkSet(tab, row, src, name, val, col) {
   try {
     var sh = rkSS_().getSheetByName(tab);
     if (!sh) return { ok: false, e: 'tab' };
-    var last = sh.getLastRow();
-    var same = function (r) {
-      if (r < 2 || r > last) return false;
-      var d = sh.getRange(r, 1, 1, RK_C.src).getDisplayValues()[0];
-      return String(d[RK_C.src - 1]) === String(src) && String(d[RK_C.name - 1]) === String(name);
-    };
-    var at = row;
-    if (!same(at)) {
-      var D = sh.getRange(1, 1, last, RK_C.src).getDisplayValues(), hit = [];
-      for (var i = 1; i < D.length; i++) {
-        if (String(D[i][RK_C.src - 1]) === String(src) && String(D[i][RK_C.name - 1]) === String(name)) hit.push(i + 1);
-      }
-      if (hit.length !== 1) return { ok: false, e: 'moved' };
-      at = hit[0];
-    }
+    var at = rkFind_(sh, row, src, name);
+    if (!at) return { ok: false, e: 'moved' };
     var cell = sh.getRange(at, col === 'mail' ? RK_C.msent : RK_C.sent);
     var cur = cell.getValue();
     // תיבת סימון (TRUE/FALSE) — כותבים בוליאני; טקסט — כן/לא.

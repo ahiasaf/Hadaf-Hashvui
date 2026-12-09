@@ -32,6 +32,7 @@
   .wa a svg { width: 22px; height: 22px; fill: #fff; }
   .wa a.ml { background: #2563eb; }
   .wa a.dn { background: #c9d3cd; }
+  .wa a.wt { opacity: .45; pointer-events: none; }
   .wa a.dn:after { content: '✓'; position: absolute; bottom: -3px; right: -3px; width: 15px; height: 15px; border-radius: 8px; background: #6b7280; color: #fff; font-size: 10px; font-weight: 800; line-height: 15px; text-align: center; }
   .wa a i { position: absolute; top: -3px; left: -3px; min-width: 15px; height: 15px; border-radius: 8px; background: #111827; color: #fff; font-size: 10px; font-style: normal; font-weight: 700; line-height: 15px; text-align: center; }
   .ck { flex: none; width: 30px; height: 30px; border-radius: 8px; border: 2px solid #cbd5e1; background: #fff; padding: 0; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 800; color: transparent; }
@@ -41,6 +42,10 @@
   .again { margin-top: 14px; font-size: 15px; padding: 10px 20px; border-radius: 10px; border: 0; background: #2563eb; color: #fff; font-weight: 700; }
   .empty { margin: 30px 20px; text-align: center; color: #6b7280; }
   .pad { height: 30px; }
+  .shr { position: fixed; left: 10px; right: 10px; bottom: 12px; z-index: 6; display: block; text-align: center; background: #16a34a; color: #fff; text-decoration: none; font-weight: 800; font-size: 16px; padding: 14px 10px; border-radius: 14px; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
+  .shr.full { background: #dc2626; }
+  .shr.wt { opacity: .6; }
+  .pad.sh { height: 90px; }
   .pdf { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 12px; color: #4b5563; line-height: 1.3; }
   .pdf a { flex: none; background: #dc2626; color: #fff; text-decoration: none; font-weight: 700; font-size: 13px; padding: 6px 10px; border-radius: 8px; }
 </style>
@@ -63,11 +68,50 @@ function allDone(ti, r) {
   if (mailOf(r)) { n++; if (!mailDone(ti, r)) return false; }
   return n > 0;
 }
-function mailUrl(ti, r) {
-  var t = String(D.mbody || msgText()).replace(/\{שולח\}/g, D.tabs[ti].name), q = [];
-  if (D.subj) q.push('subject=' + encodeURIComponent(D.subj));
-  if (t) q.push('body=' + encodeURIComponent(t));
-  return 'mailto:' + mailOf(r) + (q.length ? '?' + q.join('&') : '');
+function mailBody(ti, r) { return fillName(String(D.mbody || msgText()).replace(/\{שולח\}/g, D.tabs[ti].name), r); }
+var MPEND = {};
+// מונה הוואטסאפים מאז השיתוף האחרון: אחרי חמישה — כפתור ששולח את ה-PDF דרך חלון השיתוף
+// של הטלפון, ובוואטסאפ מסמנים את חמש השיחות שבראש הרשימה (וואטסאפ מעביר לחמישה בכל פעם).
+var WCNT = 0, PDFF = null, PDFL = false, SHR_MAX = 5;
+try { WCNT = +localStorage.getItem('rk:n') || 0; } catch (e) {}
+function setCnt(n) { WCNT = n; try { localStorage.setItem('rk:n', String(n)); } catch (e) {} }
+function getPdf() {
+  if (PDFF || PDFL || !window.File || !navigator.share) return;
+  PDFL = true;
+  google.script.run.withSuccessHandler(function (o) {
+    PDFL = false;
+    if (ERR === 'ה-PDF נטען — עוד רגע.') ERR = '';
+    if (!o || !o.b64) return;
+    try {
+      var bin = atob(o.b64), u = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+      PDFF = new File([u], o.name || 'עדכון.pdf', { type: 'application/pdf' });
+    } catch (e) {}
+    paint();
+  }).withFailureHandler(function () { PDFL = false; }).rkPdfB64();
+}
+function shareBtn() {
+  if (!WCNT) return '';
+  return '<a href="#" role="button" data-s="1" class="shr' + (WCNT >= SHR_MAX ? ' full' : '') + (PDFF ? '' : ' wt') + '">' +
+    '📎 שליחת ה-PDF ל-' + WCNT + ' האחרונים' + (WCNT >= SHR_MAX ? '' : ' (' + WCNT + '/' + SHR_MAX + ')') + '</a>';
+}
+function shareHit() {
+  var fall = function () {
+    var id = pdfId();
+    setCnt(0);
+    ERR = 'השיתוף לא נפתח כאן. נפתח ה-PDF — שתפו משם לוואטסאפ.';
+    paint();
+    if (id) window.open('https://drive.google.com/file/d/' + id + '/view', '_blank');
+  };
+  if (!PDFF) { if (navigator.share && window.File) { ERR = 'ה-PDF נטען — עוד רגע.'; getPdf(); paint(); } else fall(); return; }
+  var d = { files: [PDFF] };
+  if (navigator.canShare && !navigator.canShare(d)) { fall(); return; }
+  try {
+    navigator.share(d).then(function () { setCnt(0); ERR = ''; paint(); }, function (e) {
+      if (e && e.name === 'AbortError') return;
+      fall();
+    });
+  } catch (e) { fall(); }
 }
 var MAIL_SVG = '<svg viewBox="0 0 24 24"><path d="M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm1.4 2L12 12.2 19.6 7H4.4zM20 8.4l-7.4 5.1a1 1 0 0 1-1.2 0L4 8.4V17h16V8.4z"/></svg>';
 try { TAB = +localStorage.getItem('rk:tab') || 0; HIDE = localStorage.getItem('rk:hide') === '1'; } catch (e) {}
@@ -86,7 +130,15 @@ function intl(p) {
 var DRV_RE = /https?:\/\/(?:drive|docs)\.google\.com\/\S*?(?:\/d\/|[?&]id=)([\w-]{20,})\S*/;
 function pdfId() { var m = DRV_RE.exec(D.msg || ''); return m ? m[1] : ''; }
 function msgText() { return String(D.msg || '').replace(new RegExp(DRV_RE.source, 'g'), '').replace(/[ \t]+\n/g, '\n').trim(); }
-function waUrl(p) { var t = msgText(); return 'https://wa.me/' + intl(p) + (t ? '?text=' + encodeURIComponent(t) : ''); }
+// {שם} בנוסח ← שם הדייר בסדר רגיל: "אפט נינה (הרצוג 8 / 3)" ← "נינה אפט". בלי שם ← בלי המילה.
+function persName(r) {
+  var n = String(r.name || '').replace(/\([^)]*\/[^)]*\)\s*$/, '').replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!n || /^מדינת ישראל/.test(n)) return '';
+  var w = n.split(' ');
+  return w.length < 2 ? n : w.slice(1).join(' ') + ' ' + w[0];
+}
+function fillName(t, r) { return String(t).replace(/\{שם\}/g, persName(r)).replace(/[ \t]+([,.!])/g, '$1').replace(/[ \t]{2,}/g, ' '); }
+function waUrl(p, r) { var t = fillName(msgText(), r); return 'https://wa.me/' + intl(p) + (t ? '?text=' + encodeURIComponent(t) : ''); }
 function pdfBar() {
   var id = pdfId();
   if (!id) return '';
@@ -109,13 +161,13 @@ function rowHtml(ti, r) {
   for (i = 0; i < 2; i++) if (intl(r.ph[i])) ph.push(r.ph[i]);
   var wa = '';
   for (i = 0; i < ph.length; i++) {
-    wa += '<a href="' + esc(waUrl(ph[i])) + '" target="_blank" rel="noopener" data-w="' + r.r + '"' +
+    wa += '<a href="' + esc(waUrl(ph[i], r)) + '" target="_blank" rel="noopener" data-w="' + r.r + '"' +
       (WDONE[wKey(ti, r, ph[i])] ? ' class="dn"' : '') + ' aria-label="וואטסאפ ' + esc(ph[i]) + '">' +
       WA_SVG + (ph.length > 1 ? '<i>' + (i + 1) + '</i>' : '') + '</a>';
   }
   if (mailOf(r)) {
-    wa += '<a href="' + esc(mailUrl(ti, r)) + '" target="_blank" rel="noopener" data-w="' + r.r + '" data-m="1" class="ml' +
-      (mailDone(ti, r) ? ' dn' : '') + '" aria-label="מייל">' + MAIL_SVG + '</a>';
+    wa += '<a href="#" role="button" data-w="' + r.r + '" data-m="1" class="ml' +
+      (mailDone(ti, r) ? ' dn' : (MPEND[ti + ':' + r.r] ? ' wt' : '')) + '" aria-label="מייל">' + MAIL_SVG + '</a>';
   }
   return '<div class="row' + (s ? ' sent' : '') + '">' +
     '<div class="apt">' + esc(r.apt || '') + '</div>' +
@@ -158,7 +210,7 @@ function paint() {
     h += '<div class="bh' + (s === L.length ? ' done' : '') + '">' + esc(order[j]) + '<span>נשלחו ' + s + '/' + L.length + '</span></div>' + body;
   }
   if (!shown) h += '<div class="empty">' + (t.rows.length ? 'כולם קיבלו ✓' : 'אין שורות בלשונית') + '</div>';
-  h += '<div class="pad"></div>';
+  h += '<div class="pad' + (WCNT ? ' sh' : '') + '"></div>' + shareBtn();
   document.getElementById('app').innerHTML = h;
   var tp = document.querySelector('.top');
   if (tp) document.documentElement.style.setProperty('--th', tp.offsetHeight + 'px');
@@ -171,6 +223,7 @@ function load() {
   google.script.run.withSuccessHandler(function (d) {
     BUSY = false; D = d; if (TAB >= D.tabs.length) TAB = 0;
     if (ERR === 'אין חיבור — מנסה שוב…') ERR = '';
+    if (WCNT) getPdf();
     paint();
   }).withFailureHandler(function (e) {
     BUSY = false;
@@ -213,12 +266,27 @@ function waHit(a) {
   if (!r) return;
   var ti = TAB, isMail = a.getAttribute('data-m');
   if (isMail) {
-    WDONE[mKey(ti, r)] = 1;
-    // "נשלח במייל" בגיליון — כדי שגם אוראל יראה. בלי לעצור על כישלון: העיגול כבר אפור כאן.
-    if (!r.msent) google.script.run.withSuccessHandler(function (res) { if (res && res.ok) r.msent = true; })
-      .rkSet(D.tabs[ti].name, r.r, r.src, r.name, true, 'mail');
+    // שליחה ישירה מהחשבון, עם ה-PDF. העיגול מאפיר רק אחרי שהשרת שלח וסימן "נשלח במייל".
+    var mk = ti + ':' + r.r;
+    if (mailDone(ti, r) || MPEND[mk]) return;
+    MPEND[mk] = 1; ERR = ''; a.className += ' wt';
+    var fail = function (e) {
+      delete MPEND[mk];
+      ERR = e === 'quota' ? 'נגמרה מכסת המיילים להיום.' : e === 'pdf' ? 'ה-PDF לא נמצא. המייל לא נשלח.' :
+        e === 'moved' ? 'הרשימה השתנתה — רענון…' : 'המייל לא נשלח. נסה שוב.';
+      if (e === 'moved') load(); else paint();
+    };
+    google.script.run.withSuccessHandler(function (res) {
+      if (!res || !res.ok) { fail(res && res.e); return; }
+      delete MPEND[mk]; r.msent = true; WDONE[mKey(ti, r)] = 1;
+      try { localStorage.setItem('rk:w', JSON.stringify(WDONE)); } catch (x) {}
+      if (allDone(ti, r) && !sentOf(ti, r) && ti === TAB) toggle(rn); else paint();
+    }).withFailureHandler(function () { fail(''); })
+      .rkMail(D.tabs[ti].name, r.r, r.src, r.name, D.subj || '', mailBody(ti, r));
+    return;
   } else {
     var p = decodeURIComponent((a.getAttribute('href').split('wa.me/')[1] || '').split('?')[0]);
+    if ((' ' + a.className + ' ').indexOf(' dn ') < 0) { setCnt(WCNT + 1); getPdf(); }
     for (i = 0; i < 2; i++) if (intl(r.ph[i]) && intl(r.ph[i]) === p) WDONE[wKey(ti, r, r.ph[i])] = 1;
   }
   try { localStorage.setItem('rk:w', JSON.stringify(WDONE)); } catch (x) {}
@@ -230,7 +298,8 @@ function waHit(a) {
 document.addEventListener('click', function (e) {
   var el = e.target;
   for (var w = el; w && w !== document; w = w.parentNode) {
-    if (w.getAttribute && w.getAttribute('data-w')) { waHit(w); return; }
+    if (w.getAttribute && w.getAttribute('data-s')) { e.preventDefault(); shareHit(); return; }
+    if (w.getAttribute && w.getAttribute('data-w')) { if (w.getAttribute('data-m')) e.preventDefault(); waHit(w); return; }
   }
   while (el && el !== document && !(el.getAttribute && (el.getAttribute('data-t') || el.getAttribute('data-k')))) el = el.parentNode;
   if (!el || el === document) return;
