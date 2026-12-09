@@ -114,21 +114,37 @@ function rkFind_(sh, row, src, name) {
   return hit.length === 1 ? hit[0] : 0;
 }
 
-// ה-PDF מהקישור שב'הודעה'!B1 (הקובץ פתוח לכל מי שיש לו קישור) — כקובץ מצורף.
+// ה-PDF מהקישור שב'הודעה'!B1 — כקובץ מצורף. קודם ישירות מהדרייב (בהרשאת מי שלוחץ),
+// ואם לא — הורדה מהקישור הפתוח. נבדק שזה באמת PDF (מתחיל ב-%PDF), לא דף של גוגל.
+function rkIsPdf_(b) {
+  try { var x = b.getBytes(); return x.length > 4 && x[0] === 37 && x[1] === 80 && x[2] === 68 && x[3] === 70; } catch (e) { return false; }
+}
 function rkPdf_() {
   var m = rkSS_().getSheetByName(RK_MSG_TAB);
   var v = m ? m.getRange('B1').getDisplayValue() : '';
   var id = (/(?:\/d\/|[?&]id=)([\w-]{20,})/.exec(v) || [])[1];
   if (!id) return null;
-  var res = UrlFetchApp.fetch('https://drive.google.com/uc?export=download&id=' + id, { muteHttpExceptions: true, followRedirects: true });
-  if (res.getResponseCode() !== 200) return null;
-  var b = res.getBlob();
-  if (String(b.getContentType()).indexOf('pdf') < 0) return null;
-  var cd = String(res.getHeaders()['Content-Disposition'] || '');
-  var fn = /filename\*=UTF-8''([^;]+)/i.exec(cd), f2 = /filename="([^"]+)"/i.exec(cd), nm = '';
-  try { nm = fn ? decodeURIComponent(fn[1]) : (f2 ? f2[1] : ''); } catch (e) {}
-  b.setName(nm || 'עדכון.pdf');
-  return b;
+  try {
+    var f = DriveApp.getFileById(id), b = f.getBlob();
+    if (rkIsPdf_(b)) { b.setName(f.getName()); return b; }
+  } catch (e) { console.warn('rkPdf_ drive: ' + e); }
+  var urls = ['https://drive.usercontent.google.com/download?id=' + id + '&export=download&confirm=t',
+              'https://drive.google.com/uc?export=download&id=' + id];
+  for (var i = 0; i < urls.length; i++) {
+    try {
+      var res = UrlFetchApp.fetch(urls[i], { muteHttpExceptions: true, followRedirects: true });
+      var bb = res.getBlob();
+      if (res.getResponseCode() === 200 && rkIsPdf_(bb)) {
+        var cd = String(res.getHeaders()['Content-Disposition'] || ''), nm = '';
+        var fn = /filename\*=UTF-8''([^;]+)/i.exec(cd), f2 = /filename="([^"]+)"/i.exec(cd);
+        try { nm = fn ? decodeURIComponent(fn[1]) : (f2 ? f2[1] : ''); } catch (e) {}
+        bb.setName(nm || 'עדכון.pdf');
+        return bb;
+      }
+      console.warn('rkPdf_ fetch ' + i + ': ' + res.getResponseCode() + ' ' + bb.getContentType());
+    } catch (e) { console.warn('rkPdf_ fetch ' + i + ': ' + e); }
+  }
+  return null;
 }
 
 // שליחת המייל ישירות מהחשבון של מי שלוחץ, עם ה-PDF מצורף, ואז "נשלח במייל".
