@@ -59,7 +59,8 @@ function stuHomeGo(me) {
 <meta property="og:title" content="הדף השבועי של בני עקיבא">
 <meta property="og:description" content="דף אחד בשבוע. מסכת שלמה בשנה. תשפ״ז — מסכת תענית ומסכת מגילה.">
 <meta property="og:url" content="https://hadaf-hashvui.vercel.app/">
-<meta property="og:image" content="https://hadaf-hashvui.vercel.app/share-card-2.jpg">
+<!-- חנוכה בלבד (אחיאסף, 9.12): איור החידון עם המנורה. אחרי חנוכה — חוזר ל-share-card-2.jpg (preflight נופל מ-13.12). -->
+<meta property="og:image" content="https://hadaf-hashvui.vercel.app/mishak-share.jpg?v=2">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -11597,11 +11598,11 @@ function pmgInfo(x) {
   var miss = !x[3] ? 'tel' : tel === null ? 'bad' : !x[1] ? 'par' : !kid ? 'kid' : '';
   return { k:x[0], first:x[1] || '', kid:kid, tel:tel, miss:miss, sent:s[0] || 0 };
 }
-/* בסוף כל הודעה — קישור לדף הראשי, דרך chag.html: שם התמונה שוואטסאפ מציג (8.99.745). */
+/* בסוף כל הודעה — קישור לדף הראשי (8.99.745). */
 function pmgMsg(o, noKid) {
   return String(pmgTpl()[1]).split(UI.pmgTokKid).join(o.kid || (noKid ? UI.pmgNoKidW : ''))
                             .split(UI.pmgTokPar).join(o.first) +
-    '\n\n' + location.origin + location.pathname.replace(/[^\/]*$/, '') + PageUrl('chag');
+    '\n\n' + location.origin + location.pathname.replace(/[^\/]*$/, '');
 }
 function pmgWa(o, noKid) {
   return 'https://wa.me/' + o.tel + '?text=' + encodeURIComponent(pmgMsg(o, noKid));
