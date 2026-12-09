@@ -3272,7 +3272,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.752';
+var APP_VERSION = '8.99.753';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -11549,7 +11549,7 @@ function dupGo(key, same) {
    אחרי הלחיצה השורה מסומנת "נשלח" ונרשמת ביומן בגיליון הפרטי — כדי שלא
    יישלח פעמיים, וכדי שיראו את זה מכל מכשיר. התשובה של השרת היא היומן
    כפי שנקרא אחרי הכתיבה; כישלון — הסימון חוזר, והודעה.
-   הנוסח: UI.pmgTokPar = שם ההורה, UI.pmgTokKid = שם הבן. ברירת המחדל — UI.pmgDef;
+   הנוסח: UI.pmgTokPar = שם ההורה, UI.pmgTokKid/pmgTokKid2 = שם הבן, UI.pmgTokFam = שם המשפחה. ברירת המחדל — UI.pmgPushF;
    נוסחים שנשמרו — ביומן, והנבחר — במכשיר (df:pmgTpl).
    ============================================================ */
 /* all — גם הורים עם התראות פעילות (x[8]). ברירת המחדל: רק בלי (8.99.742, אחיאסף). */
@@ -11639,7 +11639,8 @@ function pmgLoad() {
 function pmgTpl() {
   var n = Store.get('pmgTpl', '');
   for (var i = 0; i < PMG.T.length; i++) if (PMG.T[i][0] === n) return PMG.T[i];
-  return [UI.pmgDefName, UI.pmgDef];
+  /* 8.99.753 (אחיאסף): ברירת המחדל לוואטסאפ = הנוסח המלא של ההתראה (pmgPushF) — נוסח אחד לשניהם. */
+  return [UI.pmgDefName, UI.pmgPushF];
 }
 /* "א" · "א וב" · "א, ב וג" */
 function pmgJoin(K) {
@@ -11662,12 +11663,15 @@ function pmgRow(k) {
 function pmgInfo(x) {
   var s = PMG.S[x[0]] || [0, ''], kid = pmgJoin(x[6] || []) || s[1] || '', tel = pmgTel(x[3]);
   var miss = !x[3] ? 'tel' : tel === null ? 'bad' : !x[1] ? 'par' : !kid ? 'kid' : '';
-  return { k:x[0], first:x[1] || '', kid:kid, tel:tel, miss:miss, sent:s[0] || 0 };
+  return { k:x[0], first:x[1] || '', kid:kid, tel:tel, miss:miss, sent:s[0] || 0, last:x[9] || '' };
 }
 /* בסוף כל הודעה — קישור לדף הראשי (8.99.745). `?hanuka` — כתובת שוואטסאפ לא ראה, כדי שלא יציג תמונה ישנה מהזיכרון שלו. */
 function pmgMsg(o, noKid) {
-  return String(pmgTpl()[1]).split(UI.pmgTokKid).join(o.kid || (noKid ? UI.pmgNoKidW : ''))
-                            .split(UI.pmgTokPar).join(o.first) +
+  /* שם המשפחה — כמו pmgFill_ בשרת: בלעדיו "משפחת {שם המשפחה} היקרה" → "הורים יקרים". */
+  var t = String(pmgTpl()[1]), kid = o.kid || (noKid ? UI.pmgNoKidW : '');
+  if (!o.last) t = t.split(UI.pmgFamPhr).join(UI.pmgFamNone);
+  return t.split(UI.pmgTokFam).join(o.last || '').split(UI.pmgTokKid).join(kid).split(UI.pmgTokKid2).join(kid)
+          .split(UI.pmgTokPar).join(o.first) +
     '\n\n' + location.origin + location.pathname.replace(/[^\/]*$/, '') + '?hanuka';
 }
 function pmgWa(o, noKid) {
@@ -11805,7 +11809,7 @@ function pmgList() {
       h += '<div class="pmg-d">' + [tel ? '📞 ' + tel : '', x[4] || '', x[7] ? fill(UI.pmgLrn, { d:pmgWhen(x[7]) }) : '']
         .filter(function (s) { return !!s; }).map(esc).join(' · ') + '</div>';
     }
-    if (!o.sent && !o.miss) h += '<p class="pmg-pv">"' + esc(pmgMsg(o)) + '"</p>';
+    if (!o.sent && !o.miss) h += '<p class="pmg-pv">"' + emph(pmgMsg(o)) + '"</p>';
     var B = [];
     var wa = function (t, cls, noKid) {
       return '<a class="yr-c' + cls + '" target="_blank" rel="noopener" href="' + esc(pmgWa(o, noKid)) +

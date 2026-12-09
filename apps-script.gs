@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 351;
+var SCRIPT_VERSION = 352;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -11941,7 +11941,8 @@ function pmgList_(withIds) {
     });
     var row = [key, m.first, m.nm, m.ph, m.inst, m.code, K, m.at, on];
     /* פנימי בלבד (pmgPush_) — כל המזהים של ההורה. לא יוצא ללקוח. */
-    if (withIds) row.push(mine, m.last);
+    /* x[9] ללקוח — שם המשפחה, לנוסח הוואטסאפ (8.99.753). */
+    if (withIds) row.push(mine, m.last); else row.push(m.last);
     return row;
   });
   var o = pmgLog_();
