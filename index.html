@@ -3326,7 +3326,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.744';
+var APP_VERSION = '8.99.745';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -11597,9 +11597,11 @@ function pmgInfo(x) {
   var miss = !x[3] ? 'tel' : tel === null ? 'bad' : !x[1] ? 'par' : !kid ? 'kid' : '';
   return { k:x[0], first:x[1] || '', kid:kid, tel:tel, miss:miss, sent:s[0] || 0 };
 }
+/* בסוף כל הודעה — קישור לדף הראשי, דרך chag.html: שם התמונה שוואטסאפ מציג (8.99.745). */
 function pmgMsg(o, noKid) {
   return String(pmgTpl()[1]).split(UI.pmgTokKid).join(o.kid || (noKid ? UI.pmgNoKidW : ''))
-                            .split(UI.pmgTokPar).join(o.first);
+                            .split(UI.pmgTokPar).join(o.first) +
+    '\n\n' + location.origin + location.pathname.replace(/[^\/]*$/, '') + PageUrl('chag');
 }
 function pmgWa(o, noKid) {
   return 'https://wa.me/' + o.tel + '?text=' + encodeURIComponent(pmgMsg(o, noKid));
