@@ -13,6 +13,10 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 def load_page(mas, daf, am):
     p = os.path.join(HERE, 'build', mas, '%s_%s%s.json' % (mas, daf, am))
     d = json.load(open(p, encoding='utf-8'))
+    # הגרסה המפוסקת: אותן מילים ואותן שורות, עם הסימנים (pisuk.py) — לטקסט של כל קטע
+    pf = p[:-5] + '.pisuk.json'
+    if SUF == '.pisuk' and os.path.exists(pf):
+        d['pw'] = json.load(open(pf, encoding='utf-8'))
     # מקום כל מילה בעמוד המצויר (img.py). בלעדיו — הערכה לפי מספר האותיות
     wp = p[:-5] + SUF + '.words.json'
     if os.path.exists(wp):
@@ -101,7 +105,7 @@ def zones(page):
     return out
 
 
-def text_of(pages, a, b):
+def text_of(pages, a, b, raw=False):
     """מילות הגמרא מנקודה a (עמוד, שורה, מילה) עד b (לא כולל)."""
     out = []
     order = ['a', 'b']
@@ -109,7 +113,8 @@ def text_of(pages, a, b):
     while (order.index(am), li, wi) < (order.index(b[0]), b[1], b[2]):
         ws = pages[am]['g'][li]['w'] if li < len(pages[am]['g']) else []
         if wi < len(ws):
-            out.append(ws[wi][0]); wi += 1
+            pw = pages[am].get('pw')
+            out.append(ws[wi][0] if raw or not pw else pw[li][wi]); wi += 1
         else:
             li += 1; wi = 0
             if li >= len(pages[am]['g']):
@@ -169,6 +174,8 @@ def main(mas, daf):
         gt = text_of(pages, a, b)
         id_ = sid(mas, daf, n + 1)
         c = {'from': None, 'to': None, 'text': gt, 'h': '<p><b>' + html.escape(gt, quote=False) + '</b></p>'}
+        if SUF == '.pisuk':
+            c['v'] = text_of(pages, a, b, True)   # וילנא בלי הפיסוק — השומר של העריכה בדף (learn.html)
         segs.append((n + 1, gt))
 
         def end_on(am, li, wi):
@@ -206,9 +213,10 @@ def main(mas, daf):
     os.makedirs(out, exist_ok=True)
     json.dump({'v': 1, 'mas': mas, 'daf': daf, 'rows': rows, 'own': own}, open(os.path.join(out, daf + SUF + '.json'), 'w', encoding='utf-8'),
               ensure_ascii=False)
-    with open(os.path.join(HERE, 'seg', '%s_%s.gemara.txt' % (mas, daf)), 'w', encoding='utf-8') as f:
-        for n, gt in segs:
-            f.write('קטע %d · %s\n\n' % (n, gt))
+    if not SUF:   # הטקסט לכותב ולמפסק — וילנא כמו שהוא, לא גרסת גופן ולא המפוסקת
+        with open(os.path.join(HERE, 'seg', '%s_%s.gemara.txt' % (mas, daf)), 'w', encoding='utf-8') as f:
+            for n, gt in segs:
+                f.write('קטע %d · %s\n\n' % (n, gt))
     print('קטעים: %d · פירוש: %d · עמוד א: %d · עמוד ב: %d' % (len(segs), len(own) - 2, len(steps['a']), len(steps['b'])))
 
 
