@@ -835,10 +835,23 @@ body.prj #cards{display:grid;gap:10px;margin-top:14px}
 .hnk .hk-in{margin:12px 0 0;font-weight:800}
 .hnk .hk-in.ok{color:#a8f0b8}
 /* צבעי הטקסט — לפי המזהה, כי כללי ה-p של מסך הבית גוברים על המחלקה. */
-.hnq{display:block;margin-top:12px;border-radius:var(--r);overflow:hidden;box-shadow:0 6px 18px rgba(20,28,69,.28)}
+.hnq{display:block;position:relative;height:0;padding-bottom:52.5%;margin-top:12px;border-radius:var(--r);overflow:hidden;
+  text-decoration:none;box-shadow:0 6px 18px rgba(20,28,69,.28);
+  background:radial-gradient(1.5px 1.5px at 18% 14%,rgba(255,255,255,.7),transparent),radial-gradient(1px 1px at 8% 70%,rgba(255,255,255,.6),transparent),
+  radial-gradient(1px 1px at 30% 88%,rgba(255,255,255,.5),transparent),radial-gradient(ellipse at 22% 52%,rgba(255,196,80,.16),transparent 62%),
+  linear-gradient(180deg,#1b3b76,#153163 50%,#091732)}
 .hnq[hidden]{display:none}
-.hnq img{display:block;width:100%;height:auto}
 .hnq:active{transform:translateY(2px)}
+/* האיור — רק הריבועים (53% השמאליים של mishak-share.jpg); המנורה שבצד ימין שלו נחתכת. */
+.hnq .hnq-art{position:absolute;left:0;top:0;bottom:0;width:53.4%;overflow:hidden;
+  -webkit-mask-image:linear-gradient(90deg,#000 93%,transparent);mask-image:linear-gradient(90deg,#000 93%,transparent)}
+.hnq .hnq-art img{position:absolute;left:0;top:0;display:block;width:187.3%;max-width:none;height:100%}
+.hnq .hnq-tx{position:absolute;right:0;top:0;bottom:0;width:46.6%;padding:0 10px 0 4px;box-sizing:border-box;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.hnq .hnq-tag{display:inline-block;padding:3px 13px;border-radius:999px;font-weight:900;font-size:.82rem;letter-spacing:.5px;
+  color:#1c2756;background:linear-gradient(180deg,#ffe692,#ffcf4a 55%,#f0b52c);box-shadow:0 0 12px rgba(255,205,90,.5)}
+.hnq .hnq-h{margin:7px 0 0;font-weight:900;font-size:1.75rem;line-height:1.05;color:#ffd970;
+  text-shadow:0 0 14px rgba(255,200,90,.55),0 2px 0 rgba(0,0,0,.35)}
 #hnk p,#gst-hnk p{color:#fff}
 #hnk .hk-h,#gst-hnk .hk-h{font-size:1.4rem}
 #hnk .hk-sub,#gst-hnk .hk-sub{color:#dfe4f7}
@@ -4651,7 +4664,9 @@ function hnkPaint() {
     q.hidden = !(hnkShow() && !hnkHome());
     if (!q.hidden && !q.innerHTML) {
       q.href = PageUrl('mishak');
-      q.innerHTML = '<img src="mishak-share.jpg?v=2" alt="' + esc(UI.hnkQuiz) + '" width="1200" height="630">';
+      q.innerHTML = '<span class="hnq-art"><img src="mishak-share.jpg?v=2" alt=""></span>' +
+        '<span class="hnq-tx">' + (UI.hnkQuizTag ? '<span class="hnq-tag">' + esc(UI.hnkQuizTag) + '</span>' : '') +
+        '<span class="hnq-h">' + esc(UI.hnkQuiz) + '</span></span>';
     }
   }
   if (!hnkShow()) { el.hidden = true; el.innerHTML = ''; return; }
