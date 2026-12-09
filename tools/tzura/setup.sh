@@ -27,5 +27,9 @@ if [ ! -f KeterYG-Bold.ttf ]; then
 fi
 # גופן הגמרא — OT Vilna (אוצר פונט, Vilna_-_regular.ttf): אינו להורדה חופשית ואינו בריפו.
 # להעתיק ידנית ל-vendor/OTVilna-Regular.ttf בלי לשנות אותו.
+# ב-workflow (tz-pisuk.yml): הקובץ המוצפן שבריפו (fonts-enc/), והמפתח — הסוד TZ_FONT_KEY בגיטהאב.
+if [ ! -f OTVilna-Regular.ttf ] && [ -n "$TZ_FONT_KEY" ]; then
+  openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in ../fonts-enc/OTVilna.ttf.enc -out OTVilna-Regular.ttf -pass env:TZ_FONT_KEY
+fi
 [ -f OTVilna-Regular.ttf ] || echo "חסר vendor/OTVilna-Regular.ttf (OT Vilna) — בלעדיו אין גופן גמרא"
 echo "מוכן"

@@ -443,6 +443,18 @@ body.chav-on main{grid-template-columns:minmax(0,1fr) minmax(0,380px)}
   border-radius:999px;background:var(--blue);color:#fff;font-size:.86rem;font-weight:800;
   box-shadow:0 4px 14px rgba(11,37,80,.25);pointer-events:none}
 #wkbadge.on{display:block}
+/* תיקון הפיסוק במקום (8.99.758) — רק בעריכת הדף מטקסט */
+#tzpb{position:absolute;top:12px;right:12px;z-index:9;padding:7px 14px;font-size:.9rem}
+#tzpw{position:absolute;top:0;inset-inline:0;z-index:10;padding:12px;background:#fff;
+  box-shadow:0 6px 18px rgba(11,37,80,.22);border-bottom:2px solid var(--gold)}
+#tzp-txt{display:block;width:100%;box-sizing:border-box;min-height:9.5em;max-height:52vh;padding:10px 12px;
+  border:1.5px solid #D8CFB8;border-radius:10px;font:inherit;font-size:1.15rem;line-height:1.75;resize:vertical}
+#tzp-msg{margin:8px 0 0;color:#A3261B;font-weight:800;font-size:.9rem}
+.tzp-row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.tzp-p,.tzp-g{border-radius:999px;padding:8px 18px;font:inherit;font-size:.92rem;font-weight:800;cursor:pointer}
+.tzp-p{border:1px solid rgba(192,143,43,.45);background:var(--gold,#C08F2B);color:#fff}
+.tzp-g{border:1.5px solid #D8CFB8;background:#fff;color:var(--blue-d,#0B2550)}
+.tzp-p:disabled{opacity:.6}
 /* "כאן נגמר השבוע" — במצב עריכה, בכל קטע עד שנבחר אחד */
 .we-row{display:flex;align-items:center;gap:10px;margin-bottom:10px;padding:10px 12px;
   border-radius:12px;border:1.5px dashed var(--gold);background:#FFFBF2;
@@ -1797,6 +1809,7 @@ function paint() {
   var st = FLAT[IDX], ov = $('ov');
   peekBadge(st);
   wkBadge(st);
+  tzpPaint();
   if (!st) { ov.innerHTML = ''; return; }
   var d = PAGES[st.p].d;
   var VW = 1000, VH = Math.round(1000 * R);
@@ -2041,7 +2054,7 @@ var LIB = null;
 function libSrc(daf, pg) {
   /* צורת הדף מטקסט (ניסוי) — העמוד הבנוי במקום הסריקה, באותן מידות בדיוק. */
   if (TZA_ON && dafKey(daf) === dafKey(S.daf))
-    return 'daf-auto/' + S.mas + '/' + dafKey(daf) + '-' + (pg === 2 ? 'b' : 'a') + TZ_SUF + '.webp?v=' + (window.DAF_REV || '');
+    return 'daf-auto/' + S.mas + '/' + dafKey(daf) + '-' + (pg === 2 ? 'b' : 'a') + TZ_SUF + '.webp?v=' + (TZ_REV || window.DAF_REV || '');
   var m = LIB && LIB[S.mas];
   var a = m && m[dafKey(daf)];
   if (!a || a.indexOf(pg === 2 ? 'b' : 'a') < 0) return null;
@@ -7188,10 +7201,110 @@ function ownAdm_() { return SIDE_ADM || TZE_ON; }
 function tzGet_() {
   if (!TZA_P) TZA_P = fetch('daf-auto/' + S.mas + '/' + encodeURIComponent(dafKey(S.daf)) + TZ_SUF + '.json?t=' + Date.now(),
     { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (a) { if (a && a.rev) TZ_REV = String(a.rev); return a; })
     .catch(function () { return null; });
   return TZA_P;
 }
 function quiet() { return DEMO || REC || TZA_ON; }
+
+/* ============================================================
+   תיקון הפיסוק במקום (8.99.758) — רק בעריכת הדף מטקסט, בגמרא המפוסקת (`tze=1&tzf=pisuk`).
+   ============================================================
+   אחיאסף: "הכל תוך כדי תנועה" — לא מסך נפרד. ✎ על הגמרא (בפינת הדף) פותח את הטקסט של הקטע
+   שעל המסך, מפוסק; משנים סימנים ושומרים. **השומר:** המילים חייבות להישאר המילים של וילנא
+   (`st.c.v`, app.py) — רק סימנים בקצוות המילה (כמו pisuk.py check). מילה שהשתנתה, נמחקה
+   או נוספה — לא נשמר, והמילה מוצגת; "החזרה למה שהיה" מחזיר את הקטע.
+   השמירה: `?tzp=save` (jsonp — תשובה אמיתית, אחרי קריאה חוזרת בשרת), והשרת מצית את הבנייה
+   מחדש של התמונה (tz-pisuk.yml). עד שהיא נגמרת — הטקסט שבעורך הוא מה שנשמר (`?tzp=list`). */
+var TZ_REV = '';
+function tzpOn_() { return TZE_ON && TZ_SUF === '.pisuk'; }
+function tzpCore_(w) { return String(w).replace(/^["״]+/, '').replace(/[,.:;?!"״]+$/, ''); }
+/* null = תקין; אחרת ההודעה */
+function tzpCheck_(vilna, text) {
+  var b = String(vilna || '').split(/\s+/).filter(Boolean), t = String(text || '').split(/\s+/).filter(Boolean);
+  for (var i = 0; i < Math.max(b.length, t.length); i++) {
+    if (i >= t.length) return (UI.tzpErrGone || '').replace('{was}', b[i]);
+    if (i >= b.length) return (UI.tzpErrMore || '').replace('{now}', t[i]);
+    if (tzpCore_(t[i]) !== tzpCore_(b[i])) {
+      if (b[i + 1] != null && tzpCore_(t[i]) === tzpCore_(b[i + 1])) return (UI.tzpErrGone || '').replace('{was}', b[i]);
+      if (t[i + 1] != null && tzpCore_(t[i + 1]) === tzpCore_(b[i])) return (UI.tzpErrMore || '').replace('{now}', t[i]);
+      return (UI.tzpErrWord || '').replace('{was}', b[i]).replace('{now}', t[i]);
+    }
+    if (/:$/.test(b[i]) && !/:$/.test(t[i])) return (UI.tzpErrColon || '').replace('{w}', tzpCore_(b[i]));
+  }
+  return null;
+}
+/* הטקסט של קטע בכל המקומות שהוא מופיע בהם (קטע שחוצה עמוד — שני צעדים, אותו מזהה) */
+function tzpSet_(id, text) {
+  FLAT.forEach(function (x) { if (x && x.id === id && x.c) x.c.text = text; });
+}
+function tzpUrl_(o) {
+  var q = [];
+  for (var k in o) if (o.hasOwnProperty(k)) q.push(k + '=' + encodeURIComponent(o[k]));
+  return API + (API.indexOf('?') < 0 ? '?' : '&') + q.join('&') + '&t=' + Date.now();
+}
+var TZP_LOADED = false;
+function tzpLoad_() {
+  if (TZP_LOADED || !tzpOn_() || !API) return;
+  TZP_LOADED = true;
+  jsonp(tzpUrl_({ tzp: 'list', mas: S.mas, daf: dafKey(S.daf), key: cfgReadKey_() })).then(function (j) {
+    if (!j || j.status !== 'ok') return;
+    var last = {};
+    (j.rows || []).forEach(function (r) { if (!last[r[0]] || last[r[0]][4] < r[4]) last[r[0]] = r; });
+    for (var id in last) if (last.hasOwnProperty(id)) tzpSet_(id, last[id][3]);
+  }, function () {});
+}
+function tzpPaint() {
+  if (!tzpOn_()) return;
+  tzpLoad_();
+  var st = FLAT[IDX], b = $('tzpb');
+  if (!b) {
+    b = document.createElement('button');
+    b.id = 'tzpb'; b.className = 'tzp-p';
+    b.onclick = tzpOpen_;
+    $('stage').appendChild(b);
+  }
+  b.textContent = UI.tzpBtn || '';
+  b.hidden = !(st && st.c && st.c.v && st.id) || !!$('tzpw');
+}
+function tzpOpen_() {
+  var st = FLAT[IDX];
+  if (!st || !st.c || !st.c.v || $('tzpw')) return;
+  var was = st.c.text || '';
+  var w = document.createElement('div');
+  w.id = 'tzpw';
+  w.innerHTML = '<textarea id="tzp-txt" dir="rtl" spellcheck="false"></textarea>' +
+    '<p id="tzp-msg" hidden></p>' +
+    '<div class="tzp-row"><button class="tzp-p" id="tzp-save"></button>' +
+    '<button class="tzp-g" id="tzp-back" hidden></button>' +
+    '<button class="tzp-g" id="tzp-x"></button></div>';
+  $('stage').appendChild(w);
+  var ta = $('tzp-txt'), msg = $('tzp-msg'), sv = $('tzp-save'), bk = $('tzp-back');
+  ta.value = was;
+  sv.textContent = UI.tzpSave || ''; bk.textContent = UI.tzpBack || ''; $('tzp-x').textContent = UI.tzpCancel || '';
+  var say = function (t) { msg.textContent = t || ''; msg.hidden = !t; };
+  var close = function () { w.remove(); tzpPaint(); };
+  $('tzp-x').onclick = close;
+  bk.onclick = function () { ta.value = was; bk.hidden = true; say(''); };
+  ta.oninput = function () { say(''); };
+  sv.onclick = function () {
+    var text = ta.value.replace(/\s+/g, ' ').trim();
+    var err = tzpCheck_(st.c.v, text);
+    if (err) { say(err); bk.hidden = false; return; }
+    if (text === was.replace(/\s+/g, ' ').trim()) { close(); return; }
+    var key = cfgReadKey_();
+    if (!key) { say(UI.tzpNoKey); return; }
+    sv.disabled = true;
+    jsonp(tzpUrl_({ tzp: 'save', mas: S.mas, daf: dafKey(S.daf), id: st.id, n: st.n == null ? '' : st.n,
+                    was: was, text: text, key: key })).then(function (j) {
+      sv.disabled = false;
+      if (j && j.status === 'ok') { tzpSet_(st.id, text); close(); toast(UI.tzpSaved || ''); return; }
+      say(j && j.status === 'denied' ? UI.tzpNoKey : UI.tzpFail);
+    }, function () { sv.disabled = false; say(UI.tzpFail); });
+  };
+  tzpPaint();
+  ta.focus();
+}
 
 /* ============================================================
    שיעור חי (8.99.605 · SCRIPT_VERSION 279) — המארח.
@@ -8300,7 +8413,7 @@ window.addEventListener('DOMContentLoaded', function () {
      הקשה על הדף. */
   var onFab = function (el) {
     for (; el && el.id !== 'stage'; el = el.parentNode) {
-      if (el.id === 'qfab' || el.id === 'qhint') return true;
+      if (el.id === 'qfab' || el.id === 'qhint' || el.id === 'tzpb' || el.id === 'tzpw') return true;
     }
     return false;
   };

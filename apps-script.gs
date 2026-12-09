@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 353;
+var SCRIPT_VERSION = 354;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -387,7 +387,7 @@ var TM_KEYS_ = ['file', 'help', 'setup', 'fire', 'helpdone', 'conflictdone', 'sa
   'parstat', 'ltime', 'amdaneed', 'test', 'sayCount', 'inbox', 'mark', 'funnel', 'trails', 'arrived', 'push',
   'pairHist', 'pair', 'pairok', 'pairSeen', 'pairFor', 'idFor', 'amdaFor', 'whoIs', 'wid', 'acc', 'accset',
   'netbaks', 'netrun', 'netuni', 'netmarks', 'board', 'ov', 'team', 'recount', 'delrow', 'contactSave', 'archived',
-  'dedupe', 'studioInv', 'sidStep', 'tm', 'read', 'dtime', 'alon', 'amdaok', 'lapid', 'hasaa', 'hlpq', 'acclim', 'chn', 'tzm', 'bus', 'prs', 'mechika', 'limme', 'live', 'hq', 'hqg', 'tavla', 'ghls', 'hnk'];
+  'dedupe', 'studioInv', 'sidStep', 'tm', 'read', 'dtime', 'alon', 'amdaok', 'lapid', 'hasaa', 'hlpq', 'acclim', 'chn', 'tzm', 'bus', 'prs', 'mechika', 'limme', 'live', 'hq', 'hqg', 'tavla', 'ghls', 'hnk', 'tzp'];
 /* שם הבקשה — המפתח הראשון ברשימה שקיים, ועם ערכו רק כשהוא מילה קצרה
    באנגלית (op של האתגר/ההגרלה). מזהה או מספר לעולם אינו נכנס. */
 function tmName_(e, post) {
@@ -1219,6 +1219,11 @@ function doGetMain_(e) {
   if (e && e.parameter && e.parameter.live) {
     try { return reply_(e, liveRoute_(e.parameter)); }
     catch (eLv) { return reply_(e, { status: 'error' }); }
+  }
+  /* פיסוק הגמרא בדף מטקסט — עריכה במקום (learn.html, אחיאסף בלבד). ראו tzpRoute_. */
+  if (e && e.parameter && e.parameter.tzp) {
+    try { return reply_(e, tzpRoute_(e.parameter)); }
+    catch (eTzp) { return reply_(e, { status: 'error' }); }
   }
   /* חידון חנוכה — ראו hqRoute_. */
   if (e && e.parameter && e.parameter.hq) {
@@ -24989,6 +24994,54 @@ function hqImgsFire_() {
     C.put('hq:imgs:run', '1', 90);
     return { status: 'ok', at: Date.now() };
   } catch (e) { return { status: 'error', message: String(e).slice(0, 200) }; }
+}
+/* ---------- פיסוק הגמרא בדף מטקסט (8.99.758) ----------
+   אחיאסף מתקן את הפיסוק של קטע ישירות על הגמרא בדף האינטראקטיבי (learn.html, `tze=1&tzf=pisuk`).
+   `?tzp=save` — שורה בלשונית "פיסוק" (כל שמירה שורה; האחרונה לכל קטע קובעת; "היה" — לתיקונים של הסוכן),
+   ואחריה מצית את הבנייה מחדש (`tz-pisuk` → .github/workflows/tz-pisuk.yml). התשובה — אחרי קריאה חוזרת.
+   `?tzp=list` — כל השורות של הדף (העורך, וה-workflow). שניהם רק עם READ_KEY.
+   השומר (מילה שהשתנתה) — בעורך, ושוב ב-workflow (tools/tzura/pisuk_apply.py) לפני הבנייה. */
+var TZP_TAB_ = 'פיסוק', TZP_COLS_ = ['מסכת', 'דף', 'קטע', 'מספר', 'היה', 'טקסט', 'זמן'];
+function tzpRoute_(P) {
+  if (!READ_KEY || String(P.key || '') !== READ_KEY) return { status: 'denied' };
+  var op = String(P.tzp), mas = String(P.mas || '').slice(0, 20), daf = String(P.daf || '').slice(0, 8);
+  if (!/^[a-z]+$/.test(mas) || !daf) return { status: 'error', message: 'מסכת/דף' };
+  var sh = sheet_(TZP_TAB_);
+  if (sh.getLastRow() < 1) sh.appendRow(TZP_COLS_);
+  var read = function () {
+    var n = sh.getLastRow();
+    if (n < 2) return [];
+    return sh.getRange(2, 1, n - 1, TZP_COLS_.length).getDisplayValues().filter(function (r) {
+      return r[0] === mas && r[1] === daf;
+    }).map(function (r) { return [r[2], +r[3] || 0, r[4], r[5], r[6]]; });
+  };
+  if (op === 'list') return { status: 'ok', rows: read() };
+  if (op !== 'save') return { status: 'error' };
+  var id = String(P.id || '').slice(0, 12), text = String(P.text || '').replace(/\s+/g, ' ').trim().slice(0, 4000);
+  if (!/^z[a-z]+$/.test(id) || !text) return { status: 'error', message: 'קטע/טקסט' };
+  var ts = new Date().toISOString();
+  var lk = LockService.getScriptLock();
+  if (!lk.tryLock(10000)) return { status: 'busy' };
+  try {
+    /* גרש בראש התא — הטקסט נשמר כמו שהוא, גם כשהוא פותח במירכאות */
+    sh.appendRow([mas, daf, id, String(+P.n || 0), "'" + String(P.was || '').slice(0, 4000), "'" + text, "'" + ts]);
+  } finally { lk.releaseLock(); }
+  var ok = read().some(function (r) { return r[0] === id && r[4] === ts && r[3] === text; });
+  if (!ok) return { status: 'error', message: 'לא נמצא אחרי הכתיבה' };
+  return { status: 'ok', at: ts, build: tzpFire_(mas, daf) };
+}
+function tzpFire_(mas, daf) {
+  var tok = prop_('GH_TOKEN', ''), repo = prop_('GH_REPO', '');
+  if (!tok || !repo) return 'חסר GH_TOKEN/GH_REPO';
+  try {
+    var r = UrlFetchApp.fetch(GH_API + repo + '/dispatches', {
+      method: 'post', contentType: 'application/json',
+      headers: { Authorization: 'Bearer ' + tok, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
+      payload: JSON.stringify({ event_type: 'tz-pisuk', client_payload: { mas: mas, daf: daf } }),
+      muteHttpExceptions: true
+    });
+    return r.getResponseCode() === 204 ? 'ok' : 'GitHub ' + r.getResponseCode();
+  } catch (e) { return String(e).slice(0, 120); }
 }
 /* ---------- המשחק הכללי (8.99.691) ----------
    `/mishak` בלי שום מפתח — כל אחד פותח משחק ומקרין. אין רשימת שמות: כל משתתף מקליד את השם

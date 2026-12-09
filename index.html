@@ -3295,7 +3295,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.757';
+var APP_VERSION = '8.99.758';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -13446,8 +13446,9 @@ function admTzura() {
     (UI.tzLabFont ? (window.TZ_FONTS || []).map(function (f) {
       return '<a class="btn p" href="' + u + '&tz=1&tzf=' + f[0] + '">' + esc(UI.tzLabFont.replace('{f}', f[1])) + '</a>';
     }).join('') : '') + '</div>' +
-    /* עריכה — אותו דף, עם עורך הפירוש (tze=1); נשמר בלשונית "פירוש מטקסט" */
-    (UI.tzLabEd ? '<a class="btn p" href="' + u + '&tz=1&tze=1">' + esc(UI.tzLabEd) + '</a> ' : '') +
+    /* עריכה — אותו דף, עם עורך הפירוש (tze=1); נשמר בלשונית "פירוש מטקסט". מ-8.99.758 על הגמרא המפוסקת
+       (tzf=pisuk) — ושם גם תיקון הפיסוק במקום, ✎ על הגמרא (tzp*, learn.html; אחיאסף: "הכל תוך כדי תנועה") */
+    (UI.tzLabEd ? '<a class="btn p" href="' + u + '&tz=1&tze=1&tzf=pisuk">' + esc(UI.tzLabEd) + '</a> ' : '') +
     '<a class="btn g" href="' + u + '&tz=0">' + esc(UI.tzLabOff) + '</a></div>';
 }
 function admAsStu() {

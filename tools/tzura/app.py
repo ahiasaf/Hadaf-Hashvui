@@ -2,7 +2,7 @@
 # שימוש: python3 tools/tzura/app.py megila י
 # קורא: build/<מסכת>/<מסכת>_<דף>{a,b}.json · seg/<מסכת>_<דף>.txt · peirush/<מסכת>_<דף>.txt (אם יש)
 # כותב: daf-auto/<מסכת>/<דף>.json (בשורש הריפו) ו-seg/<מסכת>_<דף>.gemara.txt (הטקסט לכל קטע — לכותב)
-import json, os, re, sys, hashlib, html
+import json, os, re, sys, hashlib, html, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 # גרסה לגופן אחר (TZ_VAR=romm, ראו render.py): מקומות המילים שלה, והקובץ daf-auto/<מסכת>/<דף>.romm.json
@@ -211,7 +211,7 @@ def main(mas, daf):
             own[sid(mas, daf, n)] = [{'tag': 'פירוש', 'text': to_html(pr[n]), 'slide': '', 'audio': ''}]
     out = os.path.join(ROOT, 'daf-auto', mas)
     os.makedirs(out, exist_ok=True)
-    json.dump({'v': 1, 'mas': mas, 'daf': daf, 'rows': rows, 'own': own}, open(os.path.join(out, daf + SUF + '.json'), 'w', encoding='utf-8'),
+    json.dump({'v': 1, 'rev': int(time.time()), 'mas': mas, 'daf': daf, 'rows': rows, 'own': own}, open(os.path.join(out, daf + SUF + '.json'), 'w', encoding='utf-8'),
               ensure_ascii=False)
     if not SUF:   # הטקסט לכותב ולמפסק — וילנא כמו שהוא, לא גרסת גופן ולא המפוסקת
         with open(os.path.join(HERE, 'seg', '%s_%s.gemara.txt' % (mas, daf)), 'w', encoding='utf-8') as f:

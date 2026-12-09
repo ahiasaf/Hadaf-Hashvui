@@ -1,0 +1,81 @@
+# פיסוק הגמרא בדף מטקסט (8.99.758) — אחרי כל שמירה של אחיאסף בדף האינטראקטיבי (?tzp=save → repository_dispatch).
+# קולט את התיקונים מהלשונית "פיסוק" (?tzp=list), בודק שלא השתנתה מילה (pisuk_apply.py), בונה מחדש את התמונה
+# המפוסקת ואת הקובץ, ודוחף. הגופן — מוצפן בריפו (tools/tzura/fonts-enc), המפתח בסוד TZ_FONT_KEY.
+name: פיסוק הגמרא — בנייה מחדש
+
+on:
+  repository_dispatch:
+    types: [tz-pisuk]
+  workflow_dispatch:
+    inputs:
+      mas:
+        description: 'מסכת (megila / taanit)'
+        required: true
+        default: 'megila'
+      daf:
+        description: 'דף (למשל י)'
+        required: true
+
+permissions:
+  contents: write
+
+# שמירות רצופות — בנייה אחת בכל פעם; הממתינה האחרונה קולטת את כל מה שנשמר עד אז
+concurrency:
+  group: tz-pisuk
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: התקנה
+        env:
+          TZ_FONT_KEY: ${{ secrets.TZ_FONT_KEY }}
+        run: |
+          pip install --quiet numpy pillow fonttools
+          bash tools/tzura/setup.sh
+          test -f tools/tzura/vendor/OTVilna-Regular.ttf || { echo "חסר הסוד TZ_FONT_KEY — אין גופן גמרא"; exit 1; }
+          cd tools/tzura && npm install --silent --no-save playwright@1.48.2 && npx playwright install --with-deps chromium >/dev/null
+      - name: התיקונים מהגיליון
+        env:
+          READ_KEY: ${{ secrets.READ_KEY }}
+          MAS: ${{ github.event.client_payload.mas || inputs.mas }}
+          DAF: ${{ github.event.client_payload.daf || inputs.daf }}
+        run: |
+          python3 - <<'EOF'
+          import json, os, re, urllib.parse, urllib.request
+          src = open('data.js', encoding='utf-8').read()
+          url = re.search(r"APPS_SCRIPT_URL\s*=\s*\n?\s*'([^']+)'", src).group(1)
+          q = urllib.parse.urlencode({'tzp': 'list', 'mas': os.environ['MAS'], 'daf': os.environ['DAF'], 'key': os.environ['READ_KEY']})
+          d = json.loads(urllib.request.urlopen(url + '?' + q, timeout=60).read().decode('utf-8'))
+          if d.get('status') != 'ok':
+              raise SystemExit('הסקריפט החזיר: %s' % d)
+          json.dump(d['rows'], open('/tmp/rows.json', 'w'), ensure_ascii=False)
+          print('שורות:', len(d['rows']))
+          EOF
+      - name: בנייה
+        env:
+          MAS: ${{ github.event.client_payload.mas || inputs.mas }}
+          DAF: ${{ github.event.client_payload.daf || inputs.daf }}
+        run: |
+          cd tools/tzura
+          python3 pisuk_apply.py "$MAS" "$DAF" /tmp/rows.json
+          python3 pisuk.py "$MAS" "$DAF"
+          TZ_VAR=pisuk python3 img.py "$MAS" "$DAF"
+          TZ_VAR=pisuk python3 app.py "$MAS" "$DAF"
+      - name: דחיפה
+        env:
+          MAS: ${{ github.event.client_payload.mas || inputs.mas }}
+          DAF: ${{ github.event.client_payload.daf || inputs.daf }}
+        run: |
+          git config user.name 'hadaf-bot'
+          git config user.email 'hadaf-bot@users.noreply.github.com'
+          git add daf-auto tools/tzura/pisuk tools/tzura/build docs/pisuk-tikunim.md
+          if git diff --cached --quiet; then echo 'אין שינוי'; exit 0; fi
+          git commit -q -m "פיסוק: $MAS $DAF — תיקונים מהדף"
+          for i in 1 2 3 4; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep $((i*5)); done
+          exit 1
