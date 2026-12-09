@@ -98,6 +98,66 @@ function rkData() {
 // סימון / ביטול. כותבים רק אחרי שווידאנו שבשורה עדיין יושב אותו דייר
 // (אותו "שורה במקור" ואותו שם). זז — מחפשים אותו; לא נמצא בדיוק אחד — לא כותבים.
 // col: 'mail' — עמודת "נשלח במייל"; אחרת "נשלח".
+// השורה של הדייר: קודם המספר שהעמוד מכיר, ואם הגיליון זז — לפי שורה-במקור ושם.
+function rkFind_(sh, row, src, name) {
+  var last = sh.getLastRow();
+  var same = function (r) {
+    if (r < 2 || r > last) return false;
+    var d = sh.getRange(r, 1, 1, RK_C.src).getDisplayValues()[0];
+    return String(d[RK_C.src - 1]) === String(src) && String(d[RK_C.name - 1]) === String(name);
+  };
+  if (same(row)) return row;
+  var D = sh.getRange(1, 1, last, RK_C.src).getDisplayValues(), hit = [];
+  for (var i = 1; i < D.length; i++) {
+    if (String(D[i][RK_C.src - 1]) === String(src) && String(D[i][RK_C.name - 1]) === String(name)) hit.push(i + 1);
+  }
+  return hit.length === 1 ? hit[0] : 0;
+}
+
+// ה-PDF מהקישור שב'הודעה'!B1 (הקובץ פתוח לכל מי שיש לו קישור) — כקובץ מצורף.
+function rkPdf_() {
+  var m = rkSS_().getSheetByName(RK_MSG_TAB);
+  var v = m ? m.getRange('B1').getDisplayValue() : '';
+  var id = (/(?:\/d\/|[?&]id=)([\w-]{20,})/.exec(v) || [])[1];
+  if (!id) return null;
+  var res = UrlFetchApp.fetch('https://drive.google.com/uc?export=download&id=' + id, { muteHttpExceptions: true, followRedirects: true });
+  if (res.getResponseCode() !== 200) return null;
+  var b = res.getBlob();
+  if (String(b.getContentType()).indexOf('pdf') < 0) return null;
+  var cd = String(res.getHeaders()['Content-Disposition'] || '');
+  var fn = /filename\*=UTF-8''([^;]+)/i.exec(cd), f2 = /filename="([^"]+)"/i.exec(cd), nm = '';
+  try { nm = fn ? decodeURIComponent(fn[1]) : (f2 ? f2[1] : ''); } catch (e) {}
+  b.setName(nm || 'עדכון.pdf');
+  return b;
+}
+
+// שליחת המייל ישירות מהחשבון של מי שלוחץ, עם ה-PDF מצורף, ואז "נשלח במייל".
+// הכתובת נלקחת מהגיליון, לא מהעמוד. מי שכבר סומן — לא נשלח לו שוב.
+function rkMail(tab, row, src, name, subj, body) {
+  if (RK_TABS.indexOf(tab) < 0) return { ok: false, e: 'tab' };
+  var lock = LockService.getDocumentLock() || LockService.getUserLock();
+  if (!lock.tryLock(15000)) return { ok: false, e: 'busy' };
+  try {
+    var sh = rkSS_().getSheetByName(tab);
+    if (!sh) return { ok: false, e: 'tab' };
+    var at = rkFind_(sh, row, src, name);
+    if (!at) return { ok: false, e: 'moved' };
+    var to = String(sh.getRange(at, RK_C.mail).getDisplayValue()).trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return { ok: false, e: 'addr' };
+    var cell = sh.getRange(at, RK_C.msent), cur = cell.getValue();
+    if (cur === true || cur === 'כן') return { ok: true, r: at, already: true };
+    if (MailApp.getRemainingDailyQuota() < 1) return { ok: false, e: 'quota' };
+    var pdf = rkPdf_();
+    if (!pdf) return { ok: false, e: 'pdf' };
+    MailApp.sendEmail({ to: to, subject: String(subj || ''), body: String(body || ''), attachments: [pdf] });
+    if (typeof cur === 'string' && cur !== '') cell.setValue('כן'); else cell.setValue(true);
+    SpreadsheetApp.flush();
+    return { ok: true, r: at };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 function rkSet(tab, row, src, name, val, col) {
   if (RK_TABS.indexOf(tab) < 0) return { ok: false, e: 'tab' };
   var lock = LockService.getDocumentLock() || LockService.getUserLock();
@@ -105,21 +165,8 @@ function rkSet(tab, row, src, name, val, col) {
   try {
     var sh = rkSS_().getSheetByName(tab);
     if (!sh) return { ok: false, e: 'tab' };
-    var last = sh.getLastRow();
-    var same = function (r) {
-      if (r < 2 || r > last) return false;
-      var d = sh.getRange(r, 1, 1, RK_C.src).getDisplayValues()[0];
-      return String(d[RK_C.src - 1]) === String(src) && String(d[RK_C.name - 1]) === String(name);
-    };
-    var at = row;
-    if (!same(at)) {
-      var D = sh.getRange(1, 1, last, RK_C.src).getDisplayValues(), hit = [];
-      for (var i = 1; i < D.length; i++) {
-        if (String(D[i][RK_C.src - 1]) === String(src) && String(D[i][RK_C.name - 1]) === String(name)) hit.push(i + 1);
-      }
-      if (hit.length !== 1) return { ok: false, e: 'moved' };
-      at = hit[0];
-    }
+    var at = rkFind_(sh, row, src, name);
+    if (!at) return { ok: false, e: 'moved' };
     var cell = sh.getRange(at, col === 'mail' ? RK_C.msent : RK_C.sent);
     var cur = cell.getValue();
     // תיבת סימון (TRUE/FALSE) — כותבים בוליאני; טקסט — כן/לא.
