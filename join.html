@@ -6989,9 +6989,24 @@ function gstGo() {
   $('hero-go').onclick();
 }
 window.ChalGuest = function () { if (gstOn()) gstGo(); };
+/* הורה בקישור ההורים שעוד לא נרשם במכשיר, בזמן המבצע (8.99.755, אחיאסף): באנר החידון המשפחתי
+   בלבד — החידון נפתח בלי הרשמה. באנר ההגרלה לא — הכרטיסים תלויים בהרשמה. */
+function gstQuiz() {
+  var m = LMe();
+  return !(m && m.id) && gstPar() && !PRJ && !window.PrjOn && !INTER && HnkOn() && !!UI.hnkQuiz && !demoOn() &&
+         !(window.TM && TM.on && TM.on());
+}
 function gstDraw() {
   var box = $('gstx');
   if (!box) return;
+  if (gstQuiz()) {
+    box.innerHTML = '<a class="hnq" id="gst-hnq" href="' + PageUrl('mishak') + '">' +
+      '<span class="hnq-art"><img src="mishak-share.jpg?v=2" alt=""></span>' +
+      '<span class="hnq-tx">' + (UI.hnkQuizTag ? '<span class="hnq-tag">' + esc(UI.hnkQuizTag) + '</span>' : '') +
+      '<span class="hnq-h">' + esc(UI.hnkQuiz) + '</span></span></a>';
+    box.hidden = false;
+    return;
+  }
   if (!gstOn()) { box.hidden = true; box.innerHTML = ''; return; }
   /* "איך זוכים בכרטיסים?" — המסך יושב בתוך הבית (#done), שמוסתר בנחיתה. */
   var how = $('tkhow');
@@ -7023,7 +7038,8 @@ function gstLw() {
     if (w !== GST_LW) { GST_LW = w; gstDraw(); }
   }, function () {});
 }
-if (gstOn()) {
+if (gstQuiz()) gstDraw();
+else if (gstOn()) {
   var gc = LGet('gstLw', null);
   if (gc) GST_LW = gc.w;
   gstDraw();
