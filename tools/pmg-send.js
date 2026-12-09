@@ -57,7 +57,7 @@ Promise.all([S.rows(JOB_TAB, key), S.rows('התראות', key), S.sentRaw(key)])
       (byId[x] || []).forEach(function (s) { if (mine.indexOf(s) < 0) mine.push(s); });
     });
     if (!mine.length) { CNT.none++; return; }
-    var payload = JSON.stringify({ title: o['כותרת'] || '', body: o['תוכן'] || '', url: './', tag: MID });
+    var payload = JSON.stringify({ title: o['כותרת'] || '', body: o['תוכן'] || '', url: 'join?hnk=1', tag: MID });
     mine.forEach(function (sub) {
       var k = 'pmg|' + MID + '|' + S.subPrint(sub);
       if (sent[k]) { CNT.prev++; return; }

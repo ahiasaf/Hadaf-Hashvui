@@ -835,6 +835,10 @@ body.prj #cards{display:grid;gap:10px;margin-top:14px}
 .hnk .hk-in{margin:12px 0 0;font-weight:800}
 .hnk .hk-in.ok{color:#a8f0b8}
 /* צבעי הטקסט — לפי המזהה, כי כללי ה-p של מסך הבית גוברים על המחלקה. */
+.hnq{display:block;margin-top:12px;border-radius:var(--r);overflow:hidden;box-shadow:0 6px 18px rgba(20,28,69,.28)}
+.hnq[hidden]{display:none}
+.hnq img{display:block;width:100%;height:auto}
+.hnq:active{transform:translateY(2px)}
 #hnk p,#gst-hnk p{color:#fff}
 #hnk .hk-h,#gst-hnk .hk-h{font-size:1.4rem}
 #hnk .hk-sub,#gst-hnk .hk-sub{color:#dfe4f7}
@@ -1901,6 +1905,8 @@ body.prjon.prjhg{zoom:1}
     <div id="tvrev" class="przno" hidden></div>
     <!-- מבצע חנוכה — במקום כרטיסי ההגרלה והשולחן, לתלמיד, בזמן המבצע (hnkDraw, 8.99.673). -->
     <div id="hnk" class="hnk" hidden></div>
+    <!-- בית ההורה, בזמן המבצע — באנר החידון המשפחתי מתחת לבאנר ההגרלה (hnkPaint, 8.99.744). -->
+    <a id="hnq" class="hnq" hidden></a>
     <div id="mytk" class="mytk" hidden></div>
     <!-- בית ההורה — "כרטיסים שהענקת ל…" (parTkDraw). -->
     <div id="partk" class="mytk" hidden></div>
@@ -4639,6 +4645,15 @@ function hnkHtml(tk, guest) {
 function hnkPaint() {
   var el = $('hnk');
   if (!el) return;
+  /* באנר החידון — רק בבית ההורה, מתחת לבאנר ההגרלה (8.99.744). */
+  var q = $('hnq');
+  if (q) {
+    q.hidden = !(hnkShow() && !hnkHome());
+    if (!q.hidden && !q.innerHTML) {
+      q.href = PageUrl('mishak');
+      q.innerHTML = '<img src="mishak-share.jpg?v=2" alt="' + esc(UI.hnkQuiz) + '" width="1200" height="630">';
+    }
+  }
   if (!hnkShow()) { el.hidden = true; el.innerHTML = ''; return; }
   var me = get('me', null), c = get('hnkMe', null), tk = {};
   if (c && c.id !== me.id) c = null;
