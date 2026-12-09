@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 352;
+var SCRIPT_VERSION = 353;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -12950,7 +12950,7 @@ function sum4Calc_(inst) {
   Object.keys(D).forEach(function (id) {
     var p = ppl[id];
     if (!p || p.test || p.role === 'הורה' || p.code !== inst) return;
-    L.push({ id: p.id, ids: p.ids, name: (p.name + ' ' + p.last).trim(), c: p.code, inst: p.inst || nm[p.code] || '',
+    L.push({ id: p.id, ids: p.ids, name: (p.name + ' ' + p.last).trim(), c: p.code, inst: nm[p.code] || p.inst || '',
              n: Object.keys(D[id]).length, g: p.grade || '', k: p.klass || '' });
   });
   L.sort(function (a, b) { return a.name < b.name ? -1 : a.name > b.name ? 1 : 0; });
@@ -12958,7 +12958,7 @@ function sum4Calc_(inst) {
 }
 /* המטמון — שלוש דקות לכל מוסד: ההגרלה מגרילה מאותה רשימה שעל המסך. f=1 — טרי. */
 function sum4Get_(inst, fresh) {
-  var rc = CacheService.getScriptCache(), key = 'sum4b:' + inst, hit = fresh ? null : bigGet_(rc, key);
+  var rc = CacheService.getScriptCache(), key = 'sum4c:' + inst, hit = fresh ? null : bigGet_(rc, key);
   if (hit && hit.L) return hit;
   var S = sum4Calc_(inst);
   bigPut_(rc, key, S, 180);
