@@ -147,6 +147,12 @@ function rkPdf_() {
   return null;
 }
 
+// ה-PDF לעמוד (base64), לכפתור השיתוף לוואטסאפ.
+function rkPdfB64() {
+  var b = rkPdf_();
+  return b ? { name: b.getName(), b64: Utilities.base64Encode(b.getBytes()) } : null;
+}
+
 // שליחת המייל ישירות מהחשבון של מי שלוחץ, עם ה-PDF מצורף, ואז "נשלח במייל".
 // הכתובת נלקחת מהגיליון, לא מהעמוד. מי שכבר סומן — לא נשלח לו שוב.
 function rkMail(tab, row, src, name, subj, body) {
