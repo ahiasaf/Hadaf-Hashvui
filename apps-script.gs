@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 347;
+var SCRIPT_VERSION = 348;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -11772,10 +11772,13 @@ function pmgList_(withIds) {
         var kp = ppl[W.kid], nm = pp ? ((pp.name || '') + ' ' + (pp.last || '')).trim() : '';
         if (!nm && cc(r, 'דיווח') !== 'ההורה') nm = cc(r, 'שם השותף') || kp.parFirst || '';
         m = M[key] = { nm: nm, first: pp ? pp.name || '' : '', ph: pp ? pp.phone || '' : ph, pc: pc,
-                       inst: (pp && pp.inst) || kp.inst || '', code: (pp && pp.code) || kp.code || '', k: [], at: 0 };
+                       inst: (pp && pp.inst) || kp.inst || '', code: (pp && pp.code) || kp.code || '', k: [], at: 0,
+                       /* שם המשפחה (8.99.744) — של ההורה, ובלעדיו של הבן. */
+                       last: String((pp && pp.last) || kp.last || '').trim() };
         if (!m.first) m.first = String(nm).split(/\s+/)[0] || '';
       }
       if (!m.pc && pc) m.pc = pc;
+      if (!m.last && ppl[W.kid].last) m.last = String(ppl[W.kid].last).trim();
       if (m.k.indexOf(W.kid) < 0) m.k.push(W.kid);
       if (ms[j] > m.at) m.at = ms[j];
     }
@@ -11797,7 +11800,7 @@ function pmgList_(withIds) {
     });
     var row = [key, m.first, m.nm, m.ph, m.inst, m.code, K, m.at, on];
     /* פנימי בלבד (pmgPush_) — כל המזהים של ההורה. לא יוצא ללקוח. */
-    if (withIds) row.push(mine);
+    if (withIds) row.push(mine, m.last);
     return row;
   });
   var o = pmgLog_();
@@ -11861,8 +11864,14 @@ function pmgWrite_(Q) {
    שמח!"). אותו נוסח בדיוק (כותרת+תוכן+מלא) נשלח פעם אחת בלבד.
      dry: { n, M: [[שם, כותרת, תוכן, מלא]], sent: מתי נשלח הנוסח הזה (ms, 0 — לא) } */
 var PMG_JOB_ = 'הודעות להורים - התראות';
-function pmgFill_(txt, tp, tk, first, kid) {
+function pmgFill_(txt, tp, tk, first, kid, F) {
   var out = String(txt);
+  /* שם המשפחה (8.99.744): F = { tok, phrase, none, last }. בלי שם משפחה — כל הצירוף
+     ("משפחת {שם המשפחה} היקרה") מתחלף ב"הורים יקרים". */
+  if (F && F.tok) {
+    if (!F.last && F.phrase) out = out.split(F.phrase).join(F.none);
+    out = out.split(F.tok).join(F.last || '');
+  }
   tk.forEach(function (k) { out = out.split(k).join(kid); });
   if (!first) {
     out = out.split(', ' + tp).join('').split(',' + tp).join('')
@@ -11915,6 +11924,7 @@ function pmgPushOnce_(Q) {
 function pmgPush_(Q) {
   var cut = function (v, n) { return String(v || '').replace(/\r/g, '').trim().slice(0, n); };
   var t = cut(Q.t, 120), b = cut(Q.b, 300), f = cut(Q.f, 2000), tp = cut(Q.tp, 20), kw = cut(Q.kw, 30), and = cut(Q.and, 5);
+  var F0 = { tok: cut(Q.tf, 30), phrase: cut(Q.ff, 80), none: cut(Q.fb, 80) };
   var tk = String(Q.tk || '').split('|').map(function (x) { return x.trim(); }).filter(function (x) { return !!x; });
   if (!t || !b || !f || !tp || !tk.length || !kw) return { status: 'error', message: 'חסר נוסח' };
   var R = pmgList_(1), L = R.L.filter(function (x) { return x[8] && x[9] && x[9].length; });
@@ -11922,8 +11932,9 @@ function pmgPush_(Q) {
     var K = x[6] || [], kid = K.length < 2 ? K[0] || '' : K.slice(0, -1).join(', ') + ' ' + and + K[K.length - 1];
     if (!kid && R.S[x[0]] && R.S[x[0]][1]) kid = R.S[x[0]][1];
     kid = kid || kw;
-    return [x[0], x[2] || x[1] || '', pmgFill_(t, tp, tk, x[1], kid), pmgFill_(b, tp, tk, x[1], kid),
-            pmgFill_(f, tp, tk, x[1], kid), x[9]];
+    var F = { tok: F0.tok, phrase: F0.phrase, none: F0.none, last: x[10] || '' };
+    return [x[0], x[2] || x[1] || '', pmgFill_(t, tp, tk, x[1], kid, F), pmgFill_(b, tp, tk, x[1], kid, F),
+            pmgFill_(f, tp, tk, x[1], kid, F), x[9]];
   });
   var hash = pmgHash_(t + '\n' + b + '\n' + f), sent = pmgSentAt_(hash);
   if (Q.dry) return { status: 'ok', n: M.length, sent: sent, M: M.map(function (m) { return [m[1], m[2], m[3], m[4]]; }) };

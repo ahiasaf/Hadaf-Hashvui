@@ -4573,6 +4573,14 @@ function hnkHome() {
   return !!(me && me.id && me.role !== 'dad' && HnkOn() && UI.hnkH && !INTER && !demoOn() &&
             !(window.TM && TM.on && TM.on()));
 }
+/* הבאנר אצל ההורה (8.99.744, אחיאסף) — אותו באנר ואותם כפתורים, כדי שמי שנכנס מהתראת חנוכה
+   יבין על מה מדובר. **רק הבאנר**: hnkHome נשאר של התלמיד — מה שהבאנר מחליף אצלו (#mytk, #chal,
+   #tvrev) לא משתנה אצל ההורה. */
+function hnkShow() {
+  var me = get('me', null);
+  return hnkHome() || !!(me && me.id && me.role === 'dad' && HnkOn() && UI.hnkH && !INTER && !demoOn() &&
+                         !(window.TM && TM.on && TM.on()));
+}
 function hnkHm(ms) {
   var d = new Date(ms + 2 * 3600000), p = function (x) { return (x < 10 ? '0' : '') + x; };
   return p(d.getUTCHours()) + ':' + p(d.getUTCMinutes());
@@ -4631,7 +4639,7 @@ function hnkHtml(tk, guest) {
 function hnkPaint() {
   var el = $('hnk');
   if (!el) return;
-  if (!hnkHome()) { el.hidden = true; el.innerHTML = ''; return; }
+  if (!hnkShow()) { el.hidden = true; el.innerHTML = ''; return; }
   var me = get('me', null), c = get('hnkMe', null), tk = {};
   if (c && c.id !== me.id) c = null;
   if (c && c.days) c.days.forEach(function (x) { if (x.t > 0) tk[x.n] = 1; });
@@ -4646,7 +4654,7 @@ if (HNK_GO) { try { history.replaceState(history.state, '', location.href.replac
 function hnkFocus(k) {
   k = k || 0;
   var el = $('hnk');
-  if (!hnkHome()) return false;
+  if (!hnkShow()) return false;
   if (!el || el.hidden || !el.innerHTML || $('done').className !== 'on') {
     if (k < 20) setTimeout(function () { hnkFocus(k + 1); }, 300);
     return true;
@@ -4688,7 +4696,7 @@ function hnkGlide(to, ms, done) {
 var HNK_BUSY = false;
 function hnkDraw() {
   hnkPaint();
-  if (!hnkHome() || !API || HNK_BUSY) return;
+  if (!hnkShow() || !API || HNK_BUSY) return;
   var me = get('me', null), c = get('hnkMe', null);
   if (c && c.id === me.id && Date.now() - c.at < 90000) return;
   HNK_BUSY = true;

@@ -3326,7 +3326,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.743';
+var APP_VERSION = '8.99.744';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -11507,7 +11507,8 @@ function pmgAll() {
    הקיים לא משתנה. אותו נוסח נשלח פעם אחת בלבד (השרת מסרב לשני). */
 function pmgPushQ() {
   return { parstat:'pmgpush', key:(CFG.readKey || '').trim(), t:UI.pmgPushT, b:UI.pmgPushB, f:UI.pmgPushF,
-           tp:UI.pmgTokPar, tk:[UI.pmgTokKid, UI.pmgTokKid2].join('|'), kw:UI.pmgNoKidW, and:UI.pmgAnd, to:UI.pmgPushTo };
+           tp:UI.pmgTokPar, tk:[UI.pmgTokKid, UI.pmgTokKid2].join('|'), kw:UI.pmgNoKidW, and:UI.pmgAnd, to:UI.pmgPushTo,
+           tf:UI.pmgTokFam, ff:UI.pmgFamPhr, fb:UI.pmgFamNone };
 }
 function pmgPvLoad() {
   if (!(CFG.readKey || '').trim()) return;

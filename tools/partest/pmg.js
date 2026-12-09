@@ -131,5 +131,22 @@ c.UrlFetchApp.fetch = function () { return { getResponseCode: function () { retu
 var ib0 = c.sheet_('תיבה').getLastRow();
 var s4 = c.pmgPushOnce_(Q({ rq: 'abcdef3', t: 'פורים שמח, {שם}!' }));
 ok(s4.status === 'error' && c.sheet_('תיבה').getLastRow() === ib0 && c.pmgPushOnce_(Q({ dry: '1', t: 'פורים שמח, {שם}!' })).sent === 0, 'github refused — not marked', s4);
+
+// שם המשפחה (8.99.744) — "משפחת {שם המשפחה} היקרה", ובלעדיו "הורים יקרים"
+c.UrlFetchApp.fetch = function () { return { getResponseCode: function () { return 204; } }; };
+join('KZ', 'תלמיד', 'דן', '', '0001000009', '0002000009', 'צבי');
+join('DZ', 'הורה', 'צבי', '', '0002000009', '0001000009', 'דן');
+pair('DZ', 'ההורה', '0001000009', 'דן', [['אושר', 'כן']]);
+c.appendCols_('התראות', [['מזהה', 'DZ'], ['מנוי', '{"endpoint":"https://push.example/000000000000000009"}']]);
+exec();
+var FQ = Q({ dry: '1', t: 'משפחת {שם המשפחה} היקרה', b: 'בכל יום - הגרלה.', f: 'משפחת {שם המשפחה} היקרה,\n\nחנוכה שמח! ישר כוח על הלימוד עם {הבן}.',
+             tf: '{שם המשפחה}', ff: 'משפחת {שם המשפחה} היקרה', fb: 'הורים יקרים' });
+var fd = c.pmgPushOnce_(FQ), fm = {};
+fd.M.forEach(function (m) { fm[m[0]] = m; });
+ok(fm['משה כהן'][1] === 'משפחת כהן היקרה' && fm['משה כהן'][3] === 'משפחת כהן היקרה,\n\nחנוכה שמח! ישר כוח על הלימוד עם אבי.', 'family name', fm['משה כהן']);
+ok(fm['יוסף לוי'][3].indexOf('עם רון וגיל.') > 0 || fm['יוסף לוי'][3].indexOf('עם גיל ורון.') > 0, 'family — kids joined', fm['יוסף לוי']);
+ok(fm['צבי'] && fm['צבי'][1] === 'הורים יקרים' && fm['צבי'][3].indexOf('הורים יקרים,\n\n') === 0, 'no family name → הורים יקרים', fm['צבי']);
+var noParF = fd.M.filter(function (m) { return /עוז/.test(m[3]); })[0];
+ok(noParF && noParF[1] === 'משפחת בר היקרה', 'unregistered-name parent — family from kid', noParF);
 console.log(n - fails + '/' + n);
 if (fails) process.exit(1);
