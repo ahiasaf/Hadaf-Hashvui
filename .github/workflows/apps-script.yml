@@ -277,8 +277,11 @@ jobs:
           else echo "::warning::עלונים מהדרייב: התיקייה לא נגישה או שעוד לא נבדקה · $(head -c 200 out.txt)"; fi
           # השגיאה המדויקת (drv.why) — רק עם הסיסמה מהסודות, ורק שדה המצב של הדרייב.
           if [ -n "${READ_KEY:-}" ]; then
+            # 8.99.749: סבב קליטה עכשיו (dsync) — לא מחכים לטריגר של 15 דק'. ואז המצב המלא והמאגר לפי סוג.
+            curl -sL -m 330 -o dsy.txt "$U?alon=dsync&key=$READ_KEY&t=$(date +%s)" || true
+            node -e "try{var d=JSON.parse(require('fs').readFileSync('dsy.txt','utf8'));console.log('סבב קליטה עכשיו: '+JSON.stringify(d.sync||d.status))}catch(e){console.log('סבב קליטה — לא נקרא: '+e.message)}"
             curl -sL -m 120 -o adm.txt "$U?alon=adm&key=$READ_KEY&t=$(date +%s)" || true
-            node -e "try{var d=JSON.parse(require('fs').readFileSync('adm.txt','utf8'));console.log('דרייב (מלא): '+JSON.stringify(d.drv||d.status));console.log('עלונים במאגר: '+((d.rows||[]).filter(function(r){return r.pub}).length))}catch(e){console.log('לא נקרא: '+e.message)}"
+            node -e "try{var d=JSON.parse(require('fs').readFileSync('adm.txt','utf8'));var R=d.rows||[];console.log('דרייב (מלא): '+JSON.stringify(d.drv||d.status));console.log('עלונים במאגר: '+R.filter(function(r){return r.pub&&r.ty}).length+' · עלון לשבת '+R.filter(function(r){return r.pub&&r.ty==='שבת'}).length+' · חוברת מלאה '+R.filter(function(r){return r.pub&&r.ty==='חוברת'}).length+' · דורש סיווג '+R.filter(function(r){return (r.pub||r.pend)&&!r.ty}).length+' · דורש טיפול '+R.filter(function(r){return r.fx&&!r.rep}).length+' · שגיאה '+R.filter(function(r){return r.bad}).length)}catch(e){console.log('לא נקרא: '+e.message)}"
           fi
           # ההגרלות האוטומטיות (8.99.554): האם הנוסחים נשמרו מהניהול — אורכים בלבד.
           if [ -n "${READ_KEY:-}" ]; then

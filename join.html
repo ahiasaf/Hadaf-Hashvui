@@ -910,6 +910,12 @@ body.prj #cards{display:grid;gap:10px;margin-top:14px}
 .aldl-card b{display:block;font-size:1.02rem;font-weight:800;color:var(--blue-d)}
 .aldl-card small{display:block;font-size:.8rem;font-weight:700;color:var(--ink-2);margin-top:2px}
 .aldl-card i{flex:none;font-style:normal;font-size:1.4rem;color:var(--ink-3)}
+/* 8.99.749: הכרטיס מציג את העלון לשבת העדכני (לחיצה — הורדה), ומתחתיו "כל העלונים". */
+.aldl-card.v2{display:block}
+.aldl-card .aldl-go{display:flex;align-items:center;gap:12px;width:100%;padding:0;border:0;background:none;
+  font:inherit;color:inherit;text-align:right;cursor:pointer}
+.aldl-card .aldl-all{display:block;margin-top:10px;padding-top:9px;border-top:1px solid var(--rule);
+  font-size:.88rem;font-weight:800;color:var(--blue);text-decoration:none}
 /* הכניסה הקבועה למאגר העלונים בשאר ימי השבוע (8.99.626) — אותו מקום של כרטיס יום שישי. */
 .aldl-row{display:flex;align-items:center;gap:10px;margin-top:12px;padding:9px 13px;border-radius:var(--r);
   background:var(--surface);border:1px solid var(--rule);text-decoration:none;color:var(--blue-d)}
@@ -918,6 +924,10 @@ body.prj #cards{display:grid;gap:10px;margin-top:14px}
 .aldl-row .aldl-ic svg{width:18px;height:18px}
 .aldl-row b{flex:1;font-size:.95rem;font-weight:800}
 .aldl-row i{flex:none;font-style:normal;font-size:1.3rem;color:var(--ink-3)}
+/* 8.99.751 (אחיאסף): באותו קו של ארגז הכלים — כרטיס לבן, האיור של העלון, בלי מסגרת כחולה. */
+.aldl-card svg.al-art{flex:none;width:56px;height:56px}
+.aldl-row svg.al-art{flex:none;width:34px;height:34px}
+.aldl-row{padding:8px 13px;box-shadow:var(--sh-1)}
 .mytk{margin-top:12px;padding:15px 15px 6px;border-radius:var(--r);background:var(--surface);
   box-shadow:var(--sh-1);color:var(--ink);text-align:right}
 .mytk[hidden]{display:none}
@@ -1909,8 +1919,6 @@ body.prjon.prjhg{zoom:1}
     <div id="wk"></div>
     <!-- הכניסה העצמאית בלבד — ההנצחה מתחת לבאנר (interMem). -->
     <div id="imem"></div>
-    <!-- עלונים להורדה — כשיש עלון שפורסם: בשישי כרטיס, בשאר הימים שורה קבועה (alonim.js, 8.99.626). -->
-    <div id="aldl"></div>
     <div id="rail"></div>
     <!-- הזמנה לצמאה לבעלי התווית "הדף השבועי" ולהוריהם (tzmInvDraw, 8.99.578). -->
     <div id="tzinv" class="przno" hidden></div>
@@ -1934,6 +1942,8 @@ body.prjon.prjhg{zoom:1}
     <!-- הגרלת הרביעיות — ריק כשכבויה. ראו quad.js. -->
     <div id="quad"></div>
     <div id="wk-more"></div>
+    <!-- עלונים להורדה — בתחתית הבית (אחיאסף, 8.99.747). כרטיס או שורה קבועה — ראו card ב-alonim.js. -->
+    <div id="aldl"></div>
   </div>
 
   <!-- "איך זוכים בכרטיסים?" — מסך ההסבר (tkHowOpen). -->

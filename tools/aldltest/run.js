@@ -21,7 +21,7 @@ ok(get({ alon: 'list', dev: 'DNOBODYA1' }).status === 'ok', 'public: unknown dev
 ok(get({ alon: 'list' }).status === 'ok', 'public: no device at all');
 ok(get({ alon: 'adm' }).status === 'denied', 'adm without key denied');
 
-var r1 = c.aldlPut_({ id: 'Aone111', mas: 'תענית', daf: 'ד', title: 'עלון ד', name: 'x.pdf', data: b64 });
+var r1 = c.aldlPut_({ ty: 'שבת', id: 'Aone111', mas: 'תענית', daf: 'ד', title: 'עלון ד', name: 'x.pdf', data: b64 });
 ok(r1.status === 'ok' && r1.pages === 2, 'put ok + pages counted', r1);
 ok(files.getSheetByName('f_Aone111').getLastRow() === Math.ceil(b64.length / 45000), 'chunked');
 var L = get({ alon: 'list', dev: 'DKIDAAA1' });
@@ -35,9 +35,9 @@ var P0 = get({ alon: 'get', id: 'Aone111', p: '0' }), all = P0.data;
 for (var pi = 1; pi < P0.np; pi++) all += get({ alon: 'get', id: 'Aone111', p: String(pi) }).data;
 ok(P0.np === Math.ceil(Math.ceil(b64.length / 45000) / 40) && all === b64, 'parts join to file', P0.np);
 ok(get({ alon: 'get', id: 'Aone111', p: '99' }).status === 'error', 'bad part');
-ok(c.aldlPut_({ id: 'Aone111', mas: 'תענית', daf: 'ד', title: 'עלון ד', data: b64 }).dup, 'resend = dup, no 2nd row');
+ok(c.aldlPut_({ ty: 'שבת', id: 'Aone111', mas: 'תענית', daf: 'ד', title: 'עלון ד', data: b64 }).dup, 'resend = dup, no 2nd row');
 
-var r2 = c.aldlPut_({ id: 'Abad222', mas: 'תענית', daf: 'ה', title: 'עלון ה', data: Buffer.from('hello world, not a pdf at all ' + 'x'.repeat(200)).toString('base64') });
+var r2 = c.aldlPut_({ ty: 'שבת', id: 'Abad222', mas: 'תענית', daf: 'ה', title: 'עלון ה', data: Buffer.from('hello world, not a pdf at all ' + 'x'.repeat(200)).toString('base64') });
 ok(r2.status === 'error', 'non-pdf rejected');
 ok(!files.getSheetByName('f_Abad222'), 'no file sheet for rejected');
 var A = get({ alon: 'adm', key: 'k' });
@@ -47,7 +47,7 @@ ok(get({ alon: 'get', id: 'Abad222', dev: 'DKIDAAA1' }).status === 'none', 'erro
 // כשל בשמירה — הקובץ החלקי נמחק, שורת שגיאה
 var origIns = files.insertSheet;
 files.insertSheet = function (nm) { var s = origIns.call(files, nm); s.getRange = function () { throw new Error('quota'); }; return s; };
-var r3 = c.aldlPut_({ id: 'Afail33', mas: 'מגילה', daf: 'ב', title: 'עלון מגילה', data: b64 });
+var r3 = c.aldlPut_({ ty: 'שבת', id: 'Afail33', mas: 'מגילה', daf: 'ב', title: 'עלון מגילה', data: b64 });
 files.insertSheet = origIns;
 ok(r3.status === 'error' && !files.getSheetByName('f_Afail33'), 'write failure cleans up', r3);
 ok(get({ alon: 'list', dev: 'DKIDAAA1' }).rows.length === 1, 'list unchanged after failure');
@@ -62,13 +62,13 @@ var dp = c.doPost({ postData: { contents: JSON.stringify({ action: 'aldlput', ke
 ok(/denied/.test(dp.getContent ? dp.getContent() : JSON.stringify(dp)) && !files.getSheetByName('f_Ahack99'), 'aldlput wrong key denied');
 // עדכון: החדש פורסם, הקודם "הוחלף", ברשימה הציבורית רק החדש.
 var pdf2 = Buffer.concat([pdf, Buffer.from('v2')]).toString('base64');
-var u = c.aldlPut_({ id: 'Atwo222', mas: 'תענית', daf: 'ד', title: 'עלון ד', data: pdf2, rep: 'Aone111' });
+var u = c.aldlPut_({ ty: 'שבת', id: 'Atwo222', mas: 'תענית', daf: 'ד', title: 'עלון ד', data: pdf2, rep: 'Aone111' });
 var PL = get({ alon: 'list' }).rows;
 ok(u.status === 'ok' && PL.length === 1 && PL[0].id === 'Atwo222', 'update replaces in public list', PL);
 ok(get({ alon: 'adm', key: 'k' }).rows.some(function (r) { return r.id === 'Aone111' && r.rep; }), 'old row = replaced');
 ok(get({ alon: 'get', id: 'Aone111' }).status === 'none', 'replaced not downloadable');
 // עדכון שנכשל — הקודם נשאר.
-var u2 = c.aldlPut_({ id: 'Athree3', mas: 'תענית', daf: 'ד', title: 'עלון ד', data: Buffer.from('nope '.repeat(50)).toString('base64'), rep: 'Atwo222' });
+var u2 = c.aldlPut_({ ty: 'שבת', id: 'Athree3', mas: 'תענית', daf: 'ד', title: 'עלון ד', data: Buffer.from('nope '.repeat(50)).toString('base64'), rep: 'Atwo222' });
 ok(u2.status === 'error' && get({ alon: 'list' }).rows[0].id === 'Atwo222', 'failed update keeps current');
 // הוספה מקישור דרייב (dadd) — DriveApp נכשל → הורדה ישירה (קובץ משותף בקישור).
 c.Utilities.base64Encode = function (b) { return Buffer.from(b.map(function (x) { return x & 255; })).toString('base64'); };
@@ -78,11 +78,11 @@ c.Utilities.DigestAlgorithm = { MD5: 'md5' };
 var FID = '1tojnn8rV6fQL1sTxCFChXdS2hcqE4TvP', pdf3 = Buffer.concat([pdf, Buffer.from('drive')]);
 c.DriveApp.getFileById = function () { throw new Error('Permission denied while enabling APIs: drive'); };
 c.pubFetch_ = function (fid) { return fid === FID ? { status: 'ok', name: 'עלון לשבת, תענית דף ב.pdf', data: pdf3.toString('base64') } : null; };
-var da = get({ alon: 'dadd', key: 'k', fid: 'https://drive.google.com/file/d/' + FID + '/view?usp=drivesdk', id: 'Adrv111' });
+var da = get({ alon: 'dadd', key: 'k', fid: 'https://drive.google.com/file/d/' + FID + '/view?usp=drivesdk', id: 'Adrv111', ty: 'חוברת' });
 var dr = get({ alon: 'list' }).rows.filter(function (r) { return r.id === 'Adrv111'; })[0];
 ok(da.status === 'ok' && da.via === 'direct' && dr && dr.mas === 'תענית' && dr.daf === 'ב' && dr.t === 'עלון לשבת, תענית דף ב', 'dadd from link (fallback), mas/daf from name', [da, dr]);
 ok(get({ alon: 'get', id: 'Adrv111' }).data === pdf3.toString('base64'), 'dadd file identical');
-var da2 = get({ alon: 'dadd', key: 'k', fid: FID, id: 'Adrv222' });
+var da2 = get({ alon: 'dadd', key: 'k', fid: FID, id: 'Adrv222', ty: 'חוברת' });
 ok(da2.dup && get({ alon: 'list' }).rows.filter(function (r) { return r.daf === 'ב'; }).length === 1, 'same file again = no duplicate', da2);
 var da3 = get({ alon: 'dadd', key: 'k', fid: 'Z'.repeat(33), id: 'Adrv333' });
 ok(da3.status === 'error' && da3.code === 'access' && /enabling APIs/.test(da3.message), 'unshared file: exact error, nothing added', da3);
