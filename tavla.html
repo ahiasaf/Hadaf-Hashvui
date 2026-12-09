@@ -110,10 +110,16 @@ table.t thead th.cn{font-family:inherit;font-size:.85rem;padding:8px 6px}
   .ck{width:22px;height:22px;margin:2px;font-size:.85rem;border-width:1.6px;vertical-align:middle}
   table.t thead th{padding:5px 2px}
   .sh-hd{padding-bottom:8px;margin-bottom:8px}
+  /* לרוחב (8.99.747) — הדף נמוך יותר: שורות צפופות עוד קצת, כדי שכיתה של שלושים תיכנס בעמוד אחד. */
+  table.t td.nm{padding:1px 10px;font-size:.92rem;line-height:1.1}
+  .ck{width:19px;height:19px;margin:1px 2px;font-size:.75rem}
+  table.t thead th{padding:3px 2px;font-size:1.15rem}
+  .sh-hd{padding-bottom:5px;margin-bottom:5px}
+  .sh-t h2{font-size:1.6rem}
 }
 </style>
 <!-- כיוון הדף בהדפסה — לפי מספר העמודות (paint). -->
-<style id="pg">@page{size:A4 portrait;margin:9mm}</style>
+<style id="pg">@page{size:A4 landscape;margin:9mm}</style>
 </head>
 <body>
 <header class="noprint">
@@ -347,8 +353,8 @@ function paint() {
   if (!D) return;
   var cols = [], all = dafsOf(MAS);
   for (var i = 0; i < all.length; i++) { cols.push(all[i]); if (all[i].k === UP) break; }
-  /* עד 14 דפים — לאורך (יותר שורות בעמוד); יותר — לרוחב. */
-  $('pg').textContent = '@page{size:A4 ' + (cols.length > 14 ? 'landscape' : 'portrait') + ';margin:9mm}';
+  /* תמיד לרוחב (אחיאסף, 9.12): יותר מקום לעמודות הדפים. */
+  $('pg').textContent = '@page{size:A4 landscape;margin:9mm}';
   var rev = TAB === 'r', cl = clsList().filter(function (o) { return !CLS || o.k === CLS; });
   var nm = instNm(CODE), tr = trackOf(MAS);
   var html = cl.map(function (o) {
