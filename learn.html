@@ -1233,6 +1233,21 @@ a.lockbtn{display:inline-block;text-decoration:none}
   .chav,#side{grid-row:2;grid-column:1;border-inline-start:0;border-top:1px solid var(--rule)}
 }
 
+/* ---------- פס הגרירה בין הגמרא לפירוש (8.99.768, splitInit_) ----------
+   אחיאסף: "יש מי שירצה יותר פירוש ויש מי שירצה יותר גמרא". רק כשהגמרא
+   והפירוש זה מעל זה (טלפון לאורך, טלפון לרוחב). גרירה קובעת כמה מהגובה
+   לגמרא (`--sg`), נשמר במכשיר לכל כיוון בנפרד (`df:split:p` / `df:split:l`).
+   עד שגוררים — `chsz` אינו דלוק, והחלוקה היא הקודמת. */
+.chgrip{display:none}
+@media (max-width:820px),(orientation:landscape) and (max-height:500px) and (max-width:960px){
+  .chgrip{display:flex;flex:0 0 auto;justify-content:center;align-items:center;height:18px;
+    margin-bottom:-6px;cursor:ns-resize;touch-action:none;-webkit-tap-highlight-color:transparent}
+  .chgrip i{display:block;width:42px;height:5px;border-radius:3px;background:var(--rule,#D8CFB8)}
+  .chgrip.drag i{background:var(--gold,#C08F2B)}
+  html.chsz body.chav-on:not(.kb-open):not(.side-on) main{
+    grid-template-rows:minmax(0,var(--sg,56%)) minmax(0,1fr) !important}
+}
+
 /* ---------- הדף במסך מחשב נראה חיוור יותר מאשר בטלפון ----------
    וזה נכון, ולא אשליה. מדדנו: אותו קטע דף מצויר בטלפון על 1170
    פיקסלים אמיתיים ובמסך מחשב על 580 — מסך טלפון צפוף פי שלושה.
@@ -1599,6 +1614,7 @@ html.land2 nav button.p{min-height:36px}
   </section>
 
   <aside class="chav" id="chav">
+    <div class="chgrip" id="chgrip" aria-hidden="true"><i></i></div>
     <div class="chd"><span class="cht" id="cht"></span>
       <span class="zoom"><button id="czc" title="גודל הטקסט"><span class="w"><span class="s">א</span><span class="b">א</span></span></button><button id="czp" dir="ltr" hidden>,"</button></span>
       <span class="sp"></span>
@@ -2065,6 +2081,8 @@ function rotHint_(wide) {
     setTimeout(function () { el.classList.remove('on'); }, 380);
   };
   el.onclick = hide;
+  /* הבועה יושבת על הגמרא — לחיצה עליה אינה בחירת קטע (ה-pointerdown של הבמה). */
+  if (!el.__stop) { el.__stop = true; el.addEventListener('pointerdown', function (e) { e.stopPropagation(); }); }
   clearTimeout(RHINT_T);
   RHINT_T = setTimeout(hide, 6000);
 }
@@ -4503,6 +4521,51 @@ function chavZoom(d) {
 
 function needChav() {
   return FLAT.some(function (v) { return !(v.c && v.c.h); });
+}
+/* ============================================================
+   פס הגרירה (8.99.768) — ראו .chgrip ב-CSS.
+   ============================================================ */
+function splitKey_() { return 'df:split:' + (window.innerWidth > window.innerHeight ? 'l' : 'p'); }
+function splitApply_() {
+  var v = 0;
+  try { v = parseFloat(localStorage.getItem(splitKey_())) || 0; } catch (e) {}
+  var root = document.documentElement;
+  if (v > 0) { root.style.setProperty('--sg', (v * 100).toFixed(1) + '%'); root.classList.add('chsz'); }
+  else { root.style.removeProperty('--sg'); root.classList.remove('chsz'); }
+}
+function splitInit_() {
+  var g = $('chgrip'), main = document.querySelector('main');
+  if (!g || !main || g.__on) return;
+  g.__on = true;
+  splitApply_();
+  window.addEventListener('resize', splitApply_);
+  var on = false, last = 0, raf = 0;
+  function at(y) {
+    var r = main.getBoundingClientRect();
+    return Math.max(.2, Math.min(.8, (y - r.top) / r.height));
+  }
+  function move(e) {
+    if (!on) return;
+    e.preventDefault();
+    last = at(e.clientY);
+    document.documentElement.style.setProperty('--sg', (last * 100).toFixed(1) + '%');
+    document.documentElement.classList.add('chsz');
+    if (!raf) raf = requestAnimationFrame(function () { raf = 0; focus(); applyView(true); });
+  }
+  function end() {
+    if (!on) return;
+    on = false; g.classList.remove('drag');
+    try { localStorage.setItem(splitKey_(), last.toFixed(3)); } catch (e) {}
+    focus();
+  }
+  g.addEventListener('pointerdown', function (e) {
+    on = true; last = at(e.clientY); g.classList.add('drag');
+    try { g.setPointerCapture(e.pointerId); } catch (x) {}
+    e.preventDefault();
+  });
+  g.addEventListener('pointermove', move);
+  g.addEventListener('pointerup', end);
+  g.addEventListener('pointercancel', end);
 }
 function drawer(on) {
   document.body.classList.toggle('chav-on', on);
@@ -8923,6 +8986,7 @@ window.addEventListener('DOMContentLoaded', function () {
      נפתח לפני הכל. בכניסה הראשונה הוא ממתין ללחיצה כדי
      שייקרא באמת; אחר כך הוא מתפוגג לבד, ולחיצה מדלגת. */
   gateOpen();
+  splitInit_();
 
   /* סוגר בלבד. נשארים על הקטע האחרון, והפס כבר מציע את הדף הבא. */
   $('done-x').setAttribute('aria-label', UI.pickClose || '');
