@@ -19,6 +19,7 @@ a 33 =7 @zmznu
 a 36 =10 @zwyxx
 b 1 =5 @zknqn
 b 6 =1 @ztpzj
+b 6 =6 @zdfpp
 b 7 =6 @zxqpc
 b 10 =8 @zjmgw
 b 14 =2 @ztkbt
