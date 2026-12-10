@@ -1597,6 +1597,21 @@ nav button:disabled{opacity:.35}
   html .chgrip i{width:36px;height:4px}
   html .chb{padding-top:8px}
 }
+/* ---- טלפון לרוחב — בלי הפס הכחול (8.99.776, אחיאסף) ----
+   הכותרת הופכת למלבן קטן שמרחף בפינה הימנית העליונה: "יציאה" ושם הדף עם
+   ▾ (מעבר דפים, pickOpen) — וכל הגובה עובר לגמרא ולפירוש. פס ההתקדמות
+   נשאר כקו דק לאורך ראש המסך. */
+@media (orientation:landscape) and (max-height:500px){
+  html header{position:fixed;top:calc(env(safe-area-inset-top) + 6px);inset-inline-start:calc(env(safe-area-inset-right) + 8px);
+    z-index:12;padding:3px 4px 3px 10px;border-radius:12px;box-shadow:0 4px 14px rgba(11,37,80,.3);max-width:60vw}
+  html .hrow{padding:0;gap:8px}
+  html header .back{padding:3px 8px;font-size:.74rem;border-radius:8px}
+  html .ttl{flex:0 1 auto}
+  html .ttl h1{font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  html .lv-b{font-size:.72rem;padding:2px 9px}
+  html #count:empty{display:none}
+  html .prog{position:fixed;top:0;left:0;right:0;height:3px;z-index:13}
+}
 html.land2 nav button{min-height:36px}
 html.land2 nav button#prev{width:36px;min-width:36px}
 html.land2 nav button.p{min-height:36px}
