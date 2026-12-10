@@ -223,8 +223,18 @@ function persName(r) {
   var w = n.split(' ');
   return w.length < 2 ? n : w.slice(1).join(' ') + ' ' + w[0];
 }
-function fillName(t, r) { return String(t).replace(/\{שם\}/g, persName(r)).replace(/[ \t]+([,.!])/g, '$1').replace(/[ \t]{2,}/g, ' '); }
-function waUrl(p, r) { var t = fillName(msgText(), r); return 'https://wa.me/' + intl(p) + (t ? '?text=' + encodeURIComponent(t) : ''); }
+function fillName(t, r) { return String(t).replace(/\{שם\}/g, persName(r)).replace(/[ \t]+([,.!])/g, '$1').replace(/[ \t]{2,}/g, ' ').replace(/^[\s,.!]+/, '').trim(); }
+// כל שורה בנוסח היא נוסח אחר; מגרילים אחד, לא אותו פעמיים ברצף.
+var LASTV = -1;
+function pickMsg() {
+  var L = msgText().split('\n'), V = [], i;
+  for (i = 0; i < L.length; i++) if (L[i].replace(/\s/g, '')) V.push(L[i]);
+  if (V.length < 2) return V[0] || '';
+  do { i = Math.floor(Math.random() * V.length); } while (i === LASTV);
+  LASTV = i;
+  return V[i];
+}
+function waUrl(p, r) { var t = fillName(pickMsg(), r); return 'https://wa.me/' + intl(p) + (t ? '?text=' + encodeURIComponent(t) : ''); }
 function pdfBar() {
   var id = pdfId();
   if (!id) return '';
