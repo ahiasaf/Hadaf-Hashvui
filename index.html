@@ -2208,6 +2208,7 @@ footer{padding:24px 16px 32px;text-align:center;color:var(--ink-3);font-size:.75
 footer b{color:var(--ink-2);font-weight:800}
 footer a{color:var(--ink-2);font-weight:800}
 footer i{display:block;width:34px;height:1px;background:var(--rule);margin:0 auto 12px}
+.ft-vg{margin:0 auto 10px;max-width:22rem;font-weight:700;color:var(--ink-2);line-height:1.6}
 
 /* ---------- רשימת הנרשמים להתראות ----------
    הסימן אומר את המצב בלי לקרוא: ✓ מקבל, ✕ חסום, ! ניסה ולא
@@ -3142,6 +3143,7 @@ textarea.pmg-q{resize:vertical;line-height:1.5}
       <div id="t-foot-wrap"></div>
 
       <footer><i></i>
+        <div class="ft-vg" id="ft-vg" hidden></div>
         רשת ישיבות בני עקיבא · הדף השבועי · תשפ״ז<br>
         <a href="accessibility.html">הצהרת נגישות</a> · <a href="info.html#h-priv">מדיניות פרטיות</a> · <a href="info.html">פרטים</a>
       </footer>
@@ -3295,7 +3297,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.764';
+var APP_VERSION = '8.99.765';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -3600,6 +3602,9 @@ function homeRaf() {
 
 function renderHome() {
   tourLauncher();
+  /* תודה לוגשל בתחתית (8.99.765) — לתלמיד, להורה ולרכז. ריק — לא מוצג. */
+  var vg = document.getElementById('ft-vg');
+  if (vg) { vg.textContent = UI.vgThanks || ''; vg.hidden = !UI.vgThanks; }
   var w = contentFor(homeTrack), tr = w.tr, row = w.row, c = w.c;
   var wi = weekIndex();
   var when = wi < 0 ? 'נפתח בפרשת בראשית' : 'שבוע ' + (wi + 1) + ' מתוך ' + tr.cal.length;

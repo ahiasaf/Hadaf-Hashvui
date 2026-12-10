@@ -922,6 +922,23 @@ textarea.qz-in{min-height:60px;resize:vertical}
 .qz-opt.chosen{border-width:2px}
 .qz-opt.chosen::before{content:'\25CF';margin-inline-end:8px;color:var(--blue,#17468F)}
 .qz-opt.right.chosen::before{content:'\2713';color:#3B7D57}
+/* החידה מתחת לפירוש (8.99.765, qzBelowPaint_) — מסגרת משלה, כחולה, כדי
+   שלא תתבלבל בהעשרה (זהב) שאחריה. ריקה — לא תופסת מקום. */
+.qz-below{display:none}
+.qz-below.on{display:block;margin:22px 0 10px;padding:12px 14px 14px;border-radius:14px;
+  border:1.5px solid rgba(23,70,143,.3);background:rgba(23,70,143,.035)}
+.qz-below .qz-q{margin-top:4px}
+/* חלון "התחדשנו" (wnOpen_) — על הכרטיס הצף הקיים (.sheet/.card) */
+.wn .card{padding:26px 22px 20px;text-align:right;max-height:calc(100vh - 44px);overflow-y:auto}
+.wn h2{text-align:center}
+.wn .wn-lead{text-align:center;margin-bottom:16px}
+.wn-it{padding:12px 14px;border-radius:12px;background:var(--lt-sunk,#F4EEDF);margin-top:10px}
+.wn-it b{display:block;font-size:.98rem;color:var(--blue-d);margin-bottom:3px}
+.wn-it span{font-size:.88rem;font-weight:600;line-height:1.7;color:var(--ink-2)}
+.wn-btn{display:inline-grid;place-items:center;min-width:34px;height:28px;padding:0 7px;margin:0 3px;
+  vertical-align:middle;border:1px solid var(--rule);border-radius:8px;background:var(--surface);
+  font-weight:800;color:var(--blue-d);font-size:.95rem}
+.wn-vg{text-align:center;font-size:.86rem;font-weight:700;color:var(--ink-2);line-height:1.7}
 /* תוויות א׳–ד׳ וסימון התשובה שנבחרה (8.99.624). הבחירה נשארת גלויה גם
    כשהשאלה נעולה (אחרי השליחה) — הכפתור הנעול אינו דוהה, והאחרות דוהות
    מעט כדי שהבחירה תבלוט. */
@@ -1599,6 +1616,8 @@ html.land2 nav button.p{min-height:36px}
      והקישור עצמו חי גם מחוץ לשער — בתחתית פאנל החברותא. קישור
      שקיים רק שנייה וחצי אינו קישור רכישה, ואם אנחנו הוגנים
      איתם צריך שיהיה להם אחד שאפשר להשתמש בו כשבאמת רוצים. -->
+<!-- "התחדשנו" — פעם אחת בכל מכשיר (wnOpen_). -->
+<div class="sheet wn" id="wn"><div class="card" id="wn-c"></div></div>
 <div class="sheet gate" id="gate"><div class="card">
   <a id="g-logo" target="_blank" rel="noopener"><img id="g-logoimg" alt=""></a>
   <div class="gn" id="g-gem"></div>
@@ -2388,9 +2407,10 @@ function paintChav() {
       ? '<p>' + esc(st.c.text) + '</p>'
       : '<div class="none">לקטע הזה לא צורף ביאור.</div>';
   }
-  box.innerHTML = chavNoRefs(html);
+  box.innerHTML = chavNoRefs(html) + (qzIn_() ? QZB_HOLD : '');
   box.scrollTop = 0;
   tzdChavPaint_(box, st);
+  qzBelowPaint_();
 }
 
 /* ============================================================
@@ -2435,6 +2455,21 @@ function chavPick_(t) {
    סגירת החידה (X, או תשובה) חוזרת לאיזו לשונית שהייתה פתוחה קודם,
    ולא תמיד ל'chav' — ראו quizFabPaint/qAnswer. */
 var QUIZ_OPEN = false;
+/* **החידה מתחת לפירוש** (8.99.765, אחיאסף: "החידה היא לא עוד לשונית") —
+   בלי העיגול הצף ובלי לשונית: השאלה מופיעה בסוף הביאור/הפירוש לנוער של
+   הקטע שלה, לפני ההעשרה. מגיעים אליה רק אחרי שעוברים על הפירוש.
+   חשיפה מדורגת: בינתיים רק במכשיר הניהול (גם ב"המסך שלי כתלמיד");
+   QZ_IN_ALL = true — לכולם, ואיתו חלון "התחדשנו" (wnOpen_). */
+var QZ_IN_ALL = false;
+function qzIn_() { return QZ_IN_ALL || isAdminView() || asStuOn(); }
+/* המקום של החידה בתוך המגירה, וציורה בו. */
+var QZB_HOLD = '<div class="qz-below" id="qz-below"></div>';
+function qzBelowPaint_() {
+  var el = $('qz-below');
+  if (!el || !qzIn_()) return;
+  paintQuiz(el);
+  el.classList.toggle('on', !!el.innerHTML);
+}
 /* הקטע שבו ביקשו את הפירוש לנוער מכפתור של שאלה (או מהכתובת:
    `seg=<קטע>&yr=1`). -1 = אין בקשה. ראו paintChavArea, qYrGo_. */
 var YR_N = -1;
@@ -3386,7 +3421,7 @@ function slideHere_(idx) {
 function paintOwnRead_(n) {
   var box = $('chb'), pieces = ownPieces_(n), lead = ownLeadImg_();
   OWN_RD_PHONE = sidePhone();
-  if (!pieces.length) { box.innerHTML = lead + '<div class="none">טרם נכתב כאן פירוש.</div>'; box.scrollTop = 0; return; }
+  if (!pieces.length) { box.innerHTML = lead + '<div class="none">טרם נכתב כאן פירוש.</div>' + (qzIn_() ? QZB_HOLD : ''); box.scrollTop = 0; qzBelowPaint_(); return; }
   /* הפירוש עצמו — בלי כותרת. כל חלק אחר ("העשרה", "הקדמה"…) — במסגרת
      משלו עם התיוג ככותרת, כהמשך מתחת לפירוש. חלקים באותו תיוג ברצף
      (אחרי איחוד) — כהמשך אחד, באותה מסגרת. */
@@ -3397,6 +3432,7 @@ function paintOwnRead_(n) {
     var t = String(p.tag || '').trim(); return !t || t === 'פירוש';
   });
   var html = first ? lead : '', open = null, seen = false, placed = first;
+  var qz = qzIn_() ? QZB_HOLD : '';
   pieces.forEach(function (p) {
     var tag = String(p.tag || '').trim(), main = !tag || tag === 'פירוש';
     var key = main ? '' : tag;
@@ -3408,6 +3444,7 @@ function paintOwnRead_(n) {
     if (main) seen = true;
     if (open !== null && open !== key) { if (open) html += '</div>'; open = null; }
     if (open === null) {
+      if (key && seen && qz) { html += qz; qz = ''; }
       if (key) html += '<div class="own-box"><div class="own-plbl">' + esc(tag) + '</div>';
       open = key;
     }
@@ -3416,8 +3453,9 @@ function paintOwnRead_(n) {
   });
   if (open) html += '</div>';
   if (!placed) html += lead;
-  box.innerHTML = html;
+  box.innerHTML = html + qz;
   box.scrollTop = 0;
+  qzBelowPaint_();
 }
 /* לקטע יש איור מהמצגת (אותו שיוך שהתלמיד רואה בטלפון)? */
 function ownHasLead_() {
@@ -3525,7 +3563,7 @@ function paintOwnEdit_(n) {
     '<button class="own-add" onclick="ownPieceAdd(\'cont\')">' + esc(UI.ownAddCont || '') + '</button>' +
     (DECK ? '<button class="own-add" onclick="ownPieceAdd(\'pic\')">' + esc(UI.ownAddPic || '') + '</button>' : '') +
     '<button class="own-add rich" onclick="ownPieceAdd(\'rich\')">' + esc(UI.ownAddRich || '') + '</button>' +
-    '</div>' +
+    '</div>' + (qzIn_() ? QZB_HOLD : '') +
     /* פעולות על כל הדף — למטה, אחרי העריכה עצמה: לא צריכות
        לתפוס את המקום הראשון שרואים בכל פתיחה של המסך. */
     weHtml(FLAT[IDX]) +
@@ -3538,6 +3576,7 @@ function paintOwnEdit_(n) {
 
   box.innerHTML = html;
   box.scrollTop = 0;
+  qzBelowPaint_();
   if (OWN_RESTORED && !OWN_FAIL) OWN_NOTE = 'שוחזר מה שכתבת בקטע הזה ועוד לא נשמר לגיליון.';
   ownBar_();
   if (OWN_RESTORED) OWN_NOTE = '';
@@ -4263,7 +4302,7 @@ function paintChavArea() {
   else YR_N = -1;
   if (chavPref_() === 'own' && canOwn) CHAV_TAB = 'own';
   if (CHAV_TAB === 'own' && !canOwn) CHAV_TAB = 'chav';
-  if (QUIZ_OPEN && !canQuiz) QUIZ_OPEN = false;
+  if (QUIZ_OPEN && (!canQuiz || qzIn_())) QUIZ_OPEN = false;
   document.body.classList.toggle('quiz-on', !!QUIZ_OPEN);
   var cht = $('cht');
   if (cht) cht.innerHTML = chavTabHtml(st);
@@ -4286,7 +4325,7 @@ function paintChavArea() {
 function quizFabPaint() {
   var st = FLAT[IDX], fab = $('qfab');
   if (!fab) return;
-  var can = !!(st && (SIDE_ADM || qVisible_(st.n).length));
+  var can = !!(st && (SIDE_ADM || qVisible_(st.n).length)) && !qzIn_();
   fab.classList.toggle('on', can);
   document.body.classList.toggle('qfab-on', can);
   qfabPlace_();
@@ -5669,6 +5708,11 @@ function qGoFirst_(wantOpen) {
   (function land() {
     if (TURNING && tries++ < 60) { setTimeout(land, 50); return; }
     go(at);
+    if (qzIn_()) {
+      if (!document.body.classList.contains('chav-on')) drawer(true);
+      setTimeout(function () { var q = $('qz-below'); if (q && q.scrollIntoView) q.scrollIntoView({ block:'start' }); }, 80);
+      return;
+    }
     QUIZ_OPEN = true; QHINT_VIA = false;
     if (!document.body.classList.contains('chav-on')) drawer(true);
     else paintChavArea();
@@ -6566,13 +6610,13 @@ function qAOrd_(n, q) {
   return ord;
 }
 var QZ_SHOWN = '';
-function paintQuiz() {
-  var st = FLAT[IDX], box = $('chb');
-  $('chnum').textContent = '';
+function paintQuiz(into) {
+  var st = FLAT[IDX], box = into || $('chb');
+  if (!into) $('chnum').textContent = '';
   if (!st) { box.innerHTML = ''; return; }
   var n = st.n, list = qList_(n);
   if (!list.length) {
-    if (!SIDE_ADM) { box.innerHTML = ''; return; }
+    if (!SIDE_ADM || into) { box.innerHTML = ''; return; }
     /* העריכה רק בניהול (8.99.340). כאן — רק הפניה לשם. */
     box.innerHTML = '<div class="qz-res">' + esc(UI.qzAdmNone || '') + '</div>' +
       (QB_ID ? '' : '<button class="qz-opt" id="qz-adm">' + esc(UI.qzAdmGo || '') + ' ↗</button>');
@@ -6632,7 +6676,7 @@ function paintQuiz() {
       esc(UI.qzMove || '') + '</button>' : '');
   if ($('qz-mv')) $('qz-mv').onclick = function () {
     QB_ID = mv; QBS_MSG = ['', ''];
-    qbsPaint_(); paintChavArea();
+    qbsPaint_(); if (into) qzBelowPaint_(); else paintChavArea();
     toast(UI.qbPickSeg || '');
   };
   q.a.forEach(function (t, k) {
@@ -6641,7 +6685,7 @@ function paintQuiz() {
   /* **השאלה נפתחת מתחילתה** (8.99.354): פתיחת החידה או מעבר לשאלה אחרת
      מתחילים בראש השאלה — לא במקום הגלילה של הפירוש או של השאלה הקודמת. */
   var qk = n + '|' + qi;
-  if (QZ_SHOWN !== qk) { QZ_SHOWN = qk; box.scrollTop = 0; }
+  if (!into && QZ_SHOWN !== qk) { QZ_SHOWN = qk; box.scrollTop = 0; }
   var ed = $('qz-edit');
   if (ed) ed.onclick = function () { qEditOpen_(n); };
   if ($('qz-yr')) $('qz-yr').onclick = function () { qYrGo_(n); };
@@ -6691,11 +6735,13 @@ function qAnswer(n, q, k) {
   /* יש עוד שאלה בקטע (אחרי איחוד) — היא הבאה, והחידה נשארת פתוחה */
   var ord = qOrd_(n, qList_(n).length), pos = ord.indexOf(Q_AT.i);
   if (Q_AT.n === n && pos >= 0 && pos + 1 < ord.length) {
-    Q_AT.i = ord[pos + 1]; paintChavArea(); return;
+    Q_AT.i = ord[pos + 1];
+    if (qzIn_()) qzBelowPaint_(); else paintChavArea();
+    return;
   }
   Q_AT = { n: n, i: ord[0] || 0 };
   QUIZ_OPEN = false;
-  paintChavArea();
+  if (qzIn_()) qzBelowPaint_(); else paintChavArea();
 }
 function qSend(n, k, right) {
   if (!API) return;
@@ -7947,6 +7993,35 @@ function gateOpen() {
 }
 
 /* ============================================================
+   "התחדשנו" (8.99.765) — חלון אחד, פעם אחת בכל מכשיר: העיצוב החדש,
+   הפיסוק (עם ציור הכפתור), החידה מתחת לפירוש, ותודה לוגשל.
+   רק בדף מטקסט (שם יש פיסוק) ורק כשהחידה מתחת לפירוש פעילה
+   במכשיר (qzIn_). `wn=1` בכתובת — מציג שוב (לבדיקה).
+   ============================================================ */
+var WN_KEY = 'df:wn1';
+function wnOpen_() {
+  if (quiet() || !qzIn_() || !TzOn(S.mas, S.daf)) return;
+  var g = $('wn'), c = $('wn-c'); if (!g || !c) return;
+  var force = /[?&]wn=1(&|$)/.test(location.search), seen = false;
+  try { seen = localStorage.getItem(WN_KEY) === '1'; } catch (e) {}
+  if (seen && !force) return;
+  var btn = '<span class="wn-btn" aria-hidden="true">,"</span>';
+  var pis = esc(UI.wnPisB || '').split('{btn}').join(btn);
+  c.innerHTML = '<h2>' + esc(UI.wnT || '') + '</h2>' +
+    (UI.wnLead ? '<p class="wn-lead">' + esc(UI.wnLead) + '</p>' : '') +
+    '<div class="wn-it"><b>' + esc(UI.wnPisH || '') + '</b><span>' + pis + '</span></div>' +
+    '<div class="wn-it"><b>' + esc(UI.wnQzH || '') + '</b><span>' + esc(UI.wnQzB || '') + '</span></div>' +
+    (UI.vgThanks ? '<i class="grule"></i><div class="wn-vg">' + esc(UI.vgThanks) + '</div>' : '') +
+    '<button class="btn p" id="wn-go">' + esc(UI.wnGo || '') + '</button>';
+  g.className = 'sheet wn on';
+  $('wn-go').onclick = function () {
+    g.className = 'sheet wn on fade';
+    setTimeout(function () { g.className = 'sheet wn'; }, 460);
+  };
+  try { localStorage.setItem(WN_KEY, '1'); } catch (e) {}
+}
+
+/* ============================================================
    הרכבה.
    ============================================================ */
 /* מקור אחד — ראו learned.js. */
@@ -8513,6 +8588,8 @@ function boot2_() {
     return;
   }
 
+  /* "התחדשנו" — רק בדף שנפתח (לא מעל מסך הנעילה). */
+  wnOpen_();
   /* לא חוסם שום דבר — רק כשהיא מוכנה, אם הדף כבר מצויר, מציירים
      שוב כדי שהלשונית השנייה תופיע למי שצריך לראות אותה. */
   loadOwnMap().then(function () { if (FLAT.length) paintChavArea(); });
@@ -8530,7 +8607,7 @@ function boot2_() {
   });
   /* ומאגר "שאלות לשיבוץ" — רק לרכז, לעורך השאלה. */
   if (SIDE_ADM) {
-    loadQBank_().then(function () { if (FLAT.length && QUIZ_OPEN) paintChavArea(); });
+    loadQBank_().then(function () { if (FLAT.length && QUIZ_OPEN) paintChavArea(); else if (FLAT.length) qzBelowPaint_(); });
     if (QB_ID) setTimeout(function () { toast(UI.qbPickSeg || ''); }, 1200);
   }
 

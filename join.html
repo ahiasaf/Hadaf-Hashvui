@@ -1264,6 +1264,7 @@ body.wz input[type=text],body.wz input[type=tel],body.wz select{
 footer{text-align:center;color:var(--ink-3);font-size:.78rem;font-weight:700;
   margin-top:26px;line-height:1.9}
 footer a{color:var(--ink-2);font-weight:800}
+.foot-vg{margin:0 auto 10px;max-width:22rem;color:var(--ink-2);line-height:1.6}
 .intro{position:fixed;inset:0;z-index:90;background:var(--paper,#F6F1E6);
   display:flex;flex-direction:column;opacity:1;transition:opacity .45s ease}
 .intro.out{opacity:0;pointer-events:none}
@@ -1967,7 +1968,7 @@ body.prjon.prjhg{zoom:1}
   </div>
 </div>
 
-<div class="wrap"><footer><span id="foot-t">רשת ישיבות בני עקיבא · הדף השבועי · תשפ״ז</span><br>
+<div class="wrap"><footer><div class="foot-vg" id="foot-vg" hidden></div><span id="foot-t">רשת ישיבות בני עקיבא · הדף השבועי · תשפ״ז</span><br>
   <a href="accessibility.html">הצהרת נגישות</a><span class="foot-info"> · <a href="info.html">פרטים</a></span></footer></div>
 
 <div id="deck">
@@ -2207,6 +2208,13 @@ function csv(text) {
 function applyTxtLayers() {
   TX.layer(get('txtCache', {}) || {}, TX.draft());
   interText();
+  footVg_();
+}
+/* תודה לוגשל בתחתית (8.99.765) — אותו נוסח כמו בעמוד הראשי ובחלון "התחדשנו". */
+function footVg_() {
+  var el = $('foot-vg'); if (!el) return;
+  el.textContent = UI.vgThanks || '';
+  el.hidden = !UI.vgThanks;
 }
 applyTxtLayers();
 
