@@ -1201,6 +1201,30 @@ a.lockbtn{display:inline-block;text-decoration:none}
     grid-template-columns:minmax(0,1fr) minmax(0,36%)}
 }
 
+/* ---------- טלפון לרוחב — הגמרא למעלה לכל הרוחב, הפירוש מתחתיה (8.99.766) ----------
+   אחיאסף, 10.12 (בחר מבין שלושה צילומים): בעמודה בצד הגמרא קיבלה רק כחצי
+   מהרוחב, והשורות הרחבות כמעט לא גדלו. כאן הגמרא ברוחב המסך כולו — הכתב
+   גדל בערך פי 1.5 מאשר לאורך — והפירוש מתחתיה, ברוחב מלא, נגלל. הכותרת
+   והסרגל הדקים של `land2` — לכולם. דורס את שני הכללים שלמעלה. */
+@media (orientation:landscape) and (max-height:500px) and (max-width:960px){
+  header{padding:calc(env(safe-area-inset-top) + 4px) 14px 0}
+  .hrow{padding-bottom:4px;gap:10px}
+  header .back{padding:3px 9px;font-size:.76rem}
+  .ttl h1{font-size:.9rem}
+  .ttl span{display:none}
+  .prog{height:3px}
+  nav{padding:5px 12px calc(env(safe-area-inset-bottom) + 5px)}
+  nav button{padding:6px 13px}
+  nav button.p{padding:6px 18px}
+  body.chav-on main,body.side-on main,
+  body.side-adm.side-on main,body.side-adm.kb-open.chav-on main,
+  html.land2 body.chav-on main,html.land2 body.side-on main,
+  html.land2 body.side-adm.side-on main,html.land2 body.side-adm.kb-open.chav-on main{
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:minmax(0,44%) minmax(0,1fr)}
+  .chav,#side{grid-row:2;grid-column:1;border-inline-start:0;border-top:1px solid var(--rule)}
+}
+
 /* ---------- הדף במסך מחשב נראה חיוור יותר מאשר בטלפון ----------
    וזה נכון, ולא אשליה. מדדנו: אותו קטע דף מצויר בטלפון על 1170
    פיקסלים אמיתיים ובמסך מחשב על 580 — מסך טלפון צפוף פי שלושה.
@@ -2460,7 +2484,7 @@ var QUIZ_OPEN = false;
    הקטע שלה, לפני ההעשרה. מגיעים אליה רק אחרי שעוברים על הפירוש.
    חשיפה מדורגת: בינתיים רק במכשיר הניהול (גם ב"המסך שלי כתלמיד");
    QZ_IN_ALL = true — לכולם, ואיתו חלון "התחדשנו" (wnOpen_). */
-var QZ_IN_ALL = false;
+var QZ_IN_ALL = true;   /* לכולם — 8.99.766 (אחיאסף, 10.12) */
 function qzIn_() { return QZ_IN_ALL || isAdminView() || asStuOn(); }
 /* המקום של החידה בתוך המגירה, וציורה בו. */
 var QZB_HOLD = '<div class="qz-below" id="qz-below"></div>';
