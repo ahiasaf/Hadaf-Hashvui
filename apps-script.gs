@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 356;
+var SCRIPT_VERSION = 357;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -8815,7 +8815,153 @@ function clockTick() {
   /* מבצע חנוכה (8.99.673) — עד חצי שעה אחרי המועד, אם הטריגר החד-פעמי לא רץ. */
   try { hnkDue_(); } catch (he) {}
   backupDaily_();
-  clockFire_('CLOCK_LAST');
+  var fp = clockFp_();
+  if (clockNeed_(fp)) {
+    var rec = clockFire_('CLOCK_LAST');
+    if (rec.code === 204 && fp.indexOf('?') < 0) {
+      try { PropertiesService.getScriptProperties().setProperty('CLOCK_FP', fp); } catch (pe) {}
+    }
+  } else clockSkip_();
+}
+
+/* ============================================================
+   להעיר את GitHub רק כשיש מה לשלוח (סקריפט 357).
+   ============================================================
+   כל הצתה היא הרצה ב-GitHub, וכל הרצה נספרת כדקה — גם כשאין
+   בה כלום. רוב חצאי השעה אין אף ר"ם שקבע לעצמו עדכון, אין
+   תזכורת של הרכז, ואין לימוד משותף חדש. אז שואלים כאן קודם.
+
+   ההרצה שם מטפלת בשלושה דברים, ולכן שלוש שאלות:
+     · ר"ם שקבע עדכון לאחת מהמשבצות של השעה האחרונה ("מועד"
+       ב"התראות", אותו פירוש של digest-send.js).
+     · תזכורת של הרכז להיום, באחת מהמשבצות האלה ("תזכורות").
+     · משהו זז בלימוד המשותף: שורה חדשה ב"זוגות", או מישהו
+       שנרשם או התקין ("לומדים", "התראות") — ואז הודעה שחיכתה
+       לצד השני יכולה לצאת.
+
+   **בספק — מעירים.** קריאה שנכשלה, עמודה שלא נמצאה, הצתה
+   קודמת שלא התקבלה: כל אלה מעירים את GitHub כמו קודם. הרצה
+   מיותרת עולה דקה; הרצה שלא קרתה היא הודעה שלא יצאה.
+
+   שעה ולא חצי שעה: הטריגר של גוגל רץ בתוך החלון ולא בדקה,
+   ושתי הצתות יכולות לדלג על משבצת שביניהן. השולחים משלימים
+   אחורה ו"נשלחו" מונע כפילות, ולכן מספיק לשאול על שלוש
+   המשבצות האחרונות.
+
+   והקרון של GitHub עצמו נשאר: כמה פעמים ביממה הוא רץ בלי
+   לשאול, ומשלים מה שנכשל ומחכה לניסיון חוזר.
+   ============================================================ */
+function clockNeed_(fp) {
+  try {
+    var last = clockLast_();
+    if (!last || last.err || last.code !== 204) return true;
+
+    var tz = 'Asia/Jerusalem', at = new Date();
+    var date = Utilities.formatDate(at, tz, 'yyyy-MM-dd');
+    var slots = [], i;
+    for (i = 0; i < 3; i++) {
+      var d = new Date(at.getTime() - i * 30 * 60000);
+      /* משבצת של אתמול (אחרי חצות) — השולחים לא משלימים אותה. */
+      if (Utilities.formatDate(d, tz, 'yyyy-MM-dd') !== date) continue;
+      var mm = parseInt(Utilities.formatDate(d, tz, 'mm'), 10);
+      var u = parseInt(Utilities.formatDate(d, tz, 'u'), 10);
+      if (!(u >= 1 && u <= 7)) return true;
+      slots.push({ day: u % 7,
+                   t: Utilities.formatDate(d, tz, 'HH') + (mm < 30 ? ':00' : ':30') });
+    }
+
+    /* הלימוד המשותף — משהו זז מאז ההצתה האחרונה. */
+    if (fp.indexOf('?') >= 0 || fp !== prop_('CLOCK_FP', '')) return true;
+
+    /* עדכון לר"ם. */
+    var w = clockCols_('התראות', ['מנוי', 'תפקיד', 'מועד']);
+    if (!w) return true;
+    for (i = 0; i < w.length; i++) {
+      var role = w[i][1];
+      if (!w[i][0] || !w[i][2] || !role || role === 'תלמיד' || role === 'הורה' || role === 'אב') continue;
+      if (clockWants_(w[i][2], slots)) return true;
+    }
+
+    /* תזכורת של הרכז. */
+    var r = clockCols_('תזכורות', ['תאריך', 'שעה']);
+    if (!r) return true;
+    for (i = 0; i < r.length; i++) {
+      if (r[i][0] !== date) continue;
+      var m = /^(\d{1,2}):(\d{2})$/.exec(r[i][1]);
+      if (!m) continue;
+      var h = parseInt(m[1], 10), t = (h < 10 ? '0' : '') + h + (parseInt(m[2], 10) < 30 ? ':00' : ':30');
+      for (var j = 0; j < slots.length; j++) if (slots[j].t === t) return true;
+    }
+    return false;
+  } catch (e) { return true; }
+}
+
+/* טביעת הלימוד המשותף: מספר השורות בשלוש הלשוניות שמהן
+   pair-send.js מחליט אם הודעה יכולה לצאת. */
+function clockFp_() {
+  return [clockRows_('זוגות'), clockRows_('לומדים'), clockRows_('התראות')].join('|');
+}
+
+/* מספר השורות בלשונית, בלי ליצור אותה. '?' — לא נקרא. */
+function clockRows_(tab) {
+  try {
+    var id = privId_(tab);
+    var ss = id ? SpreadsheetApp.openById(String(id)) : SpreadsheetApp.getActiveSpreadsheet();
+    var sh = ss.getSheetByName(tab);
+    return sh ? sh.getLastRow() : 0;
+  } catch (e) { return '?'; }
+}
+
+/* העמודות המבוקשות, כפי שהן מוצגות (כמו בקריאה של השולחים).
+   null — לא נקרא, או שעמודה חסרה. לשונית שאינה קיימת — []. */
+function clockCols_(tab, names) {
+  var id = privId_(tab);
+  var ss = id ? SpreadsheetApp.openById(String(id)) : SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName(tab);
+  if (!sh) return [];
+  var n = sh.getLastRow();
+  if (n < 2) return [];
+  var head = sh.getRange(1, 1, 1, sh.getLastColumn()).getDisplayValues()[0];
+  var cols = [], i, k;
+  for (i = 0; i < names.length; i++) {
+    for (k = 0; k < head.length; k++) if (String(head[k]).trim() === names[i]) break;
+    if (k >= head.length) return null;
+    cols.push(sh.getRange(2, k + 1, n - 1, 1).getDisplayValues());
+  }
+  var out = [];
+  for (i = 0; i < n - 1; i++) {
+    var row = [];
+    for (k = 0; k < cols.length; k++) row.push(String(cols[k][i][0]).trim());
+    out.push(row);
+  }
+  return out;
+}
+
+/* אותו פירוש של "מועד" כמו ב-digest-send.js (parseWhen). */
+function clockWants_(raw, slots) {
+  var OLD = { fri: '5@09:00', day: '012345@07:00', sat: '6@21:00', off: '' };
+  if (OLD.hasOwnProperty(raw)) raw = OLD[raw];
+  var parts = String(raw).split(';');
+  for (var i = 0; i < parts.length; i++) {
+    var m = /^([0-6]{1,7})@([0-2]?\d:[0-5]\d)$/.exec(parts[i].trim());
+    if (!m) continue;
+    var t = m[2].length === 4 ? '0' + m[2] : m[2];
+    for (var j = 0; j < slots.length; j++) {
+      if (slots[j].t === t && m[1].indexOf(String(slots[j].day)) >= 0) return true;
+    }
+  }
+  return false;
+}
+
+/* הצתה שלא נשלחה, כי לא היה מה לשלוח. השעה מתעדכנת והתשובה
+   האחרונה של GitHub נשמרת — כך מסך הניהול ממשיך לראות שהשעון
+   חי, ושעון שנתקע עדיין נראה. */
+function clockSkip_() {
+  try {
+    var last = clockLast_() || {};
+    last.at = new Date().toISOString();
+    PropertiesService.getScriptProperties().setProperty('CLOCK_LAST', JSON.stringify(last));
+  } catch (e) {}
 }
 
 /* ============================================================
