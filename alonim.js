@@ -78,21 +78,143 @@
     };
     return one(0, 0);
   }
-  /* הורדה: base64 → Blob → שמירה בשם העלון. מחזיר הבטחה; כשל — throw. */
-  function get(id, extra, devO) {
+  /* הקובץ מהשרת: base64 → בתים. מחזיר { name, buf }; כשל — throw. */
+  function fetchPdf(id, extra, devO) {
     var d = devO || dev();
     return parts('alon=get&id=' + encodeURIComponent(id) + '&dev=' + encodeURIComponent(d) + (extra || ''))
       .then(function (r) {
         if (!r || !r.data) throw new Error('no data');
         var bin = atob(r.data), buf = new Uint8Array(bin.length);
         for (var i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
-        var blob = new Blob([buf], { type: 'application/pdf' });
-        var url = URL.createObjectURL(blob), a = document.createElement('a');
-        a.href = url; a.download = r.name || 'alon.pdf'; a.rel = 'noopener';
-        document.body.appendChild(a); a.click();
-        setTimeout(function () { URL.revokeObjectURL(url); if (a.parentNode) a.parentNode.removeChild(a); }, 60000);
+        return { name: r.name || 'alon.pdf', buf: buf };
+      });
+  }
+  /* שמירה בשם העלון (שם באנגלית — ראו features.md, 3.11). */
+  function save(f) {
+    var blob = new Blob([f.buf], { type: 'application/pdf' });
+    var url = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = url; a.download = f.name; a.rel = 'noopener';
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); if (a.parentNode) a.parentNode.removeChild(a); }, 60000);
+  }
+  /* הורדה ישירה. מחזיר הבטחה; כשל — throw. */
+  function get(id, extra, devO) {
+    return fetchPdf(id, extra, devO).then(function (f) { save(f); return true; });
+  }
+
+  /* ---- צפייה לפני הורדה (8.99.785) ----
+     אחיאסף (10.12): "בן אדם רוצה קודם כל לצפות, אחרי זה להוריד".
+     לחיצה על עלון פותחת אותו על מסך מלא, והעמודים נגללים; למעלה — "סגירה"
+     ו"הורדת PDF". הציור ב-pdf.js שכבר בריפו (vendor/pdfjs), נטען רק כשפותחים
+     עלון — כמו dkPdfLib ב-index.html: התגית נוצרת ב-DOM, כי import בקוד העמוד
+     שובר את הניתוח בדפדפן ישן. דפדפן שלא מצליח לטעון אותו — הקובץ יורד כמו קודם. */
+  function pdfLib() {
+    if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+    return new Promise(function (ok, fail) {
+      var sc = document.createElement('script');
+      if (!('noModule' in sc)) { fail(new Error('no module')); return; }
+      sc.type = 'module';
+      sc.textContent =
+        "import * as p from './vendor/pdfjs/pdf.min.mjs';" +
+        "p.GlobalWorkerOptions.workerSrc='./vendor/pdfjs/pdf.worker.min.mjs';" +
+        "window.pdfjsLib=p;window.dispatchEvent(new Event('pdfjs-ready'));";
+      var t = setTimeout(function () { fail(new Error('timeout')); }, 15000);
+      window.addEventListener('pdfjs-ready', function () { clearTimeout(t); ok(window.pdfjsLib); }, { once: true });
+      sc.onerror = function () { clearTimeout(t); fail(new Error('load')); };
+      document.head.appendChild(sc);
+    });
+  }
+  var VW = null;
+  function vStyle() {
+    if (document.getElementById('aldlv-css')) return;
+    var s = document.createElement('style');
+    s.id = 'aldlv-css';
+    s.textContent =
+      '.aldlv{position:fixed;inset:0;z-index:2147483000;background:#3a3f47;display:flex;flex-direction:column;direction:rtl}' +
+      '.aldlv-bar{flex:none;display:flex;align-items:center;gap:8px;padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top,0px));background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.18)}' +
+      '.aldlv-bar b{flex:1;min-width:0;font-size:.95rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#1d2433}' +
+      '.aldlv-bar button{flex:none;font:inherit;font-weight:800;font-size:.9rem;border-radius:10px;padding:9px 14px;cursor:pointer}' +
+      '.aldlv-x{background:#fff;color:#1d2433;border:1.5px solid #c9ced8}' +
+      '.aldlv-dl{background:#1d5fd1;color:#fff;border:1.5px solid #1d5fd1}' +
+      '.aldlv-dl[disabled]{opacity:.45;cursor:default}' +
+      '.aldlv-pg{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:12px 10px calc(16px + env(safe-area-inset-bottom,0px))}' +
+      '.aldlv-pg canvas{display:block;width:100%;max-width:900px;height:auto;margin:0 auto 12px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.3)}' +
+      '.aldlv-msg{color:#fff;text-align:center;font-weight:700;padding:40px 16px}';
+    document.head.appendChild(s);
+  }
+  function vClose(pop) {
+    if (!VW) return;
+    var v = VW;
+    VW = null;
+    v.dead = 1;
+    if (v.el.parentNode) v.el.parentNode.removeChild(v.el);
+    document.documentElement.style.overflow = v.ov;
+    if (v.doc) { try { v.doc.destroy(); } catch (e) {} }
+    if (!pop && v.hist && history.state && history.state.aldlv) history.back();
+  }
+  window.addEventListener('popstate', function () { if (VW) vClose(true); });
+  document.addEventListener('keydown', function (e) {
+    if (VW && (e.key === 'Escape' || e.key === 'Esc')) vClose();
+  });
+  /* פותח את העלון לצפייה. title — השם שמוצג למעלה. מחזיר הבטחה:
+     נפתר כשהעלון מוצג (או ירד, בדפדפן שלא יודע להציג); כשל — throw והחלון נסגר. */
+  function view(id, title, extra, devO) {
+    var U = window.UI || {};
+    vClose();
+    vStyle();
+    var el = document.createElement('div');
+    el.className = 'aldlv';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    el.innerHTML = '<div class="aldlv-bar"><button type="button" class="aldlv-x">' + esc(U.aldlClose) + '</button>' +
+      '<b>' + esc(title || '') + '</b>' +
+      '<button type="button" class="aldlv-dl" disabled>' + esc(U.aldlDl) + '</button></div>' +
+      '<div class="aldlv-pg"><div class="aldlv-msg">' + esc(U.aldlLoad) + '</div></div>';
+    var v = { el: el, ov: document.documentElement.style.overflow, hist: 0, f: null, doc: null };
+    VW = v;
+    document.body.appendChild(el);
+    document.documentElement.style.overflow = 'hidden';
+    try { history.pushState({ aldlv: 1 }, ''); v.hist = 1; } catch (e) {}
+    var pg = el.querySelector('.aldlv-pg'), dl = el.querySelector('.aldlv-dl');
+    el.querySelector('.aldlv-x').onclick = function () { vClose(); };
+    dl.onclick = function () { if (v.f) save(v.f); };
+    var lib = pdfLib();
+    lib['catch'](function () {});
+    return fetchPdf(id, extra, devO).then(function (f) {
+      if (v.dead) return true;
+      v.f = f; dl.disabled = false;
+      return lib.then(function (L) {
+        return L.getDocument({ data: f.buf.slice(0) }).promise;
+      }).then(function (doc) {
+        if (v.dead) { try { doc.destroy(); } catch (e) {} return true; }
+        v.doc = doc;
+        pg.innerHTML = '';
+        var dpr = Math.min(window.devicePixelRatio || 1, 2);
+        var w = Math.min(pg.clientWidth - 20, 900) || 360;
+        var one = function (n) {
+          if (v.dead || n > doc.numPages) return null;
+          return doc.getPage(n).then(function (p) {
+            if (v.dead) return null;
+            var vp0 = p.getViewport({ scale: 1 });
+            var vp = p.getViewport({ scale: (w * dpr) / vp0.width });
+            var c = document.createElement('canvas');
+            c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
+            pg.appendChild(c);
+            return p.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+          }).then(function () { return one(n + 1); });
+        };
+        return one(1).then(function () { return true; });
+      })['catch'](function () {
+        /* אין תצוגה בדפדפן הזה — יורד כמו קודם. */
+        if (v.dead) return true;
+        vClose();
+        save(f);
         return true;
       });
+    }, function (er) {
+      vClose();
+      throw er;
+    });
   }
   /* יום שישי לפי תאריך המכשיר, בשעון ישראל. */
   function friday() {
@@ -237,7 +359,7 @@
      הכרטיס הגדול — להורה תמיד, לתלמיד מחמישי עד צאת השבת כשיש עלון של השבוע
      (8.99.746, bigNow); אחרת — שורה קבועה באותו מקום, שמובילה לאותו מאגר
      (8.99.626 — "מקום ברור וקבוע בדף הראשי"). */
-  /* 8.99.749: רק "עלון לשבת" בכרטיס. הכרטיס הגדול מציג את העדכני (לחיצה — הורדה),
+  /* 8.99.749: רק "עלון לשבת" בכרטיס. הכרטיס הגדול מציג את העדכני (לחיצה — צפייה, מ-8.99.785),
      ו"כל העלונים" — למאגר. */
   var CARD_BUSY = 0;
   function card(el) {
@@ -257,15 +379,15 @@
       el.innerHTML = '<div class="aldl-card v2">' +
         '<button type="button" class="aldl-go" data-id="' + esc(nw.id) + '">' +
         ART + '<span class="aldl-tx"><b>' + esc(U.aldlCardH) + '</b><small>' + esc(nameOf(nw)) + '</small></span>' +
-        '<i aria-hidden="true">↓</i></button>' +
+        '<i aria-hidden="true">‹</i></button>' +
         '<a class="aldl-all" href="' + pageUrl() + '">' + esc(U.aldlAllLink) + ' ‹</a></div>';
       var go = el.querySelector('.aldl-go');
+      /* 8.99.785: לחיצה פותחת לצפייה; ההורדה — מתוך החלון. */
       if (go) go.onclick = function () {
         if (CARD_BUSY) return;
         var sm = go.querySelector('small');
-        CARD_BUSY = 1; if (sm) sm.textContent = U.aldlDling;
-        get(nw.id).then(function () { if (sm) sm.textContent = nameOf(nw); },
-          function () { if (sm) sm.textContent = U.aldlDlFail; })
+        CARD_BUSY = 1; if (sm) sm.textContent = nameOf(nw);
+        view(nw.id, nameOf(nw)).then(null, function () { if (sm) sm.textContent = U.aldlDlFail; })
           .then(function () { CARD_BUSY = 0; });
       };
     };
@@ -275,7 +397,7 @@
     if (c && c.at && Date.now() - c.at < 600000) return;
     list().then(paint);
   }
-  window.ALDL = { api: api, dev: dev, list: list, get: get, friday: friday, card: card, cached: cached,
+  window.ALDL = { api: api, dev: dev, list: list, get: get, view: view, friday: friday, card: card, cached: cached,
                   weekendWin: weekendWin, weekAlon: weekAlon, sunsetMs: sunsetMs,
                   call: call, esc: esc, DOC: DOC, ART: ART, dafN: dafN,
                   tyOf: tyOf, tyName: tyName, byType: byType, nameOf: nameOf, newest: newest, groups: groups, tp: tp };

@@ -3297,7 +3297,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.784';
+var APP_VERSION = '8.99.785';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -5872,6 +5872,7 @@ function aldlFabSync(dev) {
     var nw = rows ? ALDL.newest(ALDL.byType(rows, 'שבת')) : null;
     x.hidden = !nw;
     x.setAttribute('data-id', nw ? nw.id : '');
+    x.setAttribute('data-name', nw ? ALDL.nameOf(nw) : '');
   };
   show(ALDL.cached());
   ALDL.list('', ALDL_FAB_DEV).then(show);
@@ -5881,11 +5882,12 @@ function aldlFabGo() {
   if (!b || b.getAttribute('data-busy')) return;
   var id = b.getAttribute('data-id');
   if (!id) return;
-  b.setAttribute('data-busy', '1'); b.textContent = UI.aldlDling;
-  ALDL.get(id, '', ALDL_FAB_DEV).then(function () {}, function () { SayMsg(UI.aldlDlFail); })
+  /* 8.99.785: נפתח לצפייה; ההורדה — מתוך החלון. */
+  b.setAttribute('data-busy', '1');
+  ALDL.view(id, b.getAttribute('data-name') || '', '', ALDL_FAB_DEV).then(function () {}, function () { SayMsg(UI.aldlDlFail); })
     .then(function () {
       var x = document.getElementById('aldl-fab');
-      if (x) { x.removeAttribute('data-busy'); x.textContent = UI.aldlFab; }
+      if (x) x.removeAttribute('data-busy');
     });
 }
 (function () {
