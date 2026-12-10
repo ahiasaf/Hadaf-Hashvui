@@ -255,6 +255,23 @@ serve().then(function (srv) {
           var f = finRows(WS[1]), s = srvOk(WS[1]);
           ok(f.length >= 2 && f[f.length - 1]['נספר'] === 'כן', 'ה: שורה חדשה "נספר: כן" (' + f.length + ' שורות סיום)');
           ok(s && s.ok, 'ה: עכשיו השרת סופר');
+          /* כמו דף שנלמד לפני העלייה: אין מדידת קטעים ואין הכרעה שמורה במכשיר. */
+          return ctx.newPage().then(function (p) {
+            return p.goto(base + '/data.js').then(function () {
+              return p.evaluate(function () {
+                for (var i = localStorage.length - 1; i >= 0; i--) { var k = localStorage.key(i); if (/^df:sg:/.test(k)) localStorage.removeItem(k); }
+                localStorage.removeItem('df:sg-sent');
+              });
+            }).then(function () { return p.close(); });
+          }).then(function () { return read(ctx, base, WS[0], function () { return true; }); });
+        })
+        .then(function (r) {
+          console.log('\n— ז. חזרה מהירה על דף של א׳ (שכבר נלמד כראוי)');
+          ok(r.last === '', 'ז: אין "עברת מהר" במכשיר ("' + r.last + '")');
+          ok((r.sheet ? r.sg : r.toast) === (r.sheet ? '' : C.JOIN.markedOk), 'ז: מסך רגיל');
+          ok(!r.errs.length, 'ז: בלי שגיאות');
+          var s = srvOk(WS[0]);
+          ok(s && s.ok, 'ז: השרת עדיין סופר את הדף (' + JSON.stringify(s) + ')');
           /* ו. הכלל הישן — מכשיר בלי הכרעה. */
           var tm = {};
           W.ctx.rafTmAdd_(tm, 'a', 'D1', '3', true, '', Date.now());
@@ -267,14 +284,20 @@ serve().then(function (srv) {
           W.ctx.rafTmAdd_(tm, 'f', 'D1', '1', true, 'כן', Date.now());
           W.ctx.rafTmAdd_(tm, 'f', 'D1', '2', true, 'לא', Date.now());
           W.ctx.rafTmAdd_(tm, 'g', 'D1', '20', true, 'לא', W.ctx.SEG_FROM_ - 1000);
+          W.ctx.rafTmAdd_(tm, 'h', 'D1', '15', true, '', W.ctx.SEG_FROM_ - 1000);
+          W.ctx.rafTmAdd_(tm, 'h', 'D1', '16', true, 'לא', Date.now());
+          W.ctx.rafTmAdd_(tm, 'i', 'D1', '4', true, '', W.ctx.SEG_FROM_ - 1000);
+          W.ctx.rafTmAdd_(tm, 'i', 'D1', '5', true, 'לא', Date.now());
           console.log('\n— ו. השרת: הכלל הישן ומכשירים');
           ok(!W.ctx.rafTmOk_(tm.a), 'ו: בלי הכרעה, 3 דק׳ — לא (כמו קודם)');
           ok(W.ctx.rafTmOk_(tm.b), 'ו: בלי הכרעה, 12 דק׳ — כן (כמו קודם)');
           ok(W.ctx.rafTmOk_(tm.c), 'ו: "לא" במכשיר אחד, ומכשיר ישן עם 12 דק׳ — כן');
           ok(!W.ctx.rafTmOk_(tm.d), 'ו: "לא" עם 20 דק׳ — לא (ההכרעה גוברת)');
           ok(W.ctx.rafTmOk_(tm.e), 'ו: "כן" במכשיר אחד ו"לא" באחר — כן');
-          ok(!W.ctx.rafTmOk_(tm.f), 'ו: אותו מכשיר, "כן" ואחריו "לא" — האחרונה קובעת');
+          ok(W.ctx.rafTmOk_(tm.f), 'ו: אותו מכשיר, "כן" ואחריו "לא" (חזרה מהירה) — נשאר כן');
           ok(W.ctx.rafTmOk_(tm.g), 'ו: שורה מלפני יום העלייה — ההכרעה אינה נקראת');
+          ok(W.ctx.rafTmOk_(tm.h), 'ו: נלמד לפני העלייה (15 דק׳), ואחריו "לא" — נשאר כן');
+          ok(!W.ctx.rafTmOk_(tm.i), 'ו: נלמד לפני העלייה (4 דק׳), ואחריו "לא" — לא, כמו קודם');
         });
     }).then(function () { return b.close(); }, function (e) { console.log(e); fail++; return b.close(); });
   }).then(function () { srv.close(); console.log(fail ? '\n' + fail + ' נכשלו' : '\nהכל עבר'); process.exit(fail ? 1 : 0); });

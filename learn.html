@@ -7281,6 +7281,8 @@ function markThisDaf() {
   if (wk < 0) return;
 
   var fresh = !LDone(S.tr, wk);
+  /* דף שכבר נלמד כאן כראוי — חזרה מהירה עליו אינה "עברת מהר" (8.99.769). */
+  var had = typeof LSgHad === 'function' && LSgHad(S.tr, wk);
   /* עם הזמן שהמכשיר צבר לדף — לכרטיס הלימוד בהגרלה. מי שכבר סומן
      (ב-80% של הדף) — הזמן המעודכן נשלח שוב (LMarkTime). */
   tmTick_();
@@ -7288,6 +7290,7 @@ function markThisDaf() {
   SG_LAST = me && me.id && !quiet() ? sgVerdict_() : '';
   if (fresh) LMark(S.tr, wk, tmMin_(), SG_LAST);
   else if (typeof LMarkTime === 'function') LMarkTime(S.tr, wk, tmMin_(), SG_LAST);
+  if (had && SG_LAST === 'לא') SG_LAST = '';
   doneMarked_ = true;
   /* הגיע לסוף הדף — וזה הרגע לשאול עם מי למד.
 
