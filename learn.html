@@ -1250,14 +1250,22 @@ a.lockbtn{display:inline-block;text-decoration:none}
     margin-bottom:-6px;cursor:ns-resize;touch-action:none;-webkit-tap-highlight-color:transparent}
   .chgrip i{display:block;width:42px;height:5px;border-radius:3px;background:var(--rule,#D8CFB8)}
   .chgrip.drag i{background:var(--gold,#C08F2B)}
-  html.chsz body.chav-on:not(.kb-open):not(.side-on) main{
+  html.chsz body.chav-on:not(.kb-open):not(.side-on) main,
+  html.chsz body.side-on:not(.side-adm) main{
     grid-template-rows:minmax(0,var(--sg1,56fr)) minmax(0,var(--sg2,44fr)) !important}
   /* **המגירה כגיליון שמונח על הדף** (8.99.771, אחיאסף בחר בא׳ מבין שלוש): פינות
      עגולות וצל כלפי מעלה, ונכנסת מעט על הגמרא — כדי שיהיה ברור איפה נגמר הדף
      ומתחיל הפירוש (בגוונים הקרובים הכל נראה רצף אחד). */
   .chav{border-top:0 !important;border-inline-start:0 !important;border-radius:22px 22px 0 0;
     box-shadow:0 -10px 28px rgba(11,37,80,.28) !important;position:relative;z-index:3;margin-top:-14px}
-  body.side-on #side{border-radius:22px 22px 0 0;position:relative;z-index:3;margin-top:-14px}
+  /* האיור מעל הפירוש באותה משבצת (8.99.775 — ב-771 הפירוש כיסה אותו, והכפתור "לא עשה כלום"). */
+  body.side-on #side{border-radius:22px 22px 0 0;position:relative;z-index:4;margin-top:-14px}
+}
+/* **האיור נפתח באותו גובה של הפירוש** (8.99.775, אחיאסף: "החלונית לא אמורה לזוז — במקום שהתלמיד
+   בחר, או בברירת המחדל"). עד עכשיו לאורך השורה התכווצה לגובה השקף (fit-content) והגמרא קפצה.
+   ברכז (side-adm) — כמו קודם: שם יש מתחת לשקף גם את כלי השיוך. השקף ממורכז בשטח (.sd-b). */
+@media (max-width:820px){
+  body.side-on:not(.side-adm) main{grid-template-rows:minmax(0,1fr) minmax(0,44vh)}
 }
 
 /* ---------- הדף במסך מחשב נראה חיוור יותר מאשר בטלפון ----------
