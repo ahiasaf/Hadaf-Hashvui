@@ -6008,7 +6008,8 @@ function finish() {
   doneQPaint_();
   /* מי שלמד בלי להירשם — המסך נפתח גם בשביל כפתור ההצטרפות (8.99.543). */
   if (!pq.length && !qOpen && !soon && !pairOn && !dnGuest_()) {
-    if (doneMarked_) toast(SG_LAST === 'לא' && UI.segNo ? UI.segNo : JOIN.markedOk);
+    if (doneMarked_) toast((REV_LAST === 'y' && UI.revOkH) || (REV_LAST === 'n' && UI.revNoH) ||
+                           (SG_LAST === 'לא' && UI.segNo) || JOIN.markedOk);
     bar();
     return;
   }
@@ -6499,7 +6500,42 @@ var SG_CAP = 180000, SG_IDLE = 90000, SG_PASS = 0.8;
 var SG_AT = 0, SG_ACT = Date.now(), SG_ID = '', SG_REQ = 0, SG_LAST = '';
 function sgKey_() {
   var me = (typeof LMe === 'function') ? LMe() : null;
-  return 'df:sg:' + ((me && me.id) || '') + ':' + dmKey(S.mas, S.daf);
+  var rv = revOn_();
+  /* בחזרה — מדידה נפרדת, שהלימוד הקודם לא ייחשב לה. */
+  return 'df:' + (rv ? 'sgr' : 'sg') + ':' + ((me && me.id) || '') + ':' + dmKey(S.mas, S.daf) + (rv ? ':' + rv : '');
+}
+/* ---------- חזרה בחנוכה (8.99.770, אחיאסף) ----------
+   הישיבה בחזרה ובתוך החלון (`df:tvRev`, כמו בבית התלמיד), והדף נלמד במכשיר
+   כראוי ביום קודם — מסך סיום של חזרה. מחזיר את סוף החלון, או 0.
+   "נלמד קודם" נקבע פעם אחת לכל דף בפתיחה — לפני שהסימון של עכשיו נכתב. */
+var REV_K = '', REV_HAD = false, REV_LAST = '';
+function revWin_() {
+  var me = (typeof LMe === 'function') ? LMe() : null, c = null;
+  if (!me || !me.id || me.role === 'dad' || quiet()) return 0;
+  try { c = LGet('tvRev', null); } catch (e) {}
+  return c && c.inst === me.inst && c.on && Date.now() < +c.to ? +c.to : 0;
+}
+function revOn_() {
+  if (typeof LDone !== 'function' || !S.daf) return 0;
+  var wk = posWeek(), k = S.tr + '|' + wk;
+  if (REV_K !== k) {
+    REV_K = k;
+    var at = wk >= 0 && LDone(S.tr, wk) ? Date.parse((LGet('learned', {}) || {})[LKey(S.tr, wk)]) : 0;
+    var d0 = new Date(); d0.setHours(0, 0, 0, 0);
+    REV_HAD = at > 0 && at < d0.getTime() && LSgHad(S.tr, wk);
+  }
+  return REV_HAD ? revWin_() : 0;
+}
+/* בלי מטמון טרי — שואלים את השרת, כמו tvRevDraw בבית. */
+function revFetch_() {
+  var me = (typeof LMe === 'function') ? LMe() : null, c = null;
+  if (!API || !me || !me.inst || me.role === 'dad' || !/^[a-z]{2,20}$/.test(String(me.inst))) return;
+  try { c = LGet('tvRev', null); } catch (e) {}
+  if (c && c.inst === me.inst && Date.now() - c.at < 30 * 60000) return;
+  LJsonp(API + (API.indexOf('?') < 0 ? '?' : '&') + 'tavla=' + encodeURIComponent(me.inst) + '&op=on&t=' + Date.now(), 25000)
+    .then(function (d) {
+      if (d && d.status === 'ok') LSet('tvRev', { inst: me.inst, at: Date.now(), on: d.on ? 1 : 0, to: +d.to || 0 });
+    }, function () {});
 }
 function sgGet_() { try { return JSON.parse(localStorage.getItem(sgKey_()) || '{}') || {}; } catch (e) { return {}; } }
 function sgId_(v) { return v ? String(v.id || ('n' + v.n)) : ''; }
@@ -6573,10 +6609,16 @@ function sgVerdict_() {
 function sgPaint_() {
   var box = $('done-sg');
   if (!box) return;
-  var no = SG_LAST === 'לא';
+  var no = SG_LAST === 'לא', ry = REV_LAST === 'y' && UI.revOkH, rn = REV_LAST === 'n' && UI.revNoH;
   /* "לא נספר" — גם הכותרת, שלא יהיה "כל הכבוד" מעל ההודעה (8.99.690). */
-  $('done-h').textContent = (no && UI.segNoH) || UI.dnHead || '';
-  var t = no ? (UI.segNoP || UI.segNo) : '';
+  $('done-h').textContent = ry || rn || (no && UI.segNoH) || UI.dnHead || '';
+  /* חזרה בחנוכה — הסמל מתחלף (8.99.770). */
+  var seal = document.querySelector('#done .seal');
+  if (seal) {
+    if (seal.getAttribute('data-ic') === null) seal.setAttribute('data-ic', seal.textContent);
+    seal.textContent = ((ry || rn) && UI.revSeal) || seal.getAttribute('data-ic');
+  }
+  var t = rn ? (UI.revNoP || '') : ry ? (UI.revOkP || '') : no ? (UI.segNoP || UI.segNo) : '';
   box.textContent = t || '';
   box.style.display = t ? '' : 'none';
 }
@@ -7319,6 +7361,8 @@ function markThisDaf() {
   var wk = posWeek();
   if (wk < 0) return;
 
+  REV_LAST = '';
+  var rev = revOn_();
   var fresh = !LDone(S.tr, wk);
   /* דף שכבר נלמד כאן כראוי — חזרה מהירה עליו אינה "עברת מהר" (8.99.769). */
   var had = typeof LSgHad === 'function' && LSgHad(S.tr, wk);
@@ -7329,6 +7373,8 @@ function markThisDaf() {
   SG_LAST = me && me.id && !quiet() ? sgVerdict_() : '';
   if (fresh) LMark(S.tr, wk, tmMin_(), SG_LAST);
   else if (typeof LMarkTime === 'function') LMarkTime(S.tr, wk, tmMin_(), SG_LAST);
+  /* חזרה בחנוכה — ההכרעה על החזרה עצמה, במסך משלה (8.99.770). */
+  if (rev && SG_LAST) { REV_LAST = SG_LAST === 'לא' ? 'n' : 'y'; SG_LAST = ''; }
   if (had && SG_LAST === 'לא') SG_LAST = '';
   doneMarked_ = true;
   /* הגיע לסוף הדף — וזה הרגע לשאול עם מי למד.
@@ -8499,6 +8545,8 @@ function boot() {
     if (cz !== null) CZ = +cz;
   } catch (e) {}
   chavZoom(0);
+  /* חזרה בחנוכה — האם הישיבה בחזרה (8.99.770). */
+  try { revFetch_(); } catch (e) {}
 
   /* בחלון אין "יציאה": אין לאן. הנגיעה שייכת לעמוד המארח,
      שפותח את הדף האמיתי במסך מלא. */

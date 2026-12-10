@@ -219,6 +219,7 @@ function LDoneRow(track, wk, mins, hold, sg) {
     if (mins >= 0) { var ts = LGet('tm-sent', {}) || {}; ts[LKey(track, wk)] = mins; LSet('tm-sent', ts); }
     /* "כן" נשאר "כן" — חזרה מהירה אחריו לא הופכת אותו (8.99.769). */
     if (sg === 'כן' || sg === 'לא') { var gs = LGet('sg-sent', {}) || {}; if (gs[LKey(track, wk)] !== 'כן') gs[LKey(track, wk)] = sg; LSet('sg-sent', gs); }
+    if (sg === 'כן') LSgOk(track, wk);
     if (!hold) LFlush();
   }
 }
@@ -237,14 +238,17 @@ function LQDoneTag(item, id) {
    מזיקה; בלעדיה הזמן נעצר במקום שבו הסימון קרה. */
 /* וגם כשההכרעה (`sg`) השתנתה מאז השורה הקודמת (8.99.688). */
 /* הדף כבר נלמד במכשיר הזה ולא בהכרעת "לא" — הכרעה שנשלחה "כן", או סיום מלפני ההכרעות. */
+/* `sg-ok` — נלמד כראוי פעם אחת לפחות; נשמר לפני שחזרה מהירה כותבת "לא" (8.99.770). */
+function LSgOk(track, wk) { var o = LGet('sg-ok', {}) || {}; o[LKey(track, wk)] = 1; LSet('sg-ok', o); }
 function LSgHad(track, wk) {
   if (!LDone(track, wk)) return false;
-  return (LGet('sg-sent', {}) || {})[LKey(track, wk)] !== 'לא';
+  return !!(LGet('sg-ok', {}) || {})[LKey(track, wk)] || (LGet('sg-sent', {}) || {})[LKey(track, wk)] !== 'לא';
 }
 function LMarkTime(track, wk, mins, sg) {
   if (!(mins >= 0) || !LDone(track, wk)) return;
   var ts = LGet('tm-sent', {}) || {}, was = ts[LKey(track, wk)];
   var gs = LGet('sg-sent', {}) || {}, sgWas = gs[LKey(track, wk)];
+  if (sgWas !== 'לא') LSgOk(track, wk);
   var sgNew = (sg === 'כן' || sg === 'לא') && sg !== sgWas;
   if (!sgNew && was >= 0 && mins < was + 1) return;
   LDoneRow(track, wk, mins, false, sg);
