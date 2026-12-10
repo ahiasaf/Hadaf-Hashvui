@@ -1598,6 +1598,26 @@ nav button:disabled{opacity:.35}
   html .chgrip i{width:36px;height:4px}
   html .chb{padding-top:8px}
 }
+/* ---- הפס הכחול בעיצוב החדש (8.99.781, אחיאסף: "יפה — אבל לא לגדול") ----
+   באותו גובה כמו קודם: יציאה = עיגול עם חץ (כמו "הקודם" למטה), שם הדף במרכז,
+   פינות מעוגלות, פס ההתקדמות מעוגל בתוך הכחול. שם הדף הוא כפתור מעבר הדפים —
+   עכשיו נראה ככפתור: גלולה בהירה וחץ זהב בעיגול ("לא שמים לב למשולש"). */
+html header{padding:calc(env(safe-area-inset-top) + 7px) 12px 0;border-radius:0 0 16px 16px;
+  box-shadow:0 6px 16px rgba(11,37,80,.2);position:relative;z-index:5}
+html .hrow{gap:10px;padding-bottom:3px}
+html header .back.ic{display:grid;place-items:center;flex:none;width:36px;height:36px;padding:0;border-radius:50%;
+  opacity:1;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.28)}
+html .hrow::after{content:'';flex:none;width:36px}
+html .hrow:has(.lv-b:not([hidden]))::after{display:none}
+html .ttl{text-align:center}
+html .ttl h1{display:inline-flex;align-items:center;gap:7px;max-width:100%;padding:1px 4px 1px 12px;border-radius:999px;
+  background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html #t-daf::after{content:'\25BE';flex:none;display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;
+  background:var(--gold-l);color:var(--blue-d);font-size:.7rem;opacity:1;line-height:1}
+html .ttl:active h1{background:rgba(255,255,255,.22)}
+html .ttl span{font-size:.72rem;opacity:.75}
+html .prog{height:4px;margin:0 4px 6px;border-radius:99px;overflow:hidden;background:rgba(255,255,255,.16)}
+html .prog i{border-radius:99px}
 /* ---- טלפון לרוחב — בלי הפס הכחול (8.99.776, אחיאסף) ----
    הכותרת הופכת למלבן קטן שמרחף בפינה הימנית העליונה: "יציאה" ושם הדף עם
    ▾ (מעבר דפים, pickOpen) — וכל הגובה עובר לגמרא ולפירוש. פס ההתקדמות
@@ -1612,6 +1632,10 @@ nav button:disabled{opacity:.35}
   html .lv-b{font-size:.72rem;padding:2px 9px}
   html #count:empty{display:none}
   html .prog{position:fixed;top:0;left:0;right:0;height:3px;z-index:13}
+  html header .back.ic{width:30px;height:30px;padding:0;border-radius:50%}
+  html .hrow::after{display:none}
+  html .prog{margin:0;border-radius:0}
+  html header{border-radius:12px}
 }
 html.land2 nav button{min-height:36px}
 html.land2 nav button#prev{width:36px;min-width:36px}
@@ -1653,7 +1677,7 @@ html.land2 nav button.p{min-height:36px}
 
 <header>
   <div class="hrow">
-    <a class="back" href="join.html" id="back">▸ יציאה</a>
+    <a class="back ic" href="join.html" id="back" aria-label="יציאה"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
     <div class="ttl" id="ttl" role="button" tabindex="0" onclick="pickOpen()"><h1 id="t-daf">לימוד אינטראקטיבי</h1><span id="t-sub"></span></div>
     <!-- ריק. כאן ישב "קטע 17 מתוך 41" — חשבונאות של מי שחילק
          את הדף ולא של מי שלומד אותו, ופס ההתקדמות שמתחת אומר
@@ -8658,6 +8682,7 @@ function boot() {
     /* מ"שיבוץ בדף" — חזרה לאותו כרטיס בניהול. */
     if (b0 && FROM === 'qbank' && QB_ID) {
       b0.textContent = UI.qbsBack || b0.textContent;
+      b0.classList.remove('ic');
       b0.onclick = function () {
         try { localStorage.setItem('df:admGo', JSON.stringify({ sub:'qbank', id:QB_ID })); } catch (e) {}
       };
