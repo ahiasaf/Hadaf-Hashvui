@@ -42,6 +42,20 @@
   .again { margin-top: 14px; font-size: 15px; padding: 10px 20px; border-radius: 10px; border: 0; background: #2563eb; color: #fff; font-weight: 700; }
   .empty { margin: 30px 20px; text-align: center; color: #6b7280; }
   .pad { height: 30px; }
+  .acts { display: flex; gap: 8px; margin-top: 6px; }
+  .acts button { flex: 1; border: 0; border-radius: 10px; padding: 9px 6px; font: inherit; font-size: 14px; font-weight: 800; color: #fff; background: #16a34a; }
+  .acts button.ml { background: #2563eb; }
+  .acts button.cf { background: #dc2626; }
+  .acts button:disabled { opacity: .55; }
+  .sm { min-height: 100vh; display: flex; flex-direction: column; background: #fff; }
+  .smh { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border-bottom: 1px solid #e5e7eb; font-weight: 800; }
+  .smh button { border: 1px solid #d1d5db; background: #fff; border-radius: 9px; padding: 6px 12px; font: inherit; font-size: 14px; }
+  .smc { flex: 1; text-align: center; padding: 40px 18px 150px; }
+  .smc .who { font-size: 28px; font-weight: 800; margin: 10px 0 6px; }
+  .smc .where { color: #4b5563; font-size: 16px; }
+  .smc .ct { color: #6b7280; font-size: 14px; margin-top: 26px; }
+  .smgo { position: fixed; left: 14px; right: 14px; bottom: 18px; display: block; text-align: center; text-decoration: none; color: #fff; background: #16a34a; font-size: 22px; font-weight: 800; padding: 22px 10px; border-radius: 18px; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
+  .smgo.pf { background: #dc2626; }
   .shr { position: fixed; left: 10px; right: 10px; bottom: 12px; z-index: 6; display: block; text-align: center; background: #16a34a; color: #fff; text-decoration: none; font-weight: 800; font-size: 16px; padding: 14px 10px; border-radius: 14px; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
   .shr.full { background: #dc2626; }
   .shr.wt { opacity: .6; }
@@ -72,6 +86,78 @@ function mailBody(ti, r) { return fillName(String(D.mbody || msgText()).replace(
 var MPEND = {};
 // מונה הוואטסאפים מאז השיתוף האחרון: אחרי חמישה — כפתור ששולח את ה-PDF דרך חלון השיתוף
 // של הטלפון, ובוואטסאפ מסמנים את חמש השיחות שבראש הרשימה (וואטסאפ מעביר לחמישה בכל פעם).
+// מצב שליחה: כפתור אחד במקום קבוע, דייר אחרי דייר; אחרי 5 — כפתור ה-PDF במקומו.
+var SM = false, MALL = null, MCONF = 0;
+function smQueue() {
+  var t = D.tabs[TAB], q = [], r, i, j;
+  for (j = 0; j < t.rows.length; j++) {
+    r = t.rows[j];
+    if (sentOf(TAB, r)) continue;
+    var ph = [];
+    for (i = 0; i < 2; i++) if (intl(r.ph[i])) ph.push(r.ph[i]);
+    for (i = 0; i < ph.length; i++) if (!WDONE[wKey(TAB, r, ph[i])]) q.push({ r: r, p: ph[i], i: i, n: ph.length });
+  }
+  return q;
+}
+function smHtml() {
+  var q = smQueue(), h = '<div class="sm"><div class="smh"><span>מצב שליחה · ' + esc(D.tabs[TAB].name) + '</span>' +
+    '<button data-x="0">יציאה</button></div><div class="smc">';
+  var pdfTurn = WCNT >= SHR_MAX || (!q.length && WCNT > 0);
+  if (ERR) h += '<div class="st err">' + esc(ERR) + '</div>';
+  if (pdfTurn) {
+    h += '<div class="who">שליחת ה-PDF</div><div class="where">ל-' + WCNT + ' השיחות האחרונות בוואטסאפ</div>';
+  } else if (q.length) {
+    var c = q[0];
+    h += '<div class="who">' + esc(nameOf(c.r)) + '</div><div class="where">' + esc(c.r.bld || '') + (c.r.apt ? ' / ' + esc(c.r.apt) : '') +
+      (c.n > 1 ? ' · טלפון ' + (c.i + 1) : '') + '</div>';
+  } else h += '<div class="who">סיימת ✓</div>';
+  h += '<div class="ct">נותרו ' + q.length + ' · ' + WCNT + '/' + SHR_MAX + ' עד ה-PDF</div></div>';
+  if (pdfTurn) h += '<a href="#" role="button" data-s="1" class="smgo pf">📎 שליחת ה-PDF ל-' + WCNT + '</a>';
+  else if (q.length) h += '<a href="' + esc(waUrl(q[0].p, q[0].r)) + '" target="_blank" rel="noopener" data-w="' + q[0].r.r + '" class="smgo">וואטסאפ ←</a>';
+  return h + '</div>';
+}
+// כל המיילים של הלשונית שעוד לא נשלחו — אחד אחרי השני, מהחשבון של מי שלוחץ.
+function mailLeft() {
+  var t = D.tabs[TAB], n = 0;
+  for (var j = 0; j < t.rows.length; j++) if (mailOf(t.rows[j]) && !mailDone(TAB, t.rows[j])) n++;
+  return n;
+}
+function mailAll() {
+  var ti = TAB, t = D.tabs[ti], L = [];
+  for (var j = 0; j < t.rows.length; j++) if (mailOf(t.rows[j]) && !mailDone(ti, t.rows[j])) L.push(t.rows[j]);
+  MALL = { n: L.length, d: 0 }; ERR = ''; paint();
+  var step = function (k) {
+    if (k >= L.length) {
+      MALL = null;
+      for (var q = 0; q < L.length; q++) if (L[q].msent && allDone(ti, L[q]) && !sentOf(ti, L[q]) && ti === TAB) toggle(L[q].r);
+      paint(); return;
+    }
+    var r = L[k];
+    google.script.run.withSuccessHandler(function (res) {
+      if (res && res.ok) { r.msent = true; WDONE[mKey(ti, r)] = 1; try { localStorage.setItem('rk:w', JSON.stringify(WDONE)); } catch (x) {} MALL.d++; paint(); step(k + 1); }
+      else if (res && (res.e === 'quota' || res.e === 'pdf')) { MALL = null; ERR = res.e === 'quota' ? 'נגמרה מכסת המיילים להיום.' : 'ה-PDF לא נמצא. המיילים לא נשלחו.'; paint(); }
+      else step(k + 1);
+    }).withFailureHandler(function () { step(k + 1); })
+      .rkMail(D.tabs[ti].name, r.r, r.src, r.name, D.subj || '', mailBody(ti, r));
+  };
+  step(0);
+}
+function actsHtml() {
+  var h = '<div class="acts">';
+  if (smQueue().length || WCNT) h += '<button data-x="1">▶ מצב שליחה</button>';
+  var n = mailLeft();
+  if (MALL) h += '<button class="ml" disabled>נשלחו ' + MALL.d + '/' + MALL.n + ' מיילים…</button>';
+  else if (n) h += '<button data-x="2" class="ml' + (MCONF ? ' cf' : '') + '">' + (MCONF ? 'לשלוח ' + n + ' מיילים? לחץ שוב' : '✉ שליחת כל המיילים (' + n + ')') + '</button>';
+  return h + '</div>';
+}
+function actHit(x) {
+  if (x === '1') { SM = true; ERR = ''; getPdf(); paint(); window.scrollTo(0, 0); }
+  else if (x === '0') { SM = false; paint(); }
+  else if (x === '2' && !MALL) {
+    if (!MCONF) { MCONF = setTimeout(function () { MCONF = 0; paint(); }, 4000); paint(); }
+    else { clearTimeout(MCONF); MCONF = 0; mailAll(); }
+  }
+}
 var WCNT = 0, PDFF = null, PDFL = false, SHR_MAX = 5;
 try { WCNT = +localStorage.getItem('rk:n') || 0; } catch (e) {}
 function setCnt(n) { WCNT = n; try { localStorage.setItem('rk:n', String(n)); } catch (e) {} }
@@ -184,13 +270,14 @@ function counts(t, ti) {
 
 function paint() {
   if (!D) return;
+  if (SM) { document.getElementById('app').innerHTML = smHtml(); return; }
   var y = window.scrollY, h = '<div class="top"><div class="tabs">';
   for (var i = 0; i < D.tabs.length; i++) {
     h += '<button class="tab' + (i === TAB ? ' on' : '') + '" data-t="' + i + '">' + esc(D.tabs[i].name) +
       '<small>' + counts(D.tabs[i], i) + '</small></button>';
   }
   h += '</div><div class="bar"><label class="hide"><input type="checkbox" id="hd"' + (HIDE ? ' checked' : '') +
-    '> הסתר שנשלחו</label><span class="st' + (ERR ? ' err' : '') + '">' + esc(ERR) + '</span></div>' + pdfBar() + '</div>';
+    '> הסתר שנשלחו</label><span class="st' + (ERR ? ' err' : '') + '">' + esc(ERR) + '</span></div>' + pdfBar() + actsHtml() + '</div>';
   var t = D.tabs[TAB], order = [], G = {}, r, j;
   for (j = 0; j < t.rows.length; j++) {
     r = t.rows[j];
@@ -298,6 +385,7 @@ function waHit(a) {
 document.addEventListener('click', function (e) {
   var el = e.target;
   for (var w = el; w && w !== document; w = w.parentNode) {
+    if (w.getAttribute && w.getAttribute('data-x')) { actHit(w.getAttribute('data-x')); return; }
     if (w.getAttribute && w.getAttribute('data-s')) { e.preventDefault(); shareHit(); return; }
     if (w.getAttribute && w.getAttribute('data-w')) { if (w.getAttribute('data-m')) e.preventDefault(); waHit(w); return; }
   }
