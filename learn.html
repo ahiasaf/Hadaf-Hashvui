@@ -367,6 +367,12 @@ body.chav-on main{grid-template-columns:minmax(0,1fr) minmax(0,380px)}
 .own-tools{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;margin-top:8px;
   font-size:.72rem;color:var(--ink-2)}
 .own-tools .sp{flex:1}
+/* B / פסוק / ↶ ↷ — לא בורחים (אחיאסף, 10.12): השורה מעל תיבת הטקסט, ונדבקת לראש המגירה כל עוד
+   החלק שעורכים על המסך — לא צריך לרדת אליה, והמקלדת בטלפון לא מסתירה אותה */
+.own-piece .own-tools{position:sticky;top:-14px;z-index:2;margin:0 -10px 6px;padding:8px 10px 6px;
+  background:var(--surface);border-bottom:1px solid var(--rule)}
+.own-piece .own-tools button.icon{width:32px;height:30px;font-size:.86rem}
+.own-piece .own-tools button.icon.own-psuk-btn{width:auto;padding:0 10px}
 .own-tools button.icon{border:1px solid rgba(192,143,43,.45);background:#fff;border-radius:7px;
   width:24px;height:24px;font-weight:800;font-size:.76rem;color:var(--ink-2);cursor:pointer;
   flex:0 0 auto;padding:0}
@@ -1448,6 +1454,10 @@ body.alon .qfab,body.alon .qhint,body.alon #chtog,body.alon #dktog,body.alon #si
 /* וגם בפירוש לנוער (אחיאסף, 10.12) — המודגש בזהב כהה */
 .own-read b,.own-read strong{color:var(--gold-t)}
 /* עריכת הדף מטקסט בדף (8.99.762) — בחירת המילה לפיצול, ועורך הביאור */
+.tzd-row{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.tzd-chip{border:1px solid rgba(192,143,43,.45);background:#fff;border-radius:99px;padding:4px 12px;
+  font:inherit;font-size:.74rem;font-weight:700;color:var(--ink-2);cursor:pointer}
+.tzd-chip.on{border-color:var(--gold);background:#FFF6E2;color:var(--blue-d)}
 .tzd-pick{margin:0 0 10px;padding:9px 10px;border:1px dashed rgba(192,143,43,.6);border-radius:10px;line-height:2.1}
 .tzd-pick p{margin:0 0 4px;font-size:.8rem;font-weight:700;color:var(--ink-2)}
 .tzd-pick button,.tzd-pick span{font:inherit;font-size:.92rem;padding:1px 5px;border-radius:6px}
@@ -3529,11 +3539,11 @@ function paintOwnEdit_(n) {
       '<input class="own-tag" id="own-tag-' + i + '" type="text" value="' + esc(p.tag) + '" aria-label="תיוג החלק">' +
       moveBtns + '<span class="sp"></span>' +
       (OWN_EDIT.length > 1 ? '<button class="back" onclick="ownPieceDel(' + i + ')" aria-label="מחיקת החלק">✕</button>' : '') +
-      '</div>' +
+      '</div>' + toolsRow +
       '<div class="vox-txt own-edit" id="own-txt-' + i + '" contenteditable="true" ' +
       'data-ph="' + (p.slide ? esc(UI.ownPicPh || '') : 'כתוב כאן את הפירוש שלך לקטע הזה…') + '">' +
       ownSan(p.text) + '</div>' +
-      slidePv + toolsRow + '<div class="own-audio">' + audioRow + saveBtn + '</div></div>';
+      slidePv + '<div class="own-audio">' + audioRow + saveBtn + '</div></div>';
   }).join('');
 
   html += '<div class="own-adds">' +
@@ -8376,12 +8386,15 @@ function tzdSave_(kind, id, text) {
 function tzdDone_(good) { toast(good ? (UI.tzdSaved || '') : (UI.tzdFail || '')); }
 /* ---- איחוד ופיצול: בלשונית "פירוש לנוער" ---- */
 var TZD_SPLIT = '';      /* מזהה הקטע שבוחרים בו מילה לפיצול */
+var TZD_OPEN = false;    /* הכפתור הקטן נפתח לאיחוד/פיצול (אחיאסף: "מסך נקי — מקום לעריכת הפירוש") */
 function tzdOwnBtns_(n) {
   var st = FLAT[IDX];
   if (!tzdOn_() || !st || !st.id || !st.c || !st.c.pos) return '';
-  var nx = vOfN_(n + 1), h = '';
-  if (nx && nx.id) h += '<button class="own-export-btn" id="tzd-merge">' + esc(fillT(UI.tzdMerge || '', { a: n, b: n + 1 })) + '</button>';
-  h += '<button class="own-export-btn" id="tzd-split">' + esc(fillT(UI.tzdSplit || '', { n: n })) + '</button>';
+  var nx = vOfN_(n + 1), h = '<div class="tzd-row"><button class="tzd-chip' + (TZD_OPEN ? ' on' : '') + '" id="tzd-seg">' +
+    esc(UI.tzdSeg || '') + '</button>';
+  if (!TZD_OPEN) return h + '</div>';
+  if (nx && nx.id) h += '<button class="tzd-chip" id="tzd-merge">' + esc(fillT(UI.tzdMerge || '', { a: n, b: n + 1 })) + '</button>';
+  h += '<button class="tzd-chip' + (TZD_SPLIT === st.id ? ' on' : '') + '" id="tzd-split">' + esc(fillT(UI.tzdSplit || '', { n: n })) + '</button></div>';
   if (TZD_SPLIT === st.id) {
     var ws = String(st.c.text || '').split(/\s+/).filter(Boolean);
     h += '<div class="tzd-pick"><p>' + esc(UI.tzdSplitH || '') + '</p>' + ws.map(function (w, i) {
@@ -8391,9 +8404,10 @@ function tzdOwnBtns_(n) {
   return h;
 }
 function tzdBind_() {
-  var m = $('tzd-merge'), sp = $('tzd-split');
+  var m = $('tzd-merge'), sp = $('tzd-split'), sg = $('tzd-seg');
+  if (sg) sg.onclick = function () { ownEditSync_(); TZD_OPEN = !TZD_OPEN; TZD_SPLIT = ''; paintChavArea(); };
   if (m) m.onclick = function () { ownEditSync_(); tzdMerge_(); };
-  if (sp) sp.onclick = function () { var st = FLAT[IDX]; TZD_SPLIT = TZD_SPLIT === st.id ? '' : st.id; paintChavArea(); };
+  if (sp) sp.onclick = function () { ownEditSync_(); var st = FLAT[IDX]; TZD_SPLIT = TZD_SPLIT === st.id ? '' : st.id; paintChavArea(); };
   Array.prototype.forEach.call(document.querySelectorAll('.tzd-pick button'), function (b) {
     b.onclick = function () { tzdSplit_(+b.getAttribute('data-i')); };
   });
@@ -8402,6 +8416,7 @@ function tzdMerge_() {
   var st = FLAT[IDX], nx = st && vOfN_(st.n + 1);
   if (!st || !nx || !nx.id) return;
   if (!SureLater(tzdMerge_, this, arguments, null, fillT(UI.tzdMergeSure || '', { a: st.n, b: nx.n }))) return;
+  TZD_OPEN = false; paintChavArea();
   toast(UI.tzdBusy || '');
   tzdSave_('merge', st.id, '').then(tzdDone_);
 }
@@ -8411,7 +8426,7 @@ function tzdSplit_(i) {
   var pos = String(st.c.pos).split(' ')[i], w = String(st.c.text || '').split(/\s+/).filter(Boolean)[i];
   if (!pos || !w) return;
   if (!SureLater(tzdSplit_, this, arguments, null, fillT(UI.tzdSplitSure || '', { n: st.n, w: w }))) return;
-  TZD_SPLIT = '';
+  TZD_SPLIT = ''; TZD_OPEN = false;
   paintChavArea();
   toast(UI.tzdBusy || '');
   tzdSave_('split', st.id, pos).then(tzdDone_);

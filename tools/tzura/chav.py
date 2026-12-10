@@ -28,13 +28,38 @@ FOOT = re.compile(r'\s*\(\d{1,4}\)')
 HEAD = re.compile(r'^\s*דף\s+\S+\s*-\s*[אב]\s*$')
 
 
+GEM = dict(zip('אבגדהוזחטיכלמנסעפצקרשת', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 200, 300, 400]))
+
+
+def gem(d):
+    return sum(GEM.get(ch, 0) for ch in d)
+
+
+def near(mas, daf, step):
+    """שם הקובץ של הדף הקודם/הבא ב-chav/<מסכת>/, או None"""
+    n = gem(daf) + step
+    for f in os.listdir(os.path.join(ROOT, 'chav', mas)):
+        if f.endswith('.json') and gem(f[:-5]) == n:
+            return f[:-5]
+    return None
+
+
 def chav_chars(mas, daf):
-    """רצף התווים של הביאור: (תו, מודגש, פסקה)"""
+    """רצף התווים של הביאור: (תו, מודגש, פסקה). מסביב — שלוש פסקאות מסוף הדף הקודם ומתחילת הבא:
+    בחברותא פסקה שמתחילה בסוף עמוד נכתבת לפעמים בקובץ של הדף הבא (ולהפך), והחיתוך (split) לוקח
+    בדיוק מהמילה הראשונה של הדף עד האחרונה שלו — לא לפי הכותרת "דף י - א" (אחיאסף, 10.12)."""
     p = os.path.join(ROOT, 'chav', mas, daf + '.json')
     if not os.path.exists(p):
         return None
+    pars = []
+    pv, nx = near(mas, daf, -1), near(mas, daf, 1)
+    if pv:
+        pars += json.load(open(os.path.join(ROOT, 'chav', mas, pv + '.json'), encoding='utf-8'))[-3:]
+    pars += json.load(open(p, encoding='utf-8'))
+    if nx:
+        pars += json.load(open(os.path.join(ROOT, 'chav', mas, nx + '.json'), encoding='utf-8'))[:3]
     out = []
-    for pi, par in enumerate(json.load(open(p, encoding='utf-8'))):
+    for pi, par in enumerate(pars):
         if HEAD.match(''.join(r[0] for r in par)):   # "דף י - א" — כותרת, לא ביאור
             continue
         cs = [(ch, 1 if b else 0, pi) for t, b in par for ch in t]
@@ -95,16 +120,18 @@ def split(chars, segs):
             if i > x:
                 return j
         return len(bs)
-    cuts = []
-    for k, x in enumerate(starts):
-        if k == 0:
-            cuts.append(0); continue
-        j = at(x)
-        c = bold[j] if j < len(bold) else len(chars)
+    def back(c):   # לתחילת המילה (באותה פסקה)
         while 0 < c < len(chars) and not chars[c - 1][0].isspace() and chars[c - 1][2] == chars[c][2]:
             c -= 1
-        cuts.append(max(c, cuts[-1]))
-    cuts.append(len(chars))
+        return c
+    cuts = []
+    for k, x in enumerate(starts):
+        j = at(x)
+        c = bold[j] if j < len(bold) else len(chars)
+        cuts.append(max(back(c), cuts[-1]) if cuts else back(c))
+    # הסוף: אחרי האות האחרונה של הגמרא בדף — עד לשון הגמרא הבאה (של הדף הבא), כולל הביאור שבאמצע
+    jl = at(len(vs) - 1) + 1 if vs else len(bold)
+    cuts.append(max(back(bold[jl]) if jl < len(bold) else len(chars), cuts[-1]))
     return {segs[k][0]: seg_html(chars[cuts[k]:cuts[k + 1]]) for k in range(len(segs))}
 
 
