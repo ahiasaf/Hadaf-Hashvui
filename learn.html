@@ -1568,6 +1568,27 @@ nav button.p:active{transform:translateY(1px) scale(.97)}
 nav button:disabled{opacity:.35}
 @media (max-width:360px){nav .tools button{padding-inline:9px;font-size:.78rem}}
 @media (min-width:1000px){nav button.p{max-width:240px;margin-inline-start:auto}}
+/* ---- טלפון לרוחב — הכל נמוך (8.99.773, אחיאסף: "כפתורים ענקיים") ----
+   לרוחב, עם שורת הכתובת של הדפדפן, נשארים כ-300 נקודות גובה. כפתורי 48–52
+   ושורת לשוניות של 56 השאירו לפירוש שורה אחת. כאן: הסרגל, הלשוניות, הגודל
+   והסגירה — 30–34, והריפוד צר. אחרי כללי העיצוב שלמעלה, כדי לגבור עליהם. */
+@media (orientation:landscape) and (max-height:500px){
+  html nav{padding:3px 10px calc(env(safe-area-inset-bottom) + 3px)}
+  html nav button{min-height:34px;padding:3px 12px;font-size:.8rem;border-radius:10px}
+  html nav button#prev{width:34px;min-width:34px}
+  html nav .tools{padding:2px;border-radius:10px}
+  html nav .tools button{min-height:30px;padding:3px 10px;font-size:.78rem;border-radius:8px}
+  html nav button.p{min-height:34px;padding:3px 16px;font-size:.88rem;border-radius:11px;
+    box-shadow:0 1px 0 #8c6520,0 4px 10px rgba(192,143,43,.28)}
+  html .chd{padding:3px 10px;gap:6px}
+  html .cht:has(button){padding:2px;border-radius:9px}
+  html .cht button{min-height:28px;padding:2px 10px;font-size:.76rem;border-radius:7px}
+  html .chd .zoom button{min-height:28px}
+  html .chd button#chclose{width:28px;min-width:28px;height:28px}
+  html .chgrip{height:12px;margin-bottom:-3px}
+  html .chgrip i{width:36px;height:4px}
+  html .chb{padding-top:8px}
+}
 html.land2 nav button{min-height:36px}
 html.land2 nav button#prev{width:36px;min-width:36px}
 html.land2 nav button.p{min-height:36px}
