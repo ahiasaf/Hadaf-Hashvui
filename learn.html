@@ -839,6 +839,14 @@ body.emb .dbadge.on ~ .qfab{top:68px}
   border-style:solid;border-width:7px 8px 7px 0;
   border-color:transparent var(--blue,#0B2550) transparent transparent}
 .qhint.on{display:block}
+/* "כדאי לקרוא לרוחב" (8.99.767, rotHint_) — בראש הבמה, באמצע. לרוחב — אף פעם. */
+.rhint{display:none;position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:8;
+  max-width:86%;width:max-content;text-align:center;background:var(--blue,#0B2550);color:#fff;
+  font-weight:800;font-size:.86rem;line-height:1.5;padding:8px 14px;border-radius:12px;cursor:pointer;
+  box-shadow:0 4px 14px rgba(11,37,80,.28);opacity:0;transition:opacity .35s ease}
+.rhint.on{display:block}
+.rhint.in{opacity:1}
+@media (orientation:landscape){.rhint{display:none !important}}
 .qhint.in{opacity:1}
 body.emb .qhint{top:20px;left:70px;font-size:.78rem}
 .dbadge.on ~ .qhint{top:114px}
@@ -1581,6 +1589,7 @@ html.land2 nav button.p{min-height:36px}
          quizFabPaint/paintChavArea — ולא פותחת חלון או לשונית. -->
     <button class="qfab" id="qfab" title="חידה"><img src="icon-quiz.png" alt="חידה" draggable="false"></button>
     <div class="qhint" id="qhint" role="button" tabindex="0"></div>
+    <div class="rhint" id="rhint" role="status"></div>
     <div class="veil" id="veil"><div>
       <div class="spin"></div>
       <b id="veil-t">מביא את הדף…</b>
@@ -2035,6 +2044,30 @@ function wkBadge(st) {
 
    גובה החלון הוא הקטע ועוד כשתי שורות מכל צד, כדי שהעין תראה
    מאיפה באנו ולאן ממשיכים. */
+/* ============================================================
+   "כדאי לקרוא לרוחב" (8.99.767, אחיאסף) — בטלפון לאורך, בקטע שהשורות שלו
+   רחבות (יותר מחצי רוחב הדף — הטור של הגמרא באמצע הוא כ-30%). פעם אחת בכל
+   דף (`df:rotHint` = הדף האחרון שבו הופיעה), נעלמת אחרי 6 שניות או בלחיצה.
+   ============================================================ */
+var RHINT_T = null;
+function rotHint_(wide) {
+  var el = $('rhint');
+  if (!el || !wide || quiet() || !UI.rotHint) return;
+  if (!window.matchMedia || !window.matchMedia('(orientation:portrait) and (max-width:700px)').matches) return;
+  var k = dmKey(S.mas, S.daf);
+  try { if (localStorage.getItem('df:rotHint') === k) return; localStorage.setItem('df:rotHint', k); } catch (e) { return; }
+  el.textContent = UI.rotHint;
+  el.classList.add('on');
+  setTimeout(function () { el.classList.add('in'); }, 30);
+  var hide = function () {
+    clearTimeout(RHINT_T);
+    el.classList.remove('in');
+    setTimeout(function () { el.classList.remove('on'); }, 380);
+  };
+  el.onclick = hide;
+  clearTimeout(RHINT_T);
+  RHINT_T = setTimeout(hide, 6000);
+}
 function focus() {
   var st = FLAT[IDX];
   var stage = $('stage'), sw = stage.clientWidth, sh = stage.clientHeight;
@@ -2094,6 +2127,7 @@ function focus() {
      בקצה הדף applyView ממילא עוצר את הדף בגבולו. */
   var ty = sh / 2 - (sw > sh && segC >= 0 ? segC : fy + fh / 2) * dh;
   VIEW = { tx: tx, ty: ty, disp: disp, dh: dh, sw: sw, sh: sh };
+  rotHint_(!!st && x1 - x0 > 0.5);
   PAN.x = 0; PAN.y = 0;          /* כל מיקוד מחזיר את הדף למקומו */
   applyView();
 }
