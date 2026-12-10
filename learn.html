@@ -2150,6 +2150,19 @@ function wkBadge(st) {
    דף (`df:rotHint` = הדף האחרון שבו הופיעה), נעלמת אחרי 6 שניות או בלחיצה.
    ============================================================ */
 var RHINT_T = null;
+/* ההמלצה לסובב — רק כשהשורות של הקטע מתרחבות לשני הצדדים (8.99.780, אחיאסף:
+   "גם מימין וגם משמאל"). גמרא שמתרחבת לצד אחד בלבד עוד נקראת טוב לאורך.
+   הטור הצר = האזור הצר ביותר בעמוד; הקטע חורג ממנו משני צידיו. */
+function rotWide_(d, x0, x1) {
+  if (x1 - x0 <= 0.5) return false;
+  var nz = null;
+  (d && d.zones || []).forEach(function (z) {
+    if (!z || !(z.lines || []).length || z.b <= z.a) return;
+    if (!nz || z.b - z.a < nz.b - nz.a) nz = z;
+  });
+  if (!nz) return true;
+  return x0 < nz.a - 0.02 && x1 > nz.b + 0.02;
+}
 function rotHint_(wide) {
   var el = $('rhint');
   if (!el || !wide || quiet() || !UI.rotHint) return;
@@ -2229,7 +2242,7 @@ function focus() {
      בקצה הדף applyView ממילא עוצר את הדף בגבולו. */
   var ty = sh / 2 - (sw > sh && segC >= 0 ? segC : fy + fh / 2) * dh;
   VIEW = { tx: tx, ty: ty, disp: disp, dh: dh, sw: sw, sh: sh };
-  rotHint_(!!st && x1 - x0 > 0.5);
+  rotHint_(!!st && rotWide_(PAGES[st.p].d, x0, x1));
   PAN.x = 0; PAN.y = 0;          /* כל מיקוד מחזיר את הדף למקומו */
   applyView();
 }
