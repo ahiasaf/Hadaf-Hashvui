@@ -8816,13 +8816,35 @@ function tzdOwnBtns_(n) {
     (mrg ? segBtn_('seg-merge', 'merge', UI.segMerge || '') : '') +
     (tzd ? segBtn_('seg-split', 'split', UI.segSplit || '', TZD_SPLIT === st.id) : '') +
     segBtn_('own-export-open', 'exp', UI.segExport || '') + '</div>';
-  if (tzd && TZD_SPLIT === st.id) {
-    var ws = String(st.c.text || '').split(/\s+/).filter(Boolean);
-    h += '<div class="tzd-pick"><p>' + esc(UI.tzdSplitH || '') + '</p>' + ws.map(function (w, i) {
-      return i ? '<button data-i="' + i + '">' + esc(w) + '</button>' : '<span>' + esc(w) + '</span>';
-    }).join(' ') + '</div>';
-  }
+  if (tzd && TZD_SPLIT === st.id) h += tzdPickHtml_(st);
   return h;
+}
+function tzdPickHtml_(st) {
+  var ws = String(st.c.text || '').split(/\s+/).filter(Boolean);
+  return '<div class="tzd-pick" id="tzd-pick"><p>' + esc(UI.tzdSplitH || '') + '</p>' + ws.map(function (w, i) {
+    return i ? '<button data-i="' + i + '">' + esc(w) + '</button>' : '<span>' + esc(w) + '</span>';
+  }).join(' ') + '</div>';
+}
+function tzdPickBind_() {
+  Array.prototype.forEach.call(document.querySelectorAll('.tzd-pick button'), function (b) {
+    b.onclick = function () { ownEditSync_(); tzdSplit_(+b.getAttribute('data-i')); };
+  });
+}
+/* פיצול — בלי לצייר מחדש את המגירה: ציור מחדש מקפיץ אותה לראש
+   (בחירת המילה נפתחה מחוץ לעין) ולוקח זמן בטלפון. פותחים במקום וגוללים אליה. */
+function tzdSplitToggle_(sp) {
+  var st = FLAT[IDX], old = $('tzd-pick');
+  if (!st || !st.c) return;
+  if (old) old.parentNode.removeChild(old);
+  TZD_SPLIT = TZD_SPLIT === st.id ? '' : st.id;
+  sp.classList.toggle('on', !!TZD_SPLIT);
+  if (!TZD_SPLIT) return;
+  var row = sp.parentNode, tmp = document.createElement('div');
+  tmp.innerHTML = tzdPickHtml_(st);
+  var pk = tmp.firstChild;
+  row.parentNode.insertBefore(pk, row.nextSibling);
+  tzdPickBind_();
+  try { pk.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { pk.scrollIntoView(false); }
 }
 function tzdBind_() {
   var m = $('seg-merge'), sp = $('seg-split'), ex = $('own-export-open');
@@ -8832,10 +8854,8 @@ function tzdBind_() {
     var st = FLAT[IDX];
     if (tzdOn_() && st && st.id && st.c && st.c.pos) tzdMerge_(); else mergeNext_();
   };
-  if (sp) sp.onclick = function () { ownEditSync_(); var st = FLAT[IDX]; TZD_SPLIT = TZD_SPLIT === st.id ? '' : st.id; paintChavArea(); };
-  Array.prototype.forEach.call(document.querySelectorAll('.tzd-pick button'), function (b) {
-    b.onclick = function () { tzdSplit_(+b.getAttribute('data-i')); };
-  });
+  if (sp) sp.onclick = function () { tzdSplitToggle_(sp); };
+  tzdPickBind_();
 }
 function tzdMerge_() {
   var st = FLAT[IDX], nx = st && vOfN_(st.n + 1);
