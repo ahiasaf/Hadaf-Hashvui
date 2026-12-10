@@ -1896,6 +1896,13 @@ var IDX = 0, DIM = true, R = 1.4, SHOWN = -1, HEAD = '', GROUPS = 0;
    אליו — מי שסגר אותו כדי להסתכל שוב לא רוצה לפגוש אותו בכל
    הקשה על "הבא". */
 var DONE_SEEN = false;
+/* כמה חידות היו ענויות כשסגר את מסך הסיום ב-✕ (-1 — לא סגר).
+   חידון שלא נשלח נועל את "סיום" על מסך הסיום (qPend_) — אבל מי שסגר
+   אותו ולא ענה מאז על עוד חידה, רוצה להמשיך: "הבא" מוביל לדף הבא.
+   ענה על חידה אחרי הסגירה, או שאין דף הבא — "סיום" שוב פותח את מסך
+   הסיום, ושם שולחים. */
+var DONE_XA = -1;
+function qBlock_() { return qPend_() && (!nextDaf() || qTally_(pageQs_()).a !== DONE_XA); }
 /* BUILT — הדף כולו לפני החיתוך לעמוד (ב. / ב:).
    LEAVING — כבר יצאנו לדף אחר: לחיצות נוספות אינן נספרות.
    READY_AT — מתי הלימוד נפתח; לחיצה כפולה שנמשכה מהדף הקודם
@@ -5786,7 +5793,7 @@ function go(i) {
      נשארים במקום. */
   tmTick_();
   /* חידון שעוד לא נשלח — "סיום" פותח שוב את מסך הסיום, ושם שולחים */
-  if (i >= FLAT.length && DONE_SEEN && qPend_()) {
+  if (i >= FLAT.length && DONE_SEEN && qBlock_()) {
     doneQPaint_();
     $('done').className = 'sheet on';
     bar();
@@ -5895,7 +5902,7 @@ function bar() {
   /* בקטע האחרון — תמיד "סיום", גם בדף של שבוע שעבר: הלימוד של
      השבוע נגמר כאן, גם כשהוא גולש לעמוד הבא. "דף ב:" על מסך שכבר
      מראה את ב: נראה כמו טעות. אחרי מסך הסיום — הדף הבא. */
-  var nd = last && DONE_SEEN && !qPend_() ? nextDaf() : last ? hnkAm1_() : null;
+  var nd = last && DONE_SEEN && !qBlock_() ? nextDaf() : last ? hnkAm1_() : null;
   $('next').textContent = last
     ? (nd ? nextLabel(nd, UI.lrnNextSame, UI.lrnNext) : UI.lrnFin)
     : (st && st.part < st.parts ? 'המשך ◂' : 'הבא ◂');
@@ -6067,7 +6074,7 @@ function unitSwap(u, atEnd) {
   DECK = null; SIDE_FR = null;
   S.am = u.am; S.week = u.wk;
   PAGES = cut.pages; FLAT = cut.flat; GROUPS = cut.groups;
-  DONE_SEEN = false;
+  DONE_SEEN = false; DONE_XA = -1;
   $('done').className = 'sheet';
   var r = $('resume'); if (r) r.className = 'resume';
   headPaint();
@@ -9220,7 +9227,11 @@ window.addEventListener('DOMContentLoaded', function () {
 
   /* סוגר בלבד. נשארים על הקטע האחרון, והפס כבר מציע את הדף הבא. */
   $('done-x').setAttribute('aria-label', UI.pickClose || '');
-  $('done-x').onclick = function () { $('done').className = 'sheet'; bar(); };
+  $('done-x').onclick = function () {
+    $('done').className = 'sheet';
+    if (qPend_()) DONE_XA = qTally_(pageQs_()).a;
+    bar();
+  };
   $('done-h').textContent = UI.dnHead || '';
   document.addEventListener('keydown', function (e) {
     /* מי שכותב — המקלדת שלו. רווח וחיצים בתוך שדה עריכה
