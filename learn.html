@@ -292,12 +292,6 @@ body.chav-on main{grid-template-columns:minmax(0,1fr) minmax(0,380px)}
   white-space:nowrap}
 .cht button.on{background:var(--gold,#C08F2B);border-color:var(--gold,#C08F2B);color:#fff}
 .cht-lbl{font-weight:800;color:var(--blue);font-size:.84rem}
-/* לשונית החידה (qSegSt_, 8.99.354) — בולטת תמיד כשיש חידה בקטע. */
-.cht button.qt{border:2px solid var(--gold,#C08F2B);background:#FFF3D6;color:#7A5A12}
-.cht button.qt.ans{border-color:var(--blue,#17468F);background:rgba(23,70,143,.08);color:var(--blue,#17468F)}
-.cht button.qt.ok{border-color:#3B7D57;background:rgba(59,125,87,.12);color:#2F6B47}
-.cht button.qt.bad{border-color:#A5382D;background:rgba(165,56,45,.08);color:#A5382D}
-.cht button.qt.on{background:var(--gold,#C08F2B);border-color:var(--gold,#C08F2B);color:#fff}
 /* פירוש נטו — בלי ציטוט מהגמרא, היא כבר מסומנת למעלה בדף עצמו.
    (גרסה קודמת כן ציטטה את מילות הגמרא המודגשות — ראו את ההערה
    למעלה על boldOnly ב-git log.) */
@@ -802,7 +796,7 @@ body.emb .dbadge{width:52px;height:52px;top:8px;left:8px;
    (שלא זז). בדמו, כשיש dbadge באותה פינה, העיגול יורד מתחתיו.
    האייקון עצמו כבר עגול ומעוצב (icon-quiz.png, שקוף מסביב), ולכן
    בלי רקע משלו — רק הרמה קלה מהדף, ומתג "lit" כשהחידה פתוחה.
-   לחיצה פותחת את לשונית "חידה" במגירה (ראו chavTabHtml).
+   לחיצה פותחת את החידה במגירה, ולחיצה נוספת סוגרת.
 
    **תנועה עדינה**: ריחוף קטן ונטייה קלה, פעם בכמה שניות — מספיק
    כדי שהעין תמצא אותו, לא מספיק כדי להסיח מהגמרא. נעצרת כשהחידה
@@ -2635,39 +2629,20 @@ function sidTime_(rec, n) {
    הקוד לא נמחק, רק לא בשימוש — לחפש `git show 9db4d2e:learn.html`
    ולחפש בו `function boldOnly` אם ירצה לחזור לזה, כאן או בפרויקט
    אחר. */
-function chavTabHtml(st, canQuiz) {
+function chavTabHtml(st) {
   if (!st) return '<span class="cht-lbl">' + esc(UI.chavTab || '') + '</span>';
   /* לתלמיד: לא מספיק שיש טקסט לקטע — הדף כולו צריך להיות
      מפורסם (`OWN.__pub`). אחרת קטע שנכתב תוך כדי עבודה היה
      דולף לפני שהדף מוכן. */
   var hasOwn = ownShown_(st.n);
-  /* החידה — לשונית שלישית, רק בקטע שיש בו שאלה. הלשוניות נשארות
-     גלויות גם כשהיא פתוחה, כדי לעבור לפירוש ולחזור. העיגול הצף
-     (qfab) פותח אותה. */
+  /* לשונית "חידה" ירדה (8.99.764, אחיאסף: "סתם תופסת מקום") — החידה
+     נפתחת ונסגרת רק מהעיגול הצף (qfab). כשהיא פתוחה, הלשוניות של
+     הפירוש הן הדרך לחזור אליו — לכן אז "פירוש חברותא" כפתור גם
+     כשאין פירוש לנוער. */
   var tab = QUIZ_OPEN ? 'quiz' : CHAV_TAB;
-  if (!ownAdm_() && !hasOwn && !canQuiz) return '<span class="cht-lbl">' + esc(UI.chavTab || '') + '</span>';
-  /* **הלשונית של החידה בולטת תמיד כשיש חידה בקטע** (8.99.354) — לא רק
-     כשהיא נבחרה, ולא רק ברמז שנעלם. ארבעה מצבים, כל אחד בצבע ובסימן משלו
-     (qSegSt_): יש חידה (מסגרת זהב) · נענתה (✓ כחול) · נכון אחרי שליחה (✓ ירוק)
-     · לא נכון אחרי שליחה (✗). פתוחה — מלאה בזהב, כמו כל לשונית פתוחה. */
-  var qs = canQuiz ? qSegSt_(st.n) : '';
+  if (!ownAdm_() && !hasOwn && !QUIZ_OPEN) return '<span class="cht-lbl">' + esc(UI.chavTab || '') + '</span>';
   return '<button class="' + (tab === 'chav' ? 'on' : '') + '" id="cht-chav">' + esc(UI.chavTab || '') + '</button>' +
-    (ownAdm_() || hasOwn ? '<button class="' + (tab === 'own' ? 'on' : '') + '" id="cht-own">' + esc(UI.ownTab || '') + '</button>' : '') +
-    (canQuiz ? '<button class="qt ' + qs + (tab === 'quiz' ? ' on' : '') + '" id="cht-quiz">' + esc(UI.quizTab || '') +
-      (qs === 'ans' || qs === 'ok' ? ' \u2713' : qs === 'bad' ? ' \u2717' : '') + '</button>' : '');
-}
-function qSegSt_(n) {
-  var l = SIDE_ADM ? [] : qVisible_(n), all = true, right = true, kept = true;
-  if (!l.length) return 'has';
-  l.forEach(function (q) {
-    var a = qAns_(n, q);
-    if (a < 0) all = false;
-    if (a !== q.correct) right = false;
-    if (!qKept_(n, q)) kept = false;
-  });
-  if (!all) return 'has';
-  if (qSent_()) return right ? 'ok' : 'bad';
-  return kept ? 'ok' : 'ans';
+    (ownAdm_() || hasOwn ? '<button class="' + (tab === 'own' ? 'on' : '') + '" id="cht-own">' + esc(UI.ownTab || '') + '</button>' : '');
 }
 
 /* ============================================================
@@ -4291,14 +4266,13 @@ function paintChavArea() {
   if (QUIZ_OPEN && !canQuiz) QUIZ_OPEN = false;
   document.body.classList.toggle('quiz-on', !!QUIZ_OPEN);
   var cht = $('cht');
-  if (cht) cht.innerHTML = chavTabHtml(st, canQuiz);
+  if (cht) cht.innerHTML = chavTabHtml(st);
   if (!QUIZ_OPEN) QZ_SHOWN = '';
   if (QUIZ_OPEN) paintQuiz();
   else if (CHAV_TAB === 'own' && canOwn) paintOwn();
   else paintChav();
   if ($('cht-chav')) $('cht-chav').onclick = function () { QUIZ_OPEN = false; chavPick_('chav'); };
   if ($('cht-own'))  $('cht-own').onclick  = function () { QUIZ_OPEN = false; chavPick_('own'); };
-  if ($('cht-quiz')) $('cht-quiz').onclick = function () { qHintHide_(); QHINT_VIA = false; QUIZ_OPEN = true; paintChavArea(); };
   quizFabPaint();
   qbsPaint_();
   if (ALON_ON) alPaint_();
@@ -6561,8 +6535,8 @@ function qTagHtml_(it) {
     esc(st === 'pub' ? UI.qsPub || '' : st === 'pend' ? UI.qsPend || '' : UI.qsDraft || '') + '</div>';
 }
 
-/* הלשונית עצמה מצוירת בתוך chavTabHtml (ליד חברותא/פירוש
-   לנוער); כאן רק התוכן שבפנים, בדיוק כמו paintChav/paintOwn. */
+/* החידה נפתחת מהעיגול הצף (quizFabPaint); כאן רק התוכן שבמגירה,
+   בדיוק כמו paintChav/paintOwn. */
 /* ערבוב התשובות לכל תלמיד (8.99.624) — **סדר תצוגה בלבד**, כמו qOrd_:
    האינדקס שנשמר (qAnsSet_), נשלח (qSend) ונבדק נשאר של המקור. הסדר נשמר
    במכשיר (`df:qaord:`), ולכן רענון, כניסה מחדש וניסיון שני — אותו סדר.
