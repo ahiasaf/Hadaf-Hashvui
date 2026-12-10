@@ -1615,6 +1615,28 @@ nav button:disabled{opacity:.35}
 html.land2 nav button{min-height:36px}
 html.land2 nav button#prev{width:36px;min-width:36px}
 html.land2 nav button.p{min-height:36px}
+/* ---- טלפון לרוחב — ראש המגירה בתוך הסרגל התחתון (8.99.777) ----
+   navMerge_ מעביר את .chd לסרגל. כאן: בלי הרקע והריפוד של ראש המגירה,
+   והגדלים של המסך לאורך (לבקשת אחיאסף: "בלי שינוי בגודל הכפתורים").
+   "הבא" ברוחבו לאורך, והרווח שנשאר — בין הפירוש לשאר הכפתורים. */
+@media (orientation:landscape) and (max-height:500px){
+  html:root nav{padding:5px 12px calc(env(safe-area-inset-bottom) + 5px)}
+  html:root nav .nrow{gap:8px}
+  html:root nav .nrow>.chd{display:flex;flex:0 1 auto;min-width:0;padding:0;gap:8px;margin:0;border:0;background:none;box-shadow:none}
+  html:root nav .chd .cht button{min-height:36px;padding:6px 9px;font-size:.8rem;border-radius:9px;flex:none;min-width:114px}
+  html:root nav .chd .cht{flex-wrap:nowrap;flex:none}
+  html:root nav .chd .zoom button{min-height:36px}
+  html:root nav .chd #chclose,html nav .chd #chnum,html nav .chd .sp{display:none}
+  html:root nav button#prev{width:48px;min-width:48px;min-height:48px}
+  html:root nav .tools{padding:3px;border-radius:14px}
+  html:root nav .tools button{min-height:42px;padding:8px 12px;font-size:.82rem;border-radius:11px}
+  html:root nav button.p{flex:0 1 177px;min-width:96px;max-width:177px;min-height:52px;padding:10px 20px;font-size:.98rem;border-radius:16px;margin-inline-start:0}
+  html:root nav .nrow>.sp{display:block;flex:1 1 0}
+  /* האיור לרוחב גלש מתחת לחלונית וכיסה את הסרגל — השקף נכנס לגובה שיש */
+  html:root body.side-on:not(.side-adm) #side{overflow:hidden;min-height:0}
+  html:root body.side-on:not(.side-adm) #side .sd-b{flex:1 1 auto;min-height:0;align-items:center;padding:6px 14px 10px}
+  html:root body.side-on:not(.side-adm) #side .sd-b img{max-height:100%;object-fit:contain}
+}
 </style>
 <!-- ספירת כניסות של Vercel (Web Analytics) — מספרים בלבד, בלי עוגיות.
      הקובץ מוגש מהאתר עצמו, לא מ-CDN. עד שמפעילים בלוח הבקרה של
@@ -4595,6 +4617,31 @@ function splitSet_(v) {
   root.style.setProperty('--sg1', (v * 100).toFixed(1) + 'fr');
   root.style.setProperty('--sg2', ((1 - v) * 100).toFixed(1) + 'fr');
 }
+/* ---- טלפון לרוחב — שורה אחת למטה (8.99.777, אחיאסף) ----
+   לרוחב, ראש המגירה (לשוניות הפירוש, גודל, פיסוק) עובר לסרגל התחתון,
+   מיד אחרי "הקודם" — באותו גודל כמו לאורך. ✕ יורד: "פירוש" שבסרגל
+   סוגר. האלמנט עצמו זז (לא עותק), ולכן כל המאזינים והעיצוב נשארים.
+   כשהמגירה סגורה או שהאיור פתוח, לחיצה עליו פותחת קודם את הפירוש. */
+function navMerge_() {
+  var chd = document.querySelector('.chd'), nr = document.querySelector('nav .nrow');
+  var prev = $('prev'), chav = $('chav'), b = $('chb');
+  if (!chd || !nr || !prev || !chav || !b || !window.matchMedia || chd.__nm) return;
+  chd.__nm = 1;
+  var mq = window.matchMedia('(orientation:landscape) and (max-height:500px)');
+  function place() {
+    if (mq.matches) { if (chd.parentNode !== nr) nr.insertBefore(chd, prev.nextSibling); }
+    else if (chd.parentNode !== chav) chav.insertBefore(chd, b);
+  }
+  chd.addEventListener('click', function () {
+    if (chd.parentNode !== nr) return;
+    var body = document.body;
+    if (sidePhone() && body.classList.contains('side-on')) sideOpen(false);
+    if (!body.classList.contains('chav-on')) drawer(true);
+  }, true);
+  if (mq.addEventListener) mq.addEventListener('change', place); else if (mq.addListener) mq.addListener(place);
+  place();
+}
+
 function splitInit_() {
   var g = $('chgrip'), main = document.querySelector('main');
   if (!g || !main || g.__on) return;
@@ -9100,6 +9147,7 @@ window.addEventListener('DOMContentLoaded', function () {
      שייקרא באמת; אחר כך הוא מתפוגג לבד, ולחיצה מדלגת. */
   gateOpen();
   splitInit_();
+  navMerge_();
 
   /* סוגר בלבד. נשארים על הקטע האחרון, והפס כבר מציע את הדף הבא. */
   $('done-x').setAttribute('aria-label', UI.pickClose || '');
