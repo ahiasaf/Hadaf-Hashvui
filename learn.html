@@ -8404,6 +8404,14 @@ function pickDaf() {
   } else {
     wk = Math.max(0, weekIndex());
     daf = (cal[wk] || [])[2] || '';
+    /* שבוע בלי דף (חנוכה, פסח) — הדף הבא בלוח; אין — הקודם.
+       בלי זה נפתח "דף" ריק ו"לא הצלחתי להביא את הדף". */
+    if (!daf || daf === 'סיום') {
+      var j, to = -1;
+      for (j = wk + 1; j < cal.length && to < 0; j++) if (cal[j][2] && cal[j][2] !== 'סיום') to = j;
+      for (j = wk - 1; j >= 0 && to < 0; j--) if (cal[j][2] && cal[j][2] !== 'סיום') to = j;
+      if (to >= 0) { wk = to; daf = cal[to][2]; }
+    }
   }
   return { mas:mas, tr:tr, daf:daf, week:wk, am: wk >= 0 ? LAmOf(cal[wk]) : 0 };
 }
