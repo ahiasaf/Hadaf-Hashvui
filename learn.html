@@ -312,6 +312,7 @@ body.chav-on main{grid-template-columns:minmax(0,1fr) minmax(0,380px)}
   unicode-range:U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
 .own-read,.own-edit{font-family:'NotoHeDaf',system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 /* איור בתוך הפירוש — רוחב מלא, גובה טבעי, בלי חיתוך */
+.oi-col{display:none}
 .own-img{display:block;width:100%;height:auto;object-fit:contain;margin:4px 0 12px;
   border-radius:12px;box-shadow:0 2px 10px rgba(11,37,80,.12);background:#fff}
 /* גופן פסוקים — פרנק-רוהל, הצורה המוכרת מהתנ"ך. יושב בריפו
@@ -1632,6 +1633,11 @@ html.land2 nav button.p{min-height:36px}
   html:root nav .tools button{min-height:42px;padding:8px 12px;font-size:.82rem;border-radius:11px}
   html:root nav button.p{flex:0 1 177px;min-width:96px;max-width:177px;min-height:52px;padding:10px 20px;font-size:.98rem;border-radius:16px;margin-inline-start:0}
   html:root nav .nrow>.sp{display:block;flex:1 1 0}
+  /* האיור של הקטע משמאל לפירוש לנוער (8.99.778) — ראו oiOn_ */
+  html .oi-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,38%);gap:18px;align-items:start}
+  html .oi-col{display:block;position:sticky;top:0}
+  html .oi-col .own-img{margin:0}
+  html .oi-txt .own-lead{display:none}
   /* האיור לרוחב גלש מתחת לחלונית וכיסה את הסרגל — השקף נכנס לגובה שיש */
   html:root body.side-on:not(.side-adm) #side{overflow:hidden;min-height:0}
   html:root body.side-on:not(.side-adm) #side .sd-b{flex:1 1 auto;min-height:0;align-items:center;padding:6px 14px 10px}
@@ -2616,6 +2622,11 @@ var QUIZ_OPEN = false;
    QZ_IN_ALL = true — לכולם, ואיתו חלון "התחדשנו" (wnOpen_). */
 var QZ_IN_ALL = true;   /* לכולם — 8.99.766 (אחיאסף, 10.12) */
 function qzIn_() { return QZ_IN_ALL || isAdminView() || asStuOn(); }
+/* האיור של הקטע משמאל לפירוש לנוער, בטלפון לרוחב (8.99.778, אחיאסף). צמוד
+   למעלה בזמן הגלילה, וכל התוכן (פירוש, העשרה, חידה) לצידו. חשיפה מדורגת:
+   OI_ALL = false — רק במכשיר הניהול. לאורך — בלי שינוי (CSS מחליף ביניהם). */
+var OI_ALL = false;
+function oiOn_() { return OI_ALL || isAdminView() || asStuOn(); }
 /* המקום של החידה בתוך המגירה, וציורה בו. */
 var QZB_HOLD = '<div class="qz-below" id="qz-below"></div>';
 function qzBelowPaint_() {
@@ -3575,6 +3586,10 @@ function slideHere_(idx) {
 function paintOwnRead_(n) {
   var box = $('chb'), pieces = ownPieces_(n), lead = ownLeadImg_();
   OWN_RD_PHONE = sidePhone();
+  /* האיור לצד הפירוש: אותה תמונה פעמיים — בזרם (לאורך) ובעמודה (לרוחב).
+     CSS מציג אחת מהן, וכך סיבוב המסך לא צריך ציור מחדש. */
+  var oiLead = '';
+  if (lead && oiOn_()) { lead = lead.replace('class="own-img"', 'class="own-img own-lead"'); oiLead = lead; }
   if (!pieces.length) { box.innerHTML = lead + '<div class="none">טרם נכתב כאן פירוש.</div>' + (qzIn_() ? QZB_HOLD : ''); box.scrollTop = 0; qzBelowPaint_(); return; }
   /* הפירוש עצמו — בלי כותרת. כל חלק אחר ("העשרה", "הקדמה"…) — במסגרת
      משלו עם התיוג ככותרת, כהמשך מתחת לפירוש. חלקים באותו תיוג ברצף
@@ -3607,7 +3622,9 @@ function paintOwnRead_(n) {
   });
   if (open) html += '</div>';
   if (!placed) html += lead;
-  box.innerHTML = html + qz;
+  html += qz;
+  if (oiLead) html = '<div class="oi-row"><div class="oi-txt">' + html + '</div><div class="oi-col">' + oiLead + '</div></div>';
+  box.innerHTML = html;
   box.scrollTop = 0;
   qzBelowPaint_();
 }
