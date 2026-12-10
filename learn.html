@@ -1251,6 +1251,11 @@ a.lockbtn{display:inline-block;text-decoration:none}
     margin-bottom:-6px;cursor:ns-resize;touch-action:none;-webkit-tap-highlight-color:transparent}
   .chgrip i{display:block;width:42px;height:5px;border-radius:3px;background:var(--rule,#D8CFB8)}
   .chgrip.drag i{background:var(--gold,#C08F2B)}
+  /* שטח לחיצה גדול מהקו (8.99.783 — "לפעמים כן, לפעמים לא"): גם קצת מעליו, על
+     הקצה המעוגל שנכנס על הגמרא, וקצת מתחתיו. */
+  .chgrip{position:relative;z-index:2}
+  .chgrip::before{content:'';position:absolute;left:0;right:0;top:-14px;bottom:-12px}
+  body:not(.side-adm) #side .sd-h{display:none}
   html.chsz body.chav-on:not(.kb-open):not(.side-on) main,
   html.chsz body.side-on:not(.side-adm) main{
     grid-template-rows:minmax(0,var(--sg1,56fr)) minmax(0,var(--sg2,44fr)) !important}
@@ -1602,7 +1607,7 @@ nav button:disabled{opacity:.35}
    פס ישר כמו קודם, באותו גובה. יציאה = עיגול עם חץ (כמו "הקודם" למטה), שם הדף
    במרכז, בלי מעטפת סביבו ("לא אוהב את השכבה הנוספת"). החץ של מעבר הדפים —
    עיגול שקוע בגוון הכחול, בלי צבע נוסף, כדי שישימו לב שזה כפתור. */
-html .hrow{gap:10px;padding-bottom:7px}
+html .hrow{gap:10px;padding-bottom:3px}
 html header .back.ic{display:grid;place-items:center;flex:none;width:36px;height:36px;padding:0;border-radius:50%;
   opacity:1;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.28)}
 html .hrow::after{content:'';flex:none;width:36px}
@@ -1614,6 +1619,9 @@ html #t-daf::after{content:'\25BE';flex:none;display:inline-grid;place-items:cen
   color:#fff;font-size:.72rem;opacity:1;line-height:1}
 html .ttl:active #t-daf::after{background:rgba(4,16,40,.55)}
 html .ttl span{font-size:.72rem}
+/* פס ההתקדמות המעוגל — חזר (8.99.783, אחיאסף: "ממש אהבתי") */
+html .prog{height:4px;margin:0 4px 6px;border-radius:99px;overflow:hidden;background:rgba(255,255,255,.16)}
+html .prog i{border-radius:99px}
 /* ---- טלפון לרוחב — בלי הפס הכחול (8.99.776, אחיאסף) ----
    הכותרת הופכת למלבן קטן שמרחף בפינה הימנית העליונה: "יציאה" ושם הדף עם
    ▾ (מעבר דפים, pickOpen) — וכל הגובה עובר לגמרא ולפירוש. פס ההתקדמות
@@ -1631,6 +1639,7 @@ html .ttl span{font-size:.72rem}
   html header .back.ic{width:30px;height:30px;padding:0;border-radius:50%}
   html .hrow::after{display:none}
   html header{border-radius:12px}
+  html .prog{margin:0;border-radius:0}
 }
 html.land2 nav button{min-height:36px}
 html.land2 nav button#prev{width:36px;min-width:36px}
@@ -1662,6 +1671,8 @@ html.land2 nav button.p{min-height:36px}
   html:root body.side-on:not(.side-adm) #side .sd-b{flex:1 1 auto;min-height:0;align-items:center;padding:6px 14px 10px}
   html:root body.side-on:not(.side-adm) #side .sd-b img{max-height:100%;object-fit:contain}
 }
+/* ✕ של הפירוש ירד בכל מצב (8.99.783, אחיאסף: "מי שרוצה לכבות מכבה דרך הכפתורים למטה") */
+html .chd button#chclose{display:none}
 </style>
 <!-- ספירת כניסות של Vercel (Web Analytics) — מספרים בלבד, בלי עוגיות.
      הקובץ מוגש מהאתר עצמו, לא מ-CDN. עד שמפעילים בלוח הבקרה של
@@ -4692,11 +4703,18 @@ function navMerge_() {
 }
 
 function splitInit_() {
-  var g = $('chgrip'), main = document.querySelector('main');
-  if (!g || !main || g.__on) return;
-  g.__on = true;
+  var g = $('chgrip');
+  if (!g || g.__on) return;
   splitApply_();
   window.addEventListener('resize', splitApply_);
+  splitGrip_(g);
+}
+/* פס גרירה אחד — של הפירוש (#chgrip) או של האיור (#sdgrip, נבנה ב-sidePaint).
+   שניהם מזיזים את אותה חלוקה, כי שניהם באותה משבצת. */
+function splitGrip_(g) {
+  var main = document.querySelector('main');
+  if (!g || !main || g.__on) return;
+  g.__on = true;
   var on = false, last = 0, raf = 0;
   function at(y) {
     var r = main.getBoundingClientRect();
@@ -4719,7 +4737,7 @@ function splitInit_() {
   g.addEventListener('pointerdown', function (e) {
     on = true; last = at(e.clientY); g.classList.add('drag');
     try { g.setPointerCapture(e.pointerId); } catch (x) {}
-    e.preventDefault();
+    e.preventDefault(); e.stopPropagation();
   });
   g.addEventListener('pointermove', move);
   g.addEventListener('pointerup', end);
@@ -5007,12 +5025,13 @@ function sidePaint() {
   var phone = sidePhone();
   if (SIDE_FR !== phone || !$('sd-img')) {
     el.innerHTML =
+      /* פס הגרירה גם באיור (8.99.783, אחיאסף: "נעלם — לא יפה"); בלי ✕ — סוגרים מהסרגל. */
+      (phone && !SIDE_ADM ? '<div class="chgrip" id="sdgrip" aria-hidden="true"><i></i></div>' : '') +
       '<div class="sd-h">' +
       /* מספר השקף מוצג רק למי שמשייך — הוא הכלי שלו. לתלמיד הוא
          מבטיח שליטה שאינה קיימת: המצגת נוסעת עם הדף. */
       (SIDE_ADM ? '<span class="sd-n" id="sd-cnt"></span>' : '') +
       '<span class="sp"></span>' +
-      (phone ? '<button id="sd-x" title="סגירה">✕</button>' : '') +
       '</div>' +
       '<div class="sd-b"><img id="sd-img" alt=""></div>' +
       '<div class="sd-f">' +
@@ -5021,7 +5040,7 @@ function sidePaint() {
       '<button id="sd-next">שקף הבא ◂</button></div>' +
       '<div class="sd-vox" id="sd-vox"></div>' +
       (SIDE_ADM ? sideAdmHtml() : '');
-    if ($('sd-x')) $('sd-x').onclick = function () { sideOpen(false); };
+    splitGrip_($('sdgrip'));
     /* דפדוף ידני. הוא אינו משנה את השיוך — הוא רק מסתכל, ובקטע
        הבא המצגת חוזרת למה שהשיוך אומר. */
     $('sd-prev').onclick = function () { sideStep(-1); };
