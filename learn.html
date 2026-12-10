@@ -2691,6 +2691,17 @@ function qzBelowPaint_() {
    `seg=<קטע>&yr=1`). -1 = אין בקשה. ראו paintChavArea, qYrGo_. */
 var YR_N = -1;
 
+/* העורך כבר נפתח על הקטע שעל המסך לפני שהפירוש הגיע — ריק. אם לא
+   הוקלד בו דבר, נטען מחדש ממה שהגיע; אחרת הקטע נשאר ריק עד שעוברים
+   ממנו וחוזרים. **בדף מטקסט זה חסר (9.12–10.12), וזה מחק קטעים:**
+   הציור שאחרי הטעינה (ownCatch_) ראה עורך ריק מול פירוש שהגיע, כתב
+   טיוטה ריקה לקטע — והשמירה הבאה, של כל קטע אחר, מחקה אותו בגיליון. */
+function ownEditFresh_() {
+  if (OWN_EDIT && $('own-txt-0')) ownEditSync_();
+  if (OWN_EDIT && JSON.stringify(ownCleanPieces_(OWN_EDIT)) === OWN_EDIT_BASE) {
+    OWN_EDIT = null; OWN_EDIT_N = -1;
+  }
+}
 function loadOwnMap() {
   /* דף מטקסט במסלול הרגיל (9.12): הבסיס — הקובץ ועליו מה שנערך ב"פירוש מטקסט" (TZ_BASE);
      השמירה — בלשונית "פירוש" הרגילה, ומה שכבר היה שם לדף נשמר (ownMap_). */
@@ -2703,6 +2714,7 @@ function loadOwnMap() {
       var m = r[1] ? ownMap_(r[1]) : null;
       if (m) { OMAP = m; OWN = m[k] || null; }
       else { OMAP = {}; OMAP[k] = TZ_BASE || a.own; OWN = OMAP[k]; }
+      ownEditFresh_();
       return true;
     });
   });
@@ -2711,13 +2723,7 @@ function loadOwnMap() {
     if (!m) return false;
     OMAP = m;
     OWN = OMAP[dmKey(S.mas, S.daf)] || null;
-    /* העורך כבר נפתח על הקטע הראשון לפני שהפירוש הגיע — ריק. אם לא
-       הוקלד בו דבר, נטען מחדש ממה שהגיע; אחרת הקטע הראשון נשאר ריק
-       עד שעוברים ממנו וחוזרים. */
-    if (OWN_EDIT && $('own-txt-0')) ownEditSync_();
-    if (OWN_EDIT && JSON.stringify(ownCleanPieces_(OWN_EDIT)) === OWN_EDIT_BASE) {
-      OWN_EDIT = null; OWN_EDIT_N = -1;
-    }
+    ownEditFresh_();
     return true;
   }).catch(function () { return false; });
 }
@@ -3161,6 +3167,9 @@ function ownOtherDrafts_(n, daf) {
       if (away && suf.charAt(0) !== '#') continue;   /* מספר מדף אחר — לא שלנו */
       q = ownDraftN_(suf);
       if (!(q > 0) || q === n || !all[k] || !all[k].pieces) continue;
+      /* טיוטה ריקה לא מוחקת קטע ברקע, בשמירה של קטע אחר — רק השמירה של
+         הקטע עצמו. כך גם טיוטות ריקות שכבר נכתבו בטלפון (ownEditFresh_) לא מוחקות. */
+      if (!all[k].pieces.length) continue;
       if (dafKey(segDaf_(q)) !== dafKey(d)) continue;
       out.push({ n:q, pieces:ownCleanPieces_(all[k].pieces), at:all[k].at || 0 });
     }
