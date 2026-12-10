@@ -30,7 +30,30 @@ function stuHomeGo(me) {
 (function () {
   var me = stuDevice();
   if (me && (!location.hash || location.hash === '#')) stuHomeGo(me);
+  else if (!me) parLinkGo();
 })();
+/* קישור שנשלח להורים ומוביל לכאן (8.99.754). `?for=dad` — סימן
+   ההורים של התוכנית; `?hanuka` — הקישור שכבר יצא בהודעות הוואטסאפ
+   של חנוכה ואי אפשר לשנותו. מכשיר שאין בו שום סימן — לא צוות
+   (ניהול, ראש מוסד, ר"ם, ישיבה רשומה, לוח, קוד צוות) ולא תלמיד או
+   הורה רשום — עובר לעמוד ההורים. מכשיר צוות או תלמיד — כמו קודם. */
+function parLinkGo() {
+  try {
+    var q = String(location.search || '');
+    if (!/[?&](hanuka|for=dad)(&|=|$)/.test(q)) return;
+    if (/\/admin\/?$/.test(location.pathname) || /^#admin/.test(location.hash)) return;
+    var L = localStorage, i, k;
+    if (L.getItem('df:admOk') === '1' || L.getItem('df:head') || L.getItem('df:headSeen') === '1' ||
+        L.getItem('df:ram') || L.getItem('dfReg') || L.getItem('df:dfBoard') ||
+        L.getItem('df:me') || L.getItem('df:stuLock')) return;
+    for (i = 0; i < L.length; i++) {
+      k = L.key(i) || '';
+      if (k.indexOf('boardKey:') === 0) return;
+    }
+    var m = q.match(/[?&]inst=([^&#]*)/);
+    location.replace('join.html?for=dad' + (m && m[1] ? '&inst=' + m[1] : ''));
+  } catch (e) {}
+}
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="color-scheme" content="only light">
@@ -1156,6 +1179,19 @@ select:focus,input:focus,textarea:focus{border-color:var(--blue)}
 .tile.sel{outline:2px solid var(--c);outline-offset:-2px}
 .tile .chev{position:absolute;inset-block-start:8px;inset-inline-start:9px;
   font-style:normal;color:var(--ink-3);font-size:.72rem;font-weight:800}
+/* ארגז הכלים (8.99.748) — באזור הניהול האישי, לאיש צוות מאושר. ריבועים כמו משבצות הלוח:
+   איור, ומתחתיו השם. */
+.tbq-h{display:flex;align-items:center;gap:8px}
+.tbq-h svg{width:26px;height:26px;flex:none}
+.tbq{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.tbq-t{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:8px;padding:14px 6px 12px;
+  border-radius:13px;border:1px solid var(--rule);background:var(--surface);box-shadow:var(--sh-1);
+  font:inherit;color:var(--ink);text-align:center;text-decoration:none;cursor:pointer;transition:transform .14s}
+.tbq-t:active{transform:scale(.975)}
+.tbq-t svg{width:58px;height:58px}
+.tbq-t span{font-size:.8rem;font-weight:800;line-height:1.3;color:var(--blue-d)}
+.tbq-n{margin:9px 0 0;padding:8px 11px;border-radius:10px;background:#FBF1D6;color:#6B4E0E;
+  font-size:.8rem;font-weight:800;line-height:1.5}
 
 /* ============================================================
    הכפתור שמוביל לאזור הניהול.
@@ -2172,6 +2208,7 @@ footer{padding:24px 16px 32px;text-align:center;color:var(--ink-3);font-size:.75
 footer b{color:var(--ink-2);font-weight:800}
 footer a{color:var(--ink-2);font-weight:800}
 footer i{display:block;width:34px;height:1px;background:var(--rule);margin:0 auto 12px}
+.ft-vg{margin:0 auto 10px;max-width:22rem;font-weight:700;color:var(--ink-2);line-height:1.6}
 
 /* ---------- רשימת הנרשמים להתראות ----------
    הסימן אומר את המצב בלי לקרוא: ✓ מקבל, ✕ חסום, ! ניסה ולא
@@ -3106,6 +3143,7 @@ textarea.pmg-q{resize:vertical;line-height:1.5}
       <div id="t-foot-wrap"></div>
 
       <footer><i></i>
+        <div class="ft-vg" id="ft-vg" hidden></div>
         רשת ישיבות בני עקיבא · הדף השבועי · תשפ״ז<br>
         <a href="accessibility.html">הצהרת נגישות</a> · <a href="info.html#h-priv">מדיניות פרטיות</a> · <a href="info.html">פרטים</a>
       </footer>
@@ -3259,7 +3297,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.747';
+var APP_VERSION = '8.99.783';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -3564,6 +3602,9 @@ function homeRaf() {
 
 function renderHome() {
   tourLauncher();
+  /* תודה לוגשל בתחתית (8.99.765) — לתלמיד, להורה ולרכז. ריק — לא מוצג. */
+  var vg = document.getElementById('ft-vg');
+  if (vg) { vg.textContent = UI.vgThanks || ''; vg.hidden = !UI.vgThanks; }
   var w = contentFor(homeTrack), tr = w.tr, row = w.row, c = w.c;
   var wi = weekIndex();
   var when = wi < 0 ? 'נפתח בפרשת בראשית' : 'שבוע ' + (wi + 1) + ' מתוך ' + tr.cal.length;
@@ -5512,7 +5553,9 @@ function attOpen(mode) {
 /* 8.99.468: גם "קישור לקובץ בדרייב" (?alon=dadd — השרת קורא רק את הקובץ הזה, הוא
    לא זז ולא משותף), ו"עדכון" לעלון שפורסם (rep): החדש מתפרסם, נבדק, ורק אז הקודם
    עובר ל"הוחלף". הכתיבה — רק בסיסמה, בשרת. */
-var ALDLA = { mas: '', daf: '', title: '', tEdit: false, file: null, b64: '', pages: 0,
+/* 8.99.749: סוג חובה (עלון לשבת / חוברת מלאה) · "עלון אחרון שנקלט" · סיווג של "דורש סיווג"
+   והסתרה — ?alon=cls|hide, בסיסמה, ונבדק בקריאה חוזרת. */
+var ALDLA = { ty: '', mas: '', daf: '', title: '', tEdit: false, file: null, b64: '', pages: 0,
               busy: false, msg: '', bad: false, rows: null, link: '', rep: null };
 function aldlAdmMas() {
   var out = [];
@@ -5533,6 +5576,12 @@ function admAlonim(body) {
       esc(A.rep ? fill(UI.aldlUpdH, { t: A.rep.t }) : UI.aldlUpH) + '</span>' +
       (A.rep ? '<button type="button" class="dkm-lnk" onclick="aldlAdmRepOff()">' + esc(UI.aldlUpdNo) + '</button>'
              : '<small>' + esc(UI.aldlUpOnly) + '</small>') + '</h4>' +
+    '<div class="fld"><div class="label">' + esc(UI.aldlTy) + '</div>' +
+      '<select id="aldl-y" onchange="ALDLA.ty=this.value">' +
+      '<option value=""' + (A.ty ? '' : ' selected') + '>' + esc(UI.aldlTyPick) + '</option>' +
+      ['שבת', 'חוברת'].map(function (t) {
+        return '<option value="' + t + '"' + (A.ty === t ? ' selected' : '') + '>' + esc(ALDL.tyName(t)) + '</option>';
+      }).join('') + '</select></div>' +
     '<div class="fld"><div class="label">' + esc(UI.aldlMas) + '</div>' +
       '<select id="aldl-m" onchange="ALDLA.mas=this.value;aldlAdmTitle()">' +
       aldlAdmMas().concat(A.mas && aldlAdmMas().indexOf(A.mas) < 0 ? [A.mas] : []).map(function (m) {
@@ -5568,25 +5617,62 @@ function aldlAdmList() {
     dh = D.ok && !D.why ? '<p class="h">' + esc(fill(UI.aldlDrvOk, { d: D.at || '' })) + '</p>'
        : '<p class="aldl-msg bad">' + esc(fill(UI.aldlDrvBad, { why: D.why || '' })) + '</p>';
   }
+  /* עלון אחרון שנקלט — מכל מקור, לפי מועד הקליטה. */
+  var last = null;
+  R.forEach(function (r) { if ((r.pub || r.pend || r.hid) && (!last || String(r.c) > String(last.c))) last = r; });
+  if (last) {
+    dh += '<p class="h"><b>' + esc(last.mas && last.daf && !last.fx
+      ? fill(UI.aldlLast, { mas: last.mas, daf: last.daf, d: String(last.c || '').slice(0, 16) })
+      : fill(UI.aldlLastT, { t: last.t, d: String(last.c || '').slice(0, 16) })) + '</b></p>';
+  }
   if (!R.length) return dh + '<p class="h">' + esc(UI.aldlNone) + '</p>';
   return dh + R.slice().reverse().map(function (r) {
-    var ok = !!r.pub;
+    var ok = !!r.pub, ty = r.ty ? ALDL.tyName(r.ty) : '';
     if (r.rep) {
-      return '<div class="aldl-row"><div><b>' + esc(r.t) + '</b><small>' + esc(r.mas + ' · ' + r.daf + ' · ' + r.at) +
+      return '<div class="aldl-row"><div><b>' + esc(r.t) + '</b><small>' + esc((ty ? ty + ' · ' : '') + r.mas + ' · ' + r.daf + ' · ' + r.at) +
         '</small></div><span class="aldl-st">' + esc(UI.aldlStRep) + '</span></div>';
     }
-    return '<div class="aldl-row"><div><b>' + esc(r.t) + '</b><small>' + esc(r.mas + ' · ' + r.daf) +
-      (r.pg ? ' · ' + esc(fill(UI.aldlMeta, { n: r.pg, d: r.at.slice(0, 10) })) : ok ? ' · ' + esc(r.at) : ' · ' + esc(r.c)) +
-      '</small>' + (!ok && r.why ? '<small class="bad">' + esc(r.why) + '</small>' : '') + '</div>' +
-      (ok ? '<button type="button" class="dkm-lnk" onclick="aldlAdmRep(\'' + esc(r.id) + '\')">' + esc(UI.aldlUpd) + '</button>' : '') +
-      '<span class="aldl-st' + (ok ? ' ok' : ' bad') + '">' + esc(ok ? UI.aldlStOk : UI.aldlStErr) + '</span></div>';
+    var id = esc(r.id), need = (ok || r.pend) && !r.ty;
+    /* דורש סיווג — שני כפתורים, אחד לכל סוג. */
+    var cls = need ? '<small>' + esc(UI.aldlCls) + ' ' + ['שבת', 'חוברת'].map(function (t) {
+      return '<button type="button" class="dkm-lnk" onclick="aldlAdmSet(\'cls\',\'' + id + '\',\'' + t + '\')">' +
+        esc(ALDL.tyName(t)) + '</button>';
+    }).join(' · ') + '</small>' : '';
+    var st = need ? UI.aldlStPend : r.hid ? UI.aldlStHid : ok ? UI.aldlStOk : UI.aldlStErr;
+    var stc = need || r.hid ? '' : ok ? ' ok' : ' bad';
+    var bits = [ty, r.mas, r.daf, r.pg ? fill(UI.aldlMeta, { n: r.pg, d: String(r.at || r.c).slice(0, 10) }) : ok ? r.at : r.c];
+    return '<div class="aldl-row"><div><b>' + esc(r.t) + '</b><small>' +
+      esc(bits.filter(function (x) { return !!x; }).join(' · ')) + '</small>' + (r.fx ? '<small class="bad">' + esc(UI.aldlStFix + ' — ' + r.fx) + '</small>' : '') +
+      (!ok && !r.pend && !r.hid && r.why ? '<small class="bad">' + esc(r.why) + '</small>' : '') + cls + '</div>' +
+      (ok && r.ty ? '<button type="button" class="dkm-lnk" onclick="aldlAdmRep(\'' + id + '\')">' + esc(UI.aldlUpd) + '</button>' : '') +
+      (ok ? '<button type="button" class="dkm-lnk" onclick="aldlAdmSet(\'hide\',\'' + id + '\',\'1\')">' + esc(UI.aldlHide) + '</button>' : '') +
+      (r.hid ? '<button type="button" class="dkm-lnk" onclick="aldlAdmSet(\'hide\',\'' + id + '\',\'0\')">' + esc(UI.aldlUnhide) + '</button>' : '') +
+      '<span class="aldl-st' + stc + '">' + esc(st) + '</span></div>';
   }).join('');
+}
+/* סיווג / הסתרה / החזרה — "ביטול · 4", ואז השרת; הצלחה רק כשהקריאה החוזרת מראה את המצב החדש. */
+function aldlAdmSet(op, id, v) {
+  if (!SureLater(aldlAdmSet, this, arguments)) return;
+  var q = { alon: op, key: (CFG.readKey || '').trim(), id: id };
+  if (op === 'cls') q.ty = v; else q.on = v;
+  var bad = function (why) { SayMsg(fill(UI.aldlActFail, { why: why || UI.aldlPubUnk })); };
+  scriptGet(q).then(function (d) {
+    if (!d || d.status !== 'ok') return bad(d && d.message);
+    try { localStorage.removeItem('df:aldl'); } catch (e) {}
+    return aldlAdmLoad().then(function (L) {
+      var row = null;
+      ((L && L.rows) || []).forEach(function (r) { if (r.id === id) row = r; });
+      var good = row && (op === 'cls' ? row.pub && row.ty === v : (v === '1' ? row.hid : row.pub));
+      if (!good) bad('');
+    });
+  }, function () { bad(''); });
 }
 function aldlAdmRep(id) {
   var r = null;
   (ALDLA.rows && ALDLA.rows.forEach ? ALDLA.rows : []).forEach(function (x) { if (x.id === id && x.pub) r = x; });
   if (!r) return;
   ALDLA.rep = { id: r.id, t: r.t };
+  ALDLA.ty = r.ty || '';
   ALDLA.mas = r.mas; ALDLA.daf = r.daf; ALDLA.title = r.t; ALDLA.tEdit = true;
   ALDLA.file = null; ALDLA.b64 = ''; ALDLA.link = ''; ALDLA.msg = ''; ALDLA.bad = false;
   aldlAdmPaint();
@@ -5594,7 +5680,7 @@ function aldlAdmRep(id) {
   if (fm && fm.scrollIntoView) fm.scrollIntoView({ block: 'start', behavior: 'smooth' });
 }
 function aldlAdmRepOff() {
-  ALDLA.rep = null; ALDLA.daf = ''; ALDLA.title = ''; ALDLA.tEdit = false; ALDLA.msg = '';
+  ALDLA.rep = null; ALDLA.ty = ''; ALDLA.daf = ''; ALDLA.title = ''; ALDLA.tEdit = false; ALDLA.msg = '';
   aldlAdmPaint();
 }
 function aldlAdmLoad() {
@@ -5651,6 +5737,7 @@ function aldlAdmPub() {
   if (A.busy) return;
   A.daf = String(A.daf || '').trim(); A.title = String(A.title || '').trim();
   var link = !A.b64 && A.link ? A.link : '';
+  if (!A.ty) { A.msg = UI.aldlNeedTy; A.bad = true; return aldlAdmPaint(); }
   /* מקישור — מסכת, דף וכותרת אפשר להשאיר לשם הקובץ (כשהדף ריק). */
   if (!link && (!A.mas || !A.daf || !A.title || !A.b64)) { A.msg = UI.aldlNeed; A.bad = true; return aldlAdmPaint(); }
   var id = 'A' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -5660,7 +5747,7 @@ function aldlAdmPub() {
     A.busy = false;
     if (ok) {
       A.msg = rep ? UI.aldlUpdOk : UI.aldlPubOk; A.bad = false; A.rep = null; A.link = '';
-      A.file = null; A.b64 = ''; A.pages = 0; A.daf = ''; A.title = ''; A.tEdit = false;
+      A.file = null; A.b64 = ''; A.pages = 0; A.daf = ''; A.title = ''; A.tEdit = false; A.ty = '';
       try { localStorage.removeItem('df:aldl'); } catch (e) {}
     } else {
       A.msg = why ? fill(UI.aldlPubErr, { why: why }) : UI.aldlPubUnk; A.bad = true;
@@ -5681,7 +5768,7 @@ function aldlAdmPub() {
     });
   };
   if (link) {
-    var q = { alon: 'dadd', key: (CFG.readKey || '').trim(), fid: link, id: id, rep: rep };
+    var q = { alon: 'dadd', key: (CFG.readKey || '').trim(), fid: link, id: id, rep: rep, ty: A.ty };
     if (A.daf) { q.mas = A.mas; q.daf = A.daf; q.title = A.title; }
     scriptGet(q).then(function (d) {
       if (d && d.status === 'ok' && d.dup) return fin(true);
@@ -5691,9 +5778,79 @@ function aldlAdmPub() {
     return;
   }
   fetch((CFG.api || API).trim(), { method: 'POST', mode: 'no-cors',
-    body: JSON.stringify({ action: 'aldlput', key: (CFG.readKey || '').trim(), id: id, mas: A.mas, daf: A.daf,
+    body: JSON.stringify({ action: 'aldlput', key: (CFG.readKey || '').trim(), id: id, ty: A.ty, mas: A.mas, daf: A.daf,
       title: A.title, name: A.file ? A.file.name : '', pages: A.pages || 0, data: A.b64, rep: rep }) })
     .then(function () { look(); })['catch'](function () { setTimeout(look, 3000); });
+}
+
+/* ============================================================
+   ארגז הכלים (8.99.746–748) — בריף "ארגז כלים לרכז".
+   ============================================================
+   באזור הניהול האישי, רק אחרי האישור: שלושה ריבועים — העלון השבועי
+   (/alonim), הגרלה פנימית (sum.js — לתלמידי הישיבה; בשרת לפי המכשיר,
+   ר"ם — הכיתה שלו; בעלים — בסיסמה), וטבלת הלמידה להדפסה (tavla). */
+var TBX_ART = {
+  box: '<svg viewBox="0 0 64 64" aria-hidden="true">' +
+    '<rect x="39" y="6" width="7" height="20" rx="2" transform="rotate(16 42.5 16)" fill="#29ABE2"/>' +
+    '<rect x="17" y="9" width="5" height="16" rx="2" transform="rotate(-14 19.5 17)" fill="#C08F2B"/>' +
+    '<path d="M24 18v-4a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v4" fill="none" stroke="#F4D27A" stroke-width="3.2" stroke-linecap="round"/>' +
+    '<rect x="7" y="18" width="50" height="36" rx="7" fill="#E5B854"/>' +
+    '<path d="M7 25a7 7 0 0 1 7-7h36a7 7 0 0 1 7 7v6H7z" fill="#F4D27A"/>' +
+    '<path d="M7 31h50" stroke="#B07E1E" stroke-width="2"/>' +
+    '<rect x="27" y="27" width="10" height="8" rx="2" fill="#FFFDF8" stroke="#B07E1E" stroke-width="1.6"/></svg>',
+  alon: '<svg viewBox="0 0 84 84" aria-hidden="true">' +
+    '<rect x="26" y="9" width="44" height="58" rx="5" transform="rotate(9 48 38)" fill="#DCE6F5"/>' +
+    '<g transform="rotate(-5 40 44)">' +
+      '<rect x="14" y="13" width="46" height="60" rx="5" fill="#fff" stroke="#0B2550" stroke-width="2"/>' +
+      '<rect x="20" y="19" width="34" height="10" rx="2.5" fill="#C08F2B"/>' +
+      '<rect x="20" y="34" width="34" height="3.4" rx="1.7" fill="#BCCBE4"/>' +
+      '<rect x="20" y="41" width="34" height="3.4" rx="1.7" fill="#BCCBE4"/>' +
+      '<rect x="20" y="49" width="14" height="16" rx="2.5" fill="#29ABE2" opacity=".75"/>' +
+      '<rect x="38" y="50" width="16" height="3.4" rx="1.7" fill="#BCCBE4"/>' +
+      '<rect x="38" y="57" width="12" height="3.4" rx="1.7" fill="#BCCBE4"/></g></svg>',
+  raf: '<svg viewBox="0 0 84 84" aria-hidden="true">' +
+    '<g transform="rotate(12 46 36)"><rect x="22" y="22" width="50" height="28" rx="5" fill="#0B2550"/>' +
+      '<circle cx="22" cy="36" r="5" fill="#FFFDF8"/><circle cx="72" cy="36" r="5" fill="#FFFDF8"/>' +
+      '<path d="M57 26v20" stroke="#E5B854" stroke-width="1.6" stroke-dasharray="3 3"/>' +
+      '<path d="M40 29l2.4 5 5.4.6-4 3.7 1.1 5.3-4.9-2.7-4.9 2.7 1.1-5.3-4-3.7 5.4-.6z" fill="#F4D27A"/></g>' +
+    '<g transform="rotate(-10 38 52)"><rect x="12" y="38" width="52" height="29" rx="5" fill="#F4D27A" stroke="#0B2550" stroke-width="2"/>' +
+      '<circle cx="12" cy="52.5" r="5" fill="#FFFDF8" stroke="#0B2550" stroke-width="2"/><circle cx="64" cy="52.5" r="5" fill="#FFFDF8" stroke="#0B2550" stroke-width="2"/>' +
+      '<rect x="6" y="46" width="6" height="13" fill="#FFFDF8"/><rect x="64" y="46" width="6" height="13" fill="#FFFDF8"/>' +
+      '<path d="M26 42v21" stroke="#0B2550" stroke-width="1.6" stroke-dasharray="3 3"/>' +
+      '<path d="M44 45l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.2-4.1 5.8-.8z" fill="#0B2550"/></g>' +
+    '<circle cx="12" cy="16" r="3" fill="#2A62B8"/><circle cx="70" cy="12" r="2.6" fill="#E5B854"/>' +
+    '<circle cx="76" cy="66" r="3" fill="#2A62B8"/><rect x="58" y="70" width="6" height="3" rx="1.5" transform="rotate(30 61 71)" fill="#E5B854"/>' +
+    '<rect x="26" y="8" width="6" height="3" rx="1.5" transform="rotate(-25 29 9)" fill="#0B2550"/></svg>',
+  tav: '<svg viewBox="0 0 84 84" aria-hidden="true">' +
+    '<g transform="rotate(-4 42 42)"><rect x="8" y="16" width="68" height="54" rx="6" fill="#fff" stroke="#0B2550" stroke-width="2"/>' +
+      '<path d="M8 22a6 6 0 0 1 6-6h56a6 6 0 0 1 6 6v6H8z" fill="#0B2550"/>' +
+      '<path d="M8 41h68M8 55h68M30 28v42" stroke="#E5DAC3" stroke-width="1.5"/>' +
+      '<rect x="13" y="33" width="13" height="3.4" rx="1.7" fill="#BCCBE4"/><rect x="13" y="47" width="13" height="3.4" rx="1.7" fill="#BCCBE4"/>' +
+      '<rect x="13" y="61" width="13" height="3.4" rx="1.7" fill="#BCCBE4"/>' +
+      '<g fill="#C08F2B"><circle cx="40" cy="34.5" r="4.6"/><circle cx="52" cy="34.5" r="4.6"/><circle cx="64" cy="34.5" r="4.6"/>' +
+      '<circle cx="40" cy="48.5" r="4.6"/><circle cx="52" cy="48.5" r="4.6"/><circle cx="40" cy="62.5" r="4.6"/></g>' +
+      '<g fill="none" stroke="#CDBF9F" stroke-width="1.5"><circle cx="64" cy="48.5" r="4.2"/><circle cx="52" cy="62.5" r="4.2"/><circle cx="64" cy="62.5" r="4.2"/></g>' +
+      '<g fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' +
+      '<path d="M38 34.6l1.5 1.5 2.7-3M50 34.6l1.5 1.5 2.7-3M62 34.6l1.5 1.5 2.7-3M38 48.6l1.5 1.5 2.7-3M50 48.6l1.5 1.5 2.7-3M38 62.6l1.5 1.5 2.7-3"/></g>' +
+    '</g></svg>'
+};
+function toolsHtml(code) {
+  var c = encodeURIComponent(code || ''), key = (CFG.readKey || '').trim();
+  /* הבעלים (סיסמה) — הטבלה במצב "כל הישיבות" על הישיבה הזו; צוות — לפי המכשיר. */
+  var tv = PageUrl('tavla') + (key && myOwner() ? '?inst=all&filt=' + c : '?inst=' + c) + '&tab=t';
+  /* שלושה ריבועים שווים — איור ומתחתיו השם (אחיאסף, 9.12: "כפי שעשית"). */
+  return '<div class="my-sec"><h3 class="tbq-h">' + TBX_ART.box + esc(PANEL.tbH) + '</h3>' +
+    '<div class="tbq">' +
+      '<a class="tbq-t" href="' + esc(PageUrl('alonim')) + '">' + TBX_ART.alon + '<span>' + esc(PANEL.tbAlon) + '</span></a>' +
+      '<button class="tbq-t" type="button" onclick="toolsRaf(\'' + esc(code) + '\')">' + TBX_ART.raf +
+        '<span>' + esc(PANEL.tbRaf) + '</span></button>' +
+      '<a class="tbq-t" href="' + esc(tv) + '">' + TBX_ART.tav + '<span>' + esc(PANEL.tbTav) + '</span></a>' +
+    '</div><p class="tbq-n">' + esc(PANEL.tbRafNote) + '</p></div>';
+}
+function toolsRaf(code) {
+  /* הבעלים — בסיסמה (כל ישיבה); איש צוות — מזהה המכשיר. */
+  var me = typeof ASK !== 'undefined' && ASK.get ? ASK.get() : null;
+  sumOpen(code, (CFG.readKey || '').trim() && myOwner() ? '' : (me && me.id) || '');
 }
 
 /* ---- הכפתור המרחף באזור הניהול האישי (איש צוות מאושר) ----
@@ -5711,8 +5868,10 @@ function aldlFabSync(dev) {
   var show = function (rows) {
     var x = document.getElementById('aldl-fab');
     if (!x || x.getAttribute('data-busy')) return;
-    x.hidden = !(rows && rows.length);
-    x.setAttribute('data-id', rows && rows.length ? rows[0].id : '');
+    /* 8.99.749: רק עלון לשבת — העדכני. */
+    var nw = rows ? ALDL.newest(ALDL.byType(rows, 'שבת')) : null;
+    x.hidden = !nw;
+    x.setAttribute('data-id', nw ? nw.id : '');
   };
   show(ALDL.cached());
   ALDL.list('', ALDL_FAB_DEV).then(show);
@@ -5825,6 +5984,9 @@ function renderMy() {
     (myKids(code) ? '<div class="my-sec"><h3>' + esc(PANEL.brdH) + '</h3>' +
       '<p>' + esc(PANEL.brdSub) + '</p>' +
       '<div id="my-brd"></div></div>' : '') +
+
+    /* ארגז הכלים (8.99.748) — רק לאיש צוות מאושר (או לבעלים). */
+    (stOk ? toolsHtml(code) : '') +
 
     /* לכרטיס ההודעה יש כותרת משלו — `sayHtml()` — ולכן אין
        לו כותרת שנייה כאן. שתי כותרות זו מעל זו על אותו
@@ -11415,7 +11577,7 @@ function dupGo(key, same) {
    אחרי הלחיצה השורה מסומנת "נשלח" ונרשמת ביומן בגיליון הפרטי — כדי שלא
    יישלח פעמיים, וכדי שיראו את זה מכל מכשיר. התשובה של השרת היא היומן
    כפי שנקרא אחרי הכתיבה; כישלון — הסימון חוזר, והודעה.
-   הנוסח: UI.pmgTokPar = שם ההורה, UI.pmgTokKid = שם הבן. ברירת המחדל — UI.pmgDef;
+   הנוסח: UI.pmgTokPar = שם ההורה, UI.pmgTokKid/pmgTokKid2 = שם הבן, UI.pmgTokFam = שם המשפחה. ברירת המחדל — UI.pmgPushF;
    נוסחים שנשמרו — ביומן, והנבחר — במכשיר (df:pmgTpl).
    ============================================================ */
 /* all — גם הורים עם התראות פעילות (x[8]). ברירת המחדל: רק בלי (8.99.742, אחיאסף). */
@@ -11505,7 +11667,8 @@ function pmgLoad() {
 function pmgTpl() {
   var n = Store.get('pmgTpl', '');
   for (var i = 0; i < PMG.T.length; i++) if (PMG.T[i][0] === n) return PMG.T[i];
-  return [UI.pmgDefName, UI.pmgDef];
+  /* 8.99.753 (אחיאסף): ברירת המחדל לוואטסאפ = הנוסח המלא של ההתראה (pmgPushF) — נוסח אחד לשניהם. */
+  return [UI.pmgDefName, UI.pmgPushF];
 }
 /* "א" · "א וב" · "א, ב וג" */
 function pmgJoin(K) {
@@ -11528,13 +11691,17 @@ function pmgRow(k) {
 function pmgInfo(x) {
   var s = PMG.S[x[0]] || [0, ''], kid = pmgJoin(x[6] || []) || s[1] || '', tel = pmgTel(x[3]);
   var miss = !x[3] ? 'tel' : tel === null ? 'bad' : !x[1] ? 'par' : !kid ? 'kid' : '';
-  return { k:x[0], first:x[1] || '', kid:kid, tel:tel, miss:miss, sent:s[0] || 0 };
+  return { k:x[0], first:x[1] || '', kid:kid, tel:tel, miss:miss, sent:s[0] || 0, last:x[9] || '' };
 }
-/* בסוף כל הודעה — קישור לדף הראשי (8.99.745). `?hanuka` — כתובת שוואטסאפ לא ראה, כדי שלא יציג תמונה ישנה מהזיכרון שלו. */
+/* בסוף כל הודעה — קישור לדף הראשי (8.99.745). `?hanuka` — כתובת שוואטסאפ לא ראה, כדי שלא יציג תמונה ישנה מהזיכרון שלו.
+   `for=dad` (8.99.754) — מכשיר נקי עובר משם לעמוד ההורים (parLinkGo), ולא נשאר באפליקציה של הצוות. */
 function pmgMsg(o, noKid) {
-  return String(pmgTpl()[1]).split(UI.pmgTokKid).join(o.kid || (noKid ? UI.pmgNoKidW : ''))
-                            .split(UI.pmgTokPar).join(o.first) +
-    '\n\n' + location.origin + location.pathname.replace(/[^\/]*$/, '') + '?hanuka';
+  /* שם המשפחה — כמו pmgFill_ בשרת: בלעדיו "משפחת {שם המשפחה} היקרה" → "הורים יקרים". */
+  var t = String(pmgTpl()[1]), kid = o.kid || (noKid ? UI.pmgNoKidW : '');
+  if (!o.last) t = t.split(UI.pmgFamPhr).join(UI.pmgFamNone);
+  return t.split(UI.pmgTokFam).join(o.last || '').split(UI.pmgTokKid).join(kid).split(UI.pmgTokKid2).join(kid)
+          .split(UI.pmgTokPar).join(o.first) +
+    '\n\n' + location.origin + location.pathname.replace(/[^\/]*$/, '') + '?for=dad&hanuka';
 }
 function pmgWa(o, noKid) {
   return 'https://wa.me/' + o.tel + '?text=' + encodeURIComponent(pmgMsg(o, noKid));
@@ -11671,7 +11838,7 @@ function pmgList() {
       h += '<div class="pmg-d">' + [tel ? '📞 ' + tel : '', x[4] || '', x[7] ? fill(UI.pmgLrn, { d:pmgWhen(x[7]) }) : '']
         .filter(function (s) { return !!s; }).map(esc).join(' · ') + '</div>';
     }
-    if (!o.sent && !o.miss) h += '<p class="pmg-pv">"' + esc(pmgMsg(o)) + '"</p>';
+    if (!o.sent && !o.miss) h += '<p class="pmg-pv">"' + emph(pmgMsg(o)) + '"</p>';
     var B = [];
     var wa = function (t, cls, noKid) {
       return '<a class="yr-c' + cls + '" target="_blank" rel="noopener" href="' + esc(pmgWa(o, noKid)) +
@@ -12521,16 +12688,32 @@ function admScr() {
    מתעדכן לבד כל 30 שניות כל עוד הלשונית פתוחה.
    ============================================================ */
 var admLiveT = null;
+/* 8.99.752 (אחיאסף: "לא אוהב גלילה ארוכה — לפרק ללשוניות"): ארבע לשוניות פנימיות, כמו בהגרלה
+   (rafTabsHtml): שליחה · מה יצא · מי מקבל · נוסחים לרכזים. `PU_TAB` ב-sessionStorage `df:puTab`.
+   `#adm-send` ו-`#pu-viz` נמצאים בכל לשונית — הרענון החי (admLive, כל 30 שניות) נשען עליהם. */
+var PU_TAB = 'send';
+try { PU_TAB = sessionStorage.getItem('df:puTab') || 'send'; } catch (e) {}
+function puTabGo(t) {
+  PU_TAB = t;
+  try { sessionStorage.setItem('df:puTab', t); } catch (e) {}
+  /* admPane מצייר כאן רק את #adm-send (הרענון החי) — את הלשוניות מציירים מחדש במפורש. */
+  var as = document.getElementById('adm-send');
+  if (as && as.parentNode) admPushTab(as.parentNode); else admPane();
+  try { window.scrollTo(0, 0); } catch (e) {}
+}
 function admPushTab(el) {
-  /* 8.99.711 — השליחה ראשונה; הנתונים (שימוש, מצב ההתראות) — במגירה בתחתית. */
-  el.innerHTML = '<div id="adm-send"></div><div class="sec" style="margin-top:16px"><b>' +
-    esc(UI.sendTmpl) + '</b><i></i></div><div id="adm-tmpl"></div>' +
-    '<details class="adm-card mo-g mo-f" style="margin-top:14px"><summary>' + esc(UI.pushStatsH) + '</summary>' +
-    '<div id="pu-viz" style="margin-top:10px"></div></details>';
+  if (['send', 'log', 'who', 'tmpl'].indexOf(PU_TAB) < 0) PU_TAB = 'send';
+  var bar = '<div class="tabs sub adm-tb" style="margin-bottom:12px">' +
+    [['send', 'puTabSend'], ['log', 'puTabLog'], ['who', 'puTabWho'], ['tmpl', 'puTabTmpl']].map(function (t) {
+      return '<button class="' + (PU_TAB === t[0] ? 'on' : '') + '" onclick="puTabGo(\'' + t[0] + '\')">' + esc(UI[t[1]]) + '</button>';
+    }).join('') + '</div>';
+  el.innerHTML = bar + '<div id="adm-send"></div>' +
+    (PU_TAB === 'tmpl' ? '<div id="adm-tmpl"></div>' : '') +
+    '<div id="pu-viz"' + (PU_TAB === 'who' ? ' class="adm-card"' : ' hidden') + '></div>';
   pplLast = {};
   admLive();
   admPush(document.getElementById('adm-send'));
-  admTmpl(document.getElementById('adm-tmpl'));
+  if (PU_TAB === 'tmpl') admTmpl(document.getElementById('adm-tmpl'));
   if (!admLiveT) admLiveT = setInterval(function () {
     if (admTab !== 'push' || document.hidden || !document.getElementById('pu-viz')) {
       clearInterval(admLiveT); admLiveT = null; return;
@@ -13228,7 +13411,7 @@ function paintAdmChip() {
    כל מסך הוא "עלה" עם שם קבוע (people, push, calls…). השמות
    הישנים של הלשוניות (what, show, links, sys) עדיין עובדים —
    כפתור שנכתב פעם `admGo('sys')` נוחת במקום הנכון. */
-var SUB = { daf: [['daf', 'moreDaf'], ['qbank', 'moreQBank'], ['alonim', 'moreAlonim']], stu: [['people', 'admTStu'], ['dup', 'dupTab'], ['par', 'parTab']] };
+var SUB = { daf: [['daf', 'moreDaf'], ['qbank', 'moreQBank'], ['alonim', 'moreAlonim'], ['tzn', 'moreTzNew']], stu: [['people', 'admTStu'], ['dup', 'dupTab'], ['par', 'parTab']] };
 /* "עוד" — רשימה מקובצת, ולא שורת לשוניות: עשרה מסכים בשורה
    אחת הם רצועה שנגררת בטלפון. */
 var MORE = [
@@ -13237,7 +13420,7 @@ var MORE = [
      מתקדם — סגור. עמדת הלימוד עצמה — בכפתור הקבוע למטה. */
   { g:'moreGPrz', items:[['lottery','moreLottery','🎟'], ['prz','morePrz','🎁'], ['chal','moreChal','🍔'], ['quad','moreQuad','🎲']] },
   { g:'moreGStu', items:[['net','moreNet','📇'], ['links','moreLinks','🔗'], ['ltime','moreLtime','⏱'], ['amdaneed','moreAmdaNeed','📅'],
-                         ['hash','moreHash','🛤'], ['live','moreLive','📡'], ['tzura','moreTzura','📜']] },
+                         ['hash','moreHash','🛤'], ['live','moreLive','📡']] },
   { g:'moreGLap', items:[['amdawa','moreAmdaWa','💬']] },
   { g:'moreGSea', fold:1, items:[['hq','moreHq','🕎'], ['chn','moreChn','📚'], ['tzm','moreTzm','🚌'], ['prs','morePrs','🏆']] },
   /* מה שנסגר לשנה הזו — במגירה, ולא נמחק: בלי המלל והמערכת אין
@@ -13254,23 +13437,49 @@ var MORE = [
    התקנה, ובלי לגעת בסשן הניהול. אין לי עדיין רשומת תלמיד — טופס ההרשמה
    הרגיל. החזרה — כפתור בבית (join.html) שעושה "אחורה" בהיסטוריה, ולא
    קישור לניהול (הניהול אינו מקושר משום מקום). */
-/* צורת הדף מטקסט — ניסוי (daf-auto/, TzOn ב-data.js). הקישור מדליק את הדגל במכשיר (tz=1). */
-function admTzura() {
-  var u = PageUrl('learn') + '?mas=megila&daf=' + encodeURIComponent('י');
-  /* הגופנים ברשימה אחת, מלמעלה למטה — מהקרוב לוילנא ביותר (אחיאסף, 8.12: "מהטוב לפחות טוב").
-     ראשון — הדף הרגיל (OT Vilna 460, 8.99.734), אחריו Romm Vilna, ואחריהם TZ_FONTS לפי הסדר שבו. */
-  return '<div class="adm-card"><h4>' + esc(UI.tzLabH) + '</h4><p>' + esc(UI.tzLabP) + '</p>' +
-    '<div style="display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin-bottom:12px">' +
-    '<a class="btn p" href="' + u + '&tz=1">' + esc(UI.tzLabGo) + '</a>' +
-    /* הגמרא המפוסקת (8.99.738) — אותו דף, עם סימני הפיסוק של ספריא (tools/tzura/pisuk.py) */
-    (UI.tzLabPis ? '<a class="btn p" href="' + u + '&tz=1&tzf=pisuk">' + esc(UI.tzLabPis) + '</a>' : '') +
-    (UI.tzLabRomm ? '<a class="btn p" href="' + u + '&tz=1&tzf=romm">' + esc(UI.tzLabRomm) + '</a>' : '') +
-    (UI.tzLabFont ? (window.TZ_FONTS || []).map(function (f) {
-      return '<a class="btn p" href="' + u + '&tz=1&tzf=' + f[0] + '">' + esc(UI.tzLabFont.replace('{f}', f[1])) + '</a>';
-    }).join('') : '') + '</div>' +
-    /* עריכה — אותו דף, עם עורך הפירוש (tze=1); נשמר בלשונית "פירוש מטקסט" */
-    (UI.tzLabEd ? '<a class="btn p" href="' + u + '&tz=1&tze=1">' + esc(UI.tzLabEd) + '</a> ' : '') +
-    '<a class="btn g" href="' + u + '&tz=0">' + esc(UI.tzLabOff) + '</a></div>';
+/* הדף החדש (דף מטקסט) — החלטה כללית (אחיאסף, 10.12): ניהול ← דף ← "הדף החדש". מתג אחד לכל הדפים
+   שב-TZ_AUTO: הדף החדש לתלמידים, או הסריקה הישנה. שורה `*` בלשונית TZ_SCAN_TAB; learn קורא אותה בפתיחה. בלי פריסה. */
+var TZS = null;        /* {מסכת|דף:1} כפי שנקרא מהגיליון; null = עוד לא נקרא / נכשל */
+var TZS_ALL = tzKey_('*', '');
+function tzScanCard_() {
+  if (!TZS) { tzScanLoad_(); return '<div class="adm-card" id="tzs-card"><h4>' + esc(UI.tzScanH) + '</h4></div>'; }
+  var on = !!TZS[TZS_ALL];
+  return '<div class="adm-card" id="tzs-card"><h4>' + esc(UI.tzScanH) + '</h4>' +
+    '<p class="h">' + esc(on ? UI.tzScanIsScan : UI.tzScanP) + '</p>' +
+    '<button class="btn ' + (on ? 'p' : 'g') + '" onclick="tzScanSet_(this,' + (on ? 0 : 1) + ')">' +
+    esc(on ? UI.tzScanBack : UI.tzScanTo) + '</button><p class="h" id="tzs-msg"></p></div>';
+}
+function tzScanLoad_() {
+  return fetchSheet(CFG.sheetId || SHEET_ID, TZ_SCAN_TAB).then(function (rows) {
+    if (!rows) return false;
+    /* לשונית שעוד לא נוצרה — gviz מגישה את הראשונה: אין בה "סריקה" בכותרת */
+    TZS = rows[0] && rows[0][2] === 'סריקה' ? TzScanFrom(rows) : {};
+    var c = document.getElementById('tzs-card');
+    if (c) c.outerHTML = tzScanCard_();
+    return true;
+  });
+}
+function tzScanSet_(b, on) {
+  var k = TZS_ALL, want = {}, q, rows = [];
+  for (q in TZS) if (TZS.hasOwnProperty(q) && q !== k) want[q] = 1;
+  if (on) want[k] = 1;
+  for (q in want) if (want.hasOwnProperty(q)) rows.push([q.split('|')[0], q.split('|')[1], '1']);
+  b.disabled = true;
+  fetch(API, { method:'POST', mode:'no-cors', body:JSON.stringify({
+    action:'table', tab:TZ_SCAN_TAB, key:(CFG.readKey || '').trim(),
+    cols:JSON.stringify(['מסכת', 'דף', 'סריקה']), rows:JSON.stringify(rows)
+  }) }).catch(function () {});
+  /* no-cors תמיד "מצליח" — קוראים שוב עד שהגיליון מראה את המצב החדש */
+  var tries = 0;
+  (function chk() {
+    setTimeout(function () {
+      tzScanLoad_().then(function () {
+        if (TZS && !!TZS[k] === !!on) return;
+        if (++tries < 5) chk();
+        else { var m = document.getElementById('tzs-msg'); if (m) m.textContent = UI.tzScanFail || ''; b.disabled = false; }
+      });
+    }, tries ? 2500 : 1400);
+  })();
 }
 function admAsStu() {
   try { sessionStorage.setItem('df:fromAdm', '1'); sessionStorage.setItem('df:asStu', '1'); } catch (e) {}
@@ -13876,7 +14085,16 @@ function admPane() {
   /* `#adm-pane` במפורש: יש `calls-body` נוסף במסך המוקד הישן (v-calls). */
   if (admTab === 'inst' && document.querySelector('#adm-pane #calls-body')) { admLive(); return renderCalls(); }
   if (admTab === 'push' && document.getElementById('pu-viz') && document.getElementById('adm-send')) {
-    admLive(); return admPush(document.getElementById('adm-send'));
+    admLive();
+    /* "נוסחים לרכזים" (8.99.752) — גם הרשימה מתעדכנת אחרי טעינה ושמירה; מה שבאמצע הקלדה נשמר. */
+    var tm = document.getElementById('adm-tmpl');
+    if (tm) {
+      var tx = document.getElementById('tm-txt'), tv = tx ? tx.value : '', tf = tx && document.activeElement === tx;
+      admTmpl(tm);
+      tx = document.getElementById('tm-txt');
+      if (tx && tv) { tx.value = tv; if (tf) try { tx.focus(); } catch (e) {} }
+    }
+    return admPush(document.getElementById('adm-send'));
   }
   /* ציור מחדש שומר את מקום הגלילה — ראו ההערה ההיסטורית: שורת
      הודעה שהשתנתה שינתה גובה, והדפדפן "קפץ" למקום אחר. */
@@ -13929,7 +14147,6 @@ function admPane() {
   if (sub === 'net')     return admNet(body);
   if (sub === 'lottery') { body.innerHTML = rafTabsHtml(); return; }
   if (sub === 'test')    { body.innerHTML = admTest(); return; }
-  if (sub === 'tzura')   { body.innerHTML = admTzura(); return; }
   if (sub === 'chal')    return admChal(body);
   if (sub === 'prz')     return admPrz(body);
   if (sub === 'quad')    return admQuad(body);
@@ -13970,6 +14187,7 @@ function admPane() {
   if (sub === 'guide')   { body.innerHTML = guCard(); return setTimeout(guPaint, 0); }
   if (sub === 'daf')     return admDecks(body);
   if (sub === 'qbank')   return admQBank(body);
+  if (sub === 'tzn')     { body.innerHTML = tzScanCard_(); return; }
   if (sub === 'alonim')  return admAlonim(body);
   if (sub === 'open')    return admOpen(body);
   if (sub === 'price')   return admPrice(body);
@@ -21141,9 +21359,16 @@ function pushInvite(code) {
   pushView.body  = PUSH_INVITE.body;
   pushMsg = 'ההודעה מוכנה למעלה. בדקו, ושלחו.';
   admPane();
+  /* הטופס מעל ההודעות המוכנות (8.99.752) — עולים אליו. */
+  try { window.scrollTo(0, 0); } catch (e) {}
 }
 
 function admPush(el) {
+  if (PU_TAB === 'tmpl') { el.innerHTML = ''; return; }
+  if (PU_TAB === 'log') {
+    el.innerHTML = sayLogCard() || '<div class="adm-card"><p class="h">' + esc(sayLog ? UI.puLogNone : UI.chaLoading) + '</p></div>';
+    return;
+  }
   if (pushMsg === 'nokey') {
     el.innerHTML = '<div class="adm-card"><h4>חסרה סיסמת הקריאה</h4>' +
       '<p class="h">רשימת ההתראות יושבת בגיליון סגור. הדביקו בהגדרות ← ' +
@@ -21167,12 +21392,26 @@ function admPush(el) {
   var tLen = (pushView.title || '').length, bLen = (pushView.body || '').length, meter = ntMeter;
   var outL = (mode === 'nolapid' || mode === 'pick') ? sndCodes().filter(function (c) {
     return ins.indexOf(c) < 0; }).map(sndName) : [];
+  /* "מי מקבל" — הרשימה (נטענת לבד בכניסה ללשונית הראשית, admPane). */
+  if (PU_TAB === 'who') {
+    el.innerHTML = admPushWho(c);
+    return;
+  }
+  /* 8.99.752: "למי" — בחירה אחת (כולם · צוות · תלמידים); הישיבות — מקופלות מתחת, נפתחות בלחיצה. */
+  var MODES = [['', UI.sndAll], ['nolapid', UI.sndNoLapid], ['lapid', UI.sndLapid], ['pick', UI.sndPick]], modeL = UI.sndAll;
+  MODES.forEach(function (o) { if (o[0] === mode) modeL = o[1]; });
   var h = '<div class="adm-card"><h4>שליחת התראה</h4>' +
-    '<p class="h">ההתראה נחתמת ונשלחת ב-GitHub — המפתח הפרטי אינו ' +
-    'בדפדפן ואינו יכול להיות. כאן כותבים, ומשם זה יוצא.</p>' +
     '<div class="fld"><div class="label">' + esc(UI.sndWho) + '</div><select ' +
+    'onchange="pushSet(\'role\',this.value);admPane()">' +
+    ROLES.map(function (o) {
+        return '<option value="' + esc(o[0]) + '"' +
+               (pushView.role === o[0] ? ' selected' : '') + '>' +
+               esc(o[1]) + '</option>';
+      }).join('') + '</select></div>' +
+    '<details class="hx"' + (mode ? ' open' : '') + ' style="margin:-4px 0 12px"><summary>' + esc(modeL) + '</summary>' +
+    '<div class="fld" style="margin-top:8px"><select ' +
     'onchange="sndMode(this.value)">' +
-    [['', UI.sndAll], ['nolapid', UI.sndNoLapid], ['lapid', UI.sndLapid], ['pick', UI.sndPick]].map(function (o) {
+    MODES.map(function (o) {
       return '<option value="' + o[0] + '"' + (mode === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>';
     }).join('') + '</select></div>' +
     ((mode === 'nolapid' || mode === 'pick')
@@ -21184,14 +21423,7 @@ function admPush(el) {
             '<input type="checkbox"' + (ins.indexOf(c) >= 0 ? ' checked' : '') +
             ' onchange="sndTog(\'' + c + '\',this.checked)"> ' + esc(sndName(c)) + '</label>';
         }).join('') + '</details>'
-      : '') +
-    '<div class="fld"><div class="label">איזה קהל</div><select ' +
-    'onchange="pushSet(\'role\',this.value);admPane()">' +
-    ROLES.map(function (o) {
-        return '<option value="' + esc(o[0]) + '"' +
-               (pushView.role === o[0] ? ' selected' : '') + '>' +
-               esc(o[1]) + '</option>';
-      }).join('') + '</select></div>' +
+      : '') + '</details>' +
     '<div class="pp-h">' + esc(UI.sndPopH) + '</div>' +
     '<div class="fld"><div class="label">כותרת <i>· רשות</i> ' + meter('snd-mt', tLen, 40) + '</div>' +
     '<input type="text" value="' + esc(pushView.title) +
@@ -21202,7 +21434,9 @@ function admPush(el) {
     esc(pushView.body) + '</textarea></div>' +
     ntPop('snd-pt', 'snd-pb', pushView.title, pushView.body) +
     '<p class="myto">' + esc(UI.sndPopNote) + '</p>' +
-    '<div class="pp-h">' + esc(UI.sndOpenH) + '</div>' +
+    /* "מה רואים אחרי הלחיצה" — מקופל כשזו האפליקציה (ברירת המחדל). */
+    '<details class="hx"' + (op !== 'app' ? ' open' : '') + ' style="margin-bottom:12px"><summary>' +
+    esc(UI.sndOpenH + ': ' + sndOpenText()) + '</summary><div style="margin-top:8px">' +
     '<div class="fld"><select onchange="sndOpen(this.value)">' +
     [['app', UI.sndOpApp], ['promo', UI.sndOpPromo], ['other', UI.sndOpOther]].map(function (o) {
       return '<option value="' + o[0] + '"' + (op === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>';
@@ -21213,7 +21447,7 @@ function admPush(el) {
         '<input type="text" value="' + esc(pushView.link) +
         '" placeholder="tzevet?inst=lapid#my" ' +
         'oninput="pushSet(\'link\',this.value)"></div>'
-      : '') +
+      : '') + '</div></details>' +
     (pushView.ck && pushView.ck.sig === sndSig()
       ? '<div class="pp-h">' + esc(UI.sndSumH) + '</div><p class="h">' +
         esc(fill(UI.sndSumAud, { aud: sndAudText() })) + '<br>' +
@@ -21226,9 +21460,13 @@ function admPush(el) {
     '<p class="myto">' + esc(UI.sayLate) + '</p>' +
     (pushMsg ? '<div class="cond" style="margin-top:10px">' +
                esc(pushMsg) + '</div>' : '') +
-    '</div>' +
-    /* היומן — אחרי הטופס: קודם שולחים, ואז רואים מה יצא. */
-    sayLogCard();
+    '</div>';
+  /* היומן — בלשונית "מה יצא" (8.99.752). ההודעות המוכנות — מתחת לטופס. */
+  el.innerHTML = h + admPushReady();
+}
+/* ההודעות המוכנות — כרטיס אחד מתחת לטופס ב"שליחה" (8.99.752). ההתנהגות — כמו קודם. */
+function admPushReady() {
+  var h = '';
 
   /* ============================================================
      ההזמנה לפינה האישית.
@@ -21236,16 +21474,16 @@ function admPush(el) {
      ר"ם שקיבל אותה ולחץ עליה נחת בדיוק במקום שבו הוא בוחר
      מתי לקבל ומה לשלוח. וזו גם הבדיקה: מי שהגיע לשם הבין
      מה זו התראה, ומי שלא — פשוט לא לחץ. */
-  h += '<div class="adm-card"><h4>כמה מכיתתך הצטרפו</h4>' +
+  h += '<div class="adm-card"><div class="pp-h">כמה מכיתתך הצטרפו</div>' +
     '<p class="h">עדכון אישי לכל ר"ם שנרשם — כל אחד מקבל את המספר ' +
     'של הכיתה שלו. למי שעוד לא קבע מתי נוח לו לקבל עדכונים, ' +
     'מתווספת לסוף ההודעה השאלה, ולחיצה פותחת אותה.</p>' +
     '<button class="btn p"' + (pushBusy ? ' disabled' : '') +
     ' onclick="pushJoined()">' +
-    (pushBusy ? 'שולח…' : 'שליחה לכל הר"מים') + '</button></div>';
+    (pushBusy ? 'שולח…' : 'שליחה לכל הר"מים') + '</button>';
 
-  h += '<div class="adm-card"><h4>הזמנה לפינה האישית</h4>' +
-    '<p class="h">ממלא את ההודעה שלמעלה: לצוות בלבד, ופותחת ' +
+  h += '<div class="pp-h" style="margin-top:14px">הזמנה לפינה האישית</div>' +
+    '<p class="h">ממלא את הטופס שלמעלה: לצוות בלבד, ופותחת ' +
     'ישר בפינה שבעמוד הצוות. צריך לבחור ישיבה — הקישור נושא ' +
     'את הקוד שלה.</p>' +
     '<div class="fld"><div class="label">הישיבה</div><select ' +
@@ -21254,9 +21492,11 @@ function admPush(el) {
     INSTITUTIONS.map(function (o) {
       return '<option value="' + esc(o.code) + '">' + esc(o.name) + '</option>';
     }).join('') + '</select></div></div>';
-
-  /* ---- מי נרשם, ומה עלה בגורלו ---- */
-  h += '<div class="adm-card"><h4>מי נרשם</h4>';
+  return h;
+}
+/* ---- מי נרשם, ומה עלה בגורלו ("מי מקבל", 8.99.752) ---- */
+function admPushWho(c) {
+  var h = '<div class="adm-card"><h4>מי נרשם</h4>';
   if (!pushRows) {
     h += '<p class="h">הרשימה נקראת מהגיליון הפרטי.</p>' +
          '<button class="btn g" onclick="pushLoad()">טעינה מהגיליון</button>';
@@ -21295,7 +21535,7 @@ function admPush(el) {
   if (pushMsg && pushMsg !== 'nokey' && !pushRows) {
     h += '<div class="cond" style="margin-top:10px">' + esc(pushMsg) + '</div>';
   }
-  el.innerHTML = h + '</div>';
+  return h + '</div>';
 }
 
 /* ============================================================

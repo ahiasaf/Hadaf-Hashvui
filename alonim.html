@@ -63,6 +63,36 @@ header{padding:calc(env(safe-area-inset-top) + 4px) 0 0}
 .er{margin-top:6px;font-size:.85rem;font-weight:700;color:var(--stop)}
 .msg{text-align:center;color:var(--ink-2);font-weight:700;padding:26px 6px}
 .msg .dl{display:inline-block;width:auto;padding:10px 22px}
+/* שתי קטגוריות (8.99.749): עלון לשבת · חוברת מלאה של הדף — כל אחת עם הספירה והעדכני שלה,
+   ובתוכה לפי מסכת ולפי דף. */
+.cat{margin:4px 0 22px}
+.cat h3{font-size:1.18rem;font-weight:800;color:var(--blue-d);letter-spacing:-.01em}
+.cat .cm{font-size:.86rem;font-weight:700;color:var(--ink-2);margin:1px 0 10px}
+.cat .gm{font-size:.95rem;font-weight:800;color:var(--gold-t);margin:12px 2px 7px}
+.cat .ce{font-size:.9rem;font-weight:700;color:var(--ink-3);padding:6px 2px 2px}
+/* ============================================================
+   8.99.751 (אחיאסף): לשונית לכל מסכת — כמו הבורר בשאר האפליקציה —
+   ושורה לכל דף: "עלון לשבת" ו"חוברת מלאה". אין — המקום נשאר ריק.
+   ============================================================ */
+.mt{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:4px 0 16px;background:#EBE2CE;padding:4px;border-radius:13px}
+.mt button{border:none;background:none;color:var(--ink-2);cursor:pointer;padding:12px 6px;border-radius:11px;
+  font:inherit;font-weight:800;font-size:.95rem;line-height:1.3;transition:background .2s,color .2s}
+.mt button.on{background:var(--surface);color:var(--blue-d);box-shadow:0 2px 8px rgba(37,29,12,.12)}
+.dr{display:grid;grid-template-columns:76px 1fr 1fr;gap:8px;align-items:center;background:var(--surface);
+  border:1px solid var(--rule);border-radius:14px;padding:10px 10px;margin-bottom:9px;box-shadow:0 1px 2px rgba(37,29,12,.05),0 2px 8px rgba(37,29,12,.05)}
+.dr .dn b{display:block;font-size:1.08rem;font-weight:800;color:var(--blue-d);line-height:1.2}
+.dr .dn small{display:block;font-size:.74rem;font-weight:700;color:var(--ink-3);line-height:1.3;margin-top:2px}
+.dr.cur{border-color:#C9A54E}
+.db{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border-radius:11px;padding:6px 6px;
+  font:inherit;font-weight:800;font-size:.84rem;line-height:1.2;cursor:pointer;text-align:center}
+.db svg{width:20px;height:20px;flex:none}
+.db.s{background:var(--blue);border:1.5px solid var(--blue);color:#fff}
+.db.b{background:#fff;border:1.5px solid var(--blue);color:var(--blue-d)}
+.db[disabled]{opacity:.65;cursor:default}
+.db.e{visibility:hidden}
+.dr .er{grid-column:1/-1;margin:0}
+.oth{margin-top:22px}
+.oth h3{font-size:1.05rem;font-weight:800;color:var(--blue-d);margin-bottom:8px}
 </style>
 </head>
 <body>
@@ -74,8 +104,7 @@ header{padding:calc(env(safe-area-inset-top) + 4px) 0 0}
 </header>
 <main class="wrap">
   <div class="hd"><h2 id="ttl"></h2><button class="bk" id="bk" type="button"></button></div>
-  <input class="q" id="q" type="search" autocomplete="off">
-  <div class="chips" id="chips"></div>
+  <div class="mt" id="mt" role="tablist"></div>
   <div id="list" aria-live="polite"></div>
 </main>
 <script src="data.js"></script>
@@ -107,7 +136,6 @@ $('brand').innerHTML = esc(PROGRAM.short) + '<br>' + esc(PROGRAM.name.slice(PROG
 $('yr').textContent = tp(UI.rstYear, { y: PROGRAM.year });
 $('ttl').textContent = UI.aldlH;
 $('bk').textContent = UI.aldlBack + ' ←';
-$('q').placeholder = '⌕ ' + UI.aldlSearch;
 
 /* חזרה: לעמוד הקודם כשבאנו מתוך האפליקציה, אחרת לבית. */
 $('bk').onclick = function () {
@@ -117,57 +145,95 @@ $('bk').onclick = function () {
   location.href = /\.html$/.test(location.pathname) ? 'join.html' : 'join';
 };
 
-var ROWS = null, FLT = '', BUSY = {}, ERR = {};
-function dm(at) {
-  var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(at || ''));
-  return m ? (+m[3]) + '.' + (+m[2]) : '';
+var ROWS = null, BUSY = {}, ERR = {}, TAB = '';
+try { TAB = ls('df:aldlTab') || ''; } catch (e) {}
+function dk(d) { return String(d || '').split(/[-–]/)[0].replace(/["'׳״\s]/g, '').replace(/[.:]$/, ''); }
+/* השבוע של התוכנית היום (0 = הראשון), כמו בטבלת הדפים. */
+function weekNow() {
+  var st = new Date(PROGRAM.startDate + 'T00:00:00'), now = new Date();
+  now.setHours(0, 0, 0, 0);
+  return Math.floor((now - st) / 864e5 / 7);
 }
-function norm(s) { return String(s || '').replace(/["'״׳]/g, '').replace(/\s+/g, ' ').trim(); }
+/* הדפים של המסכת — עד השבוע הזה, ועוד כל דף שיש לו עלון. החדש למעלה.
+   [{ k, d, par, cur, s, b }] — s/b: העלון לשבת / החוברת העדכניים של הדף. */
+function dafRows(t) {
+  var wk = weekNow(), seen = {}, out = [], has = {};
+  (ROWS || []).forEach(function (r) {
+    if (r.mas !== t.masechet || !r.daf) return;
+    var k = dk(r.daf), ty = ALDL.tyOf(r) === 'חוברת' ? 'b' : 's';
+    has[k] = has[k] || {};
+    if (!has[k][ty] || String(r.at || '') > String(has[k][ty].at || '')) has[k][ty] = r;
+  });
+  t.cal.forEach(function (row, w) {
+    var d = row[2];
+    if (!d || d === 'סיום') return;
+    var k = dk(d);
+    if (seen[k] || (w > wk && !has[k])) return;
+    seen[k] = 1;
+    out.push({ k: k, d: String(d).replace(/[.:]$/, ''), par: row[1] || '', cur: w === wk, s: (has[k] || {}).s, b: (has[k] || {}).b });
+  });
+  return out.reverse();
+}
+/* עלון שאינו משויך לדף של אחת המסכתות — "עלונים נוספים", למטה. */
+function others() {
+  var K = {};
+  TRACKS.forEach(function (t) { t.cal.forEach(function (row) { if (row[2]) K[t.masechet + '|' + dk(row[2])] = 1; }); });
+  return (ROWS || []).filter(function (r) { return !(r.mas && r.daf && K[r.mas + '|' + dk(r.daf)]); });
+}
+function btn(r, cls, label) {
+  if (!r) return '<span class="db e" aria-hidden="true"></span>';
+  return '<button class="db ' + cls + '" type="button" data-id="' + esc(r.id) + '"' + (BUSY[r.id] ? ' disabled' : '') + '>' +
+    (BUSY[r.id] ? '' : ALDL.DOC) + esc(BUSY[r.id] ? UI.aldlDling : label) + '</button>';
+}
 function paint() {
-  var el = $('list');
+  var el = $('list'), mt = $('mt');
   if (ROWS === null) {
     el.innerHTML = '<div class="msg">' + esc(UI.aldlFail) +
       '<br><button class="dl" type="button" onclick="load()">' + esc(UI.aldlRetry) + '</button></div>';
-    $('chips').innerHTML = '';
     return;
   }
-  if (ROWS === 'denied') { el.innerHTML = '<div class="msg">' + esc(UI.aldlDenied) + '</div>'; $('chips').innerHTML = ''; return; }
-  if (!ROWS.length) { el.innerHTML = '<div class="msg">' + esc(UI.aldlEmpty) + '</div>'; $('chips').innerHTML = ''; return; }
-  var mas = [];
-  ROWS.forEach(function (r) { if (r.mas && mas.indexOf(r.mas) < 0) mas.push(r.mas); });
-  if (FLT && mas.indexOf(FLT) < 0) FLT = '';
-  $('chips').innerHTML = mas.length > 1 ? ['' ].concat(mas).map(function (m) {
-    return '<button type="button" class="chip' + (m === FLT ? ' on' : '') + '" data-m="' + esc(m) + '">' +
-      esc(m || UI.aldlAll) + '</button>';
-  }).join('') : '';
-  var q = norm($('q').value), newest = ROWS[0] && ROWS[0].id;
-  var hit = ROWS.filter(function (r) {
-    if (FLT && r.mas !== FLT) return false;
-    if (!q) return true;
-    var hay = norm(r.t + ' ' + r.mas + ' ' + r.daf + ' ' + r.mas + ' ' + UI.aldlDaf + ' ' + r.daf);
-    return q.split(' ').every(function (w) { return hay.indexOf(w) >= 0; });
-  });
-  if (!hit.length) { el.innerHTML = '<div class="msg">' + esc(UI.aldlNoHit) + '</div>'; return; }
-  el.innerHTML = hit.map(function (r) {
-    var d = dm(r.at);
-    return '<div class="it"><div class="tx">' +
-      (r.id === newest ? '<span class="nw">' + esc(UI.aldlNew) + '</span>' : '') +
-      '<b>' + esc(r.t) + '</b>' +
-      '<small>' + esc(r.pg ? tp(UI.aldlMeta, { n: r.pg, d: d }) : tp(UI.aldlMetaD, { d: d })) + '</small>' +
-      '<button class="dl" type="button" data-id="' + esc(r.id) + '"' + (BUSY[r.id] ? ' disabled' : '') + '>' +
-      esc(BUSY[r.id] ? UI.aldlDling : UI.aldlDl) + '</button>' +
-      (ERR[r.id] ? '<div class="er">' + esc(UI.aldlDlFail) + '</div>' : '') +
-      '</div><div class="th"><span>' + ALDL.DOC + '</span>' + esc(r.mas) + '<br>' + esc(r.daf) + '</div></div>';
+  if (ROWS === 'denied') { el.innerHTML = '<div class="msg">' + esc(UI.aldlDenied) + '</div>'; return; }
+  /* הלשונית — מה שנבחר קודם; אחרת המסכת של העלון העדכני. */
+  var tr = null;
+  TRACKS.forEach(function (t) { if (t.id === TAB) tr = t; });
+  if (!tr) {
+    var nw = ALDL.newest(ROWS);
+    TRACKS.forEach(function (t) { if (!tr && nw && t.masechet === nw.mas) tr = t; });
+    tr = tr || TRACKS[0];
+  }
+  mt.hidden = TRACKS.length < 2;
+  mt.innerHTML = TRACKS.map(function (t) {
+    return '<button type="button" role="tab" data-t="' + esc(t.id) + '"' + (t === tr ? ' class="on" aria-selected="true"' : '') + '>' +
+      esc(tp(UI.aldlMasT, { m: t.masechet })) + '</button>';
   }).join('');
+  var D = dafRows(tr), O = others();
+  var h = D.map(function (x) {
+    var e = (x.s && ERR[x.s.id]) || (x.b && ERR[x.b.id]);
+    return '<div class="dr' + (x.cur ? ' cur' : '') + '"><div class="dn"><b>' + esc(tp(UI.aldlDafT, { d: x.d })) + '</b>' +
+      (x.par ? '<small>' + esc(x.par) + '</small>' : '') + '</div>' +
+      btn(x.s, 's', UI.aldlBtnS) + btn(x.b, 'b', UI.aldlBtnB) +
+      (e ? '<div class="er">' + esc(UI.aldlDlFail) + '</div>' : '') + '</div>';
+  }).join('');
+  if (!h) h = '<div class="msg">' + esc(UI.aldlEmpty) + '</div>';
+  if (O.length) {
+    h += '<section class="oth"><h3>' + esc(UI.aldlOther) + '</h3>' + O.map(function (r) {
+      return '<div class="it"><div class="tx"><b>' + esc(ALDL.nameOf(r)) + '</b>' +
+        '<button class="dl" type="button" data-id="' + esc(r.id) + '"' + (BUSY[r.id] ? ' disabled' : '') + '>' +
+        esc(BUSY[r.id] ? UI.aldlDling : UI.aldlDl) + '</button>' +
+        (ERR[r.id] ? '<div class="er">' + esc(UI.aldlDlFail) + '</div>' : '') + '</div></div>';
+    }).join('') + '</section>';
+  }
+  el.innerHTML = h;
 }
-$('chips').onclick = function (ev) {
-  var b = ev.target.closest ? ev.target.closest('.chip') : null;
+$('mt').onclick = function (ev) {
+  var b = ev.target.closest ? ev.target.closest('button[data-t]') : null;
   if (!b) return;
-  FLT = b.getAttribute('data-m') || ''; paint();
+  TAB = b.getAttribute('data-t');
+  try { localStorage.setItem('df:aldlTab', TAB); } catch (e) {}
+  paint();
 };
-$('q').oninput = paint;
 $('list').onclick = function (ev) {
-  var b = ev.target.closest ? ev.target.closest('.dl[data-id]') : null;
+  var b = ev.target.closest ? ev.target.closest('[data-id]') : null;
   if (!b || b.disabled) return;
   var id = b.getAttribute('data-id');
   BUSY[id] = 1; ERR[id] = 0; paint();

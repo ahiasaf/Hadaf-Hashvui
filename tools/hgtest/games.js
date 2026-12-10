@@ -62,12 +62,12 @@ function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
   run({ hqg: 'ans', g: G2.code, i: 0, tk: 'z', q: 0, o: 0 });
   run({ hqg: 'rev', g: G2.code, ht: G2.ht });
   c.autoRecount && (function () { try { c.hqgSweep_(false); } catch (e) { console.log(e); } })();
-  ok(rows().rows.length === 1, 'abandoned game: not yet (under 30 min)');
+  ok(rows().rows.length === 1, 'abandoned game: not yet (under 2 h)');
   var now0 = Date.now, Dt = c.Date;
-  var GG = c.hqgGet_('hqg:' + G2.code); GG.lt -= 31 * 60000; c.hqgPut_('hqg:' + G2.code, GG);
+  var GG = c.hqgGet_('hqg:' + G2.code); GG.lt -= 121 * 60000; c.hqgPut_('hqg:' + G2.code, GG);
   c.hqgSweep_(false);
   var R2 = rows();
-  ok(R2.rows.length === 2 && R2.rows[1][6] === 'לא' && +R2.rows[1][5] === 1, 'abandoned game written after 30 min', R2.rows[1]);
+  ok(R2.rows.length === 2 && R2.rows[1][6] === 'לא' && +R2.rows[1][5] === 1, 'abandoned game written after 2 h', R2.rows[1]);
 
   // ---------- הטלפון: 20 שנ' בלי מצב המשחק → דיווח אחד מיד ----------
   var pw = require('playwright');

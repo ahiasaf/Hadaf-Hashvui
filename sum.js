@@ -137,7 +137,7 @@ function sumLoad() {
   sumGet(sumWith({ raffle: 'sum4', inst: SUMX.inst, f: '1' }, au)).then(function (d) {
     SUMX.busy = false;
     if (!d || d.status !== 'ok') { SUMX.err = (d && d.message) || UI.rafNoAns; sumPaint(); return; }
-    SUMX.L = d.L || []; SUMX.err = '';
+    SUMX.L = (d.L || []).filter(function (x) { return x[2] === SUMX.inst; }); SUMX.err = '';
     sumPaint();
   })['catch'](function () { SUMX.busy = false; SUMX.err = UI.rafNoAns; sumPaint(); });
 }

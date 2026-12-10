@@ -910,6 +910,12 @@ body.prj #cards{display:grid;gap:10px;margin-top:14px}
 .aldl-card b{display:block;font-size:1.02rem;font-weight:800;color:var(--blue-d)}
 .aldl-card small{display:block;font-size:.8rem;font-weight:700;color:var(--ink-2);margin-top:2px}
 .aldl-card i{flex:none;font-style:normal;font-size:1.4rem;color:var(--ink-3)}
+/* 8.99.749: הכרטיס מציג את העלון לשבת העדכני (לחיצה — הורדה), ומתחתיו "כל העלונים". */
+.aldl-card.v2{display:block}
+.aldl-card .aldl-go{display:flex;align-items:center;gap:12px;width:100%;padding:0;border:0;background:none;
+  font:inherit;color:inherit;text-align:right;cursor:pointer}
+.aldl-card .aldl-all{display:block;margin-top:10px;padding-top:9px;border-top:1px solid var(--rule);
+  font-size:.88rem;font-weight:800;color:var(--blue);text-decoration:none}
 /* הכניסה הקבועה למאגר העלונים בשאר ימי השבוע (8.99.626) — אותו מקום של כרטיס יום שישי. */
 .aldl-row{display:flex;align-items:center;gap:10px;margin-top:12px;padding:9px 13px;border-radius:var(--r);
   background:var(--surface);border:1px solid var(--rule);text-decoration:none;color:var(--blue-d)}
@@ -918,6 +924,10 @@ body.prj #cards{display:grid;gap:10px;margin-top:14px}
 .aldl-row .aldl-ic svg{width:18px;height:18px}
 .aldl-row b{flex:1;font-size:.95rem;font-weight:800}
 .aldl-row i{flex:none;font-style:normal;font-size:1.3rem;color:var(--ink-3)}
+/* 8.99.751 (אחיאסף): באותו קו של ארגז הכלים — כרטיס לבן, האיור של העלון, בלי מסגרת כחולה. */
+.aldl-card svg.al-art{flex:none;width:56px;height:56px}
+.aldl-row svg.al-art{flex:none;width:34px;height:34px}
+.aldl-row{padding:8px 13px;box-shadow:var(--sh-1)}
 .mytk{margin-top:12px;padding:15px 15px 6px;border-radius:var(--r);background:var(--surface);
   box-shadow:var(--sh-1);color:var(--ink);text-align:right}
 .mytk[hidden]{display:none}
@@ -1254,6 +1264,7 @@ body.wz input[type=text],body.wz input[type=tel],body.wz select{
 footer{text-align:center;color:var(--ink-3);font-size:.78rem;font-weight:700;
   margin-top:26px;line-height:1.9}
 footer a{color:var(--ink-2);font-weight:800}
+.foot-vg{margin:0 auto 10px;max-width:22rem;color:var(--ink-2);line-height:1.6}
 .intro{position:fixed;inset:0;z-index:90;background:var(--paper,#F6F1E6);
   display:flex;flex-direction:column;opacity:1;transition:opacity .45s ease}
 .intro.out{opacity:0;pointer-events:none}
@@ -1957,7 +1968,7 @@ body.prjon.prjhg{zoom:1}
   </div>
 </div>
 
-<div class="wrap"><footer><span id="foot-t">רשת ישיבות בני עקיבא · הדף השבועי · תשפ״ז</span><br>
+<div class="wrap"><footer><div class="foot-vg" id="foot-vg" hidden></div><span id="foot-t">רשת ישיבות בני עקיבא · הדף השבועי · תשפ״ז</span><br>
   <a href="accessibility.html">הצהרת נגישות</a><span class="foot-info"> · <a href="info.html">פרטים</a></span></footer></div>
 
 <div id="deck">
@@ -2197,6 +2208,13 @@ function csv(text) {
 function applyTxtLayers() {
   TX.layer(get('txtCache', {}) || {}, TX.draft());
   interText();
+  footVg_();
+}
+/* תודה לוגשל בתחתית (8.99.765) — אותו נוסח כמו בעמוד הראשי ובחלון "התחדשנו". */
+function footVg_() {
+  var el = $('foot-vg'); if (!el) return;
+  el.textContent = UI.vgThanks || '';
+  el.hidden = !UI.vgThanks;
 }
 applyTxtLayers();
 
@@ -4946,7 +4964,8 @@ function appUrl(hash) {
    ============================================================
    רשום: הדף הראשון בלוח שעבר בלי ✓ במכשיר (LDone — כולל נוכחות ואבא) → "להשלים את דף X";
    אין כזה → "לחזור על" הדף הראשון. שורת ההפוגה — הדף הבא בלוח ופרשתו. מי שעוד לא נרשם —
-   "מתחילים מדף X" ו"אני מצטרף" (אותו כפתור שמעל הבאנר). שבוע עם דף — null, הבאנר כמו תמיד. */
+   "מתחילים מדף X" ו"פתיחת הדף" — הדף הראשון בלוח, בלי להצטרף (8.99.770, אחיאסף: "תן לו ללמוד את הדף").
+   שבוע עם דף — null, הבאנר כמו תמיד. */
 function stOff(guest) {
   var tr = myTrack(), t = TrackById(tr), cal = (t && t.cal) || [], wi = LWeek();
   if (wi < 0 || !cal[wi] || cal[wi][2]) return null;
@@ -4962,7 +4981,7 @@ function stOff(guest) {
   if (guest) {
     return { h: nm ? tpl(UI.offGuestH, { n: nm }) : UI.offGuestH0,
              p: tpl(UI.offGuestP, { d: cal[first][2] }),
-             go: 'stOffJoin()', lbl: UI.offGuestGo, alt: 1, art: art, artT: UI.offArtHnk };
+             go: 'stOffGo(' + first + ')', lbl: UI.deckGo, alt: 1, art: art, artT: UI.offArtHnk };
   }
   var w = miss >= 0 ? miss : first;
   return { h: nm ? tpl(UI.offH, { n: nm }) : UI.offH0, p: UI.offP,
@@ -4977,7 +4996,6 @@ function stOffGo(w) {
                   (am ? '&amud=' + am : '') + (instCode ? '&inst=' + encodeURIComponent(instCode) : '') +
                   (role === 'dad' ? '&for=dad' : '') + (PRJ ? '&show=1' : '');
 }
-function stOffJoin() { var b = $('hero-go'); if (b) b.click(); }
 function stWeek() {
   var wi = LWeek(), tr = myTrack();
   var d = (typeof LDaf === 'function') ? LDaf(tr, wi < 0 ? 0 : wi) : '';
@@ -6979,9 +6997,24 @@ function gstGo() {
   $('hero-go').onclick();
 }
 window.ChalGuest = function () { if (gstOn()) gstGo(); };
+/* הורה בקישור ההורים שעוד לא נרשם במכשיר, בזמן המבצע (8.99.755, אחיאסף): באנר החידון המשפחתי
+   בלבד — החידון נפתח בלי הרשמה. באנר ההגרלה לא — הכרטיסים תלויים בהרשמה. */
+function gstQuiz() {
+  var m = LMe();
+  return !(m && m.id) && gstPar() && !PRJ && !window.PrjOn && !INTER && HnkOn() && !!UI.hnkQuiz && !demoOn() &&
+         !(window.TM && TM.on && TM.on());
+}
 function gstDraw() {
   var box = $('gstx');
   if (!box) return;
+  if (gstQuiz()) {
+    box.innerHTML = '<a class="hnq" id="gst-hnq" href="' + PageUrl('mishak') + '">' +
+      '<span class="hnq-art"><img src="mishak-share.jpg?v=2" alt=""></span>' +
+      '<span class="hnq-tx">' + (UI.hnkQuizTag ? '<span class="hnq-tag">' + esc(UI.hnkQuizTag) + '</span>' : '') +
+      '<span class="hnq-h">' + esc(UI.hnkQuiz) + '</span></span></a>';
+    box.hidden = false;
+    return;
+  }
   if (!gstOn()) { box.hidden = true; box.innerHTML = ''; return; }
   /* "איך זוכים בכרטיסים?" — המסך יושב בתוך הבית (#done), שמוסתר בנחיתה. */
   var how = $('tkhow');
@@ -7013,7 +7046,8 @@ function gstLw() {
     if (w !== GST_LW) { GST_LW = w; gstDraw(); }
   }, function () {});
 }
-if (gstOn()) {
+if (gstQuiz()) gstDraw();
+else if (gstOn()) {
   var gc = LGet('gstLw', null);
   if (gc) GST_LW = gc.w;
   gstDraw();

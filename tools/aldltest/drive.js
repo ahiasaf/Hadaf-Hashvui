@@ -27,7 +27,7 @@ function pdf(tag, kb) {
 // הדרייב המדומה: תיקייה ← תת-תיקייה "תענית" ← קבצים.
 var blocked = false, dlFail = false;
 function F(id, name, buf, t) { return { id: id + 'xxxxxxxxxxxx', name: name, buf: buf, t: t, mime: 'application/pdf' }; }
-var root = { name: 'לפרסום', files: [], dirs: [{ name: 'תענית', files: [], dirs: [] }] };
+var root = { name: 'לפרסום', files: [], dirs: [{ name: 'עלון לשבת', files: [], dirs: [] }] };
 function file(o) {
   return { getId: function () { return o.id; }, getName: function () { return o.name; }, getMimeType: function () { return o.mime; },
     isTrashed: function () { return false; }, getSize: function () { return o.buf.length; },
@@ -46,7 +46,7 @@ function sync() { W.cache.m = {}; return c.aldlDrvSync_(); }
 
 // 1. לפני כל דבר: עלון שהועלה ידנית — לא נוגעים בו לעולם.
 var man = pdf('manual');
-ok(c.aldlPut_({ id: 'Aman111', mas: 'מגילה', daf: 'ב', title: 'עלון ידני', data: man.toString('base64') }).status === 'ok', 'manual put');
+ok(c.aldlPut_({ ty: 'שבת', id: 'Aman111', mas: 'מגילה', daf: 'ב', title: 'עלון ידני', data: man.toString('base64') }).status === 'ok', 'manual put');
 
 // 2. אין גישה לתיקייה — סטטוס כשל, המאגר לא זז, הטריגר הותקן.
 blocked = true;
@@ -114,13 +114,14 @@ s = sync();
 L = list().filter(function (r) { return r.mas === 'תענית'; });
 ok(s.rep === 1 && L.length === 1 && get({ alon: 'get', id: L[0].id, dev: 'DKIDAAA1' }).data === f2.buf.toString('base64'), 'same-name re-upload replaces', s);
 
-// 10. שם שלא מזוהה — שורת שגיאה אחת, לא מתפרסם, לא חוזר כל הרצה.
+// 10. (8.99.749) שם שלא מזוהה בשורש "לפרסום" — נקלט ("ממתין" + "דורש טיפול"), לא ציבורי, לא חוזר כל הרצה.
 root.files.push(F('fid3', 'משהו בלי פרטים.pdf', pdf('x'), 5000));
 s = sync(); var s2 = sync();
-ok(s.err === 1 && s2.err === 0, 'unparsed name: one error row only', [s, s2]);
-ok(!list().some(function (r) { return r.t === 'משהו בלי פרטים'; }), 'unparsed not public');
-// "מסכת X" בשם, בלי תת-תיקייה.
-root.files.push(F('fid4', 'עלון למסכת מגילה דף ג.pdf', pdf('m'), 6000));
+ok(s.err === 0 && s.pend === 1 && s.fix === 1 && s2.add === 0 && !s2.pend, 'unparsed root: kept pending once', [s, s2]);
+ok(!list().some(function (r) { return r.t === 'משהו בלי פרטים'; }), 'unparsed root not public');
+ok(get({ alon: 'adm', key: 'k' }).rows.filter(function (r) { return r.t === 'משהו בלי פרטים' && r.pend && r.fx; }).length === 1, 'adm: pending + needs handling');
+// "מסכת X" בשם, בתיקיית הסוג.
+root.dirs[0].files.push(F('fid4', 'עלון למסכת מגילה דף ג.pdf', pdf('m'), 6000));
 s = sync();
 ok(s.add === 1 && list().some(function (r) { return r.mas === 'מגילה' && r.daf === 'ג'; }), 'mas from file name at root', s);
 
@@ -185,7 +186,7 @@ var dl0 = fetches.dl; s = sync();
 ok(s.ok && fetches.dl === dl0, 'unchanged listing = no download', [fetches.dl, dl0]);
 // ד. עלון חדש בקישור (עם פסיק בשם — כמו בדרייב האמיתי).
 var f5 = F('fid5', 'עלון לשבת, תענית דף ז.pdf', pdf('z7', 90), 7000);
-root.files.push(f5);
+root.dirs[0].files.push(f5);
 s = sync();
 L = list();
 var z = L.filter(function (r) { return r.mas === 'תענית' && r.daf === 'ז'; })[0];
