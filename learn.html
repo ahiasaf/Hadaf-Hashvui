@@ -1538,10 +1538,12 @@ body.alon .qfab,body.alon .qhint,body.alon #chtog,body.alon #dktog,body.alon #si
 /* וגם בפירוש לנוער (אחיאסף, 10.12) — המודגש בזהב כהה */
 .own-read b,.own-read strong{color:var(--gold-t)}
 /* עריכת הדף מטקסט בדף (8.99.762) — בחירת המילה לפיצול, ועורך הביאור */
-.tzd-row{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
-.tzd-chip{border:1px solid rgba(192,143,43,.45);background:#fff;border-radius:99px;padding:4px 12px;
-  font:inherit;font-size:.74rem;font-weight:700;color:var(--ink-2);cursor:pointer}
-.tzd-chip.on{border-color:var(--gold);background:#FFF6E2;color:var(--blue-d)}
+.seg-row{display:flex;gap:8px;margin:0 0 10px}
+.seg-b{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;gap:6px;
+  border:1px solid rgba(192,143,43,.45);background:#fff;border-radius:10px;padding:8px 6px;
+  font:inherit;font-size:.84rem;font-weight:700;color:var(--ink-2);cursor:pointer}
+.seg-b svg{flex:none;color:var(--gold-t)}
+.seg-b.on{border-color:var(--gold);background:#FFF6E2;color:var(--blue-d)}
 .tzd-pick{margin:0 0 10px;padding:9px 10px;border:1px dashed rgba(192,143,43,.6);border-radius:10px;line-height:2.1}
 .tzd-pick p{margin:0 0 4px;font-size:.8rem;font-weight:700;color:var(--ink-2)}
 .tzd-pick button,.tzd-pick span{font:inherit;font-size:.92rem;padding:1px 5px;border-radius:6px}
@@ -3788,8 +3790,6 @@ function paintOwnEdit_(n) {
     /* פעולות על כל הדף — למטה, אחרי העריכה עצמה: לא צריכות
        לתפוס את המקום הראשון שרואים בכל פתיחה של המסך. */
     weHtml(FLAT[IDX]) +
-    '<button class="own-export-btn" id="own-export-open">ייצוא טקסט — פירוש לנוער / חברותא</button>' +
-    (!TZA_ON && vOfN_(n + 1) && !vOfN_(n + 1).peek && !(FLAT[IDX] || {}).peek ? '<button class="own-export-btn" id="own-merge">איחוד קטע ' + n + ' עם קטע ' + (n + 1) + '</button>' : '') +
     tzdOwnBtns_(n) +
     '<div class="own-pub' + (pubOn ? ' on' : '') + '"><span>' +
     (pubOn ? 'מפורסם — כל התלמידים רואים את הדף הזה' : 'טיוטה — רק אתה רואה') +
@@ -3808,8 +3808,6 @@ function paintOwnEdit_(n) {
     if (goingOn) SureThen(go); else go();
   };
   $('own-save').onclick = function () { ownEditSync_(); ownSaveAll(n); };
-  $('own-export-open').onclick = ownExportOpen;
-  if ($('own-merge')) $('own-merge').onclick = function () { ownEditSync_(); mergeNext_(); };
   tzdBind_();
   weBind(FLAT[IDX]);
   OWN_EDIT.forEach(function (p, i) {
@@ -8800,16 +8798,25 @@ function tzdSave_(kind, id, text) {
 function tzdDone_(good) { toast(good ? (UI.tzdSaved || '') : (UI.tzdFail || '')); }
 /* ---- איחוד ופיצול: בלשונית "פירוש לנוער" ---- */
 var TZD_SPLIT = '';      /* מזהה הקטע שבוחרים בו מילה לפיצול */
-var TZD_OPEN = false;    /* הכפתור הקטן נפתח לאיחוד/פיצול (אחיאסף: "מסך נקי — מקום לעריכת הפירוש") */
+/* שורה אחת: איחוד · פיצול · יצוא (אחיאסף, 10.12 — "ממשק מסורבל") */
+var SEG_IC = {
+  merge: '<path d="M4 2v3c0 3 4 3.5 4 7v2M12 2v3c0 3-4 3.5-4 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+  split: '<circle cx="4.5" cy="12" r="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="11.5" cy="12" r="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6 10.3L12.5 2M10 10.3L3.5 2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
+  exp: '<path d="M8 2v8M4.8 6.8L8 10l3.2-3.2M3 11.5V14h10v-2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'
+};
+function segBtn_(id, ic, lbl, on) {
+  return '<button class="seg-b' + (on ? ' on' : '') + '" id="' + id + '"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">' +
+    SEG_IC[ic] + '</svg><span>' + esc(lbl) + '</span></button>';
+}
 function tzdOwnBtns_(n) {
-  var st = FLAT[IDX];
-  if (!tzdOn_() || !st || !st.id || !st.c || !st.c.pos) return '';
-  var nx = vOfN_(n + 1), h = '<div class="tzd-row"><button class="tzd-chip' + (TZD_OPEN ? ' on' : '') + '" id="tzd-seg">' +
-    esc(UI.tzdSeg || '') + '</button>';
-  if (!TZD_OPEN) return h + '</div>';
-  if (nx && nx.id) h += '<button class="tzd-chip" id="tzd-merge">' + esc(fillT(UI.tzdMerge || '', { a: n, b: n + 1 })) + '</button>';
-  h += '<button class="tzd-chip' + (TZD_SPLIT === st.id ? ' on' : '') + '" id="tzd-split">' + esc(fillT(UI.tzdSplit || '', { n: n })) + '</button></div>';
-  if (TZD_SPLIT === st.id) {
+  var st = FLAT[IDX] || {}, nx = vOfN_(n + 1);
+  var tzd = tzdOn_() && st.id && st.c && st.c.pos;
+  var mrg = tzd ? !!(nx && nx.id) : !!(!TZA_ON && nx && !nx.peek && !st.peek);
+  var h = '<div class="seg-row">' +
+    (mrg ? segBtn_('seg-merge', 'merge', UI.segMerge || '') : '') +
+    (tzd ? segBtn_('seg-split', 'split', UI.segSplit || '', TZD_SPLIT === st.id) : '') +
+    segBtn_('own-export-open', 'exp', UI.segExport || '') + '</div>';
+  if (tzd && TZD_SPLIT === st.id) {
     var ws = String(st.c.text || '').split(/\s+/).filter(Boolean);
     h += '<div class="tzd-pick"><p>' + esc(UI.tzdSplitH || '') + '</p>' + ws.map(function (w, i) {
       return i ? '<button data-i="' + i + '">' + esc(w) + '</button>' : '<span>' + esc(w) + '</span>';
@@ -8818,9 +8825,13 @@ function tzdOwnBtns_(n) {
   return h;
 }
 function tzdBind_() {
-  var m = $('tzd-merge'), sp = $('tzd-split'), sg = $('tzd-seg');
-  if (sg) sg.onclick = function () { ownEditSync_(); TZD_OPEN = !TZD_OPEN; TZD_SPLIT = ''; paintChavArea(); };
-  if (m) m.onclick = function () { ownEditSync_(); tzdMerge_(); };
+  var m = $('seg-merge'), sp = $('seg-split'), ex = $('own-export-open');
+  if (ex) ex.onclick = ownExportOpen;
+  if (m) m.onclick = function () {
+    ownEditSync_();
+    var st = FLAT[IDX];
+    if (tzdOn_() && st && st.id && st.c && st.c.pos) tzdMerge_(); else mergeNext_();
+  };
   if (sp) sp.onclick = function () { ownEditSync_(); var st = FLAT[IDX]; TZD_SPLIT = TZD_SPLIT === st.id ? '' : st.id; paintChavArea(); };
   Array.prototype.forEach.call(document.querySelectorAll('.tzd-pick button'), function (b) {
     b.onclick = function () { tzdSplit_(+b.getAttribute('data-i')); };
@@ -8830,7 +8841,7 @@ function tzdMerge_() {
   var st = FLAT[IDX], nx = st && vOfN_(st.n + 1);
   if (!st || !nx || !nx.id) return;
   if (!SureLater(tzdMerge_, this, arguments, null, fillT(UI.tzdMergeSure || '', { a: st.n, b: nx.n }))) return;
-  TZD_OPEN = false; paintChavArea();
+  paintChavArea();
   toast(UI.tzdBusy || '');
   tzdSave_('merge', st.id, '').then(tzdDone_);
 }
@@ -8840,7 +8851,7 @@ function tzdSplit_(i) {
   var pos = String(st.c.pos).split(' ')[i], w = String(st.c.text || '').split(/\s+/).filter(Boolean)[i];
   if (!pos || !w) return;
   if (!SureLater(tzdSplit_, this, arguments, null, fillT(UI.tzdSplitSure || '', { n: st.n, w: w }))) return;
-  TZD_SPLIT = ''; TZD_OPEN = false;
+  TZD_SPLIT = '';
   paintChavArea();
   toast(UI.tzdBusy || '');
   tzdSave_('split', st.id, pos).then(tzdDone_);
