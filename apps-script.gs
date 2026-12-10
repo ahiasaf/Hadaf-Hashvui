@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 355;
+var SCRIPT_VERSION = 356;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -10941,8 +10941,12 @@ function rafTmAdd_(tm, k, dev, v, fin, sv, ms) {
   sv = String(sv || '').trim();
   if (fin && dev && (sv === 'כן' || sv === 'לא') && !(ms > 0 && ms < SEG_FROM_)) {
     o.sv = o.sv || {};
-    o.sv[dev] = sv === 'כן' ? 1 : 0;
+    /* "כן" אינו נמחק: חזרה מהירה על דף שכבר נלמד כראוי לא מבטלת אותו (8.99.769). */
+    if (sv === 'כן') o.sv[dev] = 1;
+    else if (o.sv[dev] === undefined) o.sv[dev] = 0;
   }
+  /* סיום מלפני העלייה (בלי הכרעה) — "לא" מאוחר לא מבטל אותו: נשפט בכלל הישן (8.99.769). */
+  if (fin && dev && ms > 0 && ms < SEG_FROM_) o.nv = 1;
   var n = parseFloat(String(v || '').replace(',', '.'));
   if (!dev || !(n >= 0)) { if (fin) o.old = 1; return; }
   if (!(o.dev[dev] >= n)) o.dev[dev] = n;
@@ -10957,7 +10961,7 @@ function rafTmSum_(o) {
 function rafTmSeg_(o) {
   if (!o || !o.sv) return -1;
   for (var d in o.sv) if (o.sv[d]) return 1;
-  return 0;
+  return o.nv ? -1 : 0;
 }
 function rafTmOk_(o) {
   if (!o || o.old) return true;

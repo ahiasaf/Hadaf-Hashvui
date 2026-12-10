@@ -217,7 +217,8 @@ function LDoneRow(track, wk, mins, hold, sg) {
     q.push({ action:'row', tab:'לימוד', cols: JSON.stringify(cols.concat(LChanCol())) });
     LSet('learn-q', q);
     if (mins >= 0) { var ts = LGet('tm-sent', {}) || {}; ts[LKey(track, wk)] = mins; LSet('tm-sent', ts); }
-    if (sg === 'כן' || sg === 'לא') { var gs = LGet('sg-sent', {}) || {}; gs[LKey(track, wk)] = sg; LSet('sg-sent', gs); }
+    /* "כן" נשאר "כן" — חזרה מהירה אחריו לא הופכת אותו (8.99.769). */
+    if (sg === 'כן' || sg === 'לא') { var gs = LGet('sg-sent', {}) || {}; if (gs[LKey(track, wk)] !== 'כן') gs[LKey(track, wk)] = sg; LSet('sg-sent', gs); }
     if (!hold) LFlush();
   }
 }
@@ -235,6 +236,11 @@ function LQDoneTag(item, id) {
    הקודמת. השרת לוקח לכל מכשיר את הערך הגבוה, ולכן שורה נוספת אינה
    מזיקה; בלעדיה הזמן נעצר במקום שבו הסימון קרה. */
 /* וגם כשההכרעה (`sg`) השתנתה מאז השורה הקודמת (8.99.688). */
+/* הדף כבר נלמד במכשיר הזה ולא בהכרעת "לא" — הכרעה שנשלחה "כן", או סיום מלפני ההכרעות. */
+function LSgHad(track, wk) {
+  if (!LDone(track, wk)) return false;
+  return (LGet('sg-sent', {}) || {})[LKey(track, wk)] !== 'לא';
+}
 function LMarkTime(track, wk, mins, sg) {
   if (!(mins >= 0) || !LDone(track, wk)) return;
   var ts = LGet('tm-sent', {}) || {}, was = ts[LKey(track, wk)];

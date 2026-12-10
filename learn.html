@@ -1214,7 +1214,7 @@ a.lockbtn{display:inline-block;text-decoration:none}
    מהרוחב, והשורות הרחבות כמעט לא גדלו. כאן הגמרא ברוחב המסך כולו — הכתב
    גדל בערך פי 1.5 מאשר לאורך — והפירוש מתחתיה, ברוחב מלא, נגלל. הכותרת
    והסרגל הדקים של `land2` — לכולם. דורס את שני הכללים שלמעלה.
-   8.99.769: בלי תקרת רוחב (Galaxy A55 לרוחב = 1040 — נפל לפריסת המחשב; הגובה
+   8.99.771: בלי תקרת רוחב (Galaxy A55 לרוחב = 1040 — נפל לפריסת המחשב; הגובה
    הוא שמזהה טלפון), ושורות ב-fr ולא באחוזים — אחוזים בשורות של רשת שהיא
    פריט flex אינם נפתרים בספארי. */
 @media (orientation:landscape) and (max-height:500px){
@@ -1252,7 +1252,7 @@ a.lockbtn{display:inline-block;text-decoration:none}
   .chgrip.drag i{background:var(--gold,#C08F2B)}
   html.chsz body.chav-on:not(.kb-open):not(.side-on) main{
     grid-template-rows:minmax(0,var(--sg1,56fr)) minmax(0,var(--sg2,44fr)) !important}
-  /* **המגירה כגיליון שמונח על הדף** (8.99.769, אחיאסף בחר בא׳ מבין שלוש): פינות
+  /* **המגירה כגיליון שמונח על הדף** (8.99.771, אחיאסף בחר בא׳ מבין שלוש): פינות
      עגולות וצל כלפי מעלה, ונכנסת מעט על הגמרא — כדי שיהיה ברור איפה נגמר הדף
      ומתחיל הפירוש (בגוונים הקרובים הכל נראה רצף אחד). */
   .chav{border-top:0 !important;border-inline-start:0 !important;border-radius:22px 22px 0 0;
@@ -7299,6 +7299,8 @@ function markThisDaf() {
   if (wk < 0) return;
 
   var fresh = !LDone(S.tr, wk);
+  /* דף שכבר נלמד כאן כראוי — חזרה מהירה עליו אינה "עברת מהר" (8.99.769). */
+  var had = typeof LSgHad === 'function' && LSgHad(S.tr, wk);
   /* עם הזמן שהמכשיר צבר לדף — לכרטיס הלימוד בהגרלה. מי שכבר סומן
      (ב-80% של הדף) — הזמן המעודכן נשלח שוב (LMarkTime). */
   tmTick_();
@@ -7306,6 +7308,7 @@ function markThisDaf() {
   SG_LAST = me && me.id && !quiet() ? sgVerdict_() : '';
   if (fresh) LMark(S.tr, wk, tmMin_(), SG_LAST);
   else if (typeof LMarkTime === 'function') LMarkTime(S.tr, wk, tmMin_(), SG_LAST);
+  if (had && SG_LAST === 'לא') SG_LAST = '';
   doneMarked_ = true;
   /* הגיע לסוף הדף — וזה הרגע לשאול עם מי למד.
 

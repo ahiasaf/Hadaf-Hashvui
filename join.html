@@ -4964,7 +4964,8 @@ function appUrl(hash) {
    ============================================================
    רשום: הדף הראשון בלוח שעבר בלי ✓ במכשיר (LDone — כולל נוכחות ואבא) → "להשלים את דף X";
    אין כזה → "לחזור על" הדף הראשון. שורת ההפוגה — הדף הבא בלוח ופרשתו. מי שעוד לא נרשם —
-   "מתחילים מדף X" ו"אני מצטרף" (אותו כפתור שמעל הבאנר). שבוע עם דף — null, הבאנר כמו תמיד. */
+   "מתחילים מדף X" ו"פתיחת הדף" — הדף הראשון בלוח, בלי להצטרף (8.99.770, אחיאסף: "תן לו ללמוד את הדף").
+   שבוע עם דף — null, הבאנר כמו תמיד. */
 function stOff(guest) {
   var tr = myTrack(), t = TrackById(tr), cal = (t && t.cal) || [], wi = LWeek();
   if (wi < 0 || !cal[wi] || cal[wi][2]) return null;
@@ -4980,7 +4981,7 @@ function stOff(guest) {
   if (guest) {
     return { h: nm ? tpl(UI.offGuestH, { n: nm }) : UI.offGuestH0,
              p: tpl(UI.offGuestP, { d: cal[first][2] }),
-             go: 'stOffJoin()', lbl: UI.offGuestGo, alt: 1, art: art, artT: UI.offArtHnk };
+             go: 'stOffGo(' + first + ')', lbl: UI.deckGo, alt: 1, art: art, artT: UI.offArtHnk };
   }
   var w = miss >= 0 ? miss : first;
   return { h: nm ? tpl(UI.offH, { n: nm }) : UI.offH0, p: UI.offP,
@@ -4995,7 +4996,6 @@ function stOffGo(w) {
                   (am ? '&amud=' + am : '') + (instCode ? '&inst=' + encodeURIComponent(instCode) : '') +
                   (role === 'dad' ? '&for=dad' : '') + (PRJ ? '&show=1' : '');
 }
-function stOffJoin() { var b = $('hero-go'); if (b) b.click(); }
 function stWeek() {
   var wi = LWeek(), tr = myTrack();
   var d = (typeof LDaf === 'function') ? LDaf(tr, wi < 0 ? 0 : wi) : '';
