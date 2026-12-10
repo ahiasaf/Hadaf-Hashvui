@@ -7708,7 +7708,7 @@ function ownAdm_() { return SIDE_ADM || TZE_ON; }
 function tzGet_() {
   if (!TZA_P) TZA_P = fetch('daf-auto/' + S.mas + '/' + encodeURIComponent(dafKey(S.daf)) + TZ_SUF + '.json?t=' + Date.now(),
     { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; })
-    .then(function (a) { if (a && a.rev) TZ_REV = String(a.rev); return a; })
+    .then(function (a) { if (a && a.rev) TZ_REV = String(a.rev); tzdLocLoad_(a); return a; })
     .catch(function () { return null; });
   return TZA_P;
 }
@@ -8872,9 +8872,119 @@ function tzdSplit_(i) {
   if (!pos || !w) return;
   if (!SureLater(tzdSplit_, this, arguments, null, fillT(UI.tzdSplitSure || '', { n: st.n, w: w }))) return;
   TZD_SPLIT = '';
-  paintChavArea();
+  var id = st.id, nid = tzdNewId_();
+  ownCatch_();
   toast(UI.tzdBusy || '');
-  tzdSave_('split', st.id, pos).then(tzdDone_);
+  tzGet_().then(function (a) {
+    var snap = a && a.rows ? a.rows.map(function (r) { return r.slice(); }) : null;
+    var loc = { id: id, pos: pos, nid: nid, t: Date.now() };
+    if (snap && tzdLocSplit_(a, loc) === true) { tzdLocKeep_(loc, true); tzdRebuild_(a, id); }
+    else paintChavArea();
+    tzdSave_('split', id, pos + ' @' + nid).then(function (good) {
+      if (!good && snap) { tzdLocKeep_(loc, false); a.rows = snap; tzdRebuild_(a, id); }
+      tzdDone_(good);
+    });
+  });
+}
+/* ---- הפיצול מוצג מיד (אחיאסף, 10.12: "רק הסימון של הקטע שהתפצל") ----
+   הקובץ נבנה מחדש בשרת בעוד כמה דקות. עד אז המכשיר מפצל בעצמו את הקטע ברשומות של הקובץ
+   ובונה מהן את הסדר (SidFlat), כמו בטעינה. המזהה של הקטע החדש — מהמכשיר, והשרת מכבד אותו
+   (" @z…", edit_apply.py), כך שמה שנכתב לקטע עכשיו נשאר שלו גם אחרי הבנייה.
+   נשמר במכשיר (`df:tzdLoc`) עד שהקובץ כבר כולל אותו; השמירה נכשלה — חוזרים למה שהיה. */
+var TZD_LOC_KEY = 'df:tzdLoc';
+function tzdLocAll_() {
+  try { return JSON.parse(localStorage.getItem(TZD_LOC_KEY) || '{}') || {}; } catch (e) { return {}; }
+}
+function tzdLocKeep_(loc, on) {
+  var all = tzdLocAll_(), k = S.mas + '|' + dafKey(S.daf);
+  var l = (all[k] || []).filter(function (x) { return x.nid !== loc.nid; });
+  if (on) l.push(loc);
+  if (l.length) all[k] = l; else delete all[k];
+  try { localStorage.setItem(TZD_LOC_KEY, JSON.stringify(all)); } catch (e) {}
+}
+/* בטעינת הקובץ: מה שפוצל במכשיר והקובץ עוד לא כולל */
+function tzdLocLoad_(a) {
+  var all = tzdLocAll_(), k = S.mas + '|' + dafKey(S.daf), l = all[k];
+  if (!l || !l.length || !a || !a.rows) return;
+  var keep = l.filter(function (x) {
+    return Date.now() - (x.t || 0) < 864e5 && tzdLocSplit_(a, x) === true;
+  });
+  if (keep.length === l.length) return;
+  if (keep.length) all[k] = keep; else delete all[k];
+  try { localStorage.setItem(TZD_LOC_KEY, JSON.stringify(all)); } catch (e) {}
+}
+function tzdNewId_() {
+  var abc = 'abcdefghjkmnpqrstuvwxyz', z;
+  do {
+    z = 'z';
+    for (var i = 0; i < 5; i++) z += abc.charAt(Math.floor(Math.random() * abc.length));
+  } while (nOfId_(z));
+  return z;
+}
+/* מקום תחילת המילה בשורה (0 ימין … 1 שמאל): מהקובץ (`c.px`, app.py), ובקובץ ישן — לפי האותיות של השורה */
+function tzdX_(d, c, w, L, W) {
+  var px = String(c.px || '').split(' ');
+  if (px.length === String(c.pos || '').split(' ').length && px[w] !== '') return +px[w];
+  if (W <= 0) return 0;
+  var line = {}, pre = ':' + L + ':';
+  d.steps.forEach(function (s) {
+    var sc = s.c || {}, ps = String(sc.pos || '').split(' '), ws = String(sc.v || sc.text || '').split(/\s+/);
+    ps.forEach(function (q, i) { if (q.indexOf(pre) === 1 && ws[i]) line[+q.split(':')[2]] = ws[i].length; });
+  });
+  var all = 0, before = 0, n = 0;
+  for (var j in line) if (line.hasOwnProperty(j)) { all += line[j] + 1; n++; if (+j < W) before += line[j] + 1; }
+  return n > 1 ? Math.round(1e4 * before / (all - 1)) / 1e4 : 0;
+}
+/* true = פוצל; 'built' = הקובץ כבר כולל את הפיצול; false = אין קטע כזה (אוחד, השתנה) */
+function tzdLocSplit_(a, loc) {
+  var recs = a.rows.map(function (r) { try { return JSON.parse(r[3]); } catch (e) { return null; } });
+  var mine = [], built = false;
+  recs.forEach(function (d, r) {
+    if (d && d.steps) d.steps.forEach(function (s, k) {
+      if (s.id === loc.nid) built = true;
+      if (s.id === loc.id) mine.push({ r: r, k: k, s: s, am: /\|2$/.test(a.rows[r][2]) ? 'b' : 'a' });
+    });
+  });
+  if (built) return 'built';
+  if (!mine.length) return false;
+  var c = mine[0].s.c || {}, ps = String(c.pos || '').split(' '), w = ps.indexOf(loc.pos);
+  if (w <= 0) return false;
+  var q = loc.pos.split(':'), am = q[0], L = +q[1], W = +q[2];
+  var at = null;
+  mine.forEach(function (m) { if (m.am === am) at = m; });
+  if (!at) return false;
+  var X = tzdX_(recs[at.r], c, w, L, W);
+  var cut = function (str, re, i0, i1) { return String(str || '').split(re).slice(i0, i1).join(' '); };
+  var c1 = JSON.parse(JSON.stringify(c)), c2 = JSON.parse(JSON.stringify(c));
+  c1.pos = ps.slice(0, w).join(' '); c2.pos = ps.slice(w).join(' ');
+  c1.text = cut(c.text, /\s+/, 0, w); c2.text = cut(c.text, /\s+/, w);
+  if (c.v) { c1.v = cut(c.v, /\s+/, 0, w); c2.v = cut(c.v, /\s+/, w); }
+  if (c.px) { c1.px = cut(c.px, ' ', 0, w); c2.px = cut(c.px, ' ', w); }
+  c2.h = '<p><b>' + esc(c2.text) + '</b></p>';
+  var nw = { g: { from: { line: L, x: X }, to: JSON.parse(JSON.stringify(at.s.g.to)) }, c: c2, id: loc.nid };
+  var stepsAt = recs[at.r].steps;
+  mine.forEach(function (m) {
+    if (m.am === 'b' && am === 'a') { m.s.id = loc.nid; m.s.c = c2; }   /* ההמשך בעמוד ב׳ — של הקטע החדש */
+    else m.s.c = c1;
+  });
+  if (W === 0 && L === 0) stepsAt.splice(at.k, 1, nw);   /* הקטע החדש פותח את עמוד ב׳ */
+  else {
+    at.s.g.to = W === 0 ? { line: L - 1, x: 1 } : { line: L, x: X };
+    stepsAt.splice(at.k + 1, 0, nw);
+  }
+  mine.forEach(function (m) { a.rows[m.r][3] = JSON.stringify(recs[m.r]); });
+  return true;
+}
+/* בונים מחדש מהרשומות ונשארים על הקטע שפוצל */
+function tzdRebuild_(a, id) {
+  OWN_EDIT = null; OWN_EDIT_N = -1;
+  BUILT = SidFlat(SidParse(a.rows), S.mas, S.daf, flatOpt());
+  var built = amudCut(BUILT);
+  PAGES = built.pages; FLAT = built.flat; GROUPS = built.groups;
+  var at = 0;
+  for (var j = 0; j < FLAT.length; j++) if (FLAT[j].id === id) { at = j; break; }
+  go(at);
+  paintChavArea();
 }
 /* ---- תיקון הביאור: בלשונית "ביאור חברותא" ---- */
 var TZD_ED = null;       /* {id, html} — הטיוטה, שורדת ציור מחדש של המגירה */

@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 357;
+var SCRIPT_VERSION = 358;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -25208,7 +25208,8 @@ function tzdRoute_(P) {
   if (op !== 'save') return { status: 'error' };
   var kind = String(P.kind || ''), id = String(P.id || '').slice(0, 12), text = String(P.text || '').slice(0, 40000);
   if (!/^z[a-z]+$/.test(id) || ['merge', 'split', 'chav'].indexOf(kind) < 0) return { status: 'error', message: 'סוג/קטע' };
-  if (kind === 'split' && !/^[ab]:\d+:\d+$/.test(text)) return { status: 'error', message: 'מקום' };
+  /* " @z…" — המזהה שהמכשיר כבר נתן לקטע החדש (הפיצול מוצג אצלו מיד, edit_apply.py מכבד אותו) */
+  if (kind === 'split' && !/^[ab]:\d+:\d+( @z[a-z]{4,8})?$/.test(text)) return { status: 'error', message: 'מקום' };
   if (kind === 'chav' && !text.trim()) return { status: 'error', message: 'טקסט' };
   var ts = new Date().toISOString();
   var lk = LockService.getScriptLock();
