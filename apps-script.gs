@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 358;
+var SCRIPT_VERSION = 359;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -25693,10 +25693,10 @@ var HNK_DAYS_ = [
   [5, 'ה', 1796835600000],   /* רביעי 9.12 19:00 */
   [6, 'ו', 1796922000000],   /* חמישי 10.12 19:00 */
   [7, 'ז', 1796995800000],   /* שישי 11.12 15:30 — לפני שבת */
-  [8, 'ח', 1797094800000]    /* מוצ"ש 12.12 19:00 */
+  [8, 'ח', 1797138000000]    /* ראשון 13.12 07:00 בבוקר (8.99.791, אחיאסף: לא במוצ"ש בלילה) */
 ];
 var HNK_FROM_ = 1796482800000;   /* מוצ"ש 5.12 17:00 */
-var HNK_TO_ = 1797134400000;     /* ראשון 13.12 06:00 — סוף התצוגה */
+var HNK_TO_ = 1797220800000;     /* שני 14.12 06:00 — סוף התצוגה (8.99.791: אחרי ההגרלה של ראשון 07:00) */
 var HNK_SHAB_ = [1796997300000, 1797091200000];   /* שישי 11.12 15:55 – מוצ"ש 12.12 18:00 */
 var HNK_WHO_ = 'חנוכה';
 var HNK_TAB_ = 'הגרלת חנוכה';
@@ -25981,7 +25981,8 @@ function hnkTick() { hnkDue_(); }
 /* טריגר חד-פעמי לכל מועד (דקה אחריו). פעם אחת — HNK_TRG. */
 function hnkSetup_() {
   var pr = PropertiesService.getScriptProperties();
-  if (pr.getProperty('HNK_TRG') === '2') return 'כבר';
+  if (pr.getProperty('HNK_TRG') === '3') return 'כבר';
+  /* 8.99.791: ההגרלה של נר ח' זזה לראשון 07:00 — שוב נמחקים ונוצרים מחדש. */
   /* 8.99.675: מועד שישי זז ל-15:30 — הטריגרים הקודמים נמחקים ונוצרים מחדש. */
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'hnkTick') ScriptApp.deleteTrigger(t); });
   var now = Date.now(), n = 0;
@@ -25990,7 +25991,7 @@ function hnkSetup_() {
     ScriptApp.newTrigger('hnkTick').timeBased().at(new Date(x[2] + 60000)).create();
     n++;
   });
-  pr.setProperty('HNK_TRG', '2');
+  pr.setProperty('HNK_TRG', '3');
   return n;
 }
 /* ?hnk=me (ציבורי) · adm / tx / push / go (סיסמה). */
