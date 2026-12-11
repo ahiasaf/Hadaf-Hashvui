@@ -54,6 +54,9 @@ def columns(m):
         edges = np.concatenate(([-1], idx, [len(col)]))
         best[x] = int(np.diff(edges).max()) - 1
     g = [(a, b) for a, b in runs(best > 500, 20) if 100 < a < w - 100]
+    if len(g) < 4:
+        # טור צדדי קצר (תענית י., 11.12) — הגמרא מתרחבת מתחתיו והמרזב קצר מ-500. ניסיון שני בסף נמוך, רק כשהראשון לא מצא.
+        g = [(a, b) for a, b in runs(best > 250, 20) if 100 < a < w - 100]
     if len(g) < 4: raise ValueError('נמצאו רק %d רווחים אנכיים' % len(g))
     # הרווחים החיצוניים = הראשון והאחרון; הפנימיים = השניים הרחבים ביותר ביניהם
     inner = sorted(sorted(g[1:-1], key=lambda r: r[1] - r[0], reverse=True)[:2])
