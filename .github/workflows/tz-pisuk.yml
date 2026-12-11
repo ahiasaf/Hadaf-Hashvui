@@ -70,6 +70,8 @@ jobs:
           DAF: ${{ github.event.client_payload.daf || inputs.daf }}
         run: |
           cd tools/tzura
+          # דף חדש (עוד אין תמונה בלי פיסוק) — בונים אותה קודם; app.py צריך את מקומות המילים שלה (11.12)
+          mkdir -p "../../daf-auto/$MAS"; [ -f "../../daf-auto/$MAS/$DAF-a.webp" ] || python3 img.py "$MAS" "$DAF"
           python3 pisuk_apply.py "$MAS" "$DAF" /tmp/rows.json
           # אחרי הפיסוק (שממופה לפי הקטעים הישנים) — החלוקה החדשה והביאור שתוקן
           python3 edit_apply.py "$MAS" "$DAF" /tmp/edits.json
