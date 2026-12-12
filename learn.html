@@ -203,6 +203,10 @@ body.whole .stage:active{cursor:grabbing}
   -webkit-user-drag:none;user-drag:none;
   pointer-events:none}                /* ההקשה נתפסת בבמה, לא בתמונה */
 #ov{position:absolute;inset:0;width:100%;height:100%}
+/* כפתור הפיסוק — התמונה הקודמת דוהה מעל החדשה (tzPisSwap_) */
+.pis-ghost{position:absolute;top:0;left:0;width:100%;display:block;pointer-events:none;
+  -webkit-user-select:none;user-select:none;opacity:1;transition:opacity .5s ease}
+.pis-ghost.out{opacity:0}
 
 .veil{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
   background:var(--paper);z-index:5;padding:24px;text-align:center}
@@ -2698,7 +2702,7 @@ var YR_N = -1;
    טיוטה ריקה לקטע — והשמירה הבאה, של כל קטע אחר, מחקה אותו בגיליון. */
 function ownEditFresh_() {
   if (OWN_EDIT && $('own-txt-0')) ownEditSync_();
-  if (OWN_EDIT && JSON.stringify(ownCleanPieces_(OWN_EDIT)) === OWN_EDIT_BASE) {
+  if (OWN_EDIT && ownSig_(OWN_EDIT) === OWN_EDIT_BASE) {
     OWN_EDIT = null; OWN_EDIT_N = -1;
   }
 }
@@ -3142,7 +3146,7 @@ function ownDraftPut_() {
   if (!OWN_EDIT) return;
   var all = ownDraftAll_(), k = ownDraftKey_(OWN_EDIT_N);
   var clean = ownCleanPieces_(OWN_EDIT);
-  if (JSON.stringify(clean) === JSON.stringify(ownPieces_(OWN_EDIT_N))) delete all[k];
+  if (ownSig_(clean) === ownSig_(ownPieces_(OWN_EDIT_N))) delete all[k];
   else all[k] = { pieces: clean, at: Date.now() };
   try { localStorage.setItem(OWN_DRAFT_KEY, JSON.stringify(all)); } catch (e) {}
 }
@@ -3180,10 +3184,10 @@ function ownOtherDrafts_(n, daf) {
 /* מספרי הקטעים בדף שיש להם מה שעוד לא הגיע לגיליון. */
 function ownPendingNs_() {
   var out = ownOtherDrafts_(-1).filter(function (d) {
-    return JSON.stringify(d.pieces) !== JSON.stringify(ownPieces_(d.n));
+    return ownSig_(d.pieces) !== ownSig_(ownPieces_(d.n));
   }).map(function (d) { return d.n; });
   if (OWN_EDIT && out.indexOf(OWN_EDIT_N) < 0 &&
-      JSON.stringify(ownCleanPieces_(OWN_EDIT)) !== JSON.stringify(ownPieces_(OWN_EDIT_N))) {
+      ownSig_(OWN_EDIT) !== ownSig_(ownPieces_(OWN_EDIT_N))) {
     out.push(OWN_EDIT_N);
   }
   return out.sort(function (a, b) { return a - b; });
@@ -3238,8 +3242,8 @@ function ownEditLoad_(n) {
      נעלם בחזרה אליו. טיוטה נמחקת רק כשהגיליון אישר (`ownVerify`). */
   if (dr && sheetT && dr.at && dr.at < sheetT) dr = null;
   if (dr && dr.pieces && dr.pieces.length &&
-      JSON.stringify(dr.pieces) !== JSON.stringify(src)) { src = dr.pieces; restored = true; }
-  OWN_EDIT_BASE = JSON.stringify(ownCleanPieces_(ownPieces_(n)));
+      ownSig_(dr.pieces) !== ownSig_(src)) { src = dr.pieces; restored = true; }
+  OWN_EDIT_BASE = ownSig_(ownPieces_(n));
   OWN_EDIT = (src.length ? src : [{ tag:'פירוש', text:'', slide:'', audio:'' }]).map(function (p) {
     var o = { tag:p.tag || 'פירוש', text:p.text || '', slide:p.slide || '', audio:p.audio || '', _id:ownPid_() };
     if (p.img === 'b') o.img = 'b';
@@ -3564,10 +3568,32 @@ function ownPieceSlidePut_(n, pid, ext, b64) {
    אחיאסף רואה. עם הדגל — תלמידים רואים מיד, כולל כל עריכה הבאה. */
 /* יש עריכה בזיכרון שעדיין לא נשמרה בגיליון? השוואה למה שכבר
    ידוע כשמור (`ownPieces_`) — לא הצהרה, בדיקה אמיתית. */
+/* ============================================================
+   "לא עשיתי שום שינוי — ומופיע 'קטע 4 עוד לא נשמר'."
+   ============================================================
+   הפירוש שנכתב מהקובץ (דף מטקסט) שמור בפסקאות `<p>` ובגרשיים
+   רגילים; תיבת העריכה מחזירה אותו טקסט בדיוק כ-`<div>` ו-`&quot;`.
+   ההשוואה הייתה אות-באות, ולכן קטע שרק נפתח נראה "לא שמור".
+   כאן משווים את **התוכן**: שני הצדדים עוברים אותו ניקוי (ownSan),
+   כך שרק שינוי אמיתי — מילה, בולד, פסוק, איור, הקלטה — נחשב. */
+var OWN_SIG_C = {};
+function ownSig_(list) {
+  return JSON.stringify(ownCleanPieces_((list || []).map(function (p) {
+    var t = String(p.text || ''), c = OWN_SIG_C[t];
+    if (c === undefined) {
+      c = ownSan(t).trim();
+      if (!c.replace(/<[^>]*>|&nbsp;|\s/g, '')) c = '';
+      OWN_SIG_C[t] = c;
+    }
+    var o = { tag:p.tag, text:c, slide:p.slide, audio:p.audio };
+    if (p.img === 'b') o.img = 'b';
+    return o;
+  })));
+}
 function ownEditDirty_() {
   if (!OWN_EDIT) return false;
   ownEditSync_();
-  return JSON.stringify(ownCleanPieces_(OWN_EDIT)) !== JSON.stringify(ownPieces_(OWN_EDIT_N));
+  return ownSig_(OWN_EDIT) !== ownSig_(ownPieces_(OWN_EDIT_N));
 }
 function paintOwn() {
   var st = FLAT[IDX], box = $('chb');
@@ -4365,7 +4391,7 @@ function ownSaveGo_(n, auto, pieces, dec) {
          אוטומטית פשוט לא נוגעים בו). */
       var clash = [];
       others = ownOtherDrafts_(n, segDaf_(n)).filter(function (d) {
-        if (JSON.stringify(ownPiecesIn_(cur, d.n)) === JSON.stringify(d.pieces)) {
+        if (ownSig_(ownPiecesIn_(cur, d.n)) === ownSig_(d.pieces)) {
           ownDraftDrop_(d.n); return false;
         }
         var t = sidTime_(cur, d.n);
@@ -4387,8 +4413,8 @@ function ownSaveGo_(n, auto, pieces, dec) {
         var dk = sidPut_(cur, d.n, d.pieces.length ? d.pieces : undefined, true);
         cur.__t[dk] = Date.now();
       });
-      var there = JSON.stringify(ownPiecesIn_(cur, n));
-      if (there !== OWN_EDIT_BASE && there !== JSON.stringify(clean) && OWN_EDIT_N === n) {
+      var there = ownSig_(ownPiecesIn_(cur, n));
+      if (there !== OWN_EDIT_BASE && there !== ownSig_(clean) && OWN_EDIT_N === n) {
         if (auto) return false;
         if (!dec.cur) { ask = 'cur'; return false; }
         if (dec.cur === 'load') {
@@ -4449,7 +4475,7 @@ function ownVerify(tries, n, wantPieces, failed, others) {
       if (allOk && JSON.stringify(got) === JSON.stringify(wantPieces)) {
         OMAP = m; OWN = m[dmKey(S.mas, S.daf)] || null;
         OWN_SAVING = false;
-        if (OWN_EDIT_N === n) OWN_EDIT_BASE = JSON.stringify(wantPieces);
+        if (OWN_EDIT_N === n) OWN_EDIT_BASE = ownSig_(wantPieces);
         others.forEach(function (d) { ownDraftDrop_(d.n); });
         /* הגיליון מחזיק בדיוק את זה — הטיוטה במכשיר כבר מיותרת,
            אלא אם הוקלד משהו נוסף בינתיים. */
@@ -8765,13 +8791,80 @@ function tzPisPaint_() {
   b.setAttribute('aria-pressed', TZ_SUF === '.pisuk' ? 'true' : 'false');
   b.className = TZ_SUF === '.pisuk' ? '' : 'off';
   b.onclick = function () {
-    try { localStorage.setItem('df:tzPis', TZ_SUF === '.pisuk' ? '0' : '1'); } catch (e) {}
-    var st = FLAT[IDX], q = location.search.replace(/^\?/, '').split('&').filter(function (x) {
-      return x && !/^(tzf|seg|yr)=/.test(x);
-    });
-    if (st) q.push('seg=' + encodeURIComponent(st.id || st.n));
-    location.replace(location.pathname + '?' + q.join('&') + location.hash);
+    if (TZ_PIS_BUSY) return;
+    var to = TZ_SUF === '.pisuk' ? '' : '.pisuk';
+    try { localStorage.setItem('df:tzPis', to ? '1' : '0'); } catch (e) {}
+    tzPisSwap_(to);
   };
+}
+/* ============================================================
+   "אני מבטל את הפיסוק — וכאילו הדף נטען מחדש."
+   ============================================================
+   המעבר במקום: אותו דף, אותו קטע, אותו מסך — רק התמונה מתחלפת,
+   והישנה דוהה מעליה, כך שהסימנים "נעלמים" או "מופיעים". הקטעים
+   נבנים מחדש מהקובץ של הגרסה האחרת (הגבולות זזים בכמה פיקסלים
+   בגלל רוחב הסימנים), ונשארים על אותו קטע לפי המזהה.
+   משהו נכשל בדרך (רשת) — הדרך הישנה: טעינה על אותו קטע. */
+var TZ_PIS_BUSY = false;
+function tzPisReload_() {
+  var st = FLAT[IDX], q = location.search.replace(/^\?/, '').split('&').filter(function (x) {
+    return x && !/^(tzf|seg|yr)=/.test(x);
+  });
+  if (st) q.push('seg=' + encodeURIComponent(st.id || st.n));
+  location.replace(location.pathname + '?' + q.join('&') + location.hash);
+}
+function tzPisSwap_(to) {
+  var st0 = FLAT[IDX], from = TZ_SUF;
+  if (!st0 || TURNING || LEAVING) { tzPisReload_(); return; }
+  var sid = String(st0.id || st0.n), pp = PAGES[st0.p];
+  TZ_PIS_BUSY = true;
+  TZ_SUF = to;
+  var url = libSrc(pp.daf, pp.pg);
+  TZ_SUF = from;
+  var imgP = new Promise(function (ok, no) {
+    if (!url) { ok(); return; }
+    var im = new Image();
+    im.onload = function () { ok(); };
+    im.onerror = no;
+    im.src = url;
+  });
+  var jsonP = fetch('daf-auto/' + S.mas + '/' + encodeURIComponent(dafKey(S.daf)) + to + '.json?t=' + Date.now(),
+    { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; });
+  Promise.all([jsonP, imgP]).then(function (res) {
+    var a = res[0];
+    if (!a || !a.rows) throw new Error('no data');
+    var keep = { TZ_SUF: TZ_SUF, TZA_P: TZA_P, BUILT: BUILT, PAGES: PAGES, FLAT: FLAT, GROUPS: GROUPS };
+    TZ_SUF = to;
+    if (a.rev) TZ_REV = String(a.rev);
+    TZA_P = Promise.resolve(a);
+    return loadMarks().then(function (n) {
+      var i = n ? segIdx_(sid) : -1;
+      if (i < 0) {
+        TZ_SUF = keep.TZ_SUF; TZA_P = keep.TZA_P; BUILT = keep.BUILT;
+        PAGES = keep.PAGES; FLAT = keep.FLAT; GROUPS = keep.GROUPS;
+        throw new Error('no seg');
+      }
+      var dk = dafKey(S.daf);
+      delete IMG[dk + '|1']; delete IMG[dk + '|2'];
+      IDX = i;
+      var st = FLAT[IDX], old = $('page'), gh = old.cloneNode(false);
+      gh.removeAttribute('id');
+      gh.className = 'pis-ghost';
+      try { gh.style.filter = getComputedStyle(old).filter; } catch (e) {}
+      old.parentNode.insertBefore(gh, old.nextSibling);
+      return showPage(PAGES[st.p].daf, PAGES[st.p].pg).then(function () {
+        SHOWN = st.p;
+        paint(); bar(); sideSync(); tzPisPaint_();
+        if (CHAV_TAB === 'chav' && !QUIZ_OPEN) paintChavArea();
+        prePage();
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () { gh.classList.add('out'); });
+        });
+        setTimeout(function () { if (gh.parentNode) gh.parentNode.removeChild(gh); }, 700);
+        TZ_PIS_BUSY = false;
+      });
+    });
+  }).catch(function () { TZ_PIS_BUSY = false; tzPisReload_(); });
 }
 /* ============================================================
    עריכת הדף מטקסט מתוך הדף (8.99.762) — רק בתצוגת ניהול, בדף מטקסט.
