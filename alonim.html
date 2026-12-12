@@ -236,8 +236,11 @@ $('list').onclick = function (ev) {
   var b = ev.target.closest ? ev.target.closest('[data-id]') : null;
   if (!b || b.disabled) return;
   var id = b.getAttribute('data-id');
+  /* 8.99.785: לחיצה פותחת לצפייה; ההורדה — מתוך החלון. */
+  var r = null;
+  (ROWS && ROWS.forEach ? ROWS : []).forEach(function (x) { if (String(x.id) === id) r = x; });
   BUSY[id] = 1; ERR[id] = 0; paint();
-  ALDL.get(id).then(function () { BUSY[id] = 0; paint(); })['catch'](function () { BUSY[id] = 0; ERR[id] = 1; paint(); });
+  ALDL.view(id, r ? ALDL.nameOf(r) : '').then(function () { BUSY[id] = 0; paint(); })['catch'](function () { BUSY[id] = 0; ERR[id] = 1; paint(); });
 };
 function load() {
   var c = ALDL.cached();

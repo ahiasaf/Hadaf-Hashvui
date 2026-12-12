@@ -6,7 +6,7 @@
 אחיאסף עורך בתצוגת ניהול (learn.html, `tzd*`); כל פעולה היא שורה בלשונית "עריכת דף" (?tzd=list):
     [סוג, מזהה הקטע, טקסט, זמן]
     merge  · מזהה   ·                — הקטע מתאחד עם הבא אחריו (המזהה של הבא נכנס ל-also שלו)
-    split  · מזהה   · a:12:3          — קטע חדש מתחיל במילה הזו (עמוד:שורה:מילה, מ-0)
+    split  · מזהה   · a:12:3 [@zxxxx] — קטע חדש מתחיל במילה הזו (עמוד:שורה:מילה, מ-0); @ — המזהה שהדף כבר נתן לו
     chav   · מזהה   · <p>…</p>         — ביאור החברותא של הקטע, כפי שתוקן (chavfix/, chav.py)
 
 כל פעולה נכנסת פעם אחת (edits/applied.json). מה שמשתנה:
@@ -86,14 +86,16 @@ def main(mas, daf, rows_file):
             chavfix.pop(id_, None); chavfix.pop(b['id'], None)
             print('איחוד:', id_, '+', b['id']); changed = True
         elif kind == 'split':
-            m = re.match(r'^([ab]):(\d+):(\d+)$', text or '')
+            m = re.match(r'^([ab]):(\d+):(\d+)(?: @(z[a-z]{4,8}))?$', text or '')
             if not m:
                 print('מקום לא תקין:', text); continue
             p = (m.group(1), int(m.group(2)), int(m.group(3)))
             nxt = segs[i + 1]['p'] if i + 1 < len(segs) else e
             if not (key(segs[i]['p']) < key(p) < key(nxt)):
                 print('המקום אינו בתוך הקטע:', id_, text); continue
-            nid = new_id(mas, daf, text, set(s['id'] for s in segs))
+            taken = set(s['id'] for s in segs) | set(x for s in segs for x in s['also'])
+            # המזהה שהדף כבר נתן לקטע החדש (הפיצול הוצג אצל אחיאסף מיד) — כדי שמה שייכתב לקטע שם יישאר שלו
+            nid = m.group(4) if m.group(4) and m.group(4) not in taken else new_id(mas, daf, '%s:%s:%s' % m.group(1, 2, 3), taken)
             segs.insert(i + 1, {'p': p, 'id': nid, 'also': []})
             chavfix.pop(id_, None)
             print('פיצול:', id_, '→', nid); changed = True

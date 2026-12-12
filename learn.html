@@ -203,6 +203,10 @@ body.whole .stage:active{cursor:grabbing}
   -webkit-user-drag:none;user-drag:none;
   pointer-events:none}                /* ההקשה נתפסת בבמה, לא בתמונה */
 #ov{position:absolute;inset:0;width:100%;height:100%}
+/* כפתור הפיסוק — התמונה הקודמת דוהה מעל החדשה (tzPisSwap_) */
+.pis-ghost{position:absolute;top:0;left:0;width:100%;display:block;pointer-events:none;
+  -webkit-user-select:none;user-select:none;opacity:1;transition:opacity .5s ease}
+.pis-ghost.out{opacity:0}
 
 .veil{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
   background:var(--paper);z-index:5;padding:24px;text-align:center}
@@ -1538,10 +1542,12 @@ body.alon .qfab,body.alon .qhint,body.alon #chtog,body.alon #dktog,body.alon #si
 /* וגם בפירוש לנוער (אחיאסף, 10.12) — המודגש בזהב כהה */
 .own-read b,.own-read strong{color:var(--gold-t)}
 /* עריכת הדף מטקסט בדף (8.99.762) — בחירת המילה לפיצול, ועורך הביאור */
-.tzd-row{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
-.tzd-chip{border:1px solid rgba(192,143,43,.45);background:#fff;border-radius:99px;padding:4px 12px;
-  font:inherit;font-size:.74rem;font-weight:700;color:var(--ink-2);cursor:pointer}
-.tzd-chip.on{border-color:var(--gold);background:#FFF6E2;color:var(--blue-d)}
+.seg-row{display:flex;gap:8px;margin:0 0 10px}
+.seg-b{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;gap:6px;
+  border:1px solid rgba(192,143,43,.45);background:#fff;border-radius:10px;padding:8px 6px;
+  font:inherit;font-size:.84rem;font-weight:700;color:var(--ink-2);cursor:pointer}
+.seg-b svg{flex:none;color:var(--gold-t)}
+.seg-b.on{border-color:var(--gold);background:#FFF6E2;color:var(--blue-d)}
 .tzd-pick{margin:0 0 10px;padding:9px 10px;border:1px dashed rgba(192,143,43,.6);border-radius:10px;line-height:2.1}
 .tzd-pick p{margin:0 0 4px;font-size:.8rem;font-weight:700;color:var(--ink-2)}
 .tzd-pick button,.tzd-pick span{font:inherit;font-size:.92rem;padding:1px 5px;border-radius:6px}
@@ -2689,6 +2695,17 @@ function qzBelowPaint_() {
    `seg=<קטע>&yr=1`). -1 = אין בקשה. ראו paintChavArea, qYrGo_. */
 var YR_N = -1;
 
+/* העורך כבר נפתח על הקטע שעל המסך לפני שהפירוש הגיע — ריק. אם לא
+   הוקלד בו דבר, נטען מחדש ממה שהגיע; אחרת הקטע נשאר ריק עד שעוברים
+   ממנו וחוזרים. **בדף מטקסט זה חסר (9.12–10.12), וזה מחק קטעים:**
+   הציור שאחרי הטעינה (ownCatch_) ראה עורך ריק מול פירוש שהגיע, כתב
+   טיוטה ריקה לקטע — והשמירה הבאה, של כל קטע אחר, מחקה אותו בגיליון. */
+function ownEditFresh_() {
+  if (OWN_EDIT && $('own-txt-0')) ownEditSync_();
+  if (OWN_EDIT && ownSig_(OWN_EDIT) === OWN_EDIT_BASE) {
+    OWN_EDIT = null; OWN_EDIT_N = -1;
+  }
+}
 function loadOwnMap() {
   /* דף מטקסט במסלול הרגיל (9.12): הבסיס — הקובץ ועליו מה שנערך ב"פירוש מטקסט" (TZ_BASE);
      השמירה — בלשונית "פירוש" הרגילה, ומה שכבר היה שם לדף נשמר (ownMap_). */
@@ -2701,6 +2718,7 @@ function loadOwnMap() {
       var m = r[1] ? ownMap_(r[1]) : null;
       if (m) { OMAP = m; OWN = m[k] || null; }
       else { OMAP = {}; OMAP[k] = TZ_BASE || a.own; OWN = OMAP[k]; }
+      ownEditFresh_();
       return true;
     });
   });
@@ -2709,13 +2727,7 @@ function loadOwnMap() {
     if (!m) return false;
     OMAP = m;
     OWN = OMAP[dmKey(S.mas, S.daf)] || null;
-    /* העורך כבר נפתח על הקטע הראשון לפני שהפירוש הגיע — ריק. אם לא
-       הוקלד בו דבר, נטען מחדש ממה שהגיע; אחרת הקטע הראשון נשאר ריק
-       עד שעוברים ממנו וחוזרים. */
-    if (OWN_EDIT && $('own-txt-0')) ownEditSync_();
-    if (OWN_EDIT && JSON.stringify(ownCleanPieces_(OWN_EDIT)) === OWN_EDIT_BASE) {
-      OWN_EDIT = null; OWN_EDIT_N = -1;
-    }
+    ownEditFresh_();
     return true;
   }).catch(function () { return false; });
 }
@@ -3134,7 +3146,7 @@ function ownDraftPut_() {
   if (!OWN_EDIT) return;
   var all = ownDraftAll_(), k = ownDraftKey_(OWN_EDIT_N);
   var clean = ownCleanPieces_(OWN_EDIT);
-  if (JSON.stringify(clean) === JSON.stringify(ownPieces_(OWN_EDIT_N))) delete all[k];
+  if (ownSig_(clean) === ownSig_(ownPieces_(OWN_EDIT_N))) delete all[k];
   else all[k] = { pieces: clean, at: Date.now() };
   try { localStorage.setItem(OWN_DRAFT_KEY, JSON.stringify(all)); } catch (e) {}
 }
@@ -3159,6 +3171,9 @@ function ownOtherDrafts_(n, daf) {
       if (away && suf.charAt(0) !== '#') continue;   /* מספר מדף אחר — לא שלנו */
       q = ownDraftN_(suf);
       if (!(q > 0) || q === n || !all[k] || !all[k].pieces) continue;
+      /* טיוטה ריקה לא מוחקת קטע ברקע, בשמירה של קטע אחר — רק השמירה של
+         הקטע עצמו. כך גם טיוטות ריקות שכבר נכתבו בטלפון (ownEditFresh_) לא מוחקות. */
+      if (!all[k].pieces.length) continue;
       if (dafKey(segDaf_(q)) !== dafKey(d)) continue;
       out.push({ n:q, pieces:ownCleanPieces_(all[k].pieces), at:all[k].at || 0 });
     }
@@ -3169,10 +3184,10 @@ function ownOtherDrafts_(n, daf) {
 /* מספרי הקטעים בדף שיש להם מה שעוד לא הגיע לגיליון. */
 function ownPendingNs_() {
   var out = ownOtherDrafts_(-1).filter(function (d) {
-    return JSON.stringify(d.pieces) !== JSON.stringify(ownPieces_(d.n));
+    return ownSig_(d.pieces) !== ownSig_(ownPieces_(d.n));
   }).map(function (d) { return d.n; });
   if (OWN_EDIT && out.indexOf(OWN_EDIT_N) < 0 &&
-      JSON.stringify(ownCleanPieces_(OWN_EDIT)) !== JSON.stringify(ownPieces_(OWN_EDIT_N))) {
+      ownSig_(OWN_EDIT) !== ownSig_(ownPieces_(OWN_EDIT_N))) {
     out.push(OWN_EDIT_N);
   }
   return out.sort(function (a, b) { return a - b; });
@@ -3227,8 +3242,8 @@ function ownEditLoad_(n) {
      נעלם בחזרה אליו. טיוטה נמחקת רק כשהגיליון אישר (`ownVerify`). */
   if (dr && sheetT && dr.at && dr.at < sheetT) dr = null;
   if (dr && dr.pieces && dr.pieces.length &&
-      JSON.stringify(dr.pieces) !== JSON.stringify(src)) { src = dr.pieces; restored = true; }
-  OWN_EDIT_BASE = JSON.stringify(ownCleanPieces_(ownPieces_(n)));
+      ownSig_(dr.pieces) !== ownSig_(src)) { src = dr.pieces; restored = true; }
+  OWN_EDIT_BASE = ownSig_(ownPieces_(n));
   OWN_EDIT = (src.length ? src : [{ tag:'פירוש', text:'', slide:'', audio:'' }]).map(function (p) {
     var o = { tag:p.tag || 'פירוש', text:p.text || '', slide:p.slide || '', audio:p.audio || '', _id:ownPid_() };
     if (p.img === 'b') o.img = 'b';
@@ -3553,10 +3568,32 @@ function ownPieceSlidePut_(n, pid, ext, b64) {
    אחיאסף רואה. עם הדגל — תלמידים רואים מיד, כולל כל עריכה הבאה. */
 /* יש עריכה בזיכרון שעדיין לא נשמרה בגיליון? השוואה למה שכבר
    ידוע כשמור (`ownPieces_`) — לא הצהרה, בדיקה אמיתית. */
+/* ============================================================
+   "לא עשיתי שום שינוי — ומופיע 'קטע 4 עוד לא נשמר'."
+   ============================================================
+   הפירוש שנכתב מהקובץ (דף מטקסט) שמור בפסקאות `<p>` ובגרשיים
+   רגילים; תיבת העריכה מחזירה אותו טקסט בדיוק כ-`<div>` ו-`&quot;`.
+   ההשוואה הייתה אות-באות, ולכן קטע שרק נפתח נראה "לא שמור".
+   כאן משווים את **התוכן**: שני הצדדים עוברים אותו ניקוי (ownSan),
+   כך שרק שינוי אמיתי — מילה, בולד, פסוק, איור, הקלטה — נחשב. */
+var OWN_SIG_C = {};
+function ownSig_(list) {
+  return JSON.stringify(ownCleanPieces_((list || []).map(function (p) {
+    var t = String(p.text || ''), c = OWN_SIG_C[t];
+    if (c === undefined) {
+      c = ownSan(t).trim();
+      if (!c.replace(/<[^>]*>|&nbsp;|\s/g, '')) c = '';
+      OWN_SIG_C[t] = c;
+    }
+    var o = { tag:p.tag, text:c, slide:p.slide, audio:p.audio };
+    if (p.img === 'b') o.img = 'b';
+    return o;
+  })));
+}
 function ownEditDirty_() {
   if (!OWN_EDIT) return false;
   ownEditSync_();
-  return JSON.stringify(ownCleanPieces_(OWN_EDIT)) !== JSON.stringify(ownPieces_(OWN_EDIT_N));
+  return ownSig_(OWN_EDIT) !== ownSig_(ownPieces_(OWN_EDIT_N));
 }
 function paintOwn() {
   var st = FLAT[IDX], box = $('chb');
@@ -3788,8 +3825,6 @@ function paintOwnEdit_(n) {
     /* פעולות על כל הדף — למטה, אחרי העריכה עצמה: לא צריכות
        לתפוס את המקום הראשון שרואים בכל פתיחה של המסך. */
     weHtml(FLAT[IDX]) +
-    '<button class="own-export-btn" id="own-export-open">ייצוא טקסט — פירוש לנוער / חברותא</button>' +
-    (!TZA_ON && vOfN_(n + 1) && !vOfN_(n + 1).peek && !(FLAT[IDX] || {}).peek ? '<button class="own-export-btn" id="own-merge">איחוד קטע ' + n + ' עם קטע ' + (n + 1) + '</button>' : '') +
     tzdOwnBtns_(n) +
     '<div class="own-pub' + (pubOn ? ' on' : '') + '"><span>' +
     (pubOn ? 'מפורסם — כל התלמידים רואים את הדף הזה' : 'טיוטה — רק אתה רואה') +
@@ -3808,8 +3843,6 @@ function paintOwnEdit_(n) {
     if (goingOn) SureThen(go); else go();
   };
   $('own-save').onclick = function () { ownEditSync_(); ownSaveAll(n); };
-  $('own-export-open').onclick = ownExportOpen;
-  if ($('own-merge')) $('own-merge').onclick = function () { ownEditSync_(); mergeNext_(); };
   tzdBind_();
   weBind(FLAT[IDX]);
   OWN_EDIT.forEach(function (p, i) {
@@ -4358,7 +4391,7 @@ function ownSaveGo_(n, auto, pieces, dec) {
          אוטומטית פשוט לא נוגעים בו). */
       var clash = [];
       others = ownOtherDrafts_(n, segDaf_(n)).filter(function (d) {
-        if (JSON.stringify(ownPiecesIn_(cur, d.n)) === JSON.stringify(d.pieces)) {
+        if (ownSig_(ownPiecesIn_(cur, d.n)) === ownSig_(d.pieces)) {
           ownDraftDrop_(d.n); return false;
         }
         var t = sidTime_(cur, d.n);
@@ -4380,8 +4413,8 @@ function ownSaveGo_(n, auto, pieces, dec) {
         var dk = sidPut_(cur, d.n, d.pieces.length ? d.pieces : undefined, true);
         cur.__t[dk] = Date.now();
       });
-      var there = JSON.stringify(ownPiecesIn_(cur, n));
-      if (there !== OWN_EDIT_BASE && there !== JSON.stringify(clean) && OWN_EDIT_N === n) {
+      var there = ownSig_(ownPiecesIn_(cur, n));
+      if (there !== OWN_EDIT_BASE && there !== ownSig_(clean) && OWN_EDIT_N === n) {
         if (auto) return false;
         if (!dec.cur) { ask = 'cur'; return false; }
         if (dec.cur === 'load') {
@@ -4442,7 +4475,7 @@ function ownVerify(tries, n, wantPieces, failed, others) {
       if (allOk && JSON.stringify(got) === JSON.stringify(wantPieces)) {
         OMAP = m; OWN = m[dmKey(S.mas, S.daf)] || null;
         OWN_SAVING = false;
-        if (OWN_EDIT_N === n) OWN_EDIT_BASE = JSON.stringify(wantPieces);
+        if (OWN_EDIT_N === n) OWN_EDIT_BASE = ownSig_(wantPieces);
         others.forEach(function (d) { ownDraftDrop_(d.n); });
         /* הגיליון מחזיק בדיוק את זה — הטיוטה במכשיר כבר מיותרת,
            אלא אם הוקלד משהו נוסף בינתיים. */
@@ -7710,7 +7743,7 @@ function ownAdm_() { return SIDE_ADM || TZE_ON; }
 function tzGet_() {
   if (!TZA_P) TZA_P = fetch('daf-auto/' + S.mas + '/' + encodeURIComponent(dafKey(S.daf)) + TZ_SUF + '.json?t=' + Date.now(),
     { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; })
-    .then(function (a) { if (a && a.rev) TZ_REV = String(a.rev); return a; })
+    .then(function (a) { if (a && a.rev) TZ_REV = String(a.rev); tzdLocLoad_(a); return a; })
     .catch(function () { return null; });
   return TZA_P;
 }
@@ -8404,6 +8437,14 @@ function pickDaf() {
   } else {
     wk = Math.max(0, weekIndex());
     daf = (cal[wk] || [])[2] || '';
+    /* שבוע בלי דף (חנוכה, פסח) — הדף הבא בלוח; אין — הקודם.
+       בלי זה נפתח "דף" ריק ו"לא הצלחתי להביא את הדף". */
+    if (!daf || daf === 'סיום') {
+      var j, to = -1;
+      for (j = wk + 1; j < cal.length && to < 0; j++) if (cal[j][2] && cal[j][2] !== 'סיום') to = j;
+      for (j = wk - 1; j >= 0 && to < 0; j--) if (cal[j][2] && cal[j][2] !== 'סיום') to = j;
+      if (to >= 0) { wk = to; daf = cal[to][2]; }
+    }
   }
   return { mas:mas, tr:tr, daf:daf, week:wk, am: wk >= 0 ? LAmOf(cal[wk]) : 0 };
 }
@@ -8750,13 +8791,80 @@ function tzPisPaint_() {
   b.setAttribute('aria-pressed', TZ_SUF === '.pisuk' ? 'true' : 'false');
   b.className = TZ_SUF === '.pisuk' ? '' : 'off';
   b.onclick = function () {
-    try { localStorage.setItem('df:tzPis', TZ_SUF === '.pisuk' ? '0' : '1'); } catch (e) {}
-    var st = FLAT[IDX], q = location.search.replace(/^\?/, '').split('&').filter(function (x) {
-      return x && !/^(tzf|seg|yr)=/.test(x);
-    });
-    if (st) q.push('seg=' + encodeURIComponent(st.id || st.n));
-    location.replace(location.pathname + '?' + q.join('&') + location.hash);
+    if (TZ_PIS_BUSY) return;
+    var to = TZ_SUF === '.pisuk' ? '' : '.pisuk';
+    try { localStorage.setItem('df:tzPis', to ? '1' : '0'); } catch (e) {}
+    tzPisSwap_(to);
   };
+}
+/* ============================================================
+   "אני מבטל את הפיסוק — וכאילו הדף נטען מחדש."
+   ============================================================
+   המעבר במקום: אותו דף, אותו קטע, אותו מסך — רק התמונה מתחלפת,
+   והישנה דוהה מעליה, כך שהסימנים "נעלמים" או "מופיעים". הקטעים
+   נבנים מחדש מהקובץ של הגרסה האחרת (הגבולות זזים בכמה פיקסלים
+   בגלל רוחב הסימנים), ונשארים על אותו קטע לפי המזהה.
+   משהו נכשל בדרך (רשת) — הדרך הישנה: טעינה על אותו קטע. */
+var TZ_PIS_BUSY = false;
+function tzPisReload_() {
+  var st = FLAT[IDX], q = location.search.replace(/^\?/, '').split('&').filter(function (x) {
+    return x && !/^(tzf|seg|yr)=/.test(x);
+  });
+  if (st) q.push('seg=' + encodeURIComponent(st.id || st.n));
+  location.replace(location.pathname + '?' + q.join('&') + location.hash);
+}
+function tzPisSwap_(to) {
+  var st0 = FLAT[IDX], from = TZ_SUF;
+  if (!st0 || TURNING || LEAVING) { tzPisReload_(); return; }
+  var sid = String(st0.id || st0.n), pp = PAGES[st0.p];
+  TZ_PIS_BUSY = true;
+  TZ_SUF = to;
+  var url = libSrc(pp.daf, pp.pg);
+  TZ_SUF = from;
+  var imgP = new Promise(function (ok, no) {
+    if (!url) { ok(); return; }
+    var im = new Image();
+    im.onload = function () { ok(); };
+    im.onerror = no;
+    im.src = url;
+  });
+  var jsonP = fetch('daf-auto/' + S.mas + '/' + encodeURIComponent(dafKey(S.daf)) + to + '.json?t=' + Date.now(),
+    { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; });
+  Promise.all([jsonP, imgP]).then(function (res) {
+    var a = res[0];
+    if (!a || !a.rows) throw new Error('no data');
+    var keep = { TZ_SUF: TZ_SUF, TZA_P: TZA_P, BUILT: BUILT, PAGES: PAGES, FLAT: FLAT, GROUPS: GROUPS };
+    TZ_SUF = to;
+    if (a.rev) TZ_REV = String(a.rev);
+    TZA_P = Promise.resolve(a);
+    return loadMarks().then(function (n) {
+      var i = n ? segIdx_(sid) : -1;
+      if (i < 0) {
+        TZ_SUF = keep.TZ_SUF; TZA_P = keep.TZA_P; BUILT = keep.BUILT;
+        PAGES = keep.PAGES; FLAT = keep.FLAT; GROUPS = keep.GROUPS;
+        throw new Error('no seg');
+      }
+      var dk = dafKey(S.daf);
+      delete IMG[dk + '|1']; delete IMG[dk + '|2'];
+      IDX = i;
+      var st = FLAT[IDX], old = $('page'), gh = old.cloneNode(false);
+      gh.removeAttribute('id');
+      gh.className = 'pis-ghost';
+      try { gh.style.filter = getComputedStyle(old).filter; } catch (e) {}
+      old.parentNode.insertBefore(gh, old.nextSibling);
+      return showPage(PAGES[st.p].daf, PAGES[st.p].pg).then(function () {
+        SHOWN = st.p;
+        paint(); bar(); sideSync(); tzPisPaint_();
+        if (CHAV_TAB === 'chav' && !QUIZ_OPEN) paintChavArea();
+        prePage();
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () { gh.classList.add('out'); });
+        });
+        setTimeout(function () { if (gh.parentNode) gh.parentNode.removeChild(gh); }, 700);
+        TZ_PIS_BUSY = false;
+      });
+    });
+  }).catch(function () { TZ_PIS_BUSY = false; tzPisReload_(); });
 }
 /* ============================================================
    עריכת הדף מטקסט מתוך הדף (8.99.762) — רק בתצוגת ניהול, בדף מטקסט.
@@ -8792,37 +8900,70 @@ function tzdSave_(kind, id, text) {
 function tzdDone_(good) { toast(good ? (UI.tzdSaved || '') : (UI.tzdFail || '')); }
 /* ---- איחוד ופיצול: בלשונית "פירוש לנוער" ---- */
 var TZD_SPLIT = '';      /* מזהה הקטע שבוחרים בו מילה לפיצול */
-var TZD_OPEN = false;    /* הכפתור הקטן נפתח לאיחוד/פיצול (אחיאסף: "מסך נקי — מקום לעריכת הפירוש") */
+/* שורה אחת: איחוד · פיצול · יצוא (אחיאסף, 10.12 — "ממשק מסורבל") */
+var SEG_IC = {
+  merge: '<path d="M4 2v3c0 3 4 3.5 4 7v2M12 2v3c0 3-4 3.5-4 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+  split: '<circle cx="4.5" cy="12" r="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="11.5" cy="12" r="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6 10.3L12.5 2M10 10.3L3.5 2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
+  exp: '<path d="M8 2v8M4.8 6.8L8 10l3.2-3.2M3 11.5V14h10v-2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'
+};
+function segBtn_(id, ic, lbl, on) {
+  return '<button class="seg-b' + (on ? ' on' : '') + '" id="' + id + '"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">' +
+    SEG_IC[ic] + '</svg><span>' + esc(lbl) + '</span></button>';
+}
 function tzdOwnBtns_(n) {
-  var st = FLAT[IDX];
-  if (!tzdOn_() || !st || !st.id || !st.c || !st.c.pos) return '';
-  var nx = vOfN_(n + 1), h = '<div class="tzd-row"><button class="tzd-chip' + (TZD_OPEN ? ' on' : '') + '" id="tzd-seg">' +
-    esc(UI.tzdSeg || '') + '</button>';
-  if (!TZD_OPEN) return h + '</div>';
-  if (nx && nx.id) h += '<button class="tzd-chip" id="tzd-merge">' + esc(fillT(UI.tzdMerge || '', { a: n, b: n + 1 })) + '</button>';
-  h += '<button class="tzd-chip' + (TZD_SPLIT === st.id ? ' on' : '') + '" id="tzd-split">' + esc(fillT(UI.tzdSplit || '', { n: n })) + '</button></div>';
-  if (TZD_SPLIT === st.id) {
-    var ws = String(st.c.text || '').split(/\s+/).filter(Boolean);
-    h += '<div class="tzd-pick"><p>' + esc(UI.tzdSplitH || '') + '</p>' + ws.map(function (w, i) {
-      return i ? '<button data-i="' + i + '">' + esc(w) + '</button>' : '<span>' + esc(w) + '</span>';
-    }).join(' ') + '</div>';
-  }
+  var st = FLAT[IDX] || {}, nx = vOfN_(n + 1);
+  var tzd = tzdOn_() && st.id && st.c && st.c.pos;
+  var mrg = tzd ? !!(nx && nx.id) : !!(!TZA_ON && nx && !nx.peek && !st.peek);
+  var h = '<div class="seg-row">' +
+    (mrg ? segBtn_('seg-merge', 'merge', UI.segMerge || '') : '') +
+    (tzd ? segBtn_('seg-split', 'split', UI.segSplit || '', TZD_SPLIT === st.id) : '') +
+    segBtn_('own-export-open', 'exp', UI.segExport || '') + '</div>';
+  if (tzd && TZD_SPLIT === st.id) h += tzdPickHtml_(st);
   return h;
 }
-function tzdBind_() {
-  var m = $('tzd-merge'), sp = $('tzd-split'), sg = $('tzd-seg');
-  if (sg) sg.onclick = function () { ownEditSync_(); TZD_OPEN = !TZD_OPEN; TZD_SPLIT = ''; paintChavArea(); };
-  if (m) m.onclick = function () { ownEditSync_(); tzdMerge_(); };
-  if (sp) sp.onclick = function () { ownEditSync_(); var st = FLAT[IDX]; TZD_SPLIT = TZD_SPLIT === st.id ? '' : st.id; paintChavArea(); };
+function tzdPickHtml_(st) {
+  var ws = String(st.c.text || '').split(/\s+/).filter(Boolean);
+  return '<div class="tzd-pick" id="tzd-pick"><p>' + esc(UI.tzdSplitH || '') + '</p>' + ws.map(function (w, i) {
+    return i ? '<button data-i="' + i + '">' + esc(w) + '</button>' : '<span>' + esc(w) + '</span>';
+  }).join(' ') + '</div>';
+}
+function tzdPickBind_() {
   Array.prototype.forEach.call(document.querySelectorAll('.tzd-pick button'), function (b) {
-    b.onclick = function () { tzdSplit_(+b.getAttribute('data-i')); };
+    b.onclick = function () { ownEditSync_(); tzdSplit_(+b.getAttribute('data-i')); };
   });
+}
+/* פיצול — בלי לצייר מחדש את המגירה: ציור מחדש מקפיץ אותה לראש
+   (בחירת המילה נפתחה מחוץ לעין) ולוקח זמן בטלפון. פותחים במקום וגוללים אליה. */
+function tzdSplitToggle_(sp) {
+  var st = FLAT[IDX], old = $('tzd-pick');
+  if (!st || !st.c) return;
+  if (old) old.parentNode.removeChild(old);
+  TZD_SPLIT = TZD_SPLIT === st.id ? '' : st.id;
+  sp.classList.toggle('on', !!TZD_SPLIT);
+  if (!TZD_SPLIT) return;
+  var row = sp.parentNode, tmp = document.createElement('div');
+  tmp.innerHTML = tzdPickHtml_(st);
+  var pk = tmp.firstChild;
+  row.parentNode.insertBefore(pk, row.nextSibling);
+  tzdPickBind_();
+  try { pk.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { pk.scrollIntoView(false); }
+}
+function tzdBind_() {
+  var m = $('seg-merge'), sp = $('seg-split'), ex = $('own-export-open');
+  if (ex) ex.onclick = ownExportOpen;
+  if (m) m.onclick = function () {
+    ownEditSync_();
+    var st = FLAT[IDX];
+    if (tzdOn_() && st && st.id && st.c && st.c.pos) tzdMerge_(); else mergeNext_();
+  };
+  if (sp) sp.onclick = function () { tzdSplitToggle_(sp); };
+  tzdPickBind_();
 }
 function tzdMerge_() {
   var st = FLAT[IDX], nx = st && vOfN_(st.n + 1);
   if (!st || !nx || !nx.id) return;
   if (!SureLater(tzdMerge_, this, arguments, null, fillT(UI.tzdMergeSure || '', { a: st.n, b: nx.n }))) return;
-  TZD_OPEN = false; paintChavArea();
+  paintChavArea();
   toast(UI.tzdBusy || '');
   tzdSave_('merge', st.id, '').then(tzdDone_);
 }
@@ -8832,10 +8973,120 @@ function tzdSplit_(i) {
   var pos = String(st.c.pos).split(' ')[i], w = String(st.c.text || '').split(/\s+/).filter(Boolean)[i];
   if (!pos || !w) return;
   if (!SureLater(tzdSplit_, this, arguments, null, fillT(UI.tzdSplitSure || '', { n: st.n, w: w }))) return;
-  TZD_SPLIT = ''; TZD_OPEN = false;
-  paintChavArea();
+  TZD_SPLIT = '';
+  var id = st.id, nid = tzdNewId_();
+  ownCatch_();
   toast(UI.tzdBusy || '');
-  tzdSave_('split', st.id, pos).then(tzdDone_);
+  tzGet_().then(function (a) {
+    var snap = a && a.rows ? a.rows.map(function (r) { return r.slice(); }) : null;
+    var loc = { id: id, pos: pos, nid: nid, t: Date.now() };
+    if (snap && tzdLocSplit_(a, loc) === true) { tzdLocKeep_(loc, true); tzdRebuild_(a, id); }
+    else paintChavArea();
+    tzdSave_('split', id, pos + ' @' + nid).then(function (good) {
+      if (!good && snap) { tzdLocKeep_(loc, false); a.rows = snap; tzdRebuild_(a, id); }
+      tzdDone_(good);
+    });
+  });
+}
+/* ---- הפיצול מוצג מיד (אחיאסף, 10.12: "רק הסימון של הקטע שהתפצל") ----
+   הקובץ נבנה מחדש בשרת בעוד כמה דקות. עד אז המכשיר מפצל בעצמו את הקטע ברשומות של הקובץ
+   ובונה מהן את הסדר (SidFlat), כמו בטעינה. המזהה של הקטע החדש — מהמכשיר, והשרת מכבד אותו
+   (" @z…", edit_apply.py), כך שמה שנכתב לקטע עכשיו נשאר שלו גם אחרי הבנייה.
+   נשמר במכשיר (`df:tzdLoc`) עד שהקובץ כבר כולל אותו; השמירה נכשלה — חוזרים למה שהיה. */
+var TZD_LOC_KEY = 'df:tzdLoc';
+function tzdLocAll_() {
+  try { return JSON.parse(localStorage.getItem(TZD_LOC_KEY) || '{}') || {}; } catch (e) { return {}; }
+}
+function tzdLocKeep_(loc, on) {
+  var all = tzdLocAll_(), k = S.mas + '|' + dafKey(S.daf);
+  var l = (all[k] || []).filter(function (x) { return x.nid !== loc.nid; });
+  if (on) l.push(loc);
+  if (l.length) all[k] = l; else delete all[k];
+  try { localStorage.setItem(TZD_LOC_KEY, JSON.stringify(all)); } catch (e) {}
+}
+/* בטעינת הקובץ: מה שפוצל במכשיר והקובץ עוד לא כולל */
+function tzdLocLoad_(a) {
+  var all = tzdLocAll_(), k = S.mas + '|' + dafKey(S.daf), l = all[k];
+  if (!l || !l.length || !a || !a.rows) return;
+  var keep = l.filter(function (x) {
+    return Date.now() - (x.t || 0) < 864e5 && tzdLocSplit_(a, x) === true;
+  });
+  if (keep.length === l.length) return;
+  if (keep.length) all[k] = keep; else delete all[k];
+  try { localStorage.setItem(TZD_LOC_KEY, JSON.stringify(all)); } catch (e) {}
+}
+function tzdNewId_() {
+  var abc = 'abcdefghjkmnpqrstuvwxyz', z;
+  do {
+    z = 'z';
+    for (var i = 0; i < 5; i++) z += abc.charAt(Math.floor(Math.random() * abc.length));
+  } while (nOfId_(z));
+  return z;
+}
+/* מקום תחילת המילה בשורה (0 ימין … 1 שמאל): מהקובץ (`c.px`, app.py), ובקובץ ישן — לפי האותיות של השורה */
+function tzdX_(d, c, w, L, W) {
+  var px = String(c.px || '').split(' ');
+  if (px.length === String(c.pos || '').split(' ').length && px[w] !== '') return +px[w];
+  if (W <= 0) return 0;
+  var line = {}, pre = ':' + L + ':';
+  d.steps.forEach(function (s) {
+    var sc = s.c || {}, ps = String(sc.pos || '').split(' '), ws = String(sc.v || sc.text || '').split(/\s+/);
+    ps.forEach(function (q, i) { if (q.indexOf(pre) === 1 && ws[i]) line[+q.split(':')[2]] = ws[i].length; });
+  });
+  var all = 0, before = 0, n = 0;
+  for (var j in line) if (line.hasOwnProperty(j)) { all += line[j] + 1; n++; if (+j < W) before += line[j] + 1; }
+  return n > 1 ? Math.round(1e4 * before / (all - 1)) / 1e4 : 0;
+}
+/* true = פוצל; 'built' = הקובץ כבר כולל את הפיצול; false = אין קטע כזה (אוחד, השתנה) */
+function tzdLocSplit_(a, loc) {
+  var recs = a.rows.map(function (r) { try { return JSON.parse(r[3]); } catch (e) { return null; } });
+  var mine = [], built = false;
+  recs.forEach(function (d, r) {
+    if (d && d.steps) d.steps.forEach(function (s, k) {
+      if (s.id === loc.nid) built = true;
+      if (s.id === loc.id) mine.push({ r: r, k: k, s: s, am: /\|2$/.test(a.rows[r][2]) ? 'b' : 'a' });
+    });
+  });
+  if (built) return 'built';
+  if (!mine.length) return false;
+  var c = mine[0].s.c || {}, ps = String(c.pos || '').split(' '), w = ps.indexOf(loc.pos);
+  if (w <= 0) return false;
+  var q = loc.pos.split(':'), am = q[0], L = +q[1], W = +q[2];
+  var at = null;
+  mine.forEach(function (m) { if (m.am === am) at = m; });
+  if (!at) return false;
+  var X = tzdX_(recs[at.r], c, w, L, W);
+  var cut = function (str, re, i0, i1) { return String(str || '').split(re).slice(i0, i1).join(' '); };
+  var c1 = JSON.parse(JSON.stringify(c)), c2 = JSON.parse(JSON.stringify(c));
+  c1.pos = ps.slice(0, w).join(' '); c2.pos = ps.slice(w).join(' ');
+  c1.text = cut(c.text, /\s+/, 0, w); c2.text = cut(c.text, /\s+/, w);
+  if (c.v) { c1.v = cut(c.v, /\s+/, 0, w); c2.v = cut(c.v, /\s+/, w); }
+  if (c.px) { c1.px = cut(c.px, ' ', 0, w); c2.px = cut(c.px, ' ', w); }
+  c2.h = '<p><b>' + esc(c2.text) + '</b></p>';
+  var nw = { g: { from: { line: L, x: X }, to: JSON.parse(JSON.stringify(at.s.g.to)) }, c: c2, id: loc.nid };
+  var stepsAt = recs[at.r].steps;
+  mine.forEach(function (m) {
+    if (m.am === 'b' && am === 'a') { m.s.id = loc.nid; m.s.c = c2; }   /* ההמשך בעמוד ב׳ — של הקטע החדש */
+    else m.s.c = c1;
+  });
+  if (W === 0 && L === 0) stepsAt.splice(at.k, 1, nw);   /* הקטע החדש פותח את עמוד ב׳ */
+  else {
+    at.s.g.to = W === 0 ? { line: L - 1, x: 1 } : { line: L, x: X };
+    stepsAt.splice(at.k + 1, 0, nw);
+  }
+  mine.forEach(function (m) { a.rows[m.r][3] = JSON.stringify(recs[m.r]); });
+  return true;
+}
+/* בונים מחדש מהרשומות ונשארים על הקטע שפוצל */
+function tzdRebuild_(a, id) {
+  OWN_EDIT = null; OWN_EDIT_N = -1;
+  BUILT = SidFlat(SidParse(a.rows), S.mas, S.daf, flatOpt());
+  var built = amudCut(BUILT);
+  PAGES = built.pages; FLAT = built.flat; GROUPS = built.groups;
+  var at = 0;
+  for (var j = 0; j < FLAT.length; j++) if (FLAT[j].id === id) { at = j; break; }
+  go(at);
+  paintChavArea();
 }
 /* ---- תיקון הביאור: בלשונית "ביאור חברותא" ---- */
 var TZD_ED = null;       /* {id, html} — הטיוטה, שורדת ציור מחדש של המגירה */

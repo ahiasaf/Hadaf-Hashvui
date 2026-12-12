@@ -211,6 +211,8 @@ def main(mas, daf):
         id_ = meta[n][0] or sid(mas, daf, n + 1)
         c = {'from': None, 'to': None, 'text': gt, 'h': '<p><b>' + html.escape(gt, quote=False) + '</b></p>',
              'pos': ' '.join(word_pos(pages, a, b))}   # מקום כל מילה (עמוד:שורה:מילה) — לפיצול בדף (learn.html)
+        # תחילת כל מילה בשורה (frac) — הפיצול מסומן בדף מיד, עוד לפני הבנייה (tzdLocSplit_)
+        c['px'] = ' '.join('%g' % frac(pages[q.split(':')[0]], int(q.split(':')[1]), int(q.split(':')[2])) for q in c['pos'].split())
         if SUF == '.pisuk':
             c['v'] = text_of(pages, a, b, True)   # וילנא בלי הפיסוק — השומר של העריכה בדף (learn.html)
         segs.append((n + 1, gt, id_))

@@ -12,5 +12,19 @@
 "flags": [],
 "bad": [],
 "at": "02.12.2026 10:49"
+},
+"taanit_יa": {
+"crash": false,
+"src": "g:HB-טקסט · r:HB-טקסט · t:HB-טקסט",
+"flags": [],
+"bad": null,
+"at": "11.12.2026 14:41"
+},
+"taanit_יb": {
+"crash": false,
+"src": "g:HB-טקסט · r:HB-טקסט · t:HB-טקסט",
+"flags": [],
+"bad": null,
+"at": "11.12.2026 14:41"
 }
 }
