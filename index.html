@@ -3297,7 +3297,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.793';
+var APP_VERSION = '8.99.794';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -21939,8 +21939,19 @@ function dkSetCover(f) {
 /* מה שרואים בפועל בעמוד הראשי. */
 function dkCoverNow() { return dkCover || (dkList.length ? dkPath(dkList[0]) : ''); }
 
+/* שבוע בלי דף (חנוכה, חופשה, סיום) אינו מופיע ברשימת השבועות — והטלפון
+   הציג במקומו את השורה הראשונה, "שבוע 1", בזמן שהעורך עבד על השבוע
+   הנסתר. כך עלו שקפים לחנוכה (12.12.2026). לכן — השבוע הבא שיש בו דף,
+   ואם אין כזה — הקודם. */
+function dkFixWk(mas, wk) {
+  var cal = trackById(mas).cal, ok = function (k) { var r = cal[k - 1]; return r && r[2] && r[2] !== 'סיום'; };
+  var k;
+  for (k = wk; k <= cal.length; k++) if (ok(k)) return k;
+  for (k = wk - 1; k >= 1; k--) if (ok(k)) return k;
+  return wk;
+}
 function dkGo(mas, wk) {
-  dkSel = { mas: mas, wk: wk };
+  dkSel = { mas: mas, wk: dkFixWk(mas, wk) };
   dkSlPick = {}; dkBust = Date.now();
   dkPool = null;
   dkLoadSel();
@@ -22594,7 +22605,7 @@ function dkImgPick(inp) {
 }
 
 function admDecks(el) {
-  if (!dkSel) { dkSel = { mas: homeTrack, wk: Math.max(1, weekOf(trackById(homeTrack)) + 1) };
+  if (!dkSel) { dkSel = { mas: homeTrack, wk: dkFixWk(homeTrack, Math.max(1, weekOf(trackById(homeTrack)) + 1)) };
                 dkLoadSel(); dkAsk(); }
   var tr = trackById(dkSel.mas);
   var row = tr.cal[dkSel.wk - 1] || ['', '', ''];
