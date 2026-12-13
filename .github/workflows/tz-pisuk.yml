@@ -15,6 +15,10 @@ on:
       daf:
         description: 'דף (למשל י)'
         required: true
+      base:
+        description: 'לבנות מחדש גם את התמונה בלי פיסוק (אחרי תיקון בכלי הבנייה)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -68,10 +72,11 @@ jobs:
         env:
           MAS: ${{ github.event.client_payload.mas || inputs.mas }}
           DAF: ${{ github.event.client_payload.daf || inputs.daf }}
+          BASE: ${{ inputs.base }}
         run: |
           cd tools/tzura
           # דף חדש (עוד אין תמונה בלי פיסוק) — בונים אותה קודם; app.py צריך את מקומות המילים שלה (11.12)
-          mkdir -p "../../daf-auto/$MAS"; [ -f "../../daf-auto/$MAS/$DAF-a.webp" ] || python3 img.py "$MAS" "$DAF"
+          mkdir -p "../../daf-auto/$MAS"; if [ "$BASE" = "true" ] || [ ! -f "../../daf-auto/$MAS/$DAF-a.webp" ]; then python3 img.py "$MAS" "$DAF"; fi
           python3 pisuk_apply.py "$MAS" "$DAF" /tmp/rows.json
           # אחרי הפיסוק (שממופה לפי הקטעים הישנים) — החלוקה החדשה והביאור שתוקן
           python3 edit_apply.py "$MAS" "$DAF" /tmp/edits.json
