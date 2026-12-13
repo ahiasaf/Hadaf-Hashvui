@@ -179,6 +179,18 @@ function linked(c) {
   var seatsSheet = c.amdaTable_('עמדה — סימונים').rows.filter(function (r) { return r.join('|').indexOf('1-1-1') >= 0; }).length;
   ok(/ok/.test(cls) && seatsSheet >= 1, 'ז: נשמר, והמקום בגיליון', [cls, seatsSheet]);
   await p.evaluate(function () { document.getElementById('amcb').className = 'amda'; });
+  // ט: סימון במצב אחר הוא גם נוכחות — אין צורך לסמן שוב ב"נוכח"
+  await p.evaluate(function () { amdaSt.all = true; amdaSt.self = true; amdaSt.g = 'ז'; amdaSt.c = '5'; Store.set('amdaLMd', 'h'); amdaPaint(); });
+  await row(0); await row(3);                        /* אבי ודני — ביטול נוכחות */
+  var s9a = await state(p);
+  ok(s9a.rows[0].charAt(0) === '·' && s9a.rows[3].charAt(0) === '·', 'ט: אבי ודני לא נוכחים', s9a);
+  await md('p'); await row(0);                       /* אבי — השתתפות יפה */
+  await p.click('#am-in [data-tb="0"]');             /* דני מסמן לעצמו השתתפות */
+  await p.click('#am-in .am-nm[data-n="3"]');
+  await p.waitForTimeout(2800);
+  await p.evaluate(function () { amdaSt.all = true; amdaSt.self = true; amdaSt.g = 'ז'; amdaSt.c = '5'; Store.set('amdaLMd', 'h'); amdaPaint(); });
+  var s9 = await state(p);
+  ok(s9.rows[0].charAt(0) === '✓' && s9.rows[3].charAt(0) === '✓', 'ט: השתתפות יפה (מהמורה ומהתלמיד) — נוכח ב"נוכח" בלי לסמן שוב', s9);
   // ח: מועד רגיל
   await p.evaluate(function () {
     Store.set('amdaSess', { slot: 'B10', kind: 'd', track: amdaTrack(), lv: '', oid: 'o2', n: 0, ttl: '' });
