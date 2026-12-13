@@ -91,10 +91,10 @@ function wordOf(list, v) {
 function recommend() {
   if (profile.pace === 'twice')
     return { id:'veshinantam',
-             why:'עמוד ביאור מול כל עמוד גמרא — בדיוק לקצב שבחרתם.' };
+             why:'עמוד ביאור מול כל עמוד גמרא - בדיוק לקצב שבחרתם.' };
   if (profile.pace === 'daily')
     return { id:'sugya',
-             why:'החוברת פורסת את הדף לסוגיות קצרות — אחת לכל יום.' };
+             why:'החוברת פורסת את הדף לסוגיות קצרות - אחת לכל יום.' };
   return null;
 }
 
@@ -210,7 +210,7 @@ function renderJoin() {
       '<button class="pk' + (instName ? '' : ' empty') + '" onclick="pickInst()">' +
       esc(instName || 'בחרו מהרשימה') + '</button>' +
       (home ? '<div class="label" style="color:var(--ink-3);font-weight:600">' +
-              'ההזמנה מצטרפת להזמנה המרוכזת של הישיבה — ומשם המחיר המוזל.</div>' : '') +
+              'ההזמנה מצטרפת להזמנה המרוכזת של הישיבה - ומשם המחיר המוזל.</div>' : '') +
       '</div>' +
 
       '<div class="fld"><div class="label">' +
@@ -231,7 +231,7 @@ function renderJoin() {
 
   var ready = profile.who && profile.phone && profile.where && profile.inst;
   h += '<div class="acts"><button class="btn gr" ' + (ready ? '' : 'disabled') +
-    ' onclick="sendJoin()">' + (profile.joined ? 'עדכון' : 'סיימנו — קדימה ללימוד') +
+    ' onclick="sendJoin()">' + (profile.joined ? 'עדכון' : 'סיימנו - קדימה ללימוד') +
     '</button></div>' +
     '<div id="j-done"></div>' +
     '<div class="note">נשמר במכשיר שלכם</div>';

@@ -411,7 +411,7 @@
     });
     (other || []).forEach(function (o) { all += num(o.n); });
     var second = owner
-      ? '<div class="ov-tb act"><b>' + (lk ? learn : '—') + '</b><span>' + esc(U('ovLearn')) + '</span>' +
+      ? '<div class="ov-tb act"><b>' + (lk ? learn : '-') + '</b><span>' + esc(U('ovLearn')) + '</span>' +
         '<i>' + esc(U('ovLearnSub')) + '</i></div>'
       : '<div class="ov-tb"><b>' + ysh + '</b><span>' + esc(U('ovTotYsh')) + '</span>' +
         '<i>' + esc(fill(U('ovTotYshSub'), { n:rows.length })) + '</i></div>';
@@ -551,7 +551,7 @@
     if (!st || !st.stages || !r.code) return '';
     var cur = E && E.stg != null ? E.stg : (st.stg ? st.stg(r) || '' : '');
     return '<label for="ov-sg-' + i + '">' + esc(U('ovStgL')) + '</label><select id="ov-sg-' + i + '">' +
-      (cur ? '' : '<option value="">—</option>') + st.stages.map(function (x) {
+      (cur ? '' : '<option value="">-</option>') + st.stages.map(function (x) {
         return '<option value="' + esc(x.k) + '"' + (x.k === cur ? ' selected' : '') + '>' + esc(x.t) + '</option>';
       }).join('') + '</select>';
   }

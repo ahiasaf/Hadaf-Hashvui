@@ -172,7 +172,7 @@ button{cursor:pointer;border:none;background:none}
 
   <!-- ===== מסך א׳ · הרשימה ===== -->
   <div class="view" id="vSetup">
-    <p class="lead">הדבק כאן את שמות התלמידים — שם בכל שורה.
+    <p class="lead">הדבק כאן את שמות התלמידים - שם בכל שורה.
       הרשימה נשמרת בטלפון הזה בלבד, ואפשר לערוך אותה בכל רגע.</p>
     <label class="fld" for="iTtl">שם הכיתה</label>
     <input class="txt" id="iTtl" type="text" placeholder="ז׳5 · יום טיול">
@@ -187,7 +187,7 @@ button{cursor:pointer;border:none;background:none}
     <div class="reset">
       <button class="btn ghost" id="bNotes">שלח את ההערות לוואטסאפ</button>
       <p class="hint">ההערות שכתבת על התלמידים, במסר אחד. הן אינן
-        נכללות בדיווחי הנוכחות — אלה נשלחים הלאה, וההערות לא.</p>
+        נכללות בדיווחי הנוכחות - אלה נשלחים הלאה, וההערות לא.</p>
       <button class="btn ghost" id="bRestart">התחל יום טיול מחדש</button>
       <p class="hint">מחזיר את כל התלמידים לרשימה ופותח מחדש את מפקד
         העלייה. השמות ואישורי ההורים נשארים.</p>
@@ -503,16 +503,16 @@ button{cursor:pointer;border:none;background:none}
     if (S.phase === 1) {
       t += 'עלייה לאוטובוס · ' + hhmm(0) + '\n';
       t += 'עלו ' + yes.length + ' מתוך ' + trip.length + '\n';
-      t += '\nעלו (' + yes.length + '):\n' + (yes.length ? listOf(yes) : '— אף אחד\n');
-      t += '\nלא עלו (' + no.length + '):\n' + (no.length ? listOf(no) : '— כולם עלו\n');
+      t += '\nעלו (' + yes.length + '):\n' + (yes.length ? listOf(yes) : '- אף אחד\n');
+      t += '\nלא עלו (' + no.length + '):\n' + (no.length ? listOf(no) : '- כולם עלו\n');
       return t;
     }
 
     /* בסבב, מי שחסר הוא המידע הדחוף — ולכן הוא ראשון. */
     t += 'סבב ' + S.round + ' · ' + hhmm(0) + '\n';
     t += 'נמצאים ' + yes.length + ' מתוך ' + trip.length + '\n';
-    t += '\nחסרים עכשיו (' + no.length + '):\n' + (no.length ? listOf(no) : '— כולם נמצאים\n');
-    t += '\nנמצאים (' + yes.length + '):\n' + (yes.length ? listOf(yes) : '— אף אחד\n');
+    t += '\nחסרים עכשיו (' + no.length + '):\n' + (no.length ? listOf(no) : '- כולם נמצאים\n');
+    t += '\nנמצאים (' + yes.length + '):\n' + (yes.length ? listOf(yes) : '- אף אחד\n');
     if (off.length) {
       t += '\nלא הגיעו לטיול (' + off.length + '):\n' + listOf(off);
     }
@@ -667,7 +667,7 @@ button{cursor:pointer;border:none;background:none}
   /* ההערות חיות בטלפון אחד בלבד, וזה מספיק כדי לאבד אותן.
      ייצוא אחד, לעצמו, פותר את זה. */
   $('bNotes').addEventListener('click', function () {
-    var t = (S.title || 'מפקד טיול') + ' — הערות\n', n = 0, i, k;
+    var t = (S.title || 'מפקד טיול') + ' - הערות\n', n = 0, i, k;
     for (i = 0; i < S.kids.length; i++) {
       k = S.kids[i];
       if (S.note[k.id]) { n++; t += '\n· ' + k.n + '\n' + S.note[k.id] + '\n'; }

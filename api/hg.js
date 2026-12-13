@@ -153,7 +153,7 @@ async function orderOne(E, key, d) {
   var pre = await gs(key, { op: 'pre', u: u, cid: cid, cn: String(d.cn || '').slice(0, 120), amt: amt === null ? '' : amt,
                             p: d.p || '', pr: d.pr === '' || d.pr == null ? '' : d.pr, how: d.how || 'ידני' });
   if (!pre || pre.status !== 'ok') return { status: pre && pre.status === 'denied' ? 'denied' : pre && pre.status === 'noneed' ? 'noneed' : 'error',
-                                           message: pre && pre.status === 'noneed' ? 'כבר לא חסר' : 'המזהה לא נשמר — לא נשלחה הזמנה', u: u };
+                                           message: pre && pre.status === 'noneed' ? 'כבר לא חסר' : 'המזהה לא נשמר - לא נשלחה הזמנה', u: u };
   if (pre.again && (pre.st === 'הופק' || pre.st === 'נכנס למלאי')) return { status: 'ok', u: u, saved: true, had: 1 };
   /* 2. התחברות — טוקן חדש לכל הזמנה. */
   var L = await hg(E, '/login', {});
@@ -193,7 +193,7 @@ async function orderOne(E, key, d) {
   var saved = !!(sv && sv.status === 'ok');
   return { status: 'ok', u: u, saved: saved, again: again, codes: codes,
            extra: O.j && O.j.data ? Object.keys(O.j.data).filter(function (k) { return k !== 'codes'; }).slice(0, 20) : [],
-           message: saved ? '' : 'השמירה נכשלה — הקודים כאן בלבד. "ניסיון חוזר" עם אותו מזהה ישמור אותם.' };
+           message: saved ? '' : 'השמירה נכשלה - הקודים כאן בלבד. "ניסיון חוזר" עם אותו מזהה ישמור אותם.' };
 }
 
 module.exports = async function (req, res) {

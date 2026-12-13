@@ -1,9 +1,9 @@
-/* "לומד" / "לא לומד" בשיעור כיתה (8.99.801) — העמוד האמיתי בטלפון מול apps-script.gs בזיכרון.
+/* ניהול כיתה לומדת (8.99.802) — העמוד האמיתי בטלפון מול apps-script.gs בזיכרון.
    NODE_PATH=$(npm root -g) node tools/amdatest/lrn.js
-   א. "אני מסמן" בשיעור כיתה שנפתח על דף: לא לומד / לומד / לחיצה על השם → שלוש שורות, עמודת `לומד`.
-   ב. השיוך (amdaSync_): רק מי שלומד מקבל את הדף.  ג. אחרי רענון — המצבים מוצגים.
-   ד. החלפה בין המצבים: אותן שלוש שורות, אותה ספירה, השיוך מתהפך.  ה. אחרי רענון — נשמר.
-   ו. לוח הכיתה: חלון הסימון עם שני המצבים.  ז. מועד רגיל — בלי הכפתורים. */
+   א. מתג "נוכח" — בלי "למד".  ב. "למד בחוברת" — 📖, ומי שלא היה נוכח נעשה נוכח; בגיליון ובשיוך רק הלומדים.
+   ג. אחרי רענון — נשמר.  ד. "כל הנוכחים למדו" והחלפה חזרה — בלי לגעת בנוכחות.  ה. ⭐ ו-↶.
+   ו. התלמידים מסמנים — השתתפות פעם אחת בשיעור, ולמד בחוברת.  ז. המפה — מקומות, סימון מהכיסא, נעדר אפור.
+   ח. מועד רגיל — בלי שינוי. */
 var http = require('http'), fs = require('fs'), path = require('path');
 var pw = require('playwright'), chromium = pw.chromium;
 var ROOT = path.resolve(__dirname, '..', '..'), M = require('../snaptest/mock.js');
@@ -39,13 +39,13 @@ async function open(p) {
 async function state(p) {
   return p.evaluate(function () {
     var out = [];
-    [].forEach.call(document.querySelectorAll('#am-in .am-lrw'), function (r) {
-      var on = r.querySelector('.am-lrs button.on');
-      out.push((r.querySelector('.am-nm').getAttribute('aria-checked') === 'true' ? '✓' : '·') +
-               (on ? on.getAttribute('data-lr').split('|')[1] : '-'));
+    [].forEach.call(document.querySelectorAll('#am-in .am-names.ck .am-nm'), function (b) {
+      var t = '';
+      [].forEach.call(b.querySelectorAll('.am-tg'), function (e) { t += e.textContent; });
+      out.push((b.getAttribute('aria-checked') === 'true' ? '✓' : '·') + t);
     });
-    var c = document.querySelector('#am-nq b');
-    return { rows: out, cnt: c ? c.textContent : '', q: amdaQ().length, lq: amdaLq().length, pend: amdaPendN() };
+    var c = [].map.call(document.querySelectorAll('#am-nq b'), function (e) { return e.textContent; }).join('|');
+    return { rows: out, cnt: c, mode: Store.get('amdaLMd', ''), q: amdaQ().length, lq: amdaLq().length, pend: amdaPendN() };
   });
 }
 async function save(p) {
@@ -89,79 +89,104 @@ function linked(c) {
   await ctx.route(/fonts\.googleapis|gstatic|docs\.google/, function (r) { return r.abort(); });
   var p = await ctx.newPage();
   p.on('pageerror', function (e) { errs.push(String(e)); });
+  var md = function (m) { return p.click('#am-in [data-md="' + m + '"]'); };
+  var row = function (i) { return p.click('#am-in .am-nm[data-n="' + i + '"]'); };
   await p.goto(base + '/'); await p.waitForTimeout(1500);
   await open(p);
-  // א
-  await p.click('[data-lr="0|n"]'); await p.click('[data-lr="1|y"]');
-  await p.click('#am-in .am-nm[data-n="2"]');
+  // א: נוכח — בלי "למד"
+  await md('h'); await row(0); await row(1); await row(2);
   var s1 = await state(p);
-  ok(s1.rows.join(' ') === '✓n ✓y ✓y ·-' && s1.cnt === '3', 'א: שלושה נוכחים, המצב ליד כל שם', s1);
+  ok(s1.rows.join(' ') === '✓ ✓ ✓ ·' && s1.cnt === '3|0', 'א: נוכח — שלושה, אף אחד לא "למד"', s1);
+  // ב: למד בחוברת — בני (נוכח) ודני (עוד לא) — דני נעשה נוכח
+  await md('l'); await row(1); await row(3);
+  var s2 = await state(p);
+  ok(s2.rows.join(' ') === '✓ ✓📖 ✓ ✓📖' && s2.cnt === '4|2', 'ב: למד בחוברת — 📖, ומי שלא היה נוכח נעשה נוכח', s2);
   if (SHOT) await p.screenshot({ path: SHOT + '-1.png' });
-  var cls = await save(p);
-  var sh = sheetLrn(c);
-  ok(/ok/.test(cls) && sh.n === 3 && sh.v['אבי כהן'] === 'לא/דף' && sh.v['בני לוי'] === 'כן/דף' && sh.v['גדי מור'] === 'כן/דף',
-     'א: נשמר — שלוש שורות, לומד: לא/כן/כן, הסוג "דף" לא השתנה', [cls, sh]);
-  // ב
-  try { c.amdaSync_(); } catch (e) { console.log('     amdaSync_: ' + (e.stack || e).split('\n').slice(0, 4).join(' / ')); }
-  var L1 = linked(c);
-  ok(L1.indexOf('אבי כהן') < 0 && L1.indexOf('בני לוי') >= 0 && L1.indexOf('גדי מור') >= 0, 'ב: "לא לומד" לא נרשם כלימוד הדף', L1);
-  // ג
+  var cls = await save(p), sh = sheetLrn(c);
+  ok(/ok/.test(cls) && sh.n === 4 && sh.v['אבי כהן'] === 'לא/דף' && sh.v['בני לוי'] === 'כן/דף' && sh.v['גדי מור'] === 'לא/דף' && sh.v['דני שור'] === 'כן/דף',
+     'ב: בגיליון — ארבע שורות, למד: לא/כן/לא/כן, הסוג לא השתנה', [cls, sh]);
+  try { c.amdaSync_(); } catch (e) { console.log('     amdaSync_: ' + e); }
+  ok(linked(c).join() === 'בני לוי,דני שור', 'ב: רק מי שלמד בחוברת נרשם כלימוד הדף', linked(c));
+  // ג: רענון
   await p.reload(); await p.waitForTimeout(1500);
   await p.evaluate(function () { Store.set('amdaHad2', {}); Store.set('amdaLrnMap', {}); });   /* רק מה שבגיליון */
   await open(p);
-  var s2 = await state(p);
-  ok(s2.rows.join(' ') === '✓n ✓y ✓y ·-' && s2.cnt === '3', 'ג: אחרי רענון — המצבים מהגיליון', s2);
-  // ד
-  await p.click('[data-lr="0|y"]'); await p.click('[data-lr="1|n"]');
   var s3 = await state(p);
-  ok(s3.rows.join(' ') === '✓y ✓n ✓y ·-' && s3.cnt === '3' && s3.q === 0 && s3.lq === 2, 'ד: החלפה — אותה ספירה, בלי רישום חדש', s3);
-  if (SHOT) await p.screenshot({ path: SHOT + '-2.png' });
-  cls = await save(p);
-  sh = sheetLrn(c);
-  ok(/ok/.test(cls) && sh.n === 3 && sh.v['אבי כהן'] === 'כן/דף' && sh.v['בני לוי'] === 'לא/דף', 'ד: אותן שלוש שורות, הערך הוחלף', [cls, sh]);
-  var L2a = linked(c);
-  ok(L2a.indexOf('בני לוי') < 0, 'ד: "לא לומד" — השיוך של הדף ירד מיד', L2a);
-  try { c.amdaSync_(); } catch (e) { console.log('     amdaSync_: ' + (e.stack || e).split('\n').slice(0, 4).join(' / ')); }
-  var L2 = linked(c);
-  ok(L2.indexOf('אבי כהן') >= 0 && L2.indexOf('בני לוי') < 0 && L2.indexOf('גדי מור') >= 0, 'ד: "לומד" — נרשם בסבב השיוך', L2);
-  var s3b = await state(p);
-  ok(s3b.pend === 0, 'ד: אין ממתינים', s3b);
-  // ה
-  await p.reload(); await p.waitForTimeout(1500);
-  await p.evaluate(function () { Store.set('amdaHad2', {}); Store.set('amdaLrnMap', {}); });
-  await open(p);
+  ok(s3.rows.join(' ') === '✓ ✓📖 ✓ ✓📖' && s3.cnt === '4|2' && s3.mode === 'l', 'ג: אחרי רענון — הכול נשמר, וגם המתג', s3);
+  // ד: "כל הנוכחים למדו", ואז החלפה חזרה — אותה ספירת נוכחות
+  await p.click('#am-ta');
   var s4 = await state(p);
-  ok(s4.rows.join(' ') === '✓y ✓n ✓y ·-' && s4.cnt === '3', 'ה: אחרי רענון — ההחלפה נשמרה', s4);
-  // ביטול נוכחות — כמו היום
-  await p.click('#am-in .am-nm[data-n="2"]');
+  ok(s4.rows.join(' ') === '✓📖 ✓📖 ✓📖 ✓📖' && s4.cnt === '4|4' && s4.q === 0, 'ד: כל הנוכחים למדו — בלי רישום חדש', s4);
+  await row(0);
+  var s4b = await state(p);
+  ok(s4b.cnt === '4|3' && s4b.rows[0] === '✓', 'ד: לחיצה נוספת — חזרה ל"לא למד", הנוכחות נשארת', s4b);
+  cls = await save(p); sh = sheetLrn(c);
+  ok(/ok/.test(cls) && sh.n === 4 && sh.v['אבי כהן'] === 'לא/דף' && sh.v['גדי מור'] === 'כן/דף', 'ד: בגיליון — אותן ארבע שורות', [cls, sh]);
+  try { c.amdaSync_(); } catch (e) { console.log('     amdaSync_: ' + e); }
+  ok(linked(c).join() === 'בני לוי,גדי מור,דני שור', 'ד: השיוך התעדכן', linked(c));
+  // ה: השתתפות יפה — ⭐ ו-↶
+  await md('p'); await row(0); await row(0);
   var s5 = await state(p);
-  ok(s5.rows.join(' ') === '✓y ✓n ·- ·-' && s5.cnt === '2', 'ביטול נוכחות — כמו קודם', s5);
-  cls = await save(p);
-  ok(/ok/.test(cls) && sheetLrn(c).n === 2, 'ביטול נוכחות — נמחק מהגיליון', [cls, sheetLrn(c)]);
-  // ו: לוח הכיתה
-  await p.evaluate(function () { amdaClose(true); amdaBoard('Lז5-0'); });
-  await p.waitForTimeout(1500);
-  var chip = await p.$$('#amcb .am-chip.away');
-  ok(chip.length === 2, 'ו: בלוח — שניים שלא נרשמו', chip.length);
-  await p.click('#amcb .am-chip.away[data-k$="דני שור"]');
-  var sheetOn = await p.$('#amcb [data-m="an"]');
-  ok(!!sheetOn, 'ו: חלון הסימון עם "לא לומד"');
+  ok(s5.rows[0] === '✓⭐2' && s5.cnt === '4|3', 'ה: ⭐ פעמיים', s5);
+  await p.click('#am-in [data-pu="0"]');
+  ok((await state(p)).rows[0] === '✓⭐', 'ה: ↶ מבטל אחת');
+  // ו: התלמידים מסמנים — במצב "השתתפות יפה" פעם אחת, במצב "למד בחוברת"
+  await p.click('#am-in [data-tb="0"]');
+  var q0 = await p.$eval('#am-nq', function (e) { return e.textContent; });
+  await p.click('#am-in .am-nm[data-n="2"]');
+  await p.waitForTimeout(400);
+  var ok1 = await p.$eval('#am-okt', function (e) { return e.textContent; });
+  if (SHOT) await p.screenshot({ path: SHOT + '-2.png' });
+  await p.waitForTimeout(2500);
+  await p.click('#am-in .am-nm[data-n="2"]');
+  await p.waitForTimeout(400);
+  var ok2 = await p.$eval('#am-okt', function (e) { return e.textContent; });
+  await p.waitForTimeout(2500);
+  var st6 = await p.evaluate(function () { return amdaMkOf(amdaKey('ז', '5', 'גדי מור'), amdaDay() + '|Lז5-0')[0]; });
+  ok(/השתתפת/.test(q0) && /השתתפות יפה/.test(ok1) && /כבר/.test(ok2) && st6 === 1, 'ו: תלמיד — השתתפות יפה פעם אחת בשיעור', [q0, ok1, ok2, st6]);
+  await p.evaluate(function () { Store.set('amdaLMd', 'l'); amdaPaint(); });
+  await p.click('#am-in .am-nm[data-n="0"]');
+  await p.waitForTimeout(400);
+  var ok3 = await p.$eval('#am-okt', function (e) { return e.textContent; });
+  await p.waitForTimeout(2500);
+  var l0 = await p.evaluate(function () { return amdaLrnOf(amdaSessNow(), amdaKey('ז', '5', 'אבי כהן')); });
+  ok(/למדת בחוברת/.test(ok3) && l0 === 'y', 'ו: תלמיד — למד בחוברת', [ok3, l0]);
+  await p.evaluate(function () { amdaSt.all = true; amdaSt.self = true; amdaSt.g = 'ז'; amdaSt.c = '5'; amdaPaint(); });
+  // ז: המפה — מקומות קבועים, סימון מהכיסא, נעדר אפור
+  await p.evaluate(function () { amdaBoard('Lז5-0'); });
+  await p.waitForTimeout(1200);
+  await p.click('#amcb [data-md="S"]');
+  await p.click('#amcb .am-chip[data-k$="אבי כהן"]');
+  await p.click('#amcb [data-s="1-1-1"]');
+  await p.click('#amcb .am-chip[data-k$="בני לוי"]');
+  await p.click('#amcb [data-s="1-1-2"]');
+  var seated = await p.$$eval('#amcb .am-seat.taken', function (a) { return a.length; });
+  ok(seated === 2, 'ז: מקומות — שניים הושבו', seated);
+  await p.click('#amcb [data-md="h"]');
+  await p.click('#amcb [data-s="1-1-2"]');           /* בני — ביטול נוכחות מהכיסא */
+  var away = await p.$eval('#amcb [data-s="1-1-2"]', function (e) { return e.className; });
+  ok(/away/.test(away), 'ז: מי שלא נוכח — אפור במקומו', away);
+  await p.click('#amcb [data-md="l"]');
+  await p.click('#amcb [data-s="1-1-2"]');           /* בני — למד בחוברת מהכיסא, ונוכח שוב */
+  var mapSt = await p.evaluate(function () {
+    var sk = amdaKey('ז', '5', 'בני לוי'), s = amdaLsess('Lז5-0');
+    return { here: !!amdaHadNow(s)[sk], l: amdaLrnOf(s, sk), lbl: document.querySelector('#amcb [data-s="1-1-2"]').innerHTML.indexOf('📖') >= 0 };
+  });
+  ok(mapSt.here && mapSt.l === 'y' && mapSt.lbl, 'ז: מהכיסא — למד בחוברת', mapSt);
   if (SHOT) await p.screenshot({ path: SHOT + '-3.png' });
-  await p.click('#amcb [data-m="an"]');
-  var bq = await p.evaluate(function () { return amdaQ().map(function (m) { return m.n + ':' + m.lrn; }); });
-  ok(bq.join() === 'דני שור:n', 'ו: נרשם "לא לומד"', bq);
   cls = await save(p);
-  sh = sheetLrn(c);
-  ok(/ok/.test(cls) && sh.v['דני שור'] === 'לא/דף', 'ו: בגיליון', [cls, sh]);
+  await p.waitForTimeout(1000);
+  var seatsSheet = c.amdaTable_('עמדה — סימונים').rows.filter(function (r) { return r.join('|').indexOf('1-1-1') >= 0; }).length;
+  ok(/ok/.test(cls) && seatsSheet >= 1, 'ז: נשמר, והמקום בגיליון', [cls, seatsSheet]);
   await p.evaluate(function () { document.getElementById('amcb').className = 'amda'; });
-  // ז: מועד רגיל
+  // ח: מועד רגיל
   await p.evaluate(function () {
     Store.set('amdaSess', { slot: 'B10', kind: 'd', track: amdaTrack(), lv: '', oid: 'o2', n: 0, ttl: '' });
     amdaSt.self = true; amdaSt.all = true; amdaOpen(); amdaSt.g = 'ז'; amdaSt.c = '5'; amdaPaint();
   });
   await p.waitForTimeout(800);
-  var plain = await p.evaluate(function () { return { lr: document.querySelectorAll('#am-in .am-lrs').length, nm: document.querySelectorAll('#am-in .am-nm').length }; });
-  ok(plain.lr === 0 && plain.nm === 4, 'ז: מועד רגיל — בלי "לומד"', plain);
+  var plain = await p.evaluate(function () { return { md: document.querySelectorAll('#am-in [data-md]').length, tg: document.querySelectorAll('#am-in .am-tg').length }; });
+  ok(plain.md === 0 && plain.tg === 0, 'ח: מועד רגיל — בלי ניהול כיתה', plain);
   ok(!errs.length, 'בלי שגיאות בדף', errs);
   await b.close(); srv.close();
   console.log(fails ? fails + ' FAIL' : 'all ok');

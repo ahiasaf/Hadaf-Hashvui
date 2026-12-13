@@ -383,7 +383,7 @@ var TX = (function () {
       '<textarea id="tk-in" rows="' + (f.ml ? 4 : 2) + '">' +
       esc(get(k)) + '</textarea>' +
       '<div class="ft"><span>' +
-      (changed ? 'שונה — טרם פורסם' : 'כפי שהוא מפורסם') +
+      (changed ? 'שונה - טרם פורסם' : 'כפי שהוא מפורסם') +
       '</span><button id="tk-rst">שחזור</button></div>';
     s.classList.add('on');
     document.body.classList.add('tk-sheeting');

@@ -708,7 +708,7 @@ var TRIP_UI = (function () {
       what: 'ההתראה לא הגיעה בבדיקה שבסוף המדריך',
       dev: (window.APPX && APPX.isIOS()) ? 'אייפון' : 'אנדרואיד',
       diag: 'מותקן:' + (window.APPX && APPX.installed && APPX.installed() ? 'כן' : 'לא') +
-            ' · אישור:' + (window.APPX && APPX.perm ? APPX.perm() : '—')
+            ' · אישור:' + (window.APPX && APPX.perm ? APPX.perm() : '-')
     }).then(function (d) {
       /* לא נקלט — אומרים, ולא משאירים אותו עם הבטחה שלא קרתה. */
       if (!d || d.status !== 'ok') { st.chk = 3; save(); paint(); }
