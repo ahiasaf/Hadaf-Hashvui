@@ -8,18 +8,23 @@ import hb, tz
 def fetch(mas, num, amud):
     url = 'https://hebrewbooks.org/shas.aspx?mesechta=%d&daf=%d%s&format=text' % (hb.MES[mas], num, '' if amud == 'a' else 'b')
     req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0 (text-fetch)'})
-    for k in range(3):
+    for k in range(2):
         try: return urllib.request.urlopen(req, timeout=40).read()
         except urllib.error.HTTPError as e:
             # 403 = האתר חסם אותנו (13.12, אחרי 16 עמודים ברצף). לא להמשיך לדפוק — העמודים שנותרו נבנים מ-OCR ומסומנים, ומריצים שוב אחר כך
             if e.code == 403: print(num, amud, 'HebrewBooks חסם (403) — עוצר את ההורדה'); raise SystemExit(0)
-            print(num, amud, 'נכשל', e); time.sleep(3 * (k + 1))
-        except Exception as e: print(num, amud, 'נכשל', e); time.sleep(3 * (k + 1))
+            print(num, amud, 'נכשל', e); time.sleep(30)
+        except Exception as e: print(num, amud, 'נכשל', e); time.sleep(30)
+# קצב עדין — קבוע, לא לעקוף (אחיאסף, 13.12: "אין לנו מה להילחץ"). אחרי 16 עמודים ברצף האתר חסם.
+# לכל היותר MAXP עמודים חדשים בריצה, עם הפסקה ארוכה ביניהם; השאר בריצה הבאה. העמודים שכבר הורדו נשמרים ולא מורדים שוב.
+MAXP = 4
 def main(mas, spec=None):
-    pages = tz.pages(mas, spec)
+    pages = tz.pages(mas, spec); n = 0
     for daf, amud in pages:
         num = tz.gnum(daf); out = hb.ends_path(mas, num, amud)
         if os.path.exists(out) and json.load(open(out)).get('v') == 2: continue
+        if n >= MAXP: print('הורדו %d עמודים — השאר בריצה הבאה (קצב עדין)' % n); break
+        n += 1
         html = fetch(mas, num, amud)
         if not html: continue
         f = tempfile.NamedTemporaryFile(suffix='.html', delete=False); f.write(html); f.close()
@@ -27,6 +32,6 @@ def main(mas, spec=None):
         os.makedirs(os.path.dirname(out), exist_ok=True)
         json.dump(e, open(out, 'w'), ensure_ascii=False)
         print(daf, amud, {k: len(v) for k, v in e['L'].items()})
-        time.sleep(6)   # לאט — 1.5 שניות נחסם אחרי 16 עמודים (13.12)
+        time.sleep(45)  # הפסקה ארוכה בין עמודים
 if __name__ == '__main__':
     main(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else None)
