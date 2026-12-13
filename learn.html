@@ -4044,10 +4044,11 @@ function weLast_(n) {
   return v;
 }
 function weHtml(st) {
-  if (!weOk_() || !st) return '';
-  var pg = PAGES[st.p] || {}, out = '';
-  /* הקטע הראשון: ההתחלה היא סוף השבוע הקודם — קישור לשם */
-  if (FLAT[0] && st.n === FLAT[0].n && !st.peek && prevDaf())
+  var sh = wsHtml(st);
+  if (!weOk_() || !st) return sh;
+  var pg = PAGES[st.p] || {}, out = sh;
+  /* הקטע הראשון: ההתחלה היא סוף השבוע הקודם — קישור לשם (בדף מטקסט — "כאן מתחיל", wsHtml) */
+  if (!sh && !wsOk_() && FLAT[0] && st.n === FLAT[0].n && !st.peek && prevDaf())
     out = '<div class="we-row"><span>' + esc(weT_('weStart')) + '</span><span class="sp"></span>' +
       '<button id="we-prev">' + esc(UI.weStartGo) + '</button></div>';
   if (pg.head) return out;          /* שייך לגבול של הדף הקודם */
@@ -4065,7 +4066,9 @@ function weHtml(st) {
 }
 function weBind(st) {
   if (!st) return;
-  var g = $('we-go'), u = $('we-undo'), b = $('we-prev');
+  var g = $('we-go'), u = $('we-undo'), b = $('we-prev'), sg = $('ws-go'), su = $('ws-undo');
+  if (sg) sg.onclick = function () { ownEditSync_(); wsSet(st); };
+  if (su) su.onclick = function () { ownEditSync_(); wsSet(null); };
   if (b) b.onclick = function () {
     ownEditSync_();
     if (unitSwap(prevDaf(), true)) return;
@@ -4074,6 +4077,102 @@ function weBind(st) {
   };
   if (g) g.onclick = function () { ownEditSync_(); weSet(weLast_(st.n)); };
   if (u) u.onclick = function () { ownEditSync_(); weSet(null); };
+}
+/* ============================================================
+   "כאן מתחיל השבוע" — בדף מטקסט, במצב עריכה (8.99.804, אחיאסף:
+   "תעשה מנגנון מסודר").
+   ============================================================
+   המראה של "כאן נגמר": בכל קטע של עמוד א׳ — "כאן מתחיל שבוע X", עד
+   שנבחר אחד; אז רק בקטע המסומן (שהוא עכשיו הראשון), עם "ביטול".
+   מה שלפניו עובר לסוף השבוע הקודם (הדף שלפני), ונלמד שם.
+   השמירה — אותו `tzPrev`/`tzPrevDaf` שקובע "כאן נגמר" מהדף הקודם
+   (מזהה הקטע שלפני ההתחלה), על השורה של הדף ב"סימוני הדף". סוף מוקדם
+   של הדף הקודם שמצביע עלינו (`upto`, `tzEnd`) — יורד: השניים אינם דרים יחד.
+   ============================================================ */
+function wsOk_() {
+  var bf = otherBefore(S.daf), pu = prevDaf();
+  if (!TZA_ON || !SIDE_ADM || S.week < 0 || S.am || !bf || !pu || dafKey(pu.daf) !== dafKey(bf)) return false;
+  /* השבוע הקודם נגמר מוקדם ופותח את שלנו — משנים שם */
+  return !PAGES.some(function (p) { return p.head; });
+}
+function wsSetNow_() {
+  var me = SidDaf(S.daf), on = false;
+  (BUILT ? BUILT.pages : []).forEach(function (p) {
+    if (!p.head && p.pg === 1 && SidDaf(p.daf) === me && p.d && p.d.prev > 0) on = true;
+  });
+  return on;
+}
+function wsHtml(st) {
+  if (!st || st.peek || st.part !== 1 || !wsOk_()) return '';
+  var pg = PAGES[st.p] || {};
+  if (pg.pg !== 1 || SidDaf(pg.daf) !== SidDaf(S.daf)) return '';
+  var first = FLAT[0] && st.n === FLAT[0].n;
+  if (wsSetNow_()) {
+    if (!first) return '';
+    return '<div class="we-row on"><span>' + esc(weT_('wsIs')) + '</span><span class="sp"></span>' +
+      '<button id="ws-undo">' + esc(UI.weUndo) + '</button></div>';
+  }
+  if (first) return '<div class="we-row on"><span>' + esc(weT_('wsDflt')) + '</span></div>';
+  if (!st.id) return '';
+  return '<div class="we-row"><span>' + esc(weT_('wsQ')) + '</span><span class="sp"></span>' +
+    '<button class="we-go" id="ws-go">' + esc(weT_('wsHere')) + '</button></div>';
+}
+function wsSet(st) {
+  /* הקטע שלפני ההתחלה — הוא סוף השבוע הקודם; בעמוד א׳ בלבד */
+  var endId = '';
+  if (st) {
+    var i = FLAT.indexOf(st), pv = i > 0 ? FLAT[i - 1] : null, pp = pv ? PAGES[pv.p] || {} : {};
+    if (!pv || !pv.id || pp.pg !== 1 || SidDaf(pp.daf) !== SidDaf(S.daf)) { toast(UI.weFail || ''); return; }
+    endId = pv.id;
+  }
+  toast(UI.weSaving || '');
+  var me = SidDaf(S.daf), bf = otherBefore(S.daf), bk = SidDaf(bf || '');
+  sheetCsv(MARK_TAB).then(function (rows) {
+    if (!rows || !hasMine(rows)) throw new Error('read');
+    var hd = String((rows[0] || [])[0] || '').indexOf('מסכת') >= 0;
+    var recs = SidParse(hd ? rows.slice(1) : rows);
+    var stale = recs.some(function (R) { return TZ_SEEN[R.key] !== undefined && R.raw[3] !== TZ_SEEN[R.key]; });
+    if (stale) { toast(UI.weStale || ''); return; }
+    var Z = null, changed = {};
+    recs.forEach(function (R) {
+      if (R.mas !== S.mas || R.src !== '0' || !R.d) return;
+      if (R.pg === 1 && SidDaf(R.daf) === me) Z = R;
+      /* סוף מוקדם של הדף הקודם, שפותח את השבוע שלנו — יורד */
+      if (SidDaf(R.daf) === bk) {
+        if (SidDaf(R.d.uptoDaf || '') === me && (R.d.upto !== undefined || R.d.uptoDaf !== undefined)) {
+          delete R.d.upto; delete R.d.uptoDaf; changed[R.key] = R;
+        }
+        if (SidDaf(R.d.tzEndDaf || '') === me && (R.d.tzEnd !== undefined || R.d.tzEndDaf !== undefined)) {
+          delete R.d.tzEnd; delete R.d.tzEndDaf; changed[R.key] = R;
+        }
+      }
+    });
+    if (!Z && endId) {
+      Z = { mas: S.mas, daf: S.daf, src: '0', pg: 1, key: S.mas + '|' + S.daf + '|0|1', d: {},
+            raw: [S.mas, S.daf, '0|1', '{}'] };
+      recs.push(Z);
+    }
+    if (Z) {
+      var had = Z.d.tzPrev !== undefined || Z.d.tzPrevDaf !== undefined;
+      delete Z.d.tzPrev; delete Z.d.tzPrevDaf;
+      if (endId) { Z.d.tzPrev = endId; Z.d.tzPrevDaf = bf; }
+      if (had || endId) changed[Z.key] = Z;
+    }
+    var keys = Object.keys(changed);
+    if (!keys.length) { weRebuild_(recs, st); toast(UI.weSaved || ''); return; }
+    var now = Date.now(), out = [], sent = {};
+    keys.forEach(function (k) { changed[k].d.t = now; sent[k] = JSON.stringify(changed[k].d); });
+    recs.forEach(function (R) {
+      var r = R.raw.slice(0, 4);
+      if (changed[R.key]) r[3] = JSON.stringify(R.d);
+      out.push(r);
+    });
+    fetch(API, { method:'POST', mode:'no-cors', body: JSON.stringify({
+      action:'table', tab:MARK_TAB, key:cfgReadKey_(),
+      cols: JSON.stringify(['מסכת', 'דף', 'עמוד', 'נתונים']),
+      rows: JSON.stringify(out) }) }).catch(function () {});
+    weVerify_(0, sent, st);
+  }).catch(function () { toast(UI.weFail || ''); });
 }
 function weSet(v) {
   toast(UI.weSaving || '');
