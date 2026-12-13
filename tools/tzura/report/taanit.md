@@ -24,46 +24,46 @@
 | taanit_יb | g:HB-טקסט · r:HB-טקסט · t:HB-טקסט | 0 | ? | תקין | 11.12.2026 14:41 |
 | taanit_יאa | g:HB-טקסט · r:HB-טקסט · t:HB-טקסט | 0 | ? | תקין | 13.12.2026 16:07 |
 | taanit_יאb | g:HB-טקסט · r:HB-טקסט · t:HB-טקסט | 0 | ? | תקין | 13.12.2026 16:07 |
-| taanit_יבa | g:HB · r:HB · t:OCR | 1 | ? | לבדיקה | 13.12.2026 16:07 |
-| taanit_יבb | g:HB · r:HB · t:OCR | 0 | ? | תקין | 13.12.2026 16:07 |
-| taanit_יגa | g:OCR · r:OCR · t:OCR | 0 | ? | תקין | 13.12.2026 16:07 |
-| taanit_יגb | g:OCR · r:OCR · t:OCR | 1 | ? | לבדיקה | 13.12.2026 16:07 |
-| taanit_ידa | g:OCR · r:OCR · t:OCR | 27 | ? | לבדיקה | 13.12.2026 16:07 |
-| taanit_ידb | g:OCR · r:OCR · t:OCR | 19 | ? | לבדיקה | 13.12.2026 16:07 |
-| taanit_טוa | g:OCR · r:OCR · t:OCR | 31 | ? | לבדיקה | 13.12.2026 16:07 |
-| taanit_טוb | g:OCR · r:OCR · t:OCR | 35 | ? | לבדיקה | 13.12.2026 16:07 |
-| taanit_טזa | g:HB · r:HB · t:OCR | 1 | ? | לבדיקה | 13.12.2026 16:07 |
-| taanit_טזb | g:HB · r:HB · t:OCR | 0 | ? | תקין | 13.12.2026 16:07 |
-| taanit_יזa | g:OCR · r:OCR · t:OCR | 2 | ? | לבדיקה | 13.12.2026 16:07 |
-| taanit_יזb | g:OCR · r:OCR · t:OCR | 35 | ? | לבדיקה | 13.12.2026 16:07 |
-| taanit_יחa | g:OCR · r:OCR · t:OCR | 1 | ? | לבדיקה | 13.12.2026 16:07 |
-| taanit_יחb | g:OCR · r:OCR · t:OCR | 7 | ? | לבדיקה | 13.12.2026 16:07 |
-| taanit_יטa | g:OCR · r:OCR · t:OCR | 19 | ? | לבדיקה | 13.12.2026 16:07 |
-| taanit_יטb | g:OCR · r:OCR · t:OCR | 0 | ? | תקין | 13.12.2026 16:07 |
-| taanit_כa | g:OCR · r:OCR · t:OCR | 4 | ? | לבדיקה | 13.12.2026 16:07 |
-| taanit_כb | g:OCR · r:OCR · t:OCR | 1 | ? | לבדיקה | 13.12.2026 16:07 |
-| taanit_כאa | g:OCR · r:OCR · t:OCR | 49 | ? | לבדיקה | 13.12.2026 16:07 |
-| taanit_כאb | g:OCR · r:OCR · t:OCR | 4 | ? | לבדיקה | 13.12.2026 16:07 |
-| taanit_כבa | g:OCR · r:OCR · t:OCR | 2 | ? | לבדיקה | 13.12.2026 16:07 |
-| taanit_כבb | g:OCR · r:OCR · t:OCR | 15 | ? | לבדיקה | 13.12.2026 16:07 |
-| taanit_כגa | g:OCR · r:OCR · t:OCR | 38 | ? | לבדיקה | 13.12.2026 16:07 |
-| taanit_כגb | g:OCR · r:OCR · t:OCR | 64 | ? | לבדיקה | 13.12.2026 16:07 |
-| taanit_כדa | g:OCR · r:OCR · t:OCR | 3 | ? | לבדיקה | 13.12.2026 16:07 |
-| taanit_כדb | g:? · r:? · t:? | 1 | ? | קריסה | 13.12.2026 16:07 |
-| taanit_כהa | g:? · r:? · t:? | 1 | ? | קריסה | 13.12.2026 16:07 |
-| taanit_כהb | g:OCR · r:OCR · t:OCR | 104 | ? | לבדיקה | 13.12.2026 16:07 |
-| taanit_כוa | g:OCR · r:OCR · t:OCR | 7 | ? | לבדיקה | 13.12.2026 16:07 |
-| taanit_כוb | g:OCR · r:OCR · t:OCR | 0 | ? | תקין | 13.12.2026 16:07 |
-| taanit_כזa | g:OCR · r:OCR · t:OCR | 1 | ? | לבדיקה | 13.12.2026 16:07 |
-| taanit_כזb | g:OCR · r:OCR · t:OCR | 0 | ? | תקין | 13.12.2026 16:07 |
-| taanit_כחa | g:OCR · r:OCR · t:OCR | 3 | ? | לבדיקה | 13.12.2026 16:07 |
-| taanit_כחb | g:OCR · r:OCR · t:OCR | 16 | ? | לבדיקה | 13.12.2026 16:07 |
-| taanit_כטa | g:OCR · r:OCR · t:OCR | 4 | ? | לבדיקה | 13.12.2026 16:07 |
-| taanit_כטb | g:OCR · r:OCR · t:OCR | 1 | ? | לבדיקה | 13.12.2026 16:07 |
-| taanit_לa | g:OCR · r:OCR · t:OCR | 0 | ? | תקין | 13.12.2026 16:07 |
-| taanit_לb | g:OCR · r:OCR · t:OCR | 0 | ? | תקין | 13.12.2026 16:07 |
+| taanit_יבa | g:HB · r:HB · t:OCR | 1 | ? | לבדיקה | 13.12.2026 20:59 |
+| taanit_יבb | g:HB · r:HB · t:OCR | 0 | ? | תקין | 13.12.2026 20:59 |
+| taanit_יגa | g:OCR · r:OCR · t:OCR | 0 | ? | תקין | 13.12.2026 20:59 |
+| taanit_יגb | g:OCR · r:OCR · t:OCR | 1 | ? | לבדיקה | 13.12.2026 20:59 |
+| taanit_ידa | g:OCR · r:OCR · t:OCR | 27 | ? | לבדיקה | 13.12.2026 20:59 |
+| taanit_ידb | g:OCR · r:OCR · t:OCR | 19 | ? | לבדיקה | 13.12.2026 20:59 |
+| taanit_טוa | g:OCR · r:OCR · t:OCR | 31 | ? | לבדיקה | 13.12.2026 20:59 |
+| taanit_טוb | g:OCR · r:OCR · t:OCR | 35 | ? | לבדיקה | 13.12.2026 20:59 |
+| taanit_טזa | g:HB · r:HB · t:OCR | 1 | ? | לבדיקה | 13.12.2026 20:59 |
+| taanit_טזb | g:HB · r:HB · t:OCR | 0 | ? | תקין | 13.12.2026 20:59 |
+| taanit_יזa | g:OCR · r:OCR · t:OCR | 2 | ? | לבדיקה | 13.12.2026 20:59 |
+| taanit_יזb | g:OCR · r:OCR · t:OCR | 35 | ? | לבדיקה | 13.12.2026 20:59 |
+| taanit_יחa | g:OCR · r:OCR · t:OCR | 1 | ? | לבדיקה | 13.12.2026 20:59 |
+| taanit_יחb | g:OCR · r:OCR · t:OCR | 7 | ? | לבדיקה | 13.12.2026 20:59 |
+| taanit_יטa | g:OCR · r:OCR · t:OCR | 19 | ? | לבדיקה | 13.12.2026 20:59 |
+| taanit_יטb | g:OCR · r:OCR · t:OCR | 0 | ? | תקין | 13.12.2026 20:59 |
+| taanit_כa | g:OCR · r:OCR · t:OCR | 4 | ? | לבדיקה | 13.12.2026 20:59 |
+| taanit_כb | g:OCR · r:OCR · t:OCR | 1 | ? | לבדיקה | 13.12.2026 20:59 |
+| taanit_כאa | g:OCR · r:OCR · t:OCR | 49 | ? | לבדיקה | 13.12.2026 20:59 |
+| taanit_כאb | g:OCR · r:OCR · t:OCR | 4 | ? | לבדיקה | 13.12.2026 20:59 |
+| taanit_כבa | g:OCR · r:OCR · t:OCR | 2 | ? | לבדיקה | 13.12.2026 20:59 |
+| taanit_כבb | g:OCR · r:OCR · t:OCR | 15 | ? | לבדיקה | 13.12.2026 20:59 |
+| taanit_כגa | g:OCR · r:OCR · t:OCR | 38 | ? | לבדיקה | 13.12.2026 20:59 |
+| taanit_כגb | g:OCR · r:OCR · t:OCR | 64 | ? | לבדיקה | 13.12.2026 20:59 |
+| taanit_כדa | g:OCR · r:OCR · t:OCR | 3 | ? | לבדיקה | 13.12.2026 20:59 |
+| taanit_כדb | g:? · r:? · t:? | 1 | ? | קריסה | 13.12.2026 20:59 |
+| taanit_כהa | g:OCR · r:OCR · t:OCR | 0 | ? | תקין | 13.12.2026 20:59 |
+| taanit_כהb | g:OCR · r:OCR · t:OCR | 104 | ? | לבדיקה | 13.12.2026 20:59 |
+| taanit_כוa | g:OCR · r:OCR · t:OCR | 7 | ? | לבדיקה | 13.12.2026 20:59 |
+| taanit_כוb | g:OCR · r:OCR · t:OCR | 0 | ? | תקין | 13.12.2026 20:59 |
+| taanit_כזa | g:OCR · r:OCR · t:OCR | 1 | ? | לבדיקה | 13.12.2026 20:59 |
+| taanit_כזb | g:OCR · r:OCR · t:OCR | 0 | ? | תקין | 13.12.2026 20:59 |
+| taanit_כחa | g:OCR · r:OCR · t:OCR | 3 | ? | לבדיקה | 13.12.2026 20:59 |
+| taanit_כחb | g:OCR · r:OCR · t:OCR | 16 | ? | לבדיקה | 13.12.2026 20:59 |
+| taanit_כטa | g:OCR · r:OCR · t:OCR | 4 | ? | לבדיקה | 13.12.2026 20:59 |
+| taanit_כטb | g:OCR · r:OCR · t:OCR | 1 | ? | לבדיקה | 13.12.2026 20:59 |
+| taanit_לa | g:OCR · r:OCR · t:OCR | 0 | ? | תקין | 13.12.2026 20:59 |
+| taanit_לb | g:OCR · r:OCR · t:OCR | 0 | ? | תקין | 13.12.2026 20:59 |
 
-**27 מתוך 58 עמודים תקינים.**
+**28 מתוך 58 עמודים תקינים.**
 
 ## פירוט העמודים לבדיקה
 
@@ -487,9 +487,6 @@
 
 ### taanit_כדb
 * min() iterable argument is empty
-
-### taanit_כהa
-* נמצאו רק 3 רווחים אנכיים
 
 ### taanit_כהb
 * נשארו 22 מילים בסוף העמוד: הכי גרסינן שמואל הקטן גזר תעניתא וירדו גשמים קודם הנץ
