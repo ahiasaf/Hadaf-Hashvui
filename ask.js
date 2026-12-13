@@ -283,7 +283,7 @@ var ASK = (function () {
        על כולן, ושדה שאין לו תשובה נכונה הוא שדה שמעכב. */
     if (klassOn()) {
       var opts = function (list, cur) {
-        return '<option value="">—</option>' + list.map(function (g) {
+        return '<option value="">-</option>' + list.map(function (g) {
           return '<option' + (g === cur ? ' selected' : '') + '>' + esc(g) + '</option>';
         }).join('');
       };

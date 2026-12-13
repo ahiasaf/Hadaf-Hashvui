@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <!-- מחשב עם "מצב כהה אוטומטי" צבע את העמוד בדהוי. הצבעים כאן קבועים. -->
 <meta name="color-scheme" content="only light">
-<title>לימוד אינטראקטיבי — הדף השבועי</title>
+<title>לימוד אינטראקטיבי - הדף השבועי</title>
 <script>
 /* המבנה החדש לרוחב — בניסיון, רק במכשיר שפתח פעם אחת את
    `learn?land=1` (וכיבה ב-`land=0`). ראו "טלפון לרוחב, מבנה חדש". */
@@ -2948,7 +2948,7 @@ function ownBar_() {
     btn = '<button onclick="ownAsk_(0)">' + esc(OWN_ASK.a) + '</button>' +
           '<button onclick="ownAsk_(1)">' + esc(OWN_ASK.b) + '</button>';
   } else if (OWN_NEWER) {
-    cls = 'bad'; txt = 'יש גרסה חדשה של האתר. מה שכתבת שמור במחשב — רענן את הדף, ואז שמור.';
+    cls = 'bad'; txt = 'יש גרסה חדשה של האתר. מה שכתבת שמור במחשב - רענן את הדף, ואז שמור.';
     btn = '<button onclick="ownReload_()">רענון</button>';
   } else if (OWN_FAIL) {
     cls = 'bad'; txt = '⚠ ' + OWN_FAIL;
@@ -3436,7 +3436,7 @@ function ownExportText_() {
     }
     if (!parts.length) return;
     var pg = expPg_(st);
-    if (many && pg !== lastPg) blocks.push('— עמוד ' + (pg === 2 ? 'ב׳' : 'א׳') + ' —');
+    if (many && pg !== lastPg) blocks.push('- עמוד ' + (pg === 2 ? 'ב׳' : 'א׳') + ' -');
     lastPg = pg;
     blocks.push(st.n + '. ' + parts.join('\n\n'));
   });
@@ -3468,7 +3468,7 @@ function paintOwnExport_() {
     }).join('');
   };
   var none = EXP.what === 'chav' ? 'אין כאן טקסט חברותא לייצא.'
-    : 'עדיין אין מה לייצא — לא נכתב פירוש לקטעים שנבחרו.';
+    : 'עדיין אין מה לייצא - לא נכתב פירוש לקטעים שנבחרו.';
   el.innerHTML = '<div class="own-pick-card own-export-card">' +
     '<div class="own-pick-h"><span>ייצוא טקסט</span>' +
     '<button id="own-export-x" aria-label="סגירה">✕</button></div>' +
@@ -3510,7 +3510,7 @@ function paintOwnExport_() {
       }
     } catch (e) {}
     if (!ok) { try { ta.select(); ok = document.execCommand('copy'); } catch (e2) {} }
-    btn.textContent = ok ? 'הועתק ✓' : 'לא הצלחתי — יש להעתיק ידנית מהתיבה';
+    btn.textContent = ok ? 'הועתק ✓' : 'לא הצלחתי - יש להעתיק ידנית מהתיבה';
   };
 }
 /* שקף חדש שלא היה קיים בתיקייה כלל — ייעודי לחלק הזה בלבד.
@@ -3528,7 +3528,7 @@ function ownPieceSlideUpload(i, file) {
   if (!DECK || !file) return;
   var n = OWN_EDIT_N, pid = OWN_EDIT[i]._id;
   if (!cfgReadKey_()) {
-    ownMsg('bad', 'צריך סיסמת סקריפט במכשיר כדי להעלות שקף — ניהול ← מערכת.');
+    ownMsg('bad', 'צריך סיסמת סקריפט במכשיר כדי להעלות שקף - ניהול ← מערכת.');
     paintOwnEdit_(n); return;
   }
   /* WebP ‏75, עד 1800 רוחב (ImgShrink ב-deck.js); לא הצליח — המקור. */
@@ -3554,7 +3554,7 @@ function ownPieceSlidePut_(n, pid, ext, b64) {
         OWN_EDIT.forEach(function (p) { if (p._id === pid) p.slide = fname; });
         ownMsg('ok', 'השקף עלה. הוא ישויך לחלק בלחיצה על שמירה.');
       } else {
-        ownMsg('bad', 'העלאת השקף נכשלה — אפשר לנסות שוב.');
+        ownMsg('bad', 'העלאת השקף נכשלה - אפשר לנסות שוב.');
       }
       if (OWN_EDIT_N === n) paintOwnEdit_(n);
     });
@@ -3790,7 +3790,7 @@ function paintOwnEdit_(n) {
       'document.execCommand(\'styleWithCSS\',false,false);document.execCommand(\'bold\')" ' +
       'title="הדגשה (בולד)">B</button>' +
       '<button type="button" class="icon own-psuk-btn" onmousedown="event.preventDefault();ownPsuk_()" ' +
-      'title="גופן של פסוק — סמנו את הפסוק ולחצו">פסוק</button>' +
+      'title="גופן של פסוק - סמנו את הפסוק ולחצו">פסוק</button>' +
       '<button type="button" class="icon" onmousedown="event.preventDefault();document.execCommand(\'undo\')" ' +
       'title="ביטול">↶</button>' +
       '<button type="button" class="icon" onmousedown="event.preventDefault();document.execCommand(\'redo\')" ' +
@@ -3807,7 +3807,7 @@ function paintOwnEdit_(n) {
        משלה. כפתור ההקלטה במקומו (ימין), השמירה נדחפת לצד השני
        (שמאל) על ידי מרווח אוטומטי, ראו CSS. */
     var saveBtn = i === OWN_EDIT.length - 1 ?
-      '<button class="own-save" id="own-save">' + (segPub ? 'שמירת כל הדף' : 'שמירת טיוטה — כל הדף') + '</button>' : '';
+      '<button class="own-save" id="own-save">' + (segPub ? 'שמירת כל הדף' : 'שמירת טיוטה - כל הדף') + '</button>' : '';
 
     return '<div class="own-piece">' +
       '<div class="own-piece-h">' +
@@ -3831,7 +3831,7 @@ function paintOwnEdit_(n) {
     weHtml(FLAT[IDX]) +
     tzdOwnBtns_(n) +
     '<div class="own-pub' + (pubOn ? ' on' : '') + '"><span>' +
-    (pubOn ? 'מפורסם — כל התלמידים רואים את הדף הזה' : 'טיוטה — רק אתה רואה') +
+    (pubOn ? 'מפורסם - כל התלמידים רואים את הדף הזה' : 'טיוטה - רק אתה רואה') +
     '</span><button id="own-pub-btn">' + (pubOn ? 'החזרה לטיוטה' : 'פרסום לכל הדף') + '</button></div>';
 
   box.innerHTML = html;
@@ -3883,15 +3883,15 @@ function mergeWhy_(n) {
   /* קובץ חברותא אחד לכל דף: ביאור אחד אינו יכול לחצות שני קבצים. */
   if (SidDaf(aLast.rec.daf) !== SidDaf(b.rec.daf) ||
       (A[0].st.cont && A[0].rec.pg === 1))
-    return 'שני הקטעים שייכים לשני דפים שונים, וכל אחד מבוסס על חברותא אחרת — אי אפשר לאחד אותם.';
+    return 'שני הקטעים שייכים לשני דפים שונים, וכל אחד מבוסס על חברותא אחרת - אי אפשר לאחד אותם.';
   if (aLast.rec !== b.rec && b.si !== 0)
-    return 'הקטעים אינם צמודים זה לזה בסימון — צריך לאחד אותם בסטודיו.';
+    return 'הקטעים אינם צמודים זה לזה בסימון - צריך לאחד אותם בסטודיו.';
   /* קטע שהחברותא שלו בעמוד הבא (`cn`, הסטודיו): רק המשך שלו עם הקטע
      שאחריו באותו עמוד, או קטע ממתין עם הראשון בעמוד הבא. */
   if (A[0].st.cn) {
     var rv = aLast.st.cont && aLast.st.cj && aLast.st.c && aLast.st.c.from == null;
     if (!(rv && aLast.rec === b.rec) && !(A.length === 1 && b.si === 0 && aLast.rec !== b.rec))
-      return 'הביאור של הקטע הזה מגיע מהעמוד הבא — את האיחוד הזה עושים בסטודיו.';
+      return 'הביאור של הקטע הזה מגיע מהעמוד הבא - את האיחוד הזה עושים בסטודיו.';
   }
   return '';
 }
@@ -3910,7 +3910,7 @@ function mergeNext_() {
   if (!SIDE_ADM || !st) return;
   var n = st.n, why = mergeWhy_(n);
   if (why) { toast(why); return; }
-  if (OWN_EDIT && ownEditDirty_()) { toast('יש בקטע הזה פירוש שעוד לא נשמר — שמרו קודם, ואז אחדו.'); return; }
+  if (OWN_EDIT && ownEditDirty_()) { toast('יש בקטע הזה פירוש שעוד לא נשמר - שמרו קודם, ואז אחדו.'); return; }
   if (!API || !writeKey_()) { toast(NOKEY_MSG); return; }
   var msg = 'לאחד את קטע ' + n + ' עם קטע ' + (n + 1) + '?\n\n' +
     'קו ההפרדה ביניהם יוסר בגמרא ובחברותא. הפירוש לנוער, ההקלטות והשאלות של שניהם יוצגו יחד, ברצף.';
@@ -3920,7 +3920,7 @@ function mergeNext_() {
     var bs = B && B.id ? anchPos_(ANCH[B.id]) : 0;
     var cs = C && C.id ? anchPos_(ANCH[C.id]) : 0;
     if (bs && C && cs) msg += '\n\nשימו לב: שקף ' + bs + ' מתחיל בקטע ' + (n + 1) +
-      ', ולקטע ' + (n + 2) + ' יש שקף משלו — שקף ' + bs + ' לא יוצג יותר ברצף.';
+      ', ולקטע ' + (n + 2) + ' יש שקף משלו - שקף ' + bs + ' לא יוצג יותר ברצף.';
     else if (bs) msg += '\n\nשקף ' + bs + ' יעבור להתחיל בקטע הבא.';
   }
   if (!SureLater(mergeNext_, this, arguments, null, msg)) return;
@@ -3991,7 +3991,7 @@ function mergeNext_() {
     Object.keys(changed).forEach(function (k) { sent[k] = JSON.stringify(changed[k].d); });
     mergeVerify_(0, sent, root.id, n);
   }).catch(function () {
-    toast('לא הצלחתי לקרוא את הגיליון — לא אוחד דבר.');
+    toast('לא הצלחתי לקרוא את הגיליון - לא אוחד דבר.');
   });
 }
 /* ============================================================
@@ -4376,7 +4376,7 @@ function ownRows_() {
 function writeKey_(auto) {
   var k = cfgReadKey_();
   if (k || auto) return k;
-  k = String(window.prompt('סיסמת הסקריפט — פעם אחת במכשיר הזה.\n' +
+  k = String(window.prompt('סיסמת הסקריפט - פעם אחת במכשיר הזה.\n' +
       'בלעדיה אי אפשר לשמור בגיליון.') || '').trim();
   if (k) {
     try {
@@ -4387,7 +4387,7 @@ function writeKey_(auto) {
   }
   return k;
 }
-var NOKEY_MSG = 'לא נשמר — חסרה סיסמת הסקריפט במכשיר (ניהול ← מערכת). מה שכתבת שמור במכשיר.';
+var NOKEY_MSG = 'לא נשמר - חסרה סיסמת הסקריפט במכשיר (ניהול ← מערכת). מה שכתבת שמור במכשיר.';
 function ownPost_() {
   fetch(API, { method:'POST', mode:'no-cors', body:JSON.stringify({
     action:'table', tab:OWN_TAB, key:cfgReadKey_(),
@@ -4538,7 +4538,7 @@ function ownSaveGo_(n, auto, pieces, dec) {
     if (clip && !p.audio) toUpload.push({ p:p, clip:clip });
   });
   if (toUpload.length && !cfgReadKey_()) {
-    ownMsg('bad', 'צריך סיסמת סקריפט במכשיר כדי להעלות הקלטה — ניהול ← מערכת.'); return;
+    ownMsg('bad', 'צריך סיסמת סקריפט במכשיר כדי להעלות הקלטה - ניהול ← מערכת.'); return;
   }
   OWN_SAVING = true;
   ownMsg('', toUpload.length ? 'מעלה הקלטות…' : 'נשלח · מאמת מול הגיליון…');
@@ -4611,19 +4611,19 @@ function ownSaveGo_(n, auto, pieces, dec) {
         return;
       }
       if (ok === null) {
-        if (auto) { ownMsg('bad', 'לקטע הזה נשמרה ממכשיר אחר גרסה חדשה יותר — לא נשמר אוטומטית. לחצו "שמירה" כדי להחליט.'); return; }
+        if (auto) { ownMsg('bad', 'לקטע הזה נשמרה ממכשיר אחר גרסה חדשה יותר - לא נשמר אוטומטית. לחצו "שמירה" כדי להחליט.'); return; }
         ownMsg('', 'לא נשמר. נטענת הגרסה מהגיליון.');
         paintChavArea();
         return;
       }
-      ownMsg('bad', 'לא הצלחתי לקרוא את הגיליון לפני השמירה — לא נשמר, כדי לא לדרוס. מה שכתבת שמור במכשיר.');
+      ownMsg('bad', 'לא הצלחתי לקרוא את הגיליון לפני השמירה - לא נשמר, כדי לא לדרוס. מה שכתבת שמור במכשיר.');
     });
   });
 }
 function ownVerify(tries, n, wantPieces, failed, others) {
   others = others || [];
   var failWarn = (failed && failed.length)
-    ? ' <b>שימו לב:</b> ההקלטה של "' + failed.join('", "') + '" לא עלתה — הטקסט נשמר, אפשר לנסות להקליט ולשמור שוב.'
+    ? ' <b>שימו לב:</b> ההקלטה של "' + failed.join('", "') + '" לא עלתה - הטקסט נשמר, אפשר לנסות להקליט ולשמור שוב.'
     : '';
   setTimeout(function () {
     sheetCsv(OWN_TAB).then(function (rows) {
@@ -4650,7 +4650,7 @@ function ownVerify(tries, n, wantPieces, failed, others) {
                          : pubN ? 'נשמר ואומת. ' : 'נשמר כטיוטה ואומת. ') +
           (pubN
           ? 'הדף כבר מפורסם, אז זה כבר גלוי לתלמידים.'
-          : 'עדיין רק אתה רואה — עד שתפרסם את כל הדף.') +
+          : 'עדיין רק אתה רואה - עד שתפרסם את כל הדף.') +
           (left ? ' <b>' + left + '</b>' : ' כל הדף בגיליון.') + failWarn);
         return;
       }
@@ -4659,7 +4659,7 @@ function ownVerify(tries, n, wantPieces, failed, others) {
       ownMsg('bad', '<b>לא אומת.</b> ' + (!m
         ? 'הגיליון לא נענה, או שלשונית "' + OWN_TAB + '" לא נוצרה.'
         : 'מה שחזר מהגיליון אינו מה שנשלח.') +
-        ' הטקסט שמור במכשיר הזה — אפשר לנסות שוב.');
+        ' הטקסט שמור במכשיר הזה - אפשר לנסות שוב.');
     }).catch(function () {
       if (tries < 4) ownVerify(tries + 1, n, wantPieces, failed, others);
       else { OWN_SAVING = false; ownMsg('bad', 'לא הצלחתי לקרוא מהגיליון. מה שכתבת שמור במכשיר.'); }
@@ -4676,7 +4676,7 @@ function ownPublishSet(on) {
     if (on) cur.__pub = '1'; else delete cur.__pub;
   }).then(function (ok) {
     if (ok) ownPublishVerify(0, on);
-    else ownMsg('bad', 'לא הצלחתי לקרוא את הגיליון — לא שיניתי כלום. נסו שוב.');
+    else ownMsg('bad', 'לא הצלחתי לקרוא את הגיליון - לא שיניתי כלום. נסו שוב.');
   });
 }
 function ownPublishVerify(tries, on) {
@@ -5523,7 +5523,7 @@ function ownAudioGo(i) {
       var was = VOX_FOR;
       VOX_RECORDER = null; VOX_FOR = null;
       if (!blob.size) {
-        VOX_MSG = 'ההקלטה יצאה ריקה — נסו שוב.';
+        VOX_MSG = 'ההקלטה יצאה ריקה - נסו שוב.';
         if (OWN_EDIT_N === was.n) paintOwnEdit_(was.n);
         return;
       }
@@ -5548,7 +5548,7 @@ function ownAudioGo(i) {
     VOX_RECORDER.start();
     paintOwnEdit_(n);
   }).catch(function () {
-    VOX_MSG = 'אי אפשר לגשת למיקרופון — בדקו הרשאה בדפדפן.';
+    VOX_MSG = 'אי אפשר לגשת למיקרופון - בדקו הרשאה בדפדפן.';
     if (OWN_EDIT_N === n) paintOwnEdit_(n);
   });
 }
@@ -5632,7 +5632,7 @@ function sideVerify(tries, gen) {
       sideMsg('bad', '<b>לא אומת.</b> ' + (!m
         ? 'הגיליון לא נענה, או שלשונית "מצגת" לא נוצרה.'
         : 'מה שחזר מהגיליון אינו מה שנשלח.') +
-        ' השיוך קיים במסך הזה בלבד — ננסה שוב לבד בעוד דקה.');
+        ' השיוך קיים במסך הזה בלבד - ננסה שוב לבד בעוד דקה.');
       sideRetry_();
     }).catch(function () {
       if (gen !== SIDE_GEN) return;
@@ -6133,7 +6133,7 @@ function showTimes() {
   }
   el.textContent = TLOG.map(function (r) { return r[0] + ': ' + r[1] + 'ms'; })
     .concat('סה״כ: ' + (Date.now() - T0) + 'ms',
-            'שאילתה: ' + (MARKS_FILTERED === null ? '—'
+            'שאילתה: ' + (MARKS_FILTERED === null ? '-'
               : MARKS_FILTERED ? 'שני דפים ✓' : 'נפלה לשליפה מלאה ✗')).join('\n');
 }
 var MARKS_FILTERED = null;
@@ -8431,7 +8431,7 @@ function recLabel(a, v) {
   if (a === 'deck')   return 'איור';
   if (a === 'whole')  return 'כל הדף';
   if (a === 'zoom')   return v > 0 ? 'הגדלת הביאור' : 'הקטנת הביאור';
-  if (a === 'invite') return 'ההזמנה — עכשיו אתם';
+  if (a === 'invite') return 'ההזמנה - עכשיו אתם';
   return a;
 }
 function recSecs(ms) { return (Math.round(ms / 100) / 10).toFixed(1); }
@@ -8463,7 +8463,7 @@ function recPaint() {
             '<button onclick="recStart()">● הקלטה מחדש</button>' +
             '<button onclick="recWipe()">מחיקה</button>';
     } else {
-      b = 'לחצו <b>התחלה</b>, ואז עשו את ההדגמה ביד — לדפדף, לפתוח ' +
+      b = 'לחצו <b>התחלה</b>, ואז עשו את ההדגמה ביד - לדפדף, לפתוח ' +
           'חברותא, לפתוח מצגת, לחכות. כל לחיצה נשמרת עם הזמן שעבר ' +
           'מקודמתה, וזה יהיה הקצב של ההדגמה.';
       act = '<button class="pri" onclick="recStart()">● התחלה</button>';
@@ -9462,7 +9462,7 @@ function boot2_() {
   /* ב. / ב: — היחידה, ולא רק הדף. הקטע האחרון של ב. גולש לראש
      ע״ב, ובלי הסימן "דף ב ע״ב" נראה כאילו כבר עברנו ל-ב:. */
   headPaint();
-  document.title = 'דף ' + S.daf + ' — לימוד אינטראקטיבי';
+  document.title = 'דף ' + S.daf + ' - לימוד אינטראקטיבי';
 
   /* מי שמשייך יודע לכתוב פירוש גם בדף שעוד אין לו מצגת — "הפירוש
      שלי" יושב במגירת החברותא ולא במגירת המצגת, ולכן הדגל נקבע
@@ -9484,7 +9484,7 @@ function boot2_() {
       if (OpenIs(S.mas, S.daf, S.am)) { boot(); return; }
       if (SIDE_ADM || quiet()) {
         boot();
-        if (SIDE_ADM) toast('הדף נעול לתלמידים — פותחים אותו בניהול ← פתיחת דפים');
+        if (SIDE_ADM) toast('הדף נעול לתלמידים - פותחים אותו בניהול ← פתיחת דפים');
         return;
       }
       lockShow();

@@ -541,7 +541,7 @@ function rabbis() {
       c.st.forEach(function (s) {
         if (s.m == null) { h += '<div class="row no"><span class="t"><b>' + esc(s.n) + '</b><small>' + esc(UI.hqRNo) + '</small></span></div>'; return; }
         var mk = '';
-        for (var i = 0; i < s.m.length; i++) { var x = s.m.charAt(i); mk += x === '1' ? '<i>✓</i>' : x === '0' ? '<u>✗</u>' : '–'; }
+        for (var i = 0; i < s.m.length; i++) { var x = s.m.charAt(i); mk += x === '1' ? '<i>✓</i>' : x === '0' ? '<u>✗</u>' : '-'; }
         h += '<div class="row ch"><span class="t"><b>✓ ' + esc(s.n) + '</b><small><span class="mk">' + mk + '</span>' +
           (s.t ? ' · ' + esc(s.t) : '') + '</small></span><span class="sc">' + (Math.round(s.s * R.nq * HQ_PTS / (c.nq || R.nq)) + (c.b || 0)) + '/' + (R.nq * HQ_PTS + (c.b || 0)) + '</span></div>';
       });

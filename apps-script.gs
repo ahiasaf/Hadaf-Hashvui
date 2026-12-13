@@ -658,7 +658,7 @@ function doPostMain_(e) {
     if ((d.tab === NET_TAB_ || String(d.tab || '').indexOf(NET_BAK_) === 0) &&
         ['row', 'table', 'clear', 'delrow'].indexOf(d.action) >= 0) {
       return json_({ status: 'denied',
-        message: 'הלשונית ' + d.tab + ' נכתבת רק דרך הייבוא שבניהול — עם גיבוי ואימות' });
+        message: 'הלשונית ' + d.tab + ' נכתבת רק דרך הייבוא שבניהול - עם גיבוי ואימות' });
     }
     /* ---- נוכחות בשיעור — מאיש צוות שהרכז אישר ----
        בלי סיסמת הרכז: שורה אחת ללשונית העמדה, רק כשהמכשיר מאושר
@@ -735,7 +735,7 @@ function doPostMain_(e) {
         if (d.action !== 'row' || d.ss || !PUB_ROW[d.tab]) {
           return json_({ status: 'denied',
             message: READ_KEY ? 'כתיבה ללשונית ' + d.tab + ' דורשת את סיסמת הסקריפט'
-                              : 'לא נקבעה סיסמה בסקריפט (READ_KEY) — הכתיבה חסומה' });
+                              : 'לא נקבעה סיסמה בסקריפט (READ_KEY) - הכתיבה חסומה' });
         }
         var pc = parse_(d.cols) || [], okc = PUB_ROW[d.tab], keep = [], zByDad = false;
         if (d.tab === 'זוגות') pc.forEach(function (z) { if (z && z[0] === 'דיווח' && z[1] === 'ההורה') zByDad = true; });
@@ -860,7 +860,7 @@ function doPostMain_(e) {
     if (d.action === 'row')   return appendCols_(d.tab, parse_(d.cols), d.ss);
     if (d.action === 'table' && YSH_TABS_.hasOwnProperty(d.tab)) {
       return json_({ status: 'denied',
-        message: 'הלשונית ' + d.tab + ' נכתבת רק בגיליון — לא נדרסת מהאפליקציה' });
+        message: 'הלשונית ' + d.tab + ' נכתבת רק בגיליון - לא נדרסת מהאפליקציה' });
     }
     if (d.action === 'table') {
       var wRows = parse_(d.rows);
@@ -912,7 +912,7 @@ function doPostMain_(e) {
       if (!READ_KEY || String(d.key || '') !== READ_KEY) {
         return json_({ status: 'denied',
           message: READ_KEY ? 'סיסמה שגויה'
-                            : 'לא נקבעה סיסמה בסקריפט (READ_KEY) — מחיקה חסומה' });
+                            : 'לא נקבעה סיסמה בסקריפט (READ_KEY) - מחיקה חסומה' });
       }
       if (d.action === 'clear') {
         var clr = clearTab_(d.tab, d.ss);
@@ -1338,7 +1338,7 @@ function doGetMain_(e) {
     }
     var h2Lock = LockService.getScriptLock();
     if (!h2Lock.tryLock(15000)) {
-      return reply_(e, { status: 'error', help: 2, message: 'עומס — נסו שוב' });
+      return reply_(e, { status: 'error', help: 2, message: 'עומס - נסו שוב' });
     }
     try {
       var h2Sh = sheet_('תקועים');
@@ -1652,7 +1652,7 @@ function doGetMain_(e) {
       var rAt = rr.ix['תאריך'] === undefined ? null : rr.v[rr.ix['תאריך']];
       var rAge = rAt instanceof Date ? (Date.now() - rAt.getTime()) : 1e9;
       if ((g('תוצאה') === 'ממתין' || g('תוצאה') === 'בשליחה') && rAge < 30 * 60000) {
-        return reply_(e, { status:'error', message:'ההודעה עדיין בשליחה — אפשר לנסות שוב בעוד כמה דקות' });
+        return reply_(e, { status:'error', message:'ההודעה עדיין בשליחה - אפשר לנסות שוב בעוד כמה דקות' });
       }
       /* אותו מזהה הודעה — כך push-send.js יודע מי כבר קיבל אותה,
          ושולח רק למי שלא. */
@@ -2495,7 +2495,7 @@ function doGetMain_(e) {
     if (!READ_KEY || String(e.parameter.key || '') !== READ_KEY) {
       return reply_(e, { status: 'denied',
         message: READ_KEY ? 'סיסמה שגויה'
-                          : 'לא נקבעה סיסמה בסקריפט (READ_KEY) — מחיקה חסומה' });
+                          : 'לא נקבעה סיסמה בסקריפט (READ_KEY) - מחיקה חסומה' });
     }
     var dres;
     try {
@@ -2549,7 +2549,7 @@ function doGetMain_(e) {
     if (!READ_KEY || String(e.parameter.key || '') !== READ_KEY) {
       return reply_(e, { status: 'denied',
         message: READ_KEY ? 'סיסמה שגויה'
-                          : 'לא נקבעה סיסמה בסקריפט (READ_KEY) — מחיקה חסומה' });
+                          : 'לא נקבעה סיסמה בסקריפט (READ_KEY) - מחיקה חסומה' });
     }
     var ddres;
     try {
@@ -2790,8 +2790,8 @@ function regBad_(d) {
   Object.keys(d).forEach(function (f) {
     if (/^[a-z]+-[a-z]+$/.test(f) && (parseFloat(d[f]) || 0) > REG_QTY_MAX_) bad = f;
   });
-  if (who.length < 2) return 'הרשמה בלי שם — לא נקלטה';
-  if (bad) return 'כמות מעל ' + REG_QTY_MAX_ + ' (' + bad + ') — לא נקלטה';
+  if (who.length < 2) return 'הרשמה בלי שם - לא נקלטה';
+  if (bad) return 'כמות מעל ' + REG_QTY_MAX_ + ' (' + bad + ') - לא נקלטה';
   return '';
 }
 function appendCols_(tab, cols, ssId) {
@@ -3574,11 +3574,11 @@ function accGate_(inst, dev, hadCode) {
   var a = dev ? accAsk_(inst, dev, hadCode) : { status: 'none' };
   if (a.status === 'ok') return null;
   if (a.status === 'locked') return { status: 'locked',
-    message: 'הגישה ללוח של הישיבה נעולה. לפרטים — פנו לרכז התוכנית.' };
+    message: 'הגישה ללוח של הישיבה נעולה. לפרטים - פנו לרכז התוכנית.' };
   if (a.status === 'wait') return { status: 'wait', phone: a.phone,
-    message: 'הבקשה שלך אצל רכז התוכנית. ברגע שיאשר — הלוח ייפתח כאן.' };
+    message: 'הבקשה שלך אצל רכז התוכנית. ברגע שיאשר - הלוח ייפתח כאן.' };
   return { status: 'unknown',
-    message: 'כדי לראות את הלוח — הירשמו כאיש צוות באפליקציה. רכז התוכנית יאשר.' };
+    message: 'כדי לראות את הלוח - הירשמו כאיש צוות באפליקציה. רכז התוכנית יאשר.' };
 }
 
 /* ============================================================
@@ -3734,7 +3734,7 @@ function limMe_(inst, dev, g, c) {
   c = String(c || '').replace(/\s+/g, ' ').trim().slice(0, 8);
   if (!amdaNorm_(g) || !clsK_(c)) return { status: 'error', message: 'חסרות שכבה וכיתה' };
   var lock = LockService.getScriptLock();
-  if (!lock.tryLock(15000)) return { status: 'busy', message: 'עומס — נסו שוב' };
+  if (!lock.tryLock(15000)) return { status: 'busy', message: 'עומס - נסו שוב' };
   try {
     var sh = sheet_(LIM_TAB_);
     if (!sh.getLastRow()) headRow_(sh, LIM_COLS_);
@@ -3826,7 +3826,7 @@ function limSet_(P) {
   var c = String(P.c == null ? me.c : P.c).replace(/\s+/g, ' ').trim().slice(0, 8);
   if (!amdaNorm_(g) || !clsK_(c)) return { status: 'error', message: 'חסרות שכבה וכיתה' };
   var lock = LockService.getScriptLock();
-  if (!lock.tryLock(15000)) return { status: 'busy', message: 'עומס — נסו שוב' };
+  if (!lock.tryLock(15000)) return { status: 'busy', message: 'עומס - נסו שוב' };
   try {
     var sh = sheet_(LIM_TAB_);
     if (!sh.getLastRow()) headRow_(sh, LIM_COLS_);
@@ -4941,7 +4941,7 @@ function amdaNeedRoute_(e) {
       return reply_(e, { status: 'error', message: 'ערך לא תקין' });
     }
     var lock = LockService.getScriptLock();
-    if (!lock.tryLock(10000)) return reply_(e, { status: 'busy', message: 'השרת עסוק — נסו שוב' });
+    if (!lock.tryLock(10000)) return reply_(e, { status: 'busy', message: 'השרת עסוק - נסו שוב' });
     try {
       var sh = sheet_(AMDA_NEED_TAB_), head = headers_(sh);
       var ic = idx_(sh, head, 'קוד ישיבה'), iv = idx_(sh, head, 'ימים'), iu = idx_(sh, head, 'עודכן');
@@ -5840,7 +5840,7 @@ function netUni_(inst, go) {
       var nrow = cur[nr[0]];
       if (!cOk_(at(sd, srow, 'כיתה'), at(hd, nrow, 'כיתה'))) {
         manual.push([k, at(sd, srow, 'שכבה'), at(sd, srow, 'כיתה') + ' / ' + at(hd, nrow, 'כיתה'),
-                     at(sd, srow, 'שם'), 1, 1, 'כיתה סותרת — לא אוחד']);
+                     at(sd, srow, 'שם'), 1, 1, 'כיתה סותרת - לא אוחד']);
         continue;
       }
       drop[sq[0]] = 1; n.dup++;
@@ -5851,7 +5851,7 @@ function netUni_(inst, go) {
     }
     if (sq.length === 1 && !nr.length) { drop[sq[0]] = 1; moves.push(sq[0]); n.move++; continue; }
     manual.push([k, at(sd, srow, 'שכבה'), at(sd, srow, 'כיתה'), at(sd, srow, 'שם'), nr.length, sq.length,
-                 'שמות זהים באותה שכבה — לא אוחד']);
+                 'שמות זהים באותה שכבה - לא אוחד']);
   }
   /* שמות זהים בתוך "תלמידי הרשת" עצמה (אחים, או שני תלמידים באותו שם) —
      נשארים שתי רשומות; רק לתיעוד. */
@@ -5860,7 +5860,7 @@ function netUni_(inst, go) {
     n.twins++;
     var tr = cur[NK[k][0]];
     manual.push([k, at(hd, tr, 'שכבה'), at(hd, tr, 'כיתה'), at(hd, tr, 'משפחה') + ' ' + at(hd, tr, 'פרטי'),
-                 NK[k].length, 0, 'שמות זהים באותה שכבה — לא אוחד']);
+                 NK[k].length, 0, 'שמות זהים באותה שכבה - לא אוחד']);
   }
   n.man = manual.length;
   var needId = 0;
@@ -5884,7 +5884,7 @@ function netUni_(inst, go) {
     SpreadsheetApp.flush();
     if (netSigN_(netRows_(cp)) !== netSigN_(scur)) {
       try { ss.deleteSheet(cp); } catch (eD) {}
-      return { status: 'error', message: 'הגיבוי של תלמידי בית הספר לא הושלם — לא נעשה שינוי' };
+      return { status: 'error', message: 'הגיבוי של תלמידי בית הספר לא הושלם - לא נעשה שינוי' };
     }
   }
   /* ---- 2. "תלמידי הרשת": מזהים, פרטי חסר, ומי שעובר ---- */
@@ -5920,14 +5920,14 @@ function netUni_(inst, go) {
   }
   var after = netRows_(sh);
   if (netUniOther_(after, inst, wOld) !== netUniOther_(cur, inst, wOld)) {
-    return { status: 'error', step: 'other', message: 'שורות של ישיבה אחרת השתנו — עצרתי לפני תלמידי בית הספר' };
+    return { status: 'error', step: 'other', message: 'שורות של ישיבה אחרת השתנו - עצרתי לפני תלמידי בית הספר' };
   }
   /* ---- 3. "בית הספר": בלי מה שאוחד או עבר ---- */
   if (schChange) {
     var keep = scur.filter(function (x, i) { return !drop[i]; });
     netWrite_(ssh, keep, scur.length, netW_(scur));
     if (netSigN_(netRows_(ssh)) !== netSigN_(keep)) {
-      return { status: 'error', step: 'sch', message: 'תלמידי בית הספר לא נשמרה כמצופה — הגיבוי: ' + sbak, sbak: sbak };
+      return { status: 'error', step: 'sch', message: 'תלמידי בית הספר לא נשמרה כמצופה - הגיבוי: ' + sbak, sbak: sbak };
     }
     res.sbak = sbak;
   }
@@ -6103,7 +6103,7 @@ function netHeal_() {
     res = j.done || { status: 'ok' };
     netBumpVer_();
   } else if (now === j.base) {
-    res = { status: 'error', none: 1, message: 'הריצה נקטעה לפני שנכתב דבר — המאגר כפי שהיה' };
+    res = { status: 'error', none: 1, message: 'הריצה נקטעה לפני שנכתב דבר - המאגר כפי שהיה' };
   } else {
     var b = j.bak ? sh.getParent().getSheetByName(j.bak) : null, src = b ? netRows_(b) : null;
     var ok = false;
@@ -6117,7 +6117,7 @@ function netHeal_() {
     }
     netBumpVer_();
     res = { status: 'rolledback', none: 1, backup: j.bak,
-            message: 'הכתיבה לא הושלמה, והמאגר הוחזר לגיבוי ונבדק — לא נשמר דבר' };
+            message: 'הכתיבה לא הושלמה, והמאגר הוחזר לגיבוי ונבדק - לא נשמר דבר' };
   }
   var rec = netRec_(j.run) || {};
   res.h = rec.h || j.h || '';
@@ -6148,7 +6148,7 @@ function netCommit_(sh, cur, tgt, j) {
 }
 function netRunDo_(d) {
   var run = String(d.run || '').replace(/[^\w-]/g, '');
-  if (!run) return { status: 'error', message: 'חסר מזהה פעולה — לא נעשה שינוי' };
+  if (!run) return { status: 'error', message: 'חסר מזהה פעולה - לא נעשה שינוי' };
   /* קודם — מה שנשאר מריצה קודמת שנקטעה. */
   var healed = netHeal_();
   var h = netSig_([String(d.action || ''), String(d.base || ''), String(d.cols || ''),
@@ -6157,7 +6157,7 @@ function netRunDo_(d) {
   if (rec) {
     if (rec.status === 'cancelled') return rec;
     /* אותו מזהה, תוכן אחר — נדחה, ואינו נרשם על התוצאה המקורית. */
-    if (rec.h !== h) return { status: 'conflict', message: 'אותו מזהה פעולה עם תוכן אחר — נדחה' };
+    if (rec.h !== h) return { status: 'conflict', message: 'אותו מזהה פעולה עם תוכן אחר - נדחה' };
     /* אותה פעולה בדיוק — התוצאה שכבר נרשמה, בלי לבצע שוב. */
     return rec;
   }
@@ -6192,7 +6192,7 @@ function netRunPend_(run) {
   var rec = netRec_(run);
   if (rec && rec.status === 'pending' && !netJ_()) {
     rec = { status: 'error', none: 1, h: rec.h, at: Date.now(),
-            message: 'הריצה נקטעה לפני שנכתב דבר — המאגר כפי שהיה' };
+            message: 'הריצה נקטעה לפני שנכתב דבר - המאגר כפי שהיה' };
     netRecSet_(run, rec);
   }
   return rec;
@@ -6230,7 +6230,7 @@ function netMerge_(d, run, h) {
   if (!d.base || netSig_(cur) !== String(d.base)) return { status: 'stale' };
   var cols = parse_(d.cols) || [], ops = parse_(d.ops) || [], insts = parse_(d.insts) || [];
   if (!cols.length) return { status: 'error', message: 'חסרות עמודות' };
-  if (!insts.length) return { status: 'error', message: 'חסרות הישיבות של הייבוא — לא נעשה שינוי' };
+  if (!insts.length) return { status: 'error', message: 'חסרות הישיבות של הייבוא - לא נעשה שינוי' };
   var head = cur.length ? cur[0].map(function (x) { return String(x).trim(); }) : [];
   var at = function (row, name) {
     var i = head.indexOf(name);
@@ -6241,11 +6241,11 @@ function netMerge_(d, run, h) {
   for (var i = 0; i < ops.length; i++) {
     var o = ops[i], row = o.row || {}, c;
     for (c in row) if (row.hasOwnProperty(c) && cols.indexOf(c) < 0) {
-      return { status: 'error', message: 'עמודה לא מוכרת — לא נעשה שינוי' };
+      return { status: 'error', message: 'עמודה לא מוכרת - לא נעשה שינוי' };
     }
     if (o.k === 'add') {
       if (insts.indexOf(String(row['קוד ישיבה'] || '')) < 0) {
-        return { status: 'error', message: 'שורה חדשה מחוץ לישיבות של הייבוא — לא נעשה שינוי' };
+        return { status: 'error', message: 'שורה חדשה מחוץ לישיבות של הייבוא - לא נעשה שינוי' };
       }
       adds.push(row);
       continue;
@@ -6254,14 +6254,14 @@ function netMerge_(d, run, h) {
     var r = +o.r;
     if (!(r >= 2 && r <= cur.length) || seen[r]) return { status: 'stale', why: 'row ' + o.r };
     seen[r] = 1;
-    if (!o.was) return { status: 'error', message: 'עדכון בלי הערכים הקודמים — לא נעשה שינוי' };
+    if (!o.was) return { status: 'error', message: 'עדכון בלי הערכים הקודמים - לא נעשה שינוי' };
     for (var w in o.was) {
       if (o.was.hasOwnProperty(w) && at(cur[r - 1], w) !== String(o.was[w] == null ? '' : o.was[w]).trim()) {
         return { status: 'stale', why: 'row ' + r + ' · ' + w };
       }
     }
     if (insts.indexOf(at(cur[r - 1], 'קוד ישיבה')) < 0 || row.hasOwnProperty('קוד ישיבה')) {
-      return { status: 'error', message: 'עדכון של תלמיד מישיבה אחרת — לא נעשה שינוי' };
+      return { status: 'error', message: 'עדכון של תלמיד מישיבה אחרת - לא נעשה שינוי' };
     }
     /* הסרה (מצב החלפה) — רק מהלשונית הזו. לימוד, נוכחות, עמדה וחידות
        אינם נוגעים כאן, ולכן תלמיד שיחזור באותו שם — ההיסטוריה מתחברת. */
@@ -6347,7 +6347,7 @@ function netBackup_(sh, rows) {
   var got = netRows_(c);
   if (netSig_(got) !== netSig_(rows)) {
     try { ss.deleteSheet(c); } catch (eD) {}
-    throw new Error('הגיבוי לא הושלם — לא נעשה שינוי');
+    throw new Error('הגיבוי לא הושלם - לא נעשה שינוי');
   }
   var P = PropertiesService.getScriptProperties(), meta = {};
   try { meta = JSON.parse(P.getProperty('NETBAK') || '{}') || {}; } catch (eM) { meta = {}; }
@@ -6390,14 +6390,14 @@ function netRestore_(d, run, h) {
   var sh = sheet_(NET_TAB_), ss = sh.getParent(), b = ss.getSheetByName(name);
   var meta = {};
   try { meta = JSON.parse(prop_('NETBAK', '{}')) || {}; } catch (eM) { meta = {}; }
-  if (!b || !meta[name]) return { status: 'error', message: 'הגיבוי לא נמצא — לא נעשה שינוי' };
+  if (!b || !meta[name]) return { status: 'error', message: 'הגיבוי לא נמצא - לא נעשה שינוי' };
   var src = netRows_(b);
   var hok = src.length && src[0].map(function (x) { return String(x).trim(); }).indexOf('קוד ישיבה') >= 0;
   if (!hok || netSig_(src) !== meta[name].sig) {
-    return { status: 'error', message: 'הגיבוי שנבחר אינו זהה למה שנשמר בו — לא נעשה שינוי' };
+    return { status: 'error', message: 'הגיבוי שנבחר אינו זהה למה שנשמר בו - לא נעשה שינוי' };
   }
   var cur = netRows_(sh);
-  if (!d.base) return { status: 'error', message: 'חסר המצב הנוכחי כפי שנקרא — לא נעשה שינוי' };
+  if (!d.base) return { status: 'error', message: 'חסר המצב הנוכחי כפי שנקרא - לא נעשה שינוי' };
   if (netSig_(cur) !== String(d.base)) return { status: 'stale' };
   var bak = netBackup_(sh, cur);
   var done = { status: 'ok', backup: bak, restored: name, sig: meta[name].sig, h: h };
@@ -7173,7 +7173,7 @@ function sidStep_(d) {
     return { status: 'changed', message: 'הלשונית השתנתה מאז הבדיקה' };
   }
   var data = cur.length - 1;
-  if (plan.length < data) return { status: 'error', message: 'התוכנית מוחקת שורות — לא נכתב דבר' };
+  if (plan.length < data) return { status: 'error', message: 'התוכנית מוחקת שורות - לא נכתב דבר' };
 
   /* --- 2 · גיבוי --- */
   var bakNote = '';
@@ -7187,7 +7187,7 @@ function sidStep_(d) {
     SpreadsheetApp.flush();
   }
   var bakCheck = sidDiff_(sidShow_(bak), cur, W);
-  if (bakCheck) return { status: 'backup', message: 'הגיבוי לא זהה למקור (' + bakCheck + ') — לא נכתב דבר', backup: bakName };
+  if (bakCheck) return { status: 'backup', message: 'הגיבוי לא זהה למקור (' + bakCheck + ') - לא נכתב דבר', backup: bakName };
   sidBakOk_(tab, true);
 
   /* --- 3 · כתיבה --- */
@@ -7204,9 +7204,9 @@ function sidStep_(d) {
       if (i < data) {
         var had = cur[i + 1][j] != null ? String(cur[i + 1][j]) : '';
         if (want === had) { row.push(old[i][j]); continue; }
-        if (j !== col) return { status: 'error', message: 'שינוי מחוץ לעמודת הנתונים (שורה ' + (i + 2) + ') — לא נכתב דבר' };
-        if (fx[i][j]) return { status: 'error', message: 'נוסחה בשורה ' + (i + 2) + ' — לא נכתב דבר' };
-        if (want.length > 50000) return { status: 'error', message: 'תא ארוך מדי בשורה ' + (i + 2) + ' — לא נכתב דבר' };
+        if (j !== col) return { status: 'error', message: 'שינוי מחוץ לעמודת הנתונים (שורה ' + (i + 2) + ') - לא נכתב דבר' };
+        if (fx[i][j]) return { status: 'error', message: 'נוסחה בשורה ' + (i + 2) + ' - לא נכתב דבר' };
+        if (want.length > 50000) return { status: 'error', message: 'תא ארוך מדי בשורה ' + (i + 2) + ' - לא נכתב דבר' };
         cells++;
       }
       row.push(want);
@@ -7595,7 +7595,7 @@ function aldlSet_(P, op) {
   if (hit < 0) return { status: 'none', message: 'העלון לא נמצא' };
   var o = M.rows[hit], r = hit + 2, stC = ALDL_COLS_.indexOf('מצב') + 1;
   var lock = LockService.getScriptLock();
-  if (!lock.tryLock(30000)) return { status: 'error', message: 'השרת עסוק — נסו שוב' };
+  if (!lock.tryLock(30000)) return { status: 'error', message: 'השרת עסוק - נסו שוב' };
   try {
     if (op === 'cls') {
       var ty = aldlTy_(P.ty);
@@ -8144,7 +8144,7 @@ function alonPdf_(d) {
   var data = String(d.data || '');
   if (!/^JVBER/.test(data)) { mark('שגיאה: הקובץ אינו PDF'); return { status: 'error', message: 'הקובץ אינו PDF' }; }
   try {
-    var name = 'עלון ' + mas + ' דף ' + String(d.daf) + ' — גרסה ' + f.vals[2] + '.pdf';
+    var name = 'עלון ' + mas + ' דף ' + String(d.daf) + ' - גרסה ' + f.vals[2] + '.pdf';
     var blob = Utilities.newBlob(Utilities.base64Decode(data), 'application/pdf', name);
     var file = alonDir_().createFile(blob);
     sh.getRange(f.row, 6).setNumberFormat('@').setValue(file.getUrl());
@@ -8319,7 +8319,7 @@ function contactSave_(cd) {
 }
 /* הגוף עצמו — בלי נעילה, למי שכבר מחזיק בה (ovPSet_). */
 function contactSaveIn_(cd) {
-  if (!CONTACTS_ID) throw new Error('חסר CONTACTS_ID וגם PRIVATE_ID — אנשי קשר לא נכתבים לגיליון הראשי');
+  if (!CONTACTS_ID) throw new Error('חסר CONTACTS_ID וגם PRIVATE_ID - אנשי קשר לא נכתבים לגיליון הראשי');
   var name = String(cd && cd.name || '').trim();
   if (!name) return { status: 'error', message: 'חסר שם ישיבה' };
   var people = (cd.people || []).filter(function (q) { return q && (q.name || q.phone); });
@@ -8389,7 +8389,7 @@ function clearTab_(tab, ssId) {
 function privId_(tab) {
   if (PRIVATE_TABS.indexOf(tab) < 0) return '';
   if (CALL_TABS_.indexOf(tab) >= 0 && CONTACTS_ID) return CONTACTS_ID;
-  if (!PRIVATE_ID) throw new Error('חסר PRIVATE_ID — הלשונית "' + tab +
+  if (!PRIVATE_ID) throw new Error('חסר PRIVATE_ID - הלשונית "' + tab +
     '" פרטית, ולא תיכתב לגיליון הציבורי. יש להגדיר את מזהה הגיליון הפרטי במאפייני הסקריפט.');
   return PRIVATE_ID;
 }
@@ -8552,7 +8552,7 @@ function archivePerson_(id) {
     });
     /* נכתב? רק אז מוחקים מהמקור. */
     if (ash.getLastRow() - before !== hit.length) {
-      return { status: 'error', message: 'הכתיבה לארכיון לא הושלמה — לא הוסר דבר' };
+      return { status: 'error', message: 'הכתיבה לארכיון לא הושלמה - לא הוסר דבר' };
     }
     for (var i = hit.length - 1; i >= 0; i--) js.deleteRow(hit[i] + 1);
     reTally_(JOIN_TAB);
@@ -8587,7 +8587,7 @@ function restorePerson_(id) {
     var back = 0, jd = js.getDataRange().getDisplayValues(), ji = jd[0].map(function (h) {
       return String(h).trim(); }).indexOf('מזהה');
     for (var q = 1; q < jd.length; q++) if (String(jd[q][ji]).trim() === id) back++;
-    if (back < hit.length) return { status: 'error', message: 'השחזור לא נקרא בחזרה — הארכיון נשאר כמו שהוא' };
+    if (back < hit.length) return { status: 'error', message: 'השחזור לא נקרא בחזרה - הארכיון נשאר כמו שהוא' };
     for (var j = hit.length - 1; j >= 0; j--) ash.deleteRow(hit[j] + 1);
     reTally_(JOIN_TAB);
     return { status: 'success', restored: hit.length };
@@ -9556,7 +9556,7 @@ function sayAlert_(who, only, body, why) {
    ההרצה של GitHub (push-send.js אינו מדפיס תוכן), ולא בריפו. */
 function sayReport_(stt, who, inst, body, why, c, nm) {
   var head = { 'נשלח': '✓ נשלחה', 'חלקי': '⚠ נשלחה חלקית', 'נכשל': '⚠ לא נשלחה כלל',
-               'אין נמענים': 'ℹ לא נשלחה — אין נמענים' }[stt] || stt;
+               'אין נמענים': 'ℹ לא נשלחה - אין נמענים' }[stt] || stt;
   var cnt = [];
   if (c.ok) cnt.push('קיבלו עכשיו ' + c.ok);
   if (c.prev) cnt.push('קיבלו כבר קודם ' + c.prev);
@@ -9671,8 +9671,8 @@ function sayNamesTxt_(nm, max) {
       return (k ? k + ' — ' : '') + by[k].join(', ');
     }).join(' · ');
   };
-  var lines = [part(nm.ok, '✓ קיבלו'), part(nm.gone, '⌛ לא קיבלו — מנוי פג'),
-               part(nm.bad, '✗ לא קיבלו — תקלה')].filter(String);
+  var lines = [part(nm.ok, '✓ קיבלו'), part(nm.gone, '⌛ לא קיבלו - מנוי פג'),
+               part(nm.bad, '✗ לא קיבלו - תקלה')].filter(String);
   var t = lines.join('\n');
   if (max > 0 && t.length > max) t = t.slice(0, Math.max(0, max - 30)) + '… (הרשימה המלאה בגיליון)';
   return t;
@@ -9741,7 +9741,7 @@ function quizPubAll_(P) {
   var pexp = parseInt(P.pexp, 10);
   if (!keys.length || !(pexp >= 0)) return { status:'error', quiz: 1, message:'בקשה לא תקינה' };
   var lock = LockService.getScriptLock();
-  if (!lock.tryLock(20000)) return { status:'error', quiz: 1, message:'השרת עסוק — נסו שוב בעוד רגע' };
+  if (!lock.tryLock(20000)) return { status:'error', quiz: 1, message:'השרת עסוק - נסו שוב בעוד רגע' };
   /* אותה פעולה שחזרה (ניסיון חוזר אחרי ניתוק) — אותה תשובה, בלי לרוץ שוב.
      בתוך הנעילה: שתי הבקשות אינן יכולות לעבור את הבדיקה יחד. */
   var op = /^[A-Za-z0-9]{6,40}$/.test(String(P.op || '')) ? 'qzop:' + P.op : '';
@@ -9929,7 +9929,7 @@ function ghCheck_() {
       try { j = JSON.parse(res.getContentText()) || {}; } catch (e2) {}
       if (j.permissions && j.permissions.push === false) {
         return { ok: false, message:
-          'הטוקן מחובר לריפו ' + repo + ', אבל בלי הרשאת כתיבה — ' +
+          'הטוקן מחובר לריפו ' + repo + ', אבל בלי הרשאת כתיבה - ' +
           'ב-GitHub: Contents ← Read and write.' };
       }
       return { ok: true, message: 'מחובר ל-' + repo + ' עם הרשאת כתיבה ✓' };
@@ -11105,7 +11105,7 @@ function hashBulk_(P) {
     SpreadsheetApp.flush();
     if (copy.getLastRow() !== sh.getLastRow()) {
       try { ss.deleteSheet(copy); } catch (eD) {}
-      return { status: 'error', message: 'הגיבוי לא הושלם — לא נעשה שינוי' };
+      return { status: 'error', message: 'הגיבוי לא הושלם - לא נעשה שינוי' };
     }
     /* --- כתיבה: רק התאים של הזכאים, כמו hashSet_ --- */
     var ids = {}, a1 = [];
@@ -12837,7 +12837,7 @@ function raffleElig_(codes, C0) {
   Object.keys(done).forEach(function (id) {
     var p = ppl[id];
     if (p.dup) ex.push({ kind: 'dup', text: (p.name + ' ' + p.last).trim() + ' · ' + p.dup +
-                         ' חשבונות — היעד הוא האחרון שנרשם' });
+                         ' חשבונות - היעד הוא האחרון שנרשם' });
   });
   var by = {}, skip = { other: 0, lapid: 0, out: 0, par: 0, test: 0 };
   codes.forEach(function (cd) { by[cd] = []; });
@@ -12849,12 +12849,12 @@ function raffleElig_(codes, C0) {
                       inst: p.inst, grade: p.grade, klass: p.klass, t: done[id].t });
   });
   var nNo = Object.keys(noId).length;
-  if (nNo) ex.push({ kind: 'noid', text: nNo + ' שורות סיום בלי זהות מוכרת ב"לומדים" — לא נכללו' });
-  if (skip.other) ex.push({ kind: 'other', text: skip.other + ' סיימו ומוסד "אחר" או ריק — בחוץ' });
-  if (skip.lapid) ex.push({ kind: 'lapid', text: skip.lapid + ' מלפיד — מסלול נפרד, בחוץ' });
+  if (nNo) ex.push({ kind: 'noid', text: nNo + ' שורות סיום בלי זהות מוכרת ב"לומדים" - לא נכללו' });
+  if (skip.other) ex.push({ kind: 'other', text: skip.other + ' סיימו ומוסד "אחר" או ריק - בחוץ' });
+  if (skip.lapid) ex.push({ kind: 'lapid', text: skip.lapid + ' מלפיד - מסלול נפרד, בחוץ' });
   if (skip.out) ex.push({ kind: 'out', text: skip.out + ' ממוסד שלא נבחר להגרלה' });
-  if (skip.par) ex.push({ kind: 'par', text: skip.par + ' הורים שסיימו — ההגרלה לתלמידים' });
-  if (!C.daf) ex.push({ kind: 'nodaf', text: 'אין דף לשבוע שלפני ההגרלה (חופשה) — אין כרטיסים' });
+  if (skip.par) ex.push({ kind: 'par', text: skip.par + ' הורים שסיימו - ההגרלה לתלמידים' });
+  if (!C.daf) ex.push({ kind: 'nodaf', text: 'אין דף לשבוע שלפני ההגרלה (חופשה) - אין כרטיסים' });
   return { status: 'ok', wk: progWeek_(), cut: new Date().toISOString(), daf: C.daf, dafs: C.dafs, by: by, ex: ex };
 }
 
@@ -13083,7 +13083,7 @@ function raffleDraw_(P) {
   if (!codes.length) return { status: 'error', message: 'לא נבחרו מוסדות' };
   rafSelSave_(codes);
   var lock = LockService.getScriptLock();
-  if (!lock.tryLock(20000)) return { status: 'error', message: 'הגרלה אחרת רצה כרגע — נסו שוב בעוד דקה' };
+  if (!lock.tryLock(20000)) return { status: 'error', message: 'הגרלה אחרת רצה כרגע - נסו שוב בעוד דקה' };
   try {
     var T = rafRead_(), wk = progWeek_();
     /* **רענון ולחיצה כפולה אינם הגרלה נוספת.** יש הגרלה לשבוע — מחזירים אותה. */
@@ -13099,7 +13099,7 @@ function raffleDraw_(P) {
         return !x;
       });
     });
-    if (ngw) E.ex.push({ kind: 'gen', text: ngw + ' זכו השבוע בהגרלה הכללית — בחוץ' });
+    if (ngw) E.ex.push({ kind: 'gen', text: ngw + ' זכו השבוע בהגרלה הכללית - בחוץ' });
     var rid = 'R' + wk + '-' + Utilities.getUuid().slice(0, 8);
     var who = String(P.who || 'רכז').slice(0, 40);
     /* התמונה השמורה לבית — סימון לפני הכתיבה ואחריה (hsnapRafMark_). */
@@ -13268,7 +13268,7 @@ function rafGenDraw_(P) {
   if (!(n >= 1)) return { status: 'error', message: 'חסר מספר זוכים' };
   n = Math.min(n, RAF_GEN_MAX_);
   var lock = LockService.getScriptLock();
-  if (!lock.tryLock(20000)) return { status: 'error', message: 'הגרלה אחרת רצה כרגע — נסו שוב בעוד דקה' };
+  if (!lock.tryLock(20000)) return { status: 'error', message: 'הגרלה אחרת רצה כרגע - נסו שוב בעוד דקה' };
   try {
     var T = rafRead_(), wk = progWeek_();
     /* ההגרלה השבועית (8.99.683): אחת ליום ראשון, לפי הגיליון, באותה נעילה של הכתיבה. */
@@ -13332,7 +13332,7 @@ function rafGenDraw_(P) {
     var wkly = who === RAF_AUTO_WHO_;
     if (wkly) hsnapRafMark_();
     var ex = E.ex.map(function (x) { return x.text; });
-    if (nx) ex.push(nx + ' זכו כבר השבוע — בחוץ');
+    if (nx) ex.push(nx + ' זכו כבר השבוע - בחוץ');
     W.forEach(function (w, i) {
       appendCols_(RAF_TAB, [
         ['מזהה הגרלה', rid], ['שבוע', wk], ['מועד חיתוך', E.cut], ['מבצע', who],
@@ -13360,7 +13360,7 @@ function rafGenDraw_(P) {
    הרכז פונה לזוכה בעצמו. הזוכה שהוצא נשמר ב"הוצאו מהזכייה". */
 function rafRedo_(P) {
   var lock = LockService.getScriptLock();
-  if (!lock.tryLock(20000)) return { status: 'error', message: 'פעולה אחרת רצה כרגע — נסו שוב בעוד דקה' };
+  if (!lock.tryLock(20000)) return { status: 'error', message: 'פעולה אחרת רצה כרגע - נסו שוב בעוד דקה' };
   try {
     var T = rafRead_(), d = rafById_(T, String(P.rid || ''));
     if (!d) return { status: 'error', message: 'ההגרלה לא נמצאה' };
@@ -13616,13 +13616,13 @@ function rafAutoSun_(force) {
     }
   }
   /* שבוע חנוכה (8.99.674, אחיאסף): אין דף — אין ההגרלה השבועית הרגילה ב-13.12. השולחנות — כרגיל, בלי יציאות. */
-  if (!st.raf && RAF_SKIP_DAYS_.indexOf(day) >= 0) st.raf = 'אין הגרלה — שבוע חנוכה';
+  if (!st.raf && RAF_SKIP_DAYS_.indexOf(day) >= 0) st.raf = 'אין הגרלה - שבוע חנוכה';
   if (st.raf && st.ch) { if (!force) pr.setProperty('RAF_AUTO_ST', JSON.stringify(st)); return st; }
   /* יום ראשון שההגרלות שייכות לו — היום (יום ראשון), או הקרוב בהפעלה ידנית. הגיליון בודק לפיו (8.99.683). */
   var sun = rafSunNext_(now), via = force ? 'הפעלה ידנית' : 'יום ראשון';
   /* הרצה אחת בכל פעם (טריגר + כפתור, או שתי הרצות חופפות). ההגנה האמיתית — הגיליון בנעילה. */
   var rc = CacheService.getScriptCache();
-  if (rc.get('rafAutoRun')) return force ? { raf: '', ch: '', rafWhy: 'ההגרלות כבר רצות — רגע' } : null;
+  if (rc.get('rafAutoRun')) return force ? { raf: '', ch: '', rafWhy: 'ההגרלות כבר רצות - רגע' } : null;
   rc.put('rafAutoRun', '1', 600);
   /* המצב נשמר **אחרי כל שלב** (8.99.683) — ב-29.11 הוא נכתב רק בסוף, וההרצה נעצרה לפני כן.
      מיזוג עם מה שבמאפיין עכשיו: הרצה מקבילה לא מוחקת שלב שהאחרת סיימה. */
@@ -13675,7 +13675,7 @@ function rafAuSt_() {
 /* ?raffle=autogo&key= — הכפתור בניהול. אחת בכל פעם (מטמון), התשובה — מה בוצע. */
 function rafAutoGo_() {
   var rc = CacheService.getScriptCache();
-  if (rc.get('rafAutoGo')) return { status: 'busy', message: 'ההגרלות כבר רצות — רגע' };
+  if (rc.get('rafAutoGo')) return { status: 'busy', message: 'ההגרלות כבר רצות - רגע' };
   rc.put('rafAutoGo', '1', 300);
   try {
     /* כבר הופעלו ידנית לשבוע הזה — לא מגרילים שוב. */
@@ -13691,7 +13691,7 @@ function rafAutoGo_() {
 function rafAutoRaf_(pr, st, sun, via) {
   var tx = null;
   try { tx = JSON.parse(pr.getProperty('RAF_AUTO_TX') || 'null'); } catch (e) {}
-  if (!tx || !tx.wb) { st.rafWhy = 'אין נוסח — נכנסים לניהול'; return ''; }
+  if (!tx || !tx.wb) { st.rafWhy = 'אין נוסח - נכנסים לניהול'; return ''; }
   var d = rafGenDraw_({ n: RAF_AUTO_N_, who: RAF_AUTO_WHO_, sun: sun || '', via: via || '' });
   /* כבר הוגרלה ופורסמה ליום ראשון הזה — נחסם ונרשם (rafGenDraw_), בלי הגרלה ובלי הודעה. */
   if (d.status === 'dup') return 'כבר הוגרלה · ' + d.rid;
@@ -13933,7 +13933,7 @@ function rafPrzSet_(P) {
      **שובר שכבר נמסר ידנית** (8.99.486) — `vid`: מקשרים אותו בדיוק (vchLink_),
      בלי להנפיק חדש. יש שובר כזה ולא נשלח vid — עוצרים, בלי issueVoucher_. */
   var lock = LockService.getScriptLock();
-  if (!lock.tryLock(20000)) return { status: 'error', message: 'פעולה אחרת רצה כרגע — נסו שוב בעוד דקה' };
+  if (!lock.tryLock(20000)) return { status: 'error', message: 'פעולה אחרת רצה כרגע - נסו שוב בעוד דקה' };
   try {
     T = rafRead_(); d = rafById_(T, String(P.rid || ''));
     var r = rafLn_(T, d, P.code);
@@ -13946,7 +13946,7 @@ function rafPrzSet_(P) {
       if (L.err) return { status: 'error', message: L.err };
       var z1 = rafPrzRow_(T, r, rafPrzPicks_());
       if (L.same && z1.p === p && T.c(r, 'פרס') === p) return { status: 'ok', v: vchPub_(V1, L.r, true), same: 1 };
-      if (z1.p && z1.p !== p) return { status: 'error', message: 'לזוכה כבר רשום פרס אחר — לא שונה דבר' };
+      if (z1.p && z1.p !== p) return { status: 'error', message: 'לזוכה כבר רשום פרס אחר - לא שונה דבר' };
       if (!L.same) { var e1 = vchLinkPut_(V1, L.r, d.rid); if (e1) return { status: 'error', message: e1 }; }
       rafSet_(T, { lines: [r] }, [['פרס', p], ['פרס — איך', 'רכז'], ['פרס — מתי', new Date().toISOString()]]);
       SpreadsheetApp.flush();
@@ -13974,7 +13974,7 @@ function rafPrzSet_(P) {
    vattach עם `vid`): **רק לפי מזהה השובר המדויק**, ובדיקה שהתלמיד בזוכה, הסוג
    תואם, הסטטוס "שויך" וההגרלה ריקה. כל חוסר או סתירה — שגיאה, בלי שובר חלופי.
    הקוד לא משתנה; נכתבת רק "הגרלה". */
-var VCH_HELD_MSG_ = 'לזוכה יש שובר שכבר נמסר ועוד לא קושר לזכייה — צריך לקשר אותו. לא הונפק שובר חדש.';
+var VCH_HELD_MSG_ = 'לזוכה יש שובר שכבר נמסר ועוד לא קושר לזכייה - צריך לקשר אותו. לא הונפק שובר חדש.';
 /* השוברים שנמסרו בוואטסאפ ועוד לא קושרו (9.11): מזהה השובר → מזהה ההגרלה שלו. רק הם. */
 var VCH_HELD_MAP_ = { 'Vload0511-27': 'R4-e34d12e2', 'Vload0511-28': 'R5-9dcbfb8a',
                       'Vload0511-29': 'R5-9dcbfb8a', 'Vload0511-39': 'R5-9dcbfb8a' };
@@ -14013,20 +14013,20 @@ function vchLink_(V, vid, rid, ws, p) {
   var hit = [];
   for (var i = 1; i < V.rows.length; i++) if (V.c(i, 'מזהה') === vid) hit.push(i);
   if (!hit.length) return { err: 'השובר לא נמצא בלשונית' };
-  if (hit.length > 1) return { err: 'מזהה השובר מופיע יותר מפעם אחת — לא שונה דבר' };
+  if (hit.length > 1) return { err: 'מזהה השובר מופיע יותר מפעם אחת - לא שונה דבר' };
   var r = hit[0], st = V.c(r, 'סטטוס'), g = V.c(r, 'הגרלה');
-  if (ws.indexOf(V.c(r, 'שויך לתלמיד')) < 0) return { err: 'השובר רשום לתלמיד אחר — לא שונה דבר' };
-  if (V.c(r, 'פרס') !== p) return { err: 'סוג השובר אינו תואם לפרס — לא שונה דבר' };
-  if (!V.c(r, 'קוד')) return { err: 'לשובר אין קוד — לא שונה דבר' };
+  if (ws.indexOf(V.c(r, 'שויך לתלמיד')) < 0) return { err: 'השובר רשום לתלמיד אחר - לא שונה דבר' };
+  if (V.c(r, 'פרס') !== p) return { err: 'סוג השובר אינו תואם לפרס - לא שונה דבר' };
+  if (!V.c(r, 'קוד')) return { err: 'לשובר אין קוד - לא שונה דבר' };
   var mp = VCH_HELD_MAP_[vid];
-  if (mp && mp !== rid) return { err: 'השובר הזה הוגדר לזכייה אחרת — לא שונה דבר' };
+  if (mp && mp !== rid) return { err: 'השובר הזה הוגדר לזכייה אחרת - לא שונה דבר' };
   var own = vchHeld_(V, rid, ws).filter(function (q) { return q !== r; });
-  if (own.length) return { err: 'לזכייה הזו הוגדר שובר אחר — לא שונה דבר' };
+  if (own.length) return { err: 'לזכייה הזו הוגדר שובר אחר - לא שונה דבר' };
   if (g === rid && (st === 'שויך' || st === 'מומש')) return { r: r, same: 1 };
-  if (g) return { err: 'השובר כבר מקושר לזכייה אחרת — לא שונה דבר' };
-  if (st !== 'שויך') return { err: 'השובר אינו בסטטוס "שויך" — לא שונה דבר' };
+  if (g) return { err: 'השובר כבר מקושר לזכייה אחרת - לא שונה דבר' };
+  if (st !== 'שויך') return { err: 'השובר אינו בסטטוס "שויך" - לא שונה דבר' };
   var k = vchOf_(V, rid, ws);
-  if (k > 0 && k !== r) return { err: 'לזכייה הזו כבר מקושר שובר אחר — לא שונה דבר' };
+  if (k > 0 && k !== r) return { err: 'לזכייה הזו כבר מקושר שובר אחר - לא שונה דבר' };
   return { r: r };
 }
 /* כותב "הגרלה" בלבד, וקורא שוב: ההגרלה, הקוד והסטטוס. '' — הצליח. */
@@ -14036,7 +14036,7 @@ function vchLinkPut_(V, r, rid) {
   SpreadsheetApp.flush();
   var back = V.sh.getRange(r + 1, 1, 1, V.sh.getLastColumn()).getValues()[0];
   var g = function (k) { return String(back[V.ix[k]] == null ? '' : back[V.ix[k]]).replace(/^'/, '').trim(); };
-  if (g('הגרלה') !== rid || g('קוד') !== code || g('מזהה') !== id || g('סטטוס') !== 'שויך') return 'הקישור לא אומת בגיליון — בדקו את השורה לפני שמנסים שוב';
+  if (g('הגרלה') !== rid || g('קוד') !== code || g('מזהה') !== id || g('סטטוס') !== 'שויך') return 'הקישור לא אומת בגיליון - בדקו את השורה לפני שמנסים שוב';
   try { CacheService.getScriptCache().removeAll(['raf:pub', 'raf:all']); } catch (xc) {}
   return '';
 }
@@ -14307,7 +14307,7 @@ function rafVAttach_(P) {
   var T = rafRead_(), d = rafById_(T, String(P.rid || '')), vid = String(P.vid || '').trim();
   if (!d || d.st !== 'פורסם') return { status: 'error', message: 'ההגרלה לא נמצאה או עוד לא פורסמה' };
   var lock = LockService.getScriptLock();
-  if (!lock.tryLock(20000)) return { status: 'error', message: 'פעולה אחרת רצה כרגע — נסו שוב בעוד דקה' };
+  if (!lock.tryLock(20000)) return { status: 'error', message: 'פעולה אחרת רצה כרגע - נסו שוב בעוד דקה' };
   try {
     T = rafRead_(); d = rafById_(T, String(P.rid || ''));
     var r = rafLn_(T, d, P.code);
@@ -14408,7 +14408,7 @@ function vchPushDue_() {
     var fx = function (s) { return String(s).replace(/\{name\}/g, first).replace(/\{p\}/g, pz).replace(/\s+([!.,])/g, '$1').trim(); };
     var au = V2.c(r, 'אופן') === 'הוגרל';
     var res = ghFire_(fx(au ? at : t).slice(0, 120) || 'שובר', fx(au ? ab : b).slice(0, 400), '', '', '', 'שוברים', 'hagrala?vch=1', '', '',
-                      JSON.stringify({ ids: ids }), false, 'vch-' + V2.c(r, 'מזהה'), 'השובר הגיע — ' + first);
+                      JSON.stringify({ ids: ids }), false, 'vch-' + V2.c(r, 'מזהה'), 'השובר הגיע - ' + first);
     vchPut_(V2, r, 'התראה', res.status === 'ok' ? new Date().toISOString() : 'נכשל: ' + String(res.message || '').slice(0, 120));
   });
   SpreadsheetApp.flush();
@@ -14420,7 +14420,7 @@ function rafVSwap_(P) {
   var p = String(P.p || '');
   if (RAF_PRIZES.indexOf(p) < 0) return { status: 'error', message: 'פרס לא מוכר' };
   var lock = LockService.getScriptLock();
-  if (!lock.tryLock(20000)) return { status: 'error', message: 'פעולה אחרת רצה כרגע — נסו שוב בעוד דקה' };
+  if (!lock.tryLock(20000)) return { status: 'error', message: 'פעולה אחרת רצה כרגע - נסו שוב בעוד דקה' };
   try {
     var T = rafRead_(), d = rafById_(T, String(P.rid || ''));
     if (!d || d.st !== 'פורסם') return { status: 'error', message: 'ההגרלה לא נמצאה או עוד לא פורסמה' };
@@ -14430,7 +14430,7 @@ function rafVSwap_(P) {
     if (vchHeld_(V, d.rid, ws).length) return { status: 'error', message: VCH_HELD_MSG_ };
     var vr = vchOf_(V, d.rid, ws);
     if (vr > 0) {
-      if (V.c(vr, 'סטטוס') === 'מומש') return { status: 'error', message: 'השובר כבר מומש — לא שונה דבר' };
+      if (V.c(vr, 'סטטוס') === 'מומש') return { status: 'error', message: 'השובר כבר מומש - לא שונה דבר' };
       if (V.c(vr, 'פרס') === p) return { status: 'error', message: 'זה כבר הפרס שלו' };
       vchPut_(V, vr, 'סטטוס', 'בוטל');
     }
@@ -14688,7 +14688,7 @@ function rafWFind_(P) {
    (ראה, הודעות, פרס, רכז) מתנקה. **שום התראה לא יוצאת כאן** — רק בלחיצה נפרדת (wpush). */
 function rafWRep_(P) {
   var lock = LockService.getScriptLock();
-  if (!lock.tryLock(20000)) return { status: 'error', message: 'פעולה אחרת רצה כרגע — נסו שוב בעוד דקה' };
+  if (!lock.tryLock(20000)) return { status: 'error', message: 'פעולה אחרת רצה כרגע - נסו שוב בעוד דקה' };
   try {
     var T = rafRead_(), d = rafById_(T, String(P.rid || ''));
     if (!d || d.st !== 'פורסם') return { status: 'error', message: 'ההגרלה לא נמצאה או עוד לא פורסמה' };
@@ -14696,7 +14696,7 @@ function rafWRep_(P) {
     if (r < 0 || !T.c(r, 'זוכה')) return { status: 'error', message: 'אין זוכה בשורה הזו' };
     var old = (T.c(r, 'מזהי הזוכה') || T.c(r, 'זוכה')).split(/\s+/).filter(Boolean);
     var V = vchTbl_(false);
-    if (V && vchWin_(V, d.rid, old) > 0) return { status: 'error', message: 'לזוכה הנוכחי יש שובר — לא מחליפים' };
+    if (V && vchWin_(V, d.rid, old) > 0) return { status: 'error', message: 'לזוכה הנוכחי יש שובר - לא מחליפים' };
     var t = joinTable_(), kr = rowOfId_(t, String(P.id || ''));
     if (kr < 1) return { status: 'error', message: 'התלמיד לא נמצא' };
     var row = t.rows[kr];
@@ -14707,7 +14707,7 @@ function rafWRep_(P) {
       return ln !== r && (T.c(ln, 'מזהי הזוכה') || T.c(ln, 'זוכה')).split(/\s+/).some(function (k) { return k && ids.indexOf(k) >= 0; });
     });
     if (dup) return { status: 'error', message: 'התלמיד כבר זוכה בהגרלה הזו' };
-    if (!T.c(r, 'מקום') && code !== T.c(r, 'קוד ישיבה')) return { status: 'error', message: 'בהגרלה לפי מוסדות — רק תלמיד מאותו מוסד' };
+    if (!T.c(r, 'מקום') && code !== T.c(r, 'קוד ישיבה')) return { status: 'error', message: 'בהגרלה לפי מוסדות - רק תלמיד מאותו מוסד' };
     var name = (t.c(row, 'שם') + ' ' + t.c(row, 'משפחה')).trim(), now = new Date().toISOString();
     var was = T.c(r, 'שם הזוכה') + ' (' + T.c(r, 'מזהי הזוכה') + ')', out0 = T.c(r, 'הוצאו מהזכייה');
     var cols = [['זוכה', t.c(row, 'מזהה')], ['מזהי הזוכה', ids.join(' ')], ['שם הזוכה', name],
@@ -14721,7 +14721,7 @@ function rafWRep_(P) {
     SpreadsheetApp.flush();
     var T2 = rafRead_();
     if (T2.c(r, 'זוכה') !== t.c(row, 'מזהה') || T2.c(r, 'מזהי הזוכה') !== ids.join(' ') || T2.c(r, WREP_COL_) !== now) {
-      return { status: 'error', message: 'לא נשמר — נסו שוב' };
+      return { status: 'error', message: 'לא נשמר - נסו שוב' };
     }
     try { CacheService.getScriptCache().removeAll(['raf:pub', 'raf:all'].concat(rafMeKeys_())); } catch (xc) {}
     rafPrzBump_();
@@ -14738,7 +14738,7 @@ function rafWRepAud_(T, r) {
    הנוסח — של ההגרלה האוטומטית (RAF_AUTO_TX), כמו בפרסום. dry=1 — רק כמה מכשירים. */
 function rafWPush_(P) {
   var lock = LockService.getScriptLock();
-  if (!lock.tryLock(20000)) return { status: 'error', message: 'פעולה אחרת רצה כרגע — נסו שוב בעוד דקה' };
+  if (!lock.tryLock(20000)) return { status: 'error', message: 'פעולה אחרת רצה כרגע - נסו שוב בעוד דקה' };
   try {
     var T = rafRead_(), d = rafById_(T, String(P.rid || ''));
     if (!d || d.st !== 'פורסם') return { status: 'error', message: 'ההגרלה לא נמצאה' };
@@ -14824,7 +14824,7 @@ function rafRowChk_(P) {
     }
     var dupN = d.lines.filter(function (ln) { return ln !== r && (T.c(ln, 'מזהי הזוכה') || T.c(ln, 'זוכה')).split(/\s+/).some(function (k) { return ws.indexOf(k) >= 0; }); }).length;
     if (dupN) no.push('אותו זוכה מופיע בעוד ' + dupN + ' שורות של ההגרלה');
-    if (o.st !== 'פורסם') no.push('ההגרלה לא בסטטוס "פורסם" — לא תופיע לתלמיד');
+    if (o.st !== 'פורסם') no.push('ההגרלה לא בסטטוס "פורסם" - לא תופיע לתלמיד');
     var ct = rafCoTok_(rid, win), hit = rafWinsOf_({ ct: ct }, T);
     o.ct = hit.length && hit[0].r === r ? 'עובד' : 'לא מוביל לשורה הזו';
     if (o.ct !== 'עובד') no.push('קישור הבחירה (ct) לא מוביל לשורה הזו');
@@ -14887,16 +14887,16 @@ function vchBack_(P) {
   var vid = String(P.vid || '').trim();
   if (!/^[\w\-]{1,60}$/.test(vid)) return { status: 'error', message: 'מזהה שובר' };
   var lock = LockService.getScriptLock();
-  if (!lock.tryLock(20000)) return { status: 'error', message: 'פעולה אחרת רצה כרגע — נסו שוב בעוד דקה' };
+  if (!lock.tryLock(20000)) return { status: 'error', message: 'פעולה אחרת רצה כרגע - נסו שוב בעוד דקה' };
   try {
     var V = vchTbl_(true), r = -1;
     for (var q = 1; q < V.rows.length; q++) if (V.c(q, 'מזהה') === vid) { r = q; break; }
     if (r < 0) return { status: 'error', message: 'השובר לא נמצא' };
     if (V.c(r, 'סטטוס') !== 'בוטל') return { status: 'error', message: 'רק שובר שבוטל חוזר למלאי' };
     /* 8.99.562: שובר שהקוד שלו הוצג לזוכה (הוחלף אחרי שויך) — לא חוזר למלאי; מחזירים לספק. */
-    if (V.c(r, 'הערה').indexOf(VCH_EXPOSED_) >= 0) return { status: 'error', message: 'השובר נחשף לזוכה — לא חוזר למלאי' };
-    if (vchExp_(V, r)) return { status: 'error', message: 'פג תוקפו — לא חוזר למלאי' };
-    var note = [V.c(r, 'הערה'), 'בוטל — היה של ' + (V.c(r, 'שם') || V.c(r, 'שויך לתלמיד')) +
+    if (V.c(r, 'הערה').indexOf(VCH_EXPOSED_) >= 0) return { status: 'error', message: 'השובר נחשף לזוכה - לא חוזר למלאי' };
+    if (vchExp_(V, r)) return { status: 'error', message: 'פג תוקפו - לא חוזר למלאי' };
+    var note = [V.c(r, 'הערה'), 'בוטל - היה של ' + (V.c(r, 'שם') || V.c(r, 'שויך לתלמיד')) +
                 (V.c(r, 'נצפה') ? ' (נצפה)' : '') + ' · הוחזר למלאי ' + new Date().toISOString()].filter(Boolean).join(' | ');
     vchPut_(V, r, 'הערה', note.slice(0, 1000));
     ['שויך לתלמיד', 'תאריך שיוך', 'הגרלה', 'שם', 'אופן', 'נצפה', 'נשלח', 'התראה', 'מזהי הזוכה'].forEach(function (k) {
@@ -14905,7 +14905,7 @@ function vchBack_(P) {
     vchPut_(V, r, 'סטטוס', 'זמין');
     SpreadsheetApp.flush();
     var back = V.sh.getRange(r + 1, 1, 1, V.sh.getLastColumn()).getValues()[0];
-    if (String(back[V.ix['סטטוס']]).trim() !== 'זמין' || String(back[V.ix['שויך לתלמיד']]).trim()) return { status: 'error', message: 'לא נשמר — נסו שוב' };
+    if (String(back[V.ix['סטטוס']]).trim() !== 'זמין' || String(back[V.ix['שויך לתלמיד']]).trim()) return { status: 'error', message: 'לא נשמר - נסו שוב' };
     rafPrzBump_();
     try { CacheService.getScriptCache().removeAll(['raf:pub', 'raf:all']); } catch (xc) {}
   } finally { lock.releaseLock(); }
@@ -15239,7 +15239,7 @@ function hgRoute_(d) {
       T.sh.getRange(r + 1, T.ix['עודכן'] + 1).setValue(now);
       SpreadsheetApp.flush();
       hgProp_('HG_STOP', { at: now, why: 'לא ידוע אם הזמנה עברה (' + (T.c(r, 'שם קופון') || T.c(r, 'קופון')) + ', עסקה ' + u +
-                                         ') — ייתכן שחויבה בלי שהקוד הגיע. לבדוק מול HappyGift לפני "המשך".' });
+                                         ') - ייתכן שחויבה בלי שהקוד הגיע. לבדוק מול HappyGift לפני "המשך".' });
       return { status: 'ok' };
     }
     if (op === 'fail') {
@@ -15305,14 +15305,14 @@ function raffleVoid_(P) {
   var why = String(P.why || '').trim().slice(0, 300);
   if (!why) return { status: 'error', message: 'חסרה סיבה לביטול' };
   var lock = LockService.getScriptLock();
-  if (!lock.tryLock(20000)) return { status: 'error', message: 'פעולה אחרת רצה כרגע — נסו שוב בעוד דקה' };
+  if (!lock.tryLock(20000)) return { status: 'error', message: 'פעולה אחרת רצה כרגע - נסו שוב בעוד דקה' };
   try {
     var T = rafRead_(), d = rafById_(T, String(P.rid || ''));
     if (!d) return { status: 'error', message: 'ההגרלה לא נמצאה' };
     if (d.st === 'בוטל') return { status: 'ok', again: 1 };
     /* ביטול אחרי פרסום (8.99.683) — רק במפורש (`pub=1`, מ"הגרלות שנערכו" בניהול). */
     var pub = d.st === 'פורסם';
-    if (pub && String(P.pub || '') !== '1') return { status: 'error', message: 'התוצאה כבר פורסמה — אין ביטול מכאן' };
+    if (pub && String(P.pub || '') !== '1') return { status: 'error', message: 'התוצאה כבר פורסמה - אין ביטול מכאן' };
     var now = new Date().toISOString();
     hsnapRafMark_();
     var cols = [['סטטוס', 'בוטל'], ['סיבת ביטול', why], ['בוטל', now + ' · ' + String(P.who || 'רכז').slice(0, 40)]];
@@ -15333,7 +15333,7 @@ function raffleVoid_(P) {
         }
       } catch (xv) {}
       var T2 = rafRead_(), d2 = rafById_(T2, d.rid);
-      if (!d2 || d2.st !== 'בוטל') return { status: 'error', message: 'הביטול לא נשמר — נסו שוב' };
+      if (!d2 || d2.st !== 'בוטל') return { status: 'error', message: 'הביטול לא נשמר - נסו שוב' };
     }
     return out;
   } finally { lock.releaseLock(); }
@@ -15344,7 +15344,7 @@ function rafPFix_(P) {
   var b = String(P.b || '').trim().slice(0, 400), t = String(P.t || '').trim().slice(0, 120);
   if (!b) return { status: 'error', message: 'חסר נוסח' };
   var lock = LockService.getScriptLock();
-  if (!lock.tryLock(20000)) return { status: 'error', message: 'פעולה אחרת רצה כרגע — נסו שוב בעוד דקה' };
+  if (!lock.tryLock(20000)) return { status: 'error', message: 'פעולה אחרת רצה כרגע - נסו שוב בעוד דקה' };
   try {
     var T = rafRead_(), d = rafById_(T, String(P.rid || ''));
     if (!d) return { status: 'error', message: 'ההגרלה לא נמצאה' };
@@ -15354,7 +15354,7 @@ function rafPFix_(P) {
     var a = rafAud_(d), ids = a.wids.concat(a.dads.filter(function (x) { return a.wids.indexOf(x) < 0; }));
     if (!ids.length) return { status: 'error', message: 'אין למי לשלוח' };
     var r = ghFire_(t || 'הגרלה', b, '', '', '', 'הגרלה', 'join', '', '', JSON.stringify({ ids: ids, xids: a.tx }), false,
-                    'raf-fix-' + d.rid, 'תיקון — זוכי הגרלה שבוטלה');
+                    'raf-fix-' + d.rid, 'תיקון - זוכי הגרלה שבוטלה');
     var fx = { st: r && r.status === 'ok' ? 'sent' : 'fail', at: new Date().toISOString(), n: ids.length,
                why: r && r.status !== 'ok' ? String(r.message || '') : '' };
     rafSet_(T, d, [['הודעת תיקון', JSON.stringify(fx)]]);
@@ -15551,7 +15551,7 @@ function rafPartsOut_(d) {
 
 function rafflePub_(P) {
   var lock = LockService.getScriptLock();
-  if (!lock.tryLock(20000)) return { status: 'error', message: 'פעולה אחרת רצה כרגע — נסו שוב בעוד דקה' };
+  if (!lock.tryLock(20000)) return { status: 'error', message: 'פעולה אחרת רצה כרגע - נסו שוב בעוד דקה' };
   try {
     var T = rafRead_(), d = rafById_(T, String(P.rid || ''));
     if (!d) return { status: 'error', message: 'ההגרלה לא נמצאה' };
@@ -15649,7 +15649,7 @@ function rafCoPush_(T, d) {
     if (ids.length) {
       var fx = function (q) { return String(q).replace(/\{name\}/g, String(x.name || '').trim()).replace(/\{inst\}/g, x.inst || nm[x.code] || '').trim(); };
       var res = ghFire_(fx(t).slice(0, 120) || 'הגרלה', fx(b).slice(0, 400), '', '', '', 'הגרלה', 'zochim', '', '',
-                        JSON.stringify({ ids: ids }), false, rafMid_(d, 'co') + '-' + (x.key || x.code), 'רכז — ' + (x.inst || x.code));
+                        JSON.stringify({ ids: ids }), false, rafMid_(d, 'co') + '-' + (x.key || x.code), 'רכז - ' + (x.inst || x.code));
       st = res && res.status === 'ok' ? 'נשלח' : 'נכשל';
     }
     rafSet_(T, { lines: [r] }, [['הודעה לרכז', st + ' · ' + new Date().toISOString()]]);
@@ -15676,18 +15676,18 @@ function rafPDlv_(P) {
   var p = String(P.p || '');
   if (RAF_PRIZES.indexOf(p) < 0) return { status: 'error', message: 'פרס לא מוכר' };
   var lock = LockService.getScriptLock();
-  if (!lock.tryLock(20000)) return { status: 'error', message: 'פעולה אחרת רצה כרגע — נסו שוב בעוד דקה' };
+  if (!lock.tryLock(20000)) return { status: 'error', message: 'פעולה אחרת רצה כרגע - נסו שוב בעוד דקה' };
   try {
     var T = rafRead_(), d = rafById_(T, String(P.rid || ''));
     if (!d || d.st !== 'פורסם') return { status: 'error', message: 'ההגרלה לא נמצאה או עוד לא פורסמה' };
     var r = rafLn_(T, d, P.code);
     if (r < 0 || !T.c(r, 'זוכה')) return { status: 'error', message: 'אין זוכה במוסד הזה' };
     var V = vchTbl_(false), ws = (T.c(r, 'מזהי הזוכה') || T.c(r, 'זוכה')).split(/\s+/);
-    if (V && vchWin_(V, d.rid, ws) > 0) return { status: 'error', message: 'לזכייה הזו כבר יש שובר — לא מסמנים מסירה ידנית' };
+    if (V && vchWin_(V, d.rid, ws) > 0) return { status: 'error', message: 'לזכייה הזו כבר יש שובר - לא מסמנים מסירה ידנית' };
     rafSet_(T, { lines: [r] }, [['פרס', p], ['פרס — איך', 'רכז'], ['פרס — מתי', new Date().toISOString()], ['מצב פרס', RAF_DLV_]]);
     SpreadsheetApp.flush();
     var T2 = rafRead_();
-    if (T2.c(r, 'מצב פרס') !== RAF_DLV_ || T2.c(r, 'פרס') !== p) return { status: 'error', message: 'לא נשמר — נסו שוב' };
+    if (T2.c(r, 'מצב פרס') !== RAF_DLV_ || T2.c(r, 'פרס') !== p) return { status: 'error', message: 'לא נשמר - נסו שוב' };
     rafPrzBump_();
     try { CacheService.getScriptCache().removeAll(['raf:pub', 'raf:all']); } catch (xc) {}
     return { status: 'ok' };
@@ -15713,7 +15713,7 @@ function rafCoSent_(P) {
    בפועל לכל הודעה, ואת הקהל כפי שהוא עכשיו (לאישור ניסיון חוזר). */
 function rafPst_(P) {
   var lock = LockService.getScriptLock();
-  if (!lock.tryLock(20000)) return { status: 'error', message: 'פעולה אחרת רצה כרגע — נסו שוב בעוד דקה' };
+  if (!lock.tryLock(20000)) return { status: 'error', message: 'פעולה אחרת רצה כרגע - נסו שוב בעוד דקה' };
   try {
     var T = rafRead_(), d = rafById_(T, String(P.rid || ''));
     if (!d) return { status: 'error', message: 'ההגרלה לא נמצאה' };
@@ -15787,7 +15787,7 @@ function rafSelf_(P) {
   var tok = Utilities.getUuid().replace(/-/g, '');
   CacheService.getScriptCache().put('raf:self:' + tok, JSON.stringify({ rid: d.rid, k: k, code: c }), 21600);
   var r = ghFire_(t, b, '', '', '', 'בדיקת הגרלה', 'hagrala?stk=' + tok, '', '',
-                  JSON.stringify({ subs: [subPrint_(P.ep)] }), true, '', 'בדיקה — המכשיר שלחץ בלבד');
+                  JSON.stringify({ subs: [subPrint_(P.ep)] }), true, '', 'בדיקה - המכשיר שלחץ בלבד');
   if (!r || r.status !== 'ok') return { status: 'error', message: (r && r.message) || 'השליחה לא יצאה' };
   return { status: 'ok', dev: 1 };
 }
@@ -15832,7 +15832,7 @@ function rafDemo_(P) {
   var tok = Utilities.getUuid().replace(/-/g, '');
   CacheService.getScriptCache().put('raf:demo:' + tok, JSON.stringify({ k: k, c: c, w: w }), 3600);
   var r = ghFire_(t, b, '', '', '', 'בדיקת הגרלה', 'hagrala?stk=' + tok + '&dm=1', '', '',
-                  JSON.stringify({ subs: [subPrint_(P.ep)] }), true, '', 'דוגמה לפני הגרלה — המכשיר שלחץ בלבד');
+                  JSON.stringify({ subs: [subPrint_(P.ep)] }), true, '', 'דוגמה לפני הגרלה - המכשיר שלחץ בלבד');
   if (!r || r.status !== 'ok') return { status: 'error', message: (r && r.message) || 'השליחה לא יצאה' };
   return { status: 'ok', dev: 1 };
 }
@@ -16509,7 +16509,7 @@ function hsnapBuild_(why, auto) {
   /* נעילה משלה — לא נעילת הסקריפט, שבה ממתינות ההרשמות (doPost): הבנייה
      אורכת עשרות שניות. כך רק בנייה אחת בכל פעם, בלי לעכב כתיבה של תלמיד. */
   var lk = LockService.getDocumentLock() || LockService.getUserLock();
-  if (!lk.tryLock(30000)) { hsnapProp_('HSNAP_LAST', 'עסוק · ' + new Date().toISOString()); return 'עסוק — לא נבנה'; }
+  if (!lk.tryLock(30000)) { hsnapProp_('HSNAP_LAST', 'עסוק · ' + new Date().toISOString()); return 'עסוק - לא נבנה'; }
   var msg = '';
   try {
     /* בנייה מהטריגר שמצאה תמונה תקינה שזה עתה נבנתה (חיכתה לבנייה אחרת) — לא שוב. */
@@ -16517,7 +16517,7 @@ function hsnapBuild_(why, auto) {
     if (auto && p0 && Date.now() - Date.parse(p0.at) < 600000) {
       var S0 = null;
       try { S0 = hsnapRead_(p0); } catch (e0) { S0 = null; }
-      if (S0 && !hsnapBad_(S0, rg)) return 'דולג — נבנתה זה עתה · ' + p0.at;
+      if (S0 && !hsnapBad_(S0, rg)) return 'דולג - נבנתה זה עתה · ' + p0.at;
     }
     var pw = progWeek_(), nr = rafNext_(), W = nr && nr !== pw ? nr - 1 : null, RT = rafRead_(), rl = {};
     rl[pw] = !!rafLast_(RT, pw);
@@ -16548,7 +16548,7 @@ function hsnapBuild_(why, auto) {
     bigPut_(CacheService.getScriptCache(), 'hsnap:' + S.id, S, 21600);
     msg = 'נבנתה · ' + S.at + ' · ' + rows.length + ' חלקים · ' + tab;
   } catch (e) {
-    msg = 'נכשלה — הקודמת נשארה · ' + String(e && e.message || e);
+    msg = 'נכשלה - הקודמת נשארה · ' + String(e && e.message || e);
   } finally { lk.releaseLock(); }
   hsnapProp_('HSNAP_LAST', msg);
   return msg;
@@ -16615,7 +16615,7 @@ function hsnapSetup() {
     .inTimezone('Asia/Jerusalem').create();
   ScriptApp.newTrigger('hsnapHourly').timeBased().everyHours(1).create();
   hsnapProp_('HSNAP_SYNC', '1');
-  return hsnapSay_('הסנכרון הותקן · יומי בסביבות 06:00 (±15 דק׳) ושעתי בחלון ההגרלה. המתג — hsnapEnable.');
+  return hsnapSay_('הסנכרון הותקן · יומי בסביבות 06:00 (±15 דק׳) ושעתי בחלון ההגרלה. המתג - hsnapEnable.');
 }
 function hsnapRemove() {
   var all = ScriptApp.getProjectTriggers(), n = 0;
@@ -16632,7 +16632,7 @@ function hsnapSyncOn() { hsnapProp_('HSNAP_SYNC', '1'); return 'הסנכרון �
 function hsnapCheck_() {
   var bad = [], ptr = hsnapPtr_(), S = null;
   try { S = ptr ? hsnapRead_(ptr) : null; } catch (e) { S = null; }
-  if (!S) bad.push('אין בנייה שהושלמה ונקראה — קודם hsnapBuildNow');
+  if (!S) bad.push('אין בנייה שהושלמה ונקראה - קודם hsnapBuildNow');
   else {
     var b = hsnapBad_(S);
     if (b) bad.push('התמונה: ' + b);
@@ -16676,7 +16676,7 @@ function hsnapStatus() {
     'טריגרים: יומי ' + t.daily + ' · שעתי ' + t.hourly + (t.err ? ' · ' + t.err : ''),
     'תמונה: ' + (ptr ? ptr.at + ' · ' + ptr.tab : 'אין'),
     'בנייה אחרונה: ' + (hsnapProp_('HSNAP_LAST') || '—'),
-    'הפעלה: ' + (bad.length ? 'אסורה — ' + bad.join(' · ') : 'מותרת')].join('\n'));
+    'הפעלה: ' + (bad.length ? 'אסורה - ' + bad.join(' · ') : 'מותרת')].join('\n'));
 }
 function hsnapDisable() { hsnapProp_('HSNAP_ON', null); return hsnapSay_('הבית חזר לחישוב החי'); }
 /* בעורך, "הפעלה" אינה מציגה את הערך המוחזר — ולכן גם ביומן הביצוע. */
@@ -16978,7 +16978,7 @@ function przRoute_(e) {
   if (op !== 'state' && op !== 'set') return reply_(e, { status: 'error', message: 'פעולה לא מוכרת' });
   try {
     var lock = LockService.getScriptLock(), out;
-    if (!lock.tryLock(15000)) return reply_(e, { status: 'error', message: 'פעולה אחרת רצה כרגע — נסו שוב בעוד דקה' });
+    if (!lock.tryLock(15000)) return reply_(e, { status: 'error', message: 'פעולה אחרת רצה כרגע - נסו שוב בעוד דקה' });
     try { out = op === 'set' ? przSet_(P) : przState_(); } finally { lock.releaseLock(); }
     /* מחוץ לנעילה — chModel_ לוקח אותה בעצמו כשהמטמון קר. */
     if (out.sum) { try { var M = chModel_({ test: false }, false); out.sum.chOn = !!(M && M.on); } catch (xc) {} }
@@ -17292,10 +17292,10 @@ function qdDraw_(P) {
   var n = Math.max(1, Math.min(20, parseInt(P.n, 10) || 1)), prize = String(P.prize || '').trim().slice(0, 80);
   if (!prize) return { status: 'error', message: 'חסר הפרס' };
   var lock = LockService.getScriptLock();
-  if (!lock.tryLock(20000)) return { status: 'error', message: 'פעולה אחרת רצה כרגע — נסו שוב בעוד דקה' };
+  if (!lock.tryLock(20000)) return { status: 'error', message: 'פעולה אחרת רצה כרגע - נסו שוב בעוד דקה' };
   try {
     var R = qdTbl_(QD_RAF, QD_RCOLS_), rq = String(P.rq || '').slice(0, 40);
-    for (var r = 1; r < R.rows.length; r++) if (R.c(r, 'סטטוס') === 'הוגרל') return { status: 'error', message: 'יש הגרלה שממתינה לאישור — אשרו או בטלו אותה קודם' };
+    for (var r = 1; r < R.rows.length; r++) if (R.c(r, 'סטטוס') === 'הוגרל') return { status: 'error', message: 'יש הגרלה שממתינה לאישור - אשרו או בטלו אותה קודם' };
     var M = qdModel_(), w = M.wk, from = qdFrom_(), LW = {}, L = [];
     M.order.forEach(function (gid) {
       var g = M.G[gid], T = qdTickets_(M, g, from, w, LW);
@@ -17323,7 +17323,7 @@ function qdDraw_(P) {
 }
 function qdSt_(P, st) {
   var lock = LockService.getScriptLock();
-  if (!lock.tryLock(20000)) return { status: 'error', message: 'פעולה אחרת רצה כרגע — נסו שוב בעוד דקה' };
+  if (!lock.tryLock(20000)) return { status: 'error', message: 'פעולה אחרת רצה כרגע - נסו שוב בעוד דקה' };
   try {
     var R = qdTbl_(QD_RAF, QD_RCOLS_), rid = String(P.rid || ''), k = 0;
     for (var r = 1; r < R.rows.length; r++) {
@@ -19143,7 +19143,7 @@ function chGrpRow_(U, id) {
 /* כל פעולת ניהול: נעילה, סנכרון טרי, ובדיקת המצב באותה פעולה. */
 function chAct_(U, P, op) {
   var lock = LockService.getScriptLock();
-  if (!lock.tryLock(20000)) return { status: 'error', message: 'פעולה אחרת רצה כרגע — נסו שוב בעוד דקה' };
+  if (!lock.tryLock(20000)) return { status: 'error', message: 'פעולה אחרת רצה כרגע - נסו שוב בעוד דקה' };
   try {
     var S = chSetRead_(U), K = chConf_(U, S), now = new Date().toISOString();
     if (op === 'activate') {
@@ -19190,7 +19190,7 @@ function chAct_(U, P, op) {
         return { status: 'error', message: 'התלמיד כבר אינו יושב בשולחן הזה' };
       }
       M = chSync_({ test: U.test, outFor: { t: ot, id: oid } });
-      if (M.tb && M.tb[ot] && M.tb[ot].indexOf(oid) >= 0) return { status: 'error', message: 'ההסרה לא נשמרה — נסו שוב' };
+      if (M.tb && M.tb[ot] && M.tb[ot].indexOf(oid) >= 0) return { status: 'error', message: 'ההסרה לא נשמרה - נסו שוב' };
       return { status: 'ok' };
     }
     /* פתיחת הגרלה ידנית (8.99.352) — כשאין עדיין 50. אותו מסלול בדיוק: שורת
@@ -19213,7 +19213,7 @@ function chAct_(U, P, op) {
       }
       if (chLeft_(M) <= 0) return { status: 'error', message: 'אין ארוחות פנויות במלאי' };
       if (M.ms.some(function (m) { return [CH_M_.open, CH_M_.zero, CH_M_.ready, CH_M_.pend].indexOf(m.st) >= 0; })) {
-        return { status: 'error', message: 'יש הגרלה שעוד לא הוכרעה — מסיימים אותה קודם' };
+        return { status: 'error', message: 'יש הגרלה שעוד לא הוכרעה - מסיימים אותה קודם' };
       }
       /* 8.99.442: ההקפאה של השולחנות הכשירים (שבוע שלפני הלחיצה) והאיפוס האישי — בלי
          בחירת זוכה; הבחירה — op=draw, בלחיצה נפרדת. */
@@ -19221,11 +19221,11 @@ function chAct_(U, P, op) {
         var n1 = M.ms.length;
         M = chSync_({ test: U.test, drawNow: 1, noOut: P.bonus ? 1 : 0, drawSun: sun });
         var m1 = M.ms.length > n1 ? M.ms[M.ms.length - 1] : null;
-        if (!m1) return { status: 'error', message: 'אין שולחן שכל הארבעה בו למדו השבוע — אין על מה להגריל' };
+        if (!m1) return { status: 'error', message: 'אין שולחן שכל הארבעה בו למדו השבוע - אין על מה להגריל' };
         return { status: 'ok', ms: m1.k, n: m1.el.length, sel: m1.sel || '' };
       }
       var dn = M.grp.filter(function (g) { return g.st === CH_G_.done; });
-      if (!dn.length) return { status: 'error', message: 'אין עדיין שולחן מושלם — אין על מה להגריל' };
+      if (!dn.length) return { status: 'error', message: 'אין עדיין שולחן מושלם - אין על מה להגריל' };
       var MT = chTab_(CH_MS_, CH_MS_COLS_), n0 = MT.rows.filter(chMine_(U)).length, at0 = new Date(Date.now() - 1000).toISOString();
       var row0 = { 'הגרלה': String(n0 + 1), 'סף': '', 'מצב': CH_M_.open, 'נפתח': at0, 'נסגר': at0,
                    'בדיקה': U.test ? 'כן' : '', 'אופן': 'ידני' };
@@ -19236,7 +19236,7 @@ function chAct_(U, P, op) {
       var mo = null;
       M.ms.forEach(function (x) { if (x.k === n0 + 1) mo = x; });
       return { status: mo && mo.st === CH_M_.ready ? 'ok' : 'error', ms: n0 + 1, n: mo ? mo.el.length : 0,
-               message: mo && mo.st === CH_M_.ready ? '' : 'ההגרלה נפתחה אבל לא נסגרה — טוענים מחדש' };
+               message: mo && mo.st === CH_M_.ready ? '' : 'ההגרלה נפתחה אבל לא נסגרה - טוענים מחדש' };
     }
     if (op === 'extend') {
       var add = parseInt(P.add, 10);
@@ -19281,7 +19281,7 @@ function chAct_(U, P, op) {
       if (!cands.length) return { status: 'none', message: 'אין מועמדים כשירים להגרלה חוזרת' };
       var pick = cands[Math.floor(Math.random() * cands.length)];
       var Y = chGrpRow_(U, pick);
-      if (!Y.g || Y.g['מצב'] !== CH_G_.done) return { status: 'error', message: 'הקבוצה שנבחרה אינה זמינה — נסו שוב' };
+      if (!Y.g || Y.g['מצב'] !== CH_G_.done) return { status: 'error', message: 'הקבוצה שנבחרה אינה זמינה - נסו שוב' };
       Y.g['מצב'] = CH_G_.sel;
       Y.g['הגרלה'] = k;
       chPut_(Y.T, Y.g);
@@ -19433,8 +19433,8 @@ var VCH_EXPOSED_ = '[נחשף]', VCH_QUIET_ = '[הוחלף בשקט]';
 function chVchFix_(V, rid) {
   var r = chVchRow_(V, rid);
   if (r < 0 || V.c(r, 'פרס') === CH_VCH_P_) return { none: 1 };
-  if (V.c(r, 'סטטוס') === 'מומש') return { err: 'השובר הקודם כבר מומש — לא מחליפים' };
-  if (!(vchStock_(V).a[CH_VCH_P_] > 0)) return { err: 'אין שובר "ארוחה לארבעה" זמין במלאי — מוסיפים בניהול ← ההגרלה ← שוברי זכייה' };
+  if (V.c(r, 'סטטוס') === 'מומש') return { err: 'השובר הקודם כבר מומש - לא מחליפים' };
+  if (!(vchStock_(V).a[CH_VCH_P_] > 0)) return { err: 'אין שובר "ארוחה לארבעה" זמין במלאי - מוסיפים בניהול ← ההגרלה ← שוברי זכייה' };
   var old = V.c(r, 'הערה');
   /* היה משויך ומוצג לראש השולחן (הקוד בבית) — נחשף. vchBack_ לא מחזיר שובר כזה למלאי. */
   var hist = 'הוחלף בארוחה לארבעה ' + new Date().toISOString() + ' · ' + VCH_EXPOSED_ +
@@ -19446,11 +19446,11 @@ function chVchFix_(V, rid) {
 }
 function chHeadVch_(M, g) {
   var head = g['מזמין'];
-  if (!head) return { err: 'לשולחן אין ראש — לא ניתן לשייך שובר' };
+  if (!head) return { err: 'לשולחן אין ראש - לא ניתן לשייך שובר' };
   var p = M.ppl[head] || {}, ws = chIdsOf_(M, head), rid = 'ch:' + g['קבוצה'];
   var V = vchTbl_(true), cx = { V: V, rid: rid, ws: ws, name: ((p.f || '') + ' ' + (p.l || '')).trim(), how: CH_VCH_HOW_ };
   var v = issueVoucher_(head, CH_VCH_P_, cx), r = cx.have || -1;
-  if (!v && !cx.have) return { err: 'אין שובר "ארוחה לארבעה" זמין במלאי — מוסיפים בניהול ← ההגרלה ← שוברי זכייה, ומאשרים שוב' };
+  if (!v && !cx.have) return { err: 'אין שובר "ארוחה לארבעה" זמין במלאי - מוסיפים בניהול ← ההגרלה ← שוברי זכייה, ומאשרים שוב' };
   if (r < 0) r = vchOf_(V, rid, [head]);
   if (r > 0) {
     if (V.c(r, 'מזהי הזוכה') !== ws.join(' ')) { vchPut_(V, r, 'מזהי הזוכה', ws.join(' ')); SpreadsheetApp.flush(); }
@@ -19475,7 +19475,7 @@ function chHeadPush_(U, K, M, g, k, HV, P) {
   if (!ids.length) return { st: 'none' };
   var mid = 'ch-r' + K.t0 + '-V' + k;
   var r = ghFire_(t || 'חבר מביא חבר', b, '', '', '', 'חבר מביא חבר', 'chaver', '', '',
-                  JSON.stringify({ ids: ids }), false, mid, 'השובר של השולחן — הגרלה ' + k);
+                  JSON.stringify({ ids: ids }), false, mid, 'השובר של השולחן - הגרלה ' + k);
   var o = { st: r.status === 'ok' ? 'sent' : 'fail', at: new Date().toISOString(), n: ids.length };
   if (r.status !== 'ok') o.why = String(r.message || '').slice(0, 200);
   return o;
@@ -19528,7 +19528,7 @@ function chPush_(U, P) {
   var t = String(P.t || '').trim().slice(0, 120), b = String(P.b || '').trim().slice(0, 400);
   if (!t || !b) return { status: 'error', message: 'חסר נוסח להתראה' };
   var lock = LockService.getScriptLock();
-  if (!lock.tryLock(20000)) return { status: 'error', message: 'פעולה אחרת רצה כרגע — נסו שוב בעוד דקה' };
+  if (!lock.tryLock(20000)) return { status: 'error', message: 'פעולה אחרת רצה כרגע - נסו שוב בעוד דקה' };
   try {
     var S = chSetRead_(U), K = chConf_(U, S);
     if (!K.on) return { status: 'error', message: 'המבצע כבוי' };
@@ -19553,7 +19553,7 @@ function chPush_(U, P) {
       var X = chMsRow_(U, k);
       if (!X.m) return { status: 'error', message: 'ההגרלה לא נמצאה' };
       if ([CH_M_.ok, CH_M_.dlv].indexOf(X.m['מצב']) < 0) {
-        return { status: 'error', message: 'התראה על התוצאות — רק אחרי אישור הזוכים' };
+        return { status: 'error', message: 'התראה על התוצאות - רק אחרי אישור הזוכים' };
       }
       mid = chPushMid_(U, K, kind, k);
       cur = chPushFix_(rafPartGet_(X.m['התראה']), mid);
@@ -19602,10 +19602,10 @@ function chTmsg_(U, P) {
   if (!dry && !b) return { status: 'error', message: 'אין מה לשלוח' };
   if (!dry && U.test) return { status: 'error', message: 'בעולם הבדיקה לא שולחים הודעות לשולחנות' };
   var M = chModel_(U, true);
-  if (!M) return { status: 'busy', message: 'פעולה אחרת רצה כרגע — נסו שוב בעוד דקה' };
+  if (!M) return { status: 'busy', message: 'פעולה אחרת רצה כרגע - נסו שוב בעוד דקה' };
   if (!M.on) return { status: 'error', message: 'המבצע כבוי' };
   var R = chTmTo_(M, tb);
-  if (tb !== 'all' && !R.tabs.length) return { status: 'error', message: 'השולחן הזה כבר לא קיים — רעננו את המסך' };
+  if (tb !== 'all' && !R.tabs.length) return { status: 'error', message: 'השולחן הזה כבר לא קיים - רעננו את המסך' };
   if (!R.ids.length) return { status: 'error', message: 'אין נמענים' };
   var out = { tb: tb, tables: R.tabs.length, n: R.ppl.length, dev: R.ids.length };
   if (dry) { out.status = 'ok'; out.dry = 1; return out; }
@@ -19625,7 +19625,7 @@ function chTestClear_() {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) return { status: 'error', message: 'נסו שוב בעוד דקה' };
   try {
-    if (chDemo_()) return { status: 'error', message: 'יש הדגמה פעילה — מסיימים אותה ב"סיום הדגמה"' };
+    if (chDemo_()) return { status: 'error', message: 'יש הדגמה פעילה - מסיימים אותה ב"סיום הדגמה"' };
     return { status: 'ok', deleted: chTestDel_() };
   } finally { lock.releaseLock(); chBust_(null); }
 }
@@ -19670,7 +19670,7 @@ function chTC_say_(L) { var m = L.join('\n'); try { Logger.log(m); } catch (e) {
 function chTC_(go) {
   var out = [], say = function (s) { out.push(s); };
   var lock = LockService.getScriptLock();
-  if (!lock.tryLock(30000)) return ['פעולה אחרת רצה — להריץ שוב בעוד דקה. לא נעשה דבר.'];
+  if (!lock.tryLock(30000)) return ['פעולה אחרת רצה - להריץ שוב בעוד דקה. לא נעשה דבר.'];
   try {
     var RO = go ? null : chTCro_();
     var U = { test: false }, S = go ? chSetRead_(U) : RO.set(), K = chConf_(U, S);
@@ -19702,7 +19702,7 @@ function chTC_(go) {
       return out;
     }
     A = A[0];
-    say('אחיאסף: ' + who(A) + ' — לא נמחק ולא משתנה בו דבר מלבד הכיסאות.');
+    say('אחיאסף: ' + who(A) + ' - לא נמחק ולא משתנה בו דבר מלבד הכיסאות.');
 
     /* השולחנות (העולם האמיתי) */
     var mv = go ? chSeatMove_() : '';
@@ -19733,12 +19733,12 @@ function chTC_(go) {
     Object.keys(P).forEach(function (id) {
       var q = P[id];
       if (id === A || q.par || !(q.g === 'יב' || q.g === '12') || q.cl !== '8') return;
-      if (!Y[q.inst]) { say('יב8 בישיבה אחרת — לא נוגעים: ' + who(id) + ' · ' + (q.instName || q.inst)); return; }
+      if (!Y[q.inst]) { say('יב8 בישיבה אחרת - לא נוגעים: ' + who(id) + ' · ' + (q.instName || q.inst)); return; }
       if (!linked[id]) cls[id] = 1;
     });
     var CL = Object.keys(cls);
     Object.keys(P).forEach(function (id) {
-      if (isPeter(id) && !linked[id] && !cls[id]) say('פיטר שאינו קשור לאחיאסף ואינו ביב8 — לא נוגעים: ' + who(id));
+      if (isPeter(id) && !linked[id] && !cls[id]) say('פיטר שאינו קשור לאחיאסף ואינו ביב8 - לא נוגעים: ' + who(id));
     });
     say('כיתה יב8 (' + Object.keys(Y).map(function (y) { return y; }).join(', ') + '): ' + (CL.length ? CL.map(function (id) { return who(id) + ' [' + P[id].gcRaw + ']'; }).join(' · ') : 'אין נוספים'));
     var gone = {};
@@ -19757,8 +19757,8 @@ function chTC_(go) {
       var aRow = mem.filter(function (o) { return o._id === A; });
       if (aRow.length && !others.length) aRow.forEach(function (o) { close.push(o); });
       say('שולחן ' + tn + ': ' + mem.map(function (o) { return who(o._id); }).join(' · ') +
-          (others.length ? ' — יושבים אחרים נשארים: ' + others.map(function (o) { return who(o._id); }).join(' · ') +
-                           (aRow.length ? '; לכן גם אחיאסף נשאר בשולחן הזה' : '') : ' — השולחן מתרוקן'));
+          (others.length ? ' - יושבים אחרים נשארים: ' + others.map(function (o) { return who(o._id); }).join(' · ') +
+                           (aRow.length ? '; לכן גם אחיאסף נשאר בשולחן הזה' : '') : ' - השולחן מתרוקן'));
     });
     say('כיסאות שייסגרו: ' + close.length);
 
@@ -19766,7 +19766,7 @@ function chTC_(go) {
     var aPh = P[A].ph, hit = {};
     ['הגרלות', 'בחירת פרס', 'פרסים', 'רביעיות-הגרלות'].forEach(function (tab) {
       var v;
-      if (!go) { v = RO.vals(tab, true); if (!v) { say('הלשונית "' + tab + '" לא נמצאה — אין בה הופעה.'); v = []; } }
+      if (!go) { v = RO.vals(tab, true); if (!v) { say('הלשונית "' + tab + '" לא נמצאה - אין בה הופעה.'); v = []; } }
       else try { var sh = sheet_(tab); v = sh.getLastRow() > 1 ? sh.getDataRange().getDisplayValues() : []; } catch (e) { v = []; }
       var txt = JSON.stringify(v);
       GO.forEach(function (id) { P[id].ids.forEach(function (x) { if (txt.indexOf(x) >= 0) (hit[id] = hit[id] || []).push(tab); }); });
@@ -19783,7 +19783,7 @@ function chTC_(go) {
       var q = P[id], ev = 'אישור אחיאסף (' + (linked[id] ? 'פיטר בשולחן שלו' : 'כיתה יב8') + ')' +
         (q.ph && q.ph === aPh ? ' · הטלפון של אחיאסף' : /^000/.test(q.rawPh) ? ' · טלפון 000' : ' · טלפון אחר');
       say('יימחק כמשתמש בדיקה: ' + who(id) + ' — ' + ev + '; מזהים: ' + q.ids.join(' ') +
-          (hit[id] ? ' · מופיע ב: ' + hit[id].join(', ') + ' — רשומת ההגרלה/הפרס עצמה נשארת' : ''));
+          (hit[id] ? ' · מופיע ב: ' + hit[id].join(', ') + ' - רשומת ההגרלה/הפרס עצמה נשארת' : ''));
       del.push(id);
     });
     var dIds = [];
@@ -19817,7 +19817,7 @@ function chTC_(go) {
     var seatDel = real.filter(function (o) { return del.indexOf(o._id) >= 0; });
     picks.forEach(function (k) { if (k.rows.length) say('יימחקו ב"' + k.tab + '": ' + k.rows.length + ' שורות'); });
     if (seatDel.length) say('יימחקו ב"' + CH_SEAT_ + '": ' + seatDel.length + ' שורות (של המשתמשים שנמחקים)');
-    if (!go) { say('— בדיקה בלבד, לא נעשה דבר. להרצה: chTestClean1106Go'); return out; }
+    if (!go) { say('- בדיקה בלבד, לא נעשה דבר. להרצה: chTestClean1106Go'); return out; }
 
     /* (1) גיבוי מוסתר בפרטי */
     var now = new Date().toISOString(), bk = [];
@@ -19838,7 +19838,7 @@ function chTC_(go) {
     bs.getRange(1, 1, bk.length, w).setValues(bk);
     try { bs.hideSheet(); } catch (eh) {}
     SpreadsheetApp.flush();
-    if (bs.getLastRow() !== bk.length) { say('הגיבוי לא נשמר במלואו — לא נעשה דבר.'); return out; }
+    if (bs.getLastRow() !== bk.length) { say('הגיבוי לא נשמר במלואו - לא נעשה דבר.'); return out; }
     say('גיבוי: "' + bn + '" (מוסתר, בגיליון הפרטי) · ' + bk.length + ' שורות');
 
     /* (2) סגירת הכיסאות (מי שלא נמחק) */
@@ -19868,9 +19868,9 @@ function chTC_(go) {
     });
     var aStill = rowOfId_(joinTable_(), A) >= 0;
     say(left ? 'שימו לב: בקריאה החוזרת נשארו ' + left + ' שורות שהיו אמורות להשתנות.' : 'קריאה חוזרת: הכול כמתוכנן.');
-    say(aStill ? 'אחיאסף עדיין רשום ב"לומדים" — לא נפגע.' : 'שימו לב: השורה של אחיאסף לא נמצאה בקריאה החוזרת!');
+    say(aStill ? 'אחיאסף עדיין רשום ב"לומדים" - לא נפגע.' : 'שימו לב: השורה של אחיאסף לא נמצאה בקריאה החוזרת!');
   } catch (err) {
-    if (err && err.chTCstop) say('לא נעשה דבר — ' + err.chTCstop + ' הבדיקה אינה מתקנת מבנה; לבדוק ידנית ולהריץ שוב.');
+    if (err && err.chTCstop) say('לא נעשה דבר - ' + err.chTCstop + ' הבדיקה אינה מתקנת מבנה; לבדוק ידנית ולהריץ שוב.');
     else say('שגיאה: ' + (err && err.message || err));
   } finally {
     lock.releaseLock();
@@ -19946,7 +19946,7 @@ function chTCro_() {
       var moved = PropertiesService.getScriptProperties().getProperty(CH_SEAT_MV_);
       if (!moved) {
         var pub = SpreadsheetApp.getActiveSpreadsheet();
-        if (pub && pub.getSheetByName(CH_SEAT_)) stop('"' + CH_SEAT_ + '" עדיין בגיליון הציבורי — ההעברה לפרטי לא בוצעה.');
+        if (pub && pub.getSheetByName(CH_SEAT_)) stop('"' + CH_SEAT_ + '" עדיין בגיליון הציבורי - ההעברה לפרטי לא בוצעה.');
       }
       return tab(CH_SEAT_, ['שולחן', 'מזהה', 'יצא', 'בדיקה', 'מזמין']);
     }
@@ -20021,13 +20021,13 @@ function chDemoStart_(P) {
   if (!name) return { status: 'error', message: 'השם שיופיע בהדגמה' };
   if (!/^[a-z]{2,20}$/.test(inst)) return { status: 'error', message: 'צריך לבחור ישיבה' };
   var lock = LockService.getScriptLock();
-  if (!lock.tryLock(20000)) return { status: 'error', message: 'פעולה אחרת רצה כרגע — נסו שוב בעוד דקה' };
+  if (!lock.tryLock(20000)) return { status: 'error', message: 'פעולה אחרת רצה כרגע - נסו שוב בעוד דקה' };
   try {
     var D = chDemo_();
     if (D) return { status: 'ok', again: 1, run: D.run, id: D.own, code: D.code, first: D.first,
                     inst: D.inst, instName: D.instName };
     var S = chSetRead_(U);
-    if (chConf_(U, S).on) return { status: 'error', message: 'עולם הבדיקה של האתגר כבר פעיל — מנקים אותו קודם ("ניקוי הבדיקה")' };
+    if (chConf_(U, S).on) return { status: 'error', message: 'עולם הבדיקה של האתגר כבר פעיל - מנקים אותו קודם ("ניקוי הבדיקה")' };
     var instName = '';
     OV_INST_.forEach(function (x) { if (x[0] === inst) instName = x[1]; });
     var run = 'D' + Date.now().toString(36), own = 'DM' + run;
@@ -20054,11 +20054,11 @@ function chDemoReady_() {
   var U = { test: true }, D = chDemo_();
   if (!D) return { status: 'error', message: 'אין הדגמה פעילה' };
   var lock = LockService.getScriptLock();
-  if (!lock.tryLock(20000)) return { status: 'error', message: 'פעולה אחרת רצה כרגע — נסו שוב בעוד דקה' };
+  if (!lock.tryLock(20000)) return { status: 'error', message: 'פעולה אחרת רצה כרגע - נסו שוב בעוד דקה' };
   try {
     var M = chSync_(U);
     if (!M.grp.some(function (g) { return g.by === D.own && g.st === CH_G_.done; })) {
-      return { status: 'error', message: 'הרביעייה עוד לא מושלמת — כל הארבעה צריכים להשלים לימוד דף' };
+      return { status: 'error', message: 'הרביעייה עוד לא מושלמת - כל הארבעה צריכים להשלים לימוד דף' };
     }
     var X = chMsRow_(U, 1);
     /* בניסוי אין 50 מצטרפים, ולפעמים גם לא שלושה חדשים (שני חדשים וותיק):
@@ -20167,13 +20167,13 @@ function chDemoEnd_(P) {
   var scope = String((P && P.scope) || '');
   if (scope !== 'all' && scope !== 'data') return { status: 'error', message: 'צריך לבחור מה לאפס' };
   var lock = LockService.getScriptLock();
-  if (!lock.tryLock(20000)) return { status: 'error', message: 'פעולה אחרת רצה כרגע — נסו שוב בעוד דקה' };
+  if (!lock.tryLock(20000)) return { status: 'error', message: 'פעולה אחרת רצה כרגע - נסו שוב בעוד דקה' };
   var out = {}, left = 0, bak = '', total = 0;
   try {
     var X = chDemoPlan_(D, scope), picks = {};
     X.plan.forEach(function (p) { picks[p.tab] = chPick_(p.tab, p.sel); out[p.tab] = picks[p.tab].rows.length; total += out[p.tab]; });
     /* מה שהבעלים ראה בתצוגה המקדימה — ולא אחרת. */
-    if (chPlanSig_(out) !== String(P.exp || '')) return { status: 'changed', message: 'משהו השתנה מאז התצוגה המקדימה — טוענים אותה מחדש' };
+    if (chPlanSig_(out) !== String(P.exp || '')) return { status: 'changed', message: 'משהו השתנה מאז התצוגה המקדימה - טוענים אותה מחדש' };
     /* (3) גיבוי — לפני כל מחיקה, ובדיקה שנכתב כולו. */
     var ss = sheet_(CH_SET_).getParent(), rows = [];
     X.plan.forEach(function (p) {
@@ -20192,7 +20192,7 @@ function chDemoEnd_(P) {
       bs.getRange(1, 1, rows.length, w).setValues(rows);
       try { bs.hideSheet(); } catch (eh) {}
       SpreadsheetApp.flush();
-      if (bs.getLastRow() !== rows.length) return { status: 'error', message: 'הגיבוי לא נשמר במלואו — לא נמחק דבר' };
+      if (bs.getLastRow() !== rows.length) return { status: 'error', message: 'הגיבוי לא נשמר במלואו - לא נמחק דבר' };
     }
     /* (4) תיעוד הפרס — נשאר גם אחרי האיפוס. */
     var L = chTab_(CH_LOG_, CH_LOG_COLS_), now = new Date().toISOString(), pz = chDemoPrize_();
@@ -20275,7 +20275,7 @@ function challengeRoute_(e) {
     }
     if (op === 'adm') {
       var M1 = chModel_(U, true);
-      if (!M1) return reply_(e, { status: 'busy', message: 'פעולה אחרת רצה כרגע — נסו שוב בעוד דקה' });
+      if (!M1) return reply_(e, { status: 'busy', message: 'פעולה אחרת רצה כרגע - נסו שוב בעוד דקה' });
       return reply_(e, chAdm_(M1, U));
     }
     if (op === 'tclear') {
@@ -20535,7 +20535,7 @@ function testPub_(S, P) {
   if (R.st === 'פורסם') return { status: 'ok', again: 1, done: true, w: R.w, g: R.g, raf: R };
   /* כשל סגור — לפני כל שליחה, גם בניסיון חוזר. */
   var A2 = testAud_(S);
-  if (A2.bad) return { status: 'denied', message: 'יש מכשיר של זהות בדיקה שלא אושר — אשרו את המכשירים שוב' };
+  if (A2.bad) return { status: 'denied', message: 'יש מכשיר של זהות בדיקה שלא אושר - אשרו את המכשירים שוב' };
   if (!A2.w.length || !A2.g.length) return { status: 'denied', message: 'לאחד מתלמידי הבדיקה אין מכשיר מאושר עם התראות' };
   var tW = String(P.wt || '').trim(), bW = String(P.wb || '').trim();
   var tA = String(P.at || '').trim(), bA = String(P.ab || '').trim();
@@ -20543,9 +20543,9 @@ function testPub_(S, P) {
   var force = String(P.force || '') === '1';
   var parts = [
     { k: 'w', go: function () { return ghFire_(tW, bW, '', '', '', 'הגרלת בדיקה', 'hagrala', '', '',
-        JSON.stringify({ ids: [R.win], subs: A2.w }), false, testMid_(S, 'w'), 'בדיקה — זוכה'); } },
+        JSON.stringify({ ids: [R.win], subs: A2.w }), false, testMid_(S, 'w'), 'בדיקה - זוכה'); } },
     { k: 'g', go: function () { return ghFire_(tA, bA, '', '', '', 'הגרלת בדיקה', 'hagrala', 'תלמיד', '',
-        JSON.stringify({ ids: [R.lose], subs: A2.g }), false, testMid_(S, 'g'), 'בדיקה — לא זוכה'); } }
+        JSON.stringify({ ids: [R.lose], subs: A2.g }), false, testMid_(S, 'g'), 'בדיקה - לא זוכה'); } }
   ];
   parts.forEach(function (x) {
     var o = R[x.k];
@@ -20614,7 +20614,7 @@ function testRoute_(e) {
     /* ---- כל השאר: הבעלים בלבד ---- */
     if (!READ_KEY || String(P.key || '') !== READ_KEY) return reply_(e, { status: 'denied', message: 'אין הרשאה' });
     var lock = LockService.getScriptLock();
-    if (!lock.tryLock(20000)) return reply_(e, { status: 'error', message: 'פעולה אחרת רצה כרגע — נסו שוב בעוד דקה' });
+    if (!lock.tryLock(20000)) return reply_(e, { status: 'error', message: 'פעולה אחרת רצה כרגע - נסו שוב בעוד דקה' });
     try {
       var S = testSess_();
       if (op === 'state') return reply_(e, testView_(S));
@@ -21376,7 +21376,7 @@ var OV_OWN_TAB_ = 'סקירה — בעלים';
 var OV_OWN_F_ = { yesh: 'לומדים בישיבה', over: 'חופפים',
                   pc: 'טלפון רכז', pr: 'טלפון ראש ישיבה', ph: 'טלפון ראש חטיבה',
                   /* הרכז בשטח = איש קשר מסומן (8.99.527): המזהה שלו ב"סקירה — אנשי קשר". */
-                  pcx: 'רכז — איש קשר' };
+                  pcx: 'רכז - איש קשר' };
 var OV_OWN_COLS_ = ['קוד', 'לומדים בישיבה', 'חופפים', 'עודכן'];
 function ovOwn_() {
   try {
@@ -21730,7 +21730,7 @@ function ovCallPut_(p, boss) {
   var res = String(p.res || ''), kind = String(p.kind || '');
   if (['', 'yes', 'no'].indexOf(res) < 0 || ['tel', 'wa'].indexOf(kind) < 0) return { status: 'error', message: 'ערך לא תקין' };
   var lock = LockService.getScriptLock();
-  if (!lock.tryLock(10000)) return { status: 'busy', message: 'עומס — נסו שוב' };
+  if (!lock.tryLock(10000)) return { status: 'busy', message: 'עומס - נסו שוב' };
   try {
     var sh = sheet_(OV_CALL_TAB_);
     if (!sh.getLastRow()) headRow_(sh, OV_CALL_COLS_);
@@ -21868,7 +21868,7 @@ function ovJnlAdd_(name, text, by) {
   if (!text) return { status: 'error', message: 'אין מה לשמור' };
   if (text.length > 600) text = text.slice(0, 600);
   var lock = LockService.getScriptLock();
-  if (!lock.tryLock(15000)) return { status: 'error', message: 'עומס — נסו שוב' };
+  if (!lock.tryLock(15000)) return { status: 'error', message: 'עומס - נסו שוב' };
   var id = 'j' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
   try {
     var sh = ovJnlSh_();
@@ -21878,7 +21878,7 @@ function ovJnlAdd_(name, text, by) {
   } finally { lock.releaseLock(); }
   /* קריאה חוזרת — מה שנשמר באמת. */
   var L = ovJnlList_(true);
-  if (!L || !L.jn.some(function (j) { return j.id === id; })) return { status: 'error', message: 'השמירה לא אומתה — נסו שוב' };
+  if (!L || !L.jn.some(function (j) { return j.id === id; })) return { status: 'error', message: 'השמירה לא אומתה - נסו שוב' };
   return { status: 'ok', jn: L.jn };
 }
 function ovStgSet_(names, v) {
@@ -21887,7 +21887,7 @@ function ovStgSet_(names, v) {
   names.forEach(function (n) { if (ckey_(n)) want[ckey_(n)] = 1; });
   if (!Object.keys(want).length) return { status: 'error', message: 'חסר שם ישיבה' };
   var lock = LockService.getScriptLock();
-  if (!lock.tryLock(15000)) return { status: 'error', message: 'עומס — נסו שוב' };
+  if (!lock.tryLock(15000)) return { status: 'error', message: 'עומס - נסו שוב' };
   var at = new Date().toISOString(), rowAt = 0;
   try {
     var sh = ovJnlSh_(), n = sh.getLastRow();
@@ -21906,7 +21906,7 @@ function ovStgSet_(names, v) {
     SpreadsheetApp.flush();
     var back = String(sh.getRange(rowAt, 2).getValue()).trim();
     CacheService.getScriptCache().remove('ovJnl');
-    if (back !== v) return { status: 'error', message: 'השמירה לא אומתה — נסו שוב' };
+    if (back !== v) return { status: 'error', message: 'השמירה לא אומתה - נסו שוב' };
   } finally { lock.releaseLock(); }
   return { status: 'ok', stg: v, at: at };
 }
@@ -21959,10 +21959,10 @@ function ovRnd_(p) {
   var L = ovRndList_();
   if (!L) return { status: 'error', message: 'לא נקרא אחרי השמירה' };
   var mine = L.filter(function (r) { return r.id === id; })[0];
-  if (op === 'add' && !mine) return { status: 'error', message: 'השמירה לא אומתה — נסו שוב' };
-  if (op === 'del' && mine) return { status: 'error', message: 'ההסרה לא אומתה — נסו שוב' };
+  if (op === 'add' && !mine) return { status: 'error', message: 'השמירה לא אומתה - נסו שוב' };
+  if (op === 'del' && mine) return { status: 'error', message: 'ההסרה לא אומתה - נסו שוב' };
   if (op === 'tog' && mine && (mine.y.indexOf(String(p.code)) >= 0) !== (p.on === '1')) {
-    return { status: 'error', message: 'השמירה לא אומתה — נסו שוב' };
+    return { status: 'error', message: 'השמירה לא אומתה - נסו שוב' };
   }
   return { status: 'ok', rounds: L };
 }
@@ -22023,7 +22023,7 @@ function ov_(p) {
   var lock = null;
   if (op !== 'get') {
     lock = LockService.getDocumentLock() || LockService.getUserLock();
-    if (!lock.tryLock(20000)) return { status: 'error', message: 'עומס — נסו שוב' };
+    if (!lock.tryLock(20000)) return { status: 'error', message: 'עומס - נסו שוב' };
   }
   try {
     var T = null;
@@ -22286,7 +22286,7 @@ function lapidPut_(d) {
   try { o = JSON.parse(map); } catch (x) { return { status: 'error', message: 'המפה אינה תקינה' }; }
   if (!o || typeof o !== 'object' || !Array.isArray(o.items)) return { status: 'error', message: 'המפה אינה תקינה' };
   var lock = LockService.getScriptLock();
-  if (!lock.tryLock(10000)) return { status: 'busy', message: 'עומס — נסו שוב' };
+  if (!lock.tryLock(10000)) return { status: 'busy', message: 'עומס - נסו שוב' };
   try {
     var cur = lapidRead_(m);
     if (cur.rev && cur.rev === rev) return { status: 'ok', rev: rev, at: cur.at, dup: true };
@@ -22939,7 +22939,7 @@ function chnRoute_(P) {
   if (op === 'rams' || op === 'ramset') {
     if (op === 'ramset') {
       var L2 = chnRamParse_(P.t);
-      if (!L2.length) return { status: 'error', message: 'לא נמצאה אף שורה בצורה "ז׳1 – שם"' };
+      if (!L2.length) return { status: 'error', message: 'לא נמצאה אף שורה בצורה "ז׳1 - שם"' };
       var lk = LockService.getScriptLock();
       if (!lk.tryLock(15000)) return { status: 'busy' };
       try {
@@ -23287,12 +23287,12 @@ function tzmPush_(go) {
   var T = autoTxMap_(['tzmPushKB', 'tzmPushPB']);
   if (!T.tzmPushKB || !T.tzmPushPB) { o.status = 'error'; o.message = 'אין נוסח'; return o; }
   if (!done.k && kidIds.length) {
-    var r1 = ghFire_('', T.tzmPushKB, '', '', '', 'צמאה', 'join', '', '', JSON.stringify({ ids: kidIds }), false, '', 'בעלי התווית — צמאה');
+    var r1 = ghFire_('', T.tzmPushKB, '', '', '', 'צמאה', 'join', '', '', JSON.stringify({ ids: kidIds }), false, '', 'בעלי התווית - צמאה');
     if (r1 && r1.status === 'ok') done.k = { sid: r1.sid, n: kidIds.length, at: chnNow_() };
     else o.kErr = (r1 && r1.message) || 'error';
   }
   if (!done.p && parIds.length) {
-    var r2 = ghFire_('', T.tzmPushPB, '', '', '', 'צמאה', 'join', '', '', JSON.stringify({ ids: parIds }), false, '', 'הורי בעלי התווית — צמאה');
+    var r2 = ghFire_('', T.tzmPushPB, '', '', '', 'צמאה', 'join', '', '', JSON.stringify({ ids: parIds }), false, '', 'הורי בעלי התווית - צמאה');
     if (r2 && r2.status === 'ok') done.p = { sid: r2.sid, n: parIds.length, at: chnNow_() };
     else o.pErr = (r2 && r2.message) || 'error';
   }
@@ -24675,7 +24675,7 @@ function hqQSheet_() {
     /* שאלות דמה — טיוטה בלבד. אינן יוצאות לתלמידים עד פרסום מפורש. */
     var now = hqNow_(), rows = [];
     for (var i = 1; i <= 3; i++) {
-      rows.push(['q' + Utilities.getUuid().replace(/-/g, '').slice(0, 8), i, 'שאלת דמה ' + i + ' — טיוטה',
+      rows.push(['q' + Utilities.getUuid().replace(/-/g, '').slice(0, 8), i, 'שאלת דמה ' + i + ' - טיוטה',
         'תשובה א', 'תשובה ב', 'תשובה ג', 'תשובה ד', 1, '', 'טיוטה', now]);
     }
     sh.getRange(2, 1, rows.length, HQ_QCOLS_.length).setValues(rows);
@@ -24993,7 +24993,7 @@ function hqSnapBuild_(why) {
     bigPut_(rc, 'hq:snap:' + S.id, S, 21600);
     msg = 'נבנתה · ' + S.at + ' · ' + S.na + ' ענו';
   } catch (e) {
-    msg = 'נכשלה — הקודמת נשארה · ' + String(e && e.message || e);
+    msg = 'נכשלה - הקודמת נשארה · ' + String(e && e.message || e);
   } finally { try { rc.remove('hq:bld'); } catch (e2) {} }
   hqProp_('HQ_SNAP_LAST', msg);
   return msg;
@@ -26037,7 +26037,7 @@ function hnkDraw_(i) {
     var d3 = rafById_(rafRead_(), s.rid), xs = testIds_(testSess_());
     if (d3) d3.rows.forEach(function (x) { String(x.wins || x.win).split(/\s+/).forEach(function (z) { if (z) xs.push(z); }); });
     var res = ghFire_(fx(T2.at).slice(0, 120) || 'חנוכה', fx(T2.ab).slice(0, 400), '', '', '', 'הגרלת חנוכה', 'zochim', '', '',
-                      JSON.stringify({ xids: xs }), false, 'hnk-' + W.n + '-' + s.rid, 'כולם — זוכה חנוכה נר ' + W.n);
+                      JSON.stringify({ xids: xs }), false, 'hnk-' + W.n + '-' + s.rid, 'כולם - זוכה חנוכה נר ' + W.n);
     st = hnkSt_(); st[i].all = res && res.status === 'ok' ? 'sent' : 'fail · ' + String((res || {}).message || '').slice(0, 120);
     hnkStPut_(st);
   }
@@ -26092,7 +26092,7 @@ function hnkRoute_(P) {
     var t = String(P.t || '').trim().slice(0, 120), b = String(P.b || '').trim().slice(0, 400);
     if (!b) return { status: 'error', message: 'חסר נוסח' };
     var r = ghFire_(t || 'חנוכה', b, '', '', '', 'מבצע חנוכה', 'join?hnk=1', '', '',
-                    JSON.stringify({ xids: testIds_(testSess_()) }), false, 'hnk-launch', 'כולם — מבצע חנוכה');
+                    JSON.stringify({ xids: testIds_(testSess_()) }), false, 'hnk-launch', 'כולם - מבצע חנוכה');
     L = { st: r && r.status === 'ok' ? 'sent' : 'fail', at: new Date().toISOString(), why: r && r.status !== 'ok' ? String(r.message || '') : '' };
     pr.setProperty('HNK_LP', JSON.stringify(L));
     return { status: L.st === 'sent' ? 'ok' : 'error', message: L.why, lp: L };
@@ -26179,7 +26179,7 @@ function hqTop_(P) {
   String((P && P.ex) || '').split(',').forEach(function (x) { x = x.replace(/['"׳״\s]/g, ''); if (x) ex[x] = 1; });
   var rows = hqTopRows_(S, ex), crow = hqClsRows_(S, ex), id = hqProp_('HQ_TOP_SS'), ss = null;
   if (id) { try { ss = SpreadsheetApp.openById(id); } catch (e) { ss = null; } }
-  if (!ss) { ss = SpreadsheetApp.create('חידון חנוכה — הציונים הגבוהים בכל כיתה'); hqProp_('HQ_TOP_SS', ss.getId()); }
+  if (!ss) { ss = SpreadsheetApp.create('חידון חנוכה - הציונים הגבוהים בכל כיתה'); hqProp_('HQ_TOP_SS', ss.getId()); }
   var sh = ss.getSheets()[0];
   sh.clear();
   sh.setRightToLeft(true);

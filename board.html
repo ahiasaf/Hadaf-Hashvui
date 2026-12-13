@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="only light">
-<title>הלוח — הדף השבועי של בני עקיבא</title>
+<title>הלוח - הדף השבועי של בני עקיבא</title>
 <!-- ============================================================
      התצוגה המקדימה בוואטסאפ — התמונה, הכותרת והשורה.
      ============================================================
@@ -1128,7 +1128,7 @@ function detHtml(p, isPar) {
   var h = '<div class="dt">';
   h += '<div class="dt-r"><span>' + (isPar ? 'ההורה' : 'התלמיד') + '</span>' +
     (isPar || !p.pstate ? pushTag(p.push) : '<span class="' + (p.push ? 'dt-on' : 'dt-off') + '">' + esc(pstateTxt(p)) + '</span>') + '</div>';
-  h += '<div class="dt-r"><span>טלפון</span><div>' + (telA(p.phone) || '—') + '</div></div>';
+  h += '<div class="dt-r"><span>טלפון</span><div>' + (telA(p.phone) || '-') + '</div></div>';
   if (!isPar) {
     h += '<div class="dt-r"><span>ישיבה</span><div>' + esc(instLbl(p)) +
       (p.grade ? ' · ' + esc(p.grade + (p.klass || '')) : '') + (p.way ? ' · ' + esc(WayLbl(p.way)) : '') + '</div></div>';
@@ -1138,7 +1138,7 @@ function detHtml(p, isPar) {
         '<br>' + (telA(p.par.phone) || '') + '</div></div>';
     } else if (p['with']) {
       h += '<div class="dt-r"><span>ההורה</span><div>' + esc(p['with']) +
-        ' <span class="dt-off">מילא בטופס — ההורה עוד לא נרשם</span></div></div>';
+        ' <span class="dt-off">מילא בטופס - ההורה עוד לא נרשם</span></div></div>';
     }
   } else {
     h += '<div class="dt-r"><span>ישיבה</span><div>' + esc(instLbl(p)) +
@@ -1161,7 +1161,7 @@ function parentsHtml() {
     '<p class="h" style="margin:-4px 0 8px">נרשמו כהורים, ועדיין לא נמצא תלמיד שמתאים להם ' +
     '(טלפון או קישור הזמנה).</p>' +
     list.map(function (q) {
-      var nm = ((q.first || '') + ' ' + (q.last || '')).trim() || '—';
+      var nm = ((q.first || '') + ' ' + (q.last || '')).trim() || '-';
       return '<div class="prow"><span class="tick"></span><div style="flex:1" class="nm" data-open="' + esc(q.id) + '">' +
         '<b>' + esc(nm) + '</b><div class="s">' + esc(instLbl(q)) + (q.test ? ' · ' + UI.rstTag : '') + '</div></div>' +
         (q.push ? '<span class="kudo" style="cursor:default">✉</span>' : '<span class="kudo off">🔕</span>') +
@@ -1225,7 +1225,7 @@ function arcHtml() {
     if (ARC_MSG) h += '<p class="h">' + esc(ARC_MSG) + '</p>';
     else if (ARC && !ARC.length) h += '<p class="h">' + esc(UI.bdArcEmpty) + '</p>';
     else (ARC || []).forEach(function (q) {
-      var nm = ((q.first || '') + ' ' + (q.last || '')).trim() || '—';
+      var nm = ((q.first || '') + ' ' + (q.last || '')).trim() || '-';
       h += '<div class="prow"><span class="tick"></span><div style="flex:1"><b>' + esc(nm) + '</b>' +
         '<div class="s">' + esc([q.instName, q.role, q.at].filter(Boolean).join(' · ')) + '</div></div>' +
         '<button class="kudo" data-unarc="' + esc(q.id) + '" data-nm="' + esc(nm) + '">' + esc(UI.bdArcRestore) + '</button></div>';
@@ -1291,7 +1291,7 @@ function classesHtml() {
     (mineRam ? 'הכיתה שלך' : ALL && !FILT ? 'התלמידים לפי ישיבה' : 'התלמידים לפי כיתה') + '</h2>' +
     helpHtml() +
     '<input class="srch" id="cls-q" type="search" value="' + esc(SRCH) + '" placeholder="' +
-    (ALL ? 'חיפוש — שם, ישיבה או טלפון' : 'חיפוש לפי שם') + '">' +
+    (ALL ? 'חיפוש - שם, ישיבה או טלפון' : 'חיפוש לפי שם') + '">' +
     '<div id="cls-list">' + classesList() + '</div>' +
     /* מקרא אחד, בתחתית, פעם אחת. */
     '<div class="legend">' +
@@ -1482,7 +1482,7 @@ function pRow(p, noGrade) {
   var did = didWeek(p), f = did ? 0 : frac(p);
   /* שם מלא ושכבה. "יונתן" לבדו אינו מזהה אף אחד בשכבה של ארבעים,
      והרשימה הזו נועדה לצוות שצריך לדעת למי לפנות. */
-  var nm = ((p.first || '') + ' ' + (p.last || '')).trim() || '—';
+  var nm = ((p.first || '') + ' ' + (p.last || '')).trim() || '-';
   var bits = [];
   /* שם הישיבה — ברשימות שאינן מקובצות לפי ישיבה. */
   if (ALL && !FILT && !BY_INST) bits.push(instLbl(p));
@@ -1673,7 +1673,7 @@ function waBoxHtml(p) {
     '<textarea id="wa-txt" data-wid="' + esc(p.id) + '">' + esc(txt) + '</textarea>' +
     '<a class="go wa-go" id="wa-go" target="_blank" rel="noopener" href="https://wa.me/' + wa +
     '?text=' + encodeURIComponent(txt) + '">פתיחה בוואטסאפ</a>' +
-    '<div class="s">נפתח בוואטסאפ עם הנוסח — השליחה עצמה שם.</div></div>';
+    '<div class="s">נפתח בוואטסאפ עם הנוסח - השליחה עצמה שם.</div></div>';
 }
 
 /* ============================================================
@@ -2005,7 +2005,7 @@ function sendHtml() {
     '> לפנות לכל אחד בשמו</label>' +
     '<div class="snd-pv" id="snd-pv"></div>';
   h += '<div class="snd-sum"><b>יישלח ל:</b> ' + esc(sndToLabel()) +
-    (kids ? '<br><b>' + list.length + '</b> תלמידים · <b>' + pushN + '</b> מהם עם התראות — רק הם יקבלו' :
+    (kids ? '<br><b>' + list.length + '</b> תלמידים · <b>' + pushN + '</b> מהם עם התראות - רק הם יקבלו' :
      SND.aud === 'parents' ? '<br><b>' + parL.length + '</b> הורים מחוברים · <b>' + parPushN +
        '</b> מהם עם התראות' + (sndPlain() ? ' · ועוד הורים שנרשמו בלי חיבור לבן' : '') :
      '<br><b>' + list.length + '</b> תלמידים (<b>' + pushN + '</b> עם התראות) · <b>' + parL.length +
@@ -2227,7 +2227,7 @@ function draw() {
       chipsHtml() +
       '<div class="card"><div class="empty"><div class="big">📩</div>' +
       '<p>עוד לא הצטרף אף אחד.<br>הקישור לתלמידים נמצא בעמוד הצוות, ' +
-      'ומרגע שיישלח — כאן יופיע מי לומד.</p></div></div>' + soonLine();
+      'ומרגע שיישלח - כאן יופיע מי לומד.</p></div></div>' + soonLine();
     wire();
     return;
   }
@@ -2512,7 +2512,7 @@ function legacy(txt, done) {
 }
 
 $('foot-how').textContent = ALL ? '' :
-  'שמרו את כתובת העמוד הזה — זה הלוח שלכם. הוא נשלח אליכם בהרשמה, ' +
+  'שמרו את כתובת העמוד הזה - זה הלוח שלכם. הוא נשלח אליכם בהרשמה, ' +
   'ואפשר גם להוסיף אותו למסך הבית.';
 
 /* מהמטמון מיד, ומהגיליון אחר כך — לוח שנפתח בלי רשת מראה את
