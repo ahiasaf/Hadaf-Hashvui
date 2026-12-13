@@ -1618,6 +1618,8 @@ html header .back.ic{display:grid;place-items:center;flex:none;width:36px;height
   opacity:1;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.28)}
 html .hrow::after{content:'';flex:none;width:36px}
 html .hrow:has(.lv-b:not([hidden]))::after{display:none}
+html .hrow:has(#count:not(:empty))::after{display:none}
+html #count:not(:empty){flex:none;min-width:36px;text-align:center}
 html .ttl{text-align:center}
 html .ttl h1{display:inline-flex;align-items:center;gap:8px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html #t-daf::after{content:'\25BE';flex:none;display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;
@@ -5927,7 +5929,9 @@ function bar() {
 
      המקום נשאר: הוא קטן, הוא בכותרת, והוא בדיוק הגודל של שורה
      אחת שקטה. */
-  $('count').textContent = '';
+  /* 8.99.796 (אחיאסף): לרכז בלבד — מספר הקטע בצד השמאלי של הפס הכחול,
+     כדי לדעת על איזה קטע מדברים. התלמיד — כמו קודם, ריק. */
+  $('count').textContent = SIDE_ADM && FLAT[IDX] ? (UI.hdSeg || '').replace('{n}', FLAT[IDX].n) : '';
   $('bar').style.width = ((IDX + 1) / FLAT.length * 100) + '%';
   $('prev').disabled = IDX === 0 && !prevDaf();
   var last = IDX === FLAT.length - 1;
