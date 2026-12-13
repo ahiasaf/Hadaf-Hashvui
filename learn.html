@@ -1618,6 +1618,8 @@ html header .back.ic{display:grid;place-items:center;flex:none;width:36px;height
   opacity:1;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.28)}
 html .hrow::after{content:'';flex:none;width:36px}
 html .hrow:has(.lv-b:not([hidden]))::after{display:none}
+html .hrow:has(#count:not(:empty))::after{display:none}
+html #count:not(:empty){flex:none;min-width:36px;text-align:center}
 html .ttl{text-align:center}
 html .ttl h1{display:inline-flex;align-items:center;gap:8px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html #t-daf::after{content:'\25BE';flex:none;display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;
@@ -2387,8 +2389,10 @@ var LIB = null;
 
 function libSrc(daf, pg) {
   /* צורת הדף מטקסט (ניסוי) — העמוד הבנוי במקום הסריקה, באותן מידות בדיוק. */
-  if (TZA_ON && dafKey(daf) === dafKey(S.daf))
-    return 'daf-auto/' + S.mas + '/' + dafKey(daf) + '-' + (pg === 2 ? 'b' : 'a') + TZ_SUF + '.webp?v=' + (TZ_REV || window.DAF_REV || '');
+  var same = dafKey(daf) === dafKey(S.daf);
+  if (same ? TZA_ON : TzOn(S.mas, daf))
+    return 'daf-auto/' + S.mas + '/' + dafKey(daf) + '-' + (pg === 2 ? 'b' : 'a') + TZ_SUF + '.webp?v=' +
+      ((same ? TZ_REV : TZ_REVS[dafKey(daf)]) || window.DAF_REV || '');
   var m = LIB && LIB[S.mas];
   var a = m && m[dafKey(daf)];
   if (!a || a.indexOf(pg === 2 ? 'b' : 'a') < 0) return null;
@@ -4010,7 +4014,9 @@ function mergeNext_() {
    הכתיבה — כל הלשונית, כמו באיחוד, עם בדיקה שלא השתנתה מאז שנפתח
    הדף וקריאה חוזרת שמאמתת. ============================================ */
 function weOk_() {
-  return SIDE_ADM && !TZA_ON && S.week >= 0 && (S.am === 1 || !!otherAfter(S.daf));
+  /* דף מטקסט (8.99.800) — סוף מוקדם בתוך הדף; שבוע של עמוד אחד — לא כאן */
+  if (TZA_ON) return SIDE_ADM && S.week >= 0 && !S.am && !!otherAfter(S.daf);
+  return SIDE_ADM && S.week >= 0 && (S.am === 1 || !!otherAfter(S.daf));
 }
 /* שבוע ע״א (ב.) נגמר בקטע שב-`amEnd` — ראו SidAmud */
 function weAmEnd_() {
@@ -4072,7 +4078,9 @@ function weBind(st) {
 function weSet(v) {
   toast(UI.weSaving || '');
   var nx = otherAfter(S.daf), want = {};
-  PAGES.forEach(function (p) { if (p.rec) want[p.rec.key] = p.rec.raw[3]; });
+  /* דף מטקסט — מה שנקרא מהגיליון (TZ_SEEN); הרשומות על המסך הן של הקובץ */
+  if (TZA_ON) want = TZ_SEEN;
+  else PAGES.forEach(function (p) { if (p.rec && !TzOn(S.mas, p.daf)) want[p.rec.key] = p.rec.raw[3]; });
   sheetCsv(MARK_TAB).then(function (rows) {
     if (!rows || !hasMine(rows)) throw new Error('read');
     var hd = String((rows[0] || [])[0] || '').indexOf('מסכת') >= 0;
@@ -4080,6 +4088,40 @@ function weSet(v) {
     var stale = recs.some(function (R) { return want[R.key] !== undefined && R.raw[3] !== want[R.key]; });
     if (stale) { toast(UI.weStale || ''); return; }
     var me = SidDaf(S.daf), changed = {}, own = [], myName = S.daf;
+    /* דף מטקסט — `tzEnd` (מזהה) על השורה של הדף בגיליון; אין — נוצרת */
+    if (TZA_ON) {
+      var Z = null, natural = true, nb = 0;
+      recs.forEach(function (R) {
+        if (R.mas === S.mas && R.src === '0' && R.pg === 1 && SidDaf(R.daf) === me && R.d) Z = R;
+        /* גלישה ישנה מהסריקה אל הדף הבא — יורדת */
+        if (R.mas === S.mas && R.src === '0' && R.d && R.pg === 1 && SidDaf(R.d.prevDaf || '') === me &&
+            (R.d.prev !== undefined || R.d.prevDaf !== undefined)) {
+          delete R.d.prev; delete R.d.prevDaf; changed[R.key] = R;
+        }
+      });
+      if (v) {
+        var bi = BUILT ? BUILT.flat.indexOf(v) : -1;
+        if (bi < 0 || !v.id) throw new Error('shape');
+        for (nb = bi + 1; nb < BUILT.flat.length; nb++) {
+          var pq = BUILT.pages[BUILT.flat[nb].p] || {};
+          if (!pq.head && SidDaf(pq.daf) === me && !BUILT.flat[nb].cont) natural = false;
+        }
+      }
+      if (!Z) {
+        if (!v || natural) Z = null;
+        else {
+          Z = { mas: S.mas, daf: S.daf, src: '0', pg: 1, key: S.mas + '|' + S.daf + '|0|1', d: {},
+                raw: [S.mas, S.daf, '0|1', '{}'] };
+          recs.push(Z);
+        }
+      }
+      if (Z) {
+        delete Z.d.tzEnd; delete Z.d.tzEndDaf;
+        if (Z.d.upto !== undefined || Z.d.uptoDaf !== undefined) { delete Z.d.upto; delete Z.d.uptoDaf; }
+        if (v && !natural) { Z.d.tzEnd = v.id; Z.d.tzEndDaf = nx; }
+        changed[Z.key] = Z;
+      }
+    } else
     /* שבוע ע״א — רק `amEnd` על הרשומה של ע״א; סוף ע״ב לא נוגעים */
     if (S.am === 1) {
       var P1 = null;
@@ -4103,8 +4145,27 @@ function weSet(v) {
           (R.d.prev !== undefined || R.d.prevDaf !== undefined)) {
         delete R.d.prev; delete R.d.prevDaf; changed[R.key] = R;
       }
+      /* גלישה אל דף מטקסט (לפי מזהה) — יורדת, וקובעים מחדש למטה */
+      if (R.pg === 1 && SidDaf(R.d.tzPrevDaf || '') === me &&
+          (R.d.tzPrev !== undefined || R.d.tzPrevDaf !== undefined)) {
+        delete R.d.tzPrev; delete R.d.tzPrevDaf; changed[R.key] = R;
+      }
     });
-    if (v) {
+    var vPg = v ? PAGES[v.p] || {} : {};
+    /* הקטע בדף מטקסט שאחרינו — `tzPrev` על השורה שלו בגיליון (אין — נוצרת) */
+    if (v && SidDaf(vPg.daf || '') !== me && TzOn(S.mas, vPg.daf)) {
+      if (!v.id || vPg.pg !== 1) throw new Error('shape');
+      var N = null, nk = SidDaf(vPg.daf);
+      recs.forEach(function (R) {
+        if (R.mas === S.mas && R.src === '0' && R.pg === 1 && R.d && SidDaf(R.daf) === nk) N = R;
+      });
+      if (!N) {
+        N = { mas: S.mas, daf: vPg.daf, src: '0', pg: 1, key: S.mas + '|' + vPg.daf + '|0|1', d: {},
+              raw: [S.mas, vPg.daf, '0|1', '{}'] };
+        recs.push(N);
+      }
+      N.d.tzPrev = v.id; N.d.tzPrevDaf = myName; changed[N.key] = N;
+    } else if (v) {
       var T = null;
       recs.forEach(function (R) { if (R.key === v.rec.key) T = R; });
       if (!T || !T.d || !T.d.steps || !T.d.steps[v.si]) throw new Error('shape');
@@ -4159,7 +4220,8 @@ function weVerify_(tries, sent, v) {
 /* בונים מחדש ונשארים על אותו קטע (לפי המזהה, כי המספרים זזים) */
 function weRebuild_(recs, v) {
   var id = v ? v.id : (FLAT[IDX] && FLAT[IDX].id), n0 = FLAT[IDX] && FLAT[IDX].n;
-  BUILT = SidFlat(recs, S.mas, S.daf, flatOpt());
+  if (TZA_ON) TZ_SH = recs.map(function (R) { return R.raw; });
+  BUILT = SidFlat(tzMergeRecs_(recs), S.mas, S.daf, flatOpt());
   var built = amudCut(BUILT);
   PAGES = built.pages; FLAT = built.flat; GROUPS = built.groups;
   var at = 0;
@@ -4178,7 +4240,7 @@ function mergeVerify_(tries, sent, id, n) {
         if (JSON.stringify(R.d) !== sent[R.key]) ok = false;
       });
       if (ok && !left) {
-        var built = amudCut(SidFlat(recs, S.mas, S.daf, flatOpt()));
+        var built = amudCut(SidFlat(tzMergeRecs_(recs), S.mas, S.daf, flatOpt()));
         PAGES = built.pages; FLAT = built.flat; GROUPS = built.groups;
         OWN_EDIT = null; OWN_EDIT_N = -1; Q_AT = { n: 0, i: 0 };
         var at = 0;
@@ -5927,7 +5989,9 @@ function bar() {
 
      המקום נשאר: הוא קטן, הוא בכותרת, והוא בדיוק הגודל של שורה
      אחת שקטה. */
-  $('count').textContent = '';
+  /* 8.99.796 (אחיאסף): לרכז בלבד — מספר הקטע בצד השמאלי של הפס הכחול,
+     כדי לדעת על איזה קטע מדברים. התלמיד — כמו קודם, ריק. */
+  $('count').textContent = SIDE_ADM && FLAT[IDX] ? (UI.hdSeg || '').replace('{n}', FLAT[IDX].n) : '';
   $('bar').style.width = ((IDX + 1) / FLAT.length * 100) + '%';
   $('prev').disabled = IDX === 0 && !prevDaf();
   var last = IDX === FLAT.length - 1;
@@ -5986,6 +6050,12 @@ function prevDafUrl() {
 /* "הקודם" בקטע הראשון ממשיך אל הקטע האחרון של הדף שלפניו — כמו
    ש"הבא" בסוף הדף ממשיך אל הדף הבא. `at=end` אומר לדף שנפתח
    להתחיל מסופו. */
+/* "הקודם" שעבר לשבוע הקודם נוחת על הקטע האחרון **של השבוע** — לא על מה
+   שמחוץ לשבוע (`peek`, רק אצל הרכז), שנראה כאילו "יצאנו מהדף" (8.99.800, אחיאסף). */
+function lastIn_() {
+  for (var i = FLAT.length - 1; i > 0; i--) if (!FLAT[i].peek) return i;
+  return Math.max(0, FLAT.length - 1);
+}
 function goBack() {
   if (LEAVING) return;
   if (IDX > 0) { go(IDX - 1); return; }
@@ -6114,7 +6184,7 @@ function unitSwap(u, atEnd) {
   try {
     history.replaceState(null, '', 'learn.html?mas=' + encodeURIComponent(S.mas) + trQ() + '&' + unitQ(u) + keepQ());
   } catch (e) {}
-  go(atEnd ? FLAT.length - 1 : 0);
+  go(atEnd ? lastIn_() : 0);
   try { sideInit(); } catch (e) {}
   READY_AT = Date.now();
   return true;
@@ -8608,17 +8678,141 @@ function hasMine(rows) {
   for (var i = 0; i < rows.length; i++) if (rows[i][0] === S.mas) return true;
   return false;
 }
+/* ============================================================
+   סוף השבוע בדף מטקסט (8.99.800, אחיאסף)
+   ============================================================
+   הקטעים של דף מטקסט באים מהקובץ (daf-auto), לא מ"סימוני הדף". סוף השבוע
+   נשמר בכל זאת ב"סימוני הדף" — על השורה של הדף (מקור 0, עמוד א׳), בשדה
+   `tzEnd` (מזהה הקטע, כדי שפיצול ואיחוד לא יזיזו אותו) ו-`tzEndDaf` (הדף
+   הבא, שבתחילת השבוע שלו נלמדת היתרה). `tzMergeRecs_` מחליף את השורות של
+   דף מטקסט בשורות הקובץ, ומתרגם את `tzEnd` ל-`upto`/`uptoDaf` של SidFlat —
+   כך שני השבועות (זה שנגמר וזה שמתחיל ביתרה) מחושבים בדיוק כמו בדף סרוק.
+   גלישה אל הדף הבא — לא מדף מטקסט. **אל דף מטקסט — כן** (8.99.803, אחיאסף:
+   "הסוף של וישב אני רוצה לשבץ בדף של ויגש"): על השורה של הדף הבא (מקור 0,
+   עמוד א׳) — `tzPrev` (מזהה הקטע האחרון של השבוע הקודם) ו-`tzPrevDaf` (הדף
+   הקודם). `tzMergeRecs_` מתרגם ל-`prev`/`prevDaf` של SidFlat על שורות הקובץ.
+   ============================================================ */
+var TZF = {}, TZF_P = {}, TZ_SH = null, TZ_SEEN = {}, TZ_REVS = {};
+function tzFile_(daf) {
+  var dk = dafKey(daf);
+  if (dk === dafKey(S.daf) && TZA_ON) return tzGet_();
+  if (!TZF_P[dk]) TZF_P[dk] = fetch('daf-auto/' + S.mas + '/' + encodeURIComponent(dk) + TZ_SUF + '.json?t=' + Date.now(),
+    { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (a) { if (a && a.rows) { TZF[dk] = a; if (a.rev) TZ_REVS[dk] = String(a.rev); } return a; })
+    .catch(function () { return null; });
+  return TZF_P[dk];
+}
+function tzFileBefore_() {
+  var b = otherBefore(S.daf);
+  return b && TzOn(S.mas, b) ? tzFile_(b) : Promise.resolve(null);
+}
+/* דף מטקסט אחרינו — בעריכה (כדי לסמן שהשבוע גולש אליו), או כשהשבוע כבר גולש אליו */
+function tzFileAfter_(rows) {
+  var a = otherAfter(S.daf), need = SIDE_ADM, me = SidDaf(S.daf);
+  if (!a || !TzOn(S.mas, a)) return Promise.resolve(null);
+  if (!need) SidParse(rows || []).forEach(function (R) {
+    if (R.mas === S.mas && R.src === '0' && R.pg === 1 && R.d && R.d.tzPrev &&
+        SidDaf(R.daf) === SidDaf(a) && SidDaf(R.d.tzPrevDaf || '') === me) need = true;
+  });
+  return need ? tzFile_(a) : Promise.resolve(null);
+}
+/* הקטע שבו נגמר השבוע הקודם — בעמוד א׳ בלבד */
+function tzPrevAt_(recs, id) {
+  var at = null;
+  recs.forEach(function (R) {
+    if (R.pg !== 1) return;
+    ((R.d && R.d.steps) || []).forEach(function (s, si) {
+      if (s.id === id || (s.also || []).indexOf(id) >= 0) at = { R: R, si: si };
+    });
+  });
+  return at;
+}
+/* השורות מהגיליון לדף מטקסט — עם זמן קצוב; נכשלה → מה שנשמר במכשיר */
+function tzSheet_(q) {
+  var ck = 'df:tzMk:' + S.mas + '|' + dafKey(S.daf);
+  if (TZ_SH) return Promise.resolve(TZ_SH);
+  return new Promise(function (ok) {
+    var done = false;
+    var fin = function (rows) { if (!done) { done = true; ok(rows); } };
+    var cached = function () {
+      try { return JSON.parse(localStorage.getItem(ck) || 'null'); } catch (e) { return null; }
+    };
+    setTimeout(function () { fin(cached()); }, 3000);
+    sheetCsv(MARK_TAB, q).then(function (rows) {
+      if (q && rows && !hasMine(rows)) return sheetCsv(MARK_TAB);
+      return rows;
+    }).then(function (rows) {
+      if (rows && hasMine(rows)) {
+        var keep = rows.filter(function (r) { return r && r[0] === S.mas; });
+        try { localStorage.setItem(ck, JSON.stringify(keep)); } catch (e) {}
+        fin(keep);
+      } else fin(cached());
+    }, function () { fin(cached()); });
+  });
+}
+/* המקום של קטע לפי מזהה ברשומות הקובץ — החלק האחרון שלו (קטע שחוצה עמוד) */
+function tzEndAt_(recs, id) {
+  var at = null;
+  recs.slice().sort(function (p, q) { return p.pg - q.pg; }).forEach(function (R) {
+    ((R.d && R.d.steps) || []).forEach(function (s, si) {
+      if (s.id === id || (s.also || []).indexOf(id) >= 0 || (at && s.cont && at.next)) at = { R: R, si: si, next: 1 };
+      else if (at) at.next = 0;
+    });
+  });
+  return at;
+}
+function tzMergeRecs_(recs) {
+  var me = SidDaf(S.daf), af = otherAfter(S.daf), bf = otherBefore(S.daf);
+  var tz = {}, out = [], ends = {}, starts = {};
+  [S.daf, bf, af].forEach(function (d) { if (d && TzOn(S.mas, d)) tz[SidDaf(d)] = d; });
+  /* בדף מטקסט — בלי הדף הבא (אין גלישה); ודף מטקסט אחרינו — בלי גלישה אליו */
+  if (TZA_ON && af) tz[SidDaf(af)] = af;
+  if (TZA_ON) TZ_SEEN = {};
+  (recs || []).forEach(function (R) {
+    var dk = SidDaf(R.daf);
+    if (R.mas !== S.mas || R.src !== '0' || !tz[dk]) { out.push(R); return; }
+    if (TZA_ON && dk === me) TZ_SEEN[R.key] = R.raw[3];
+    if (R.pg === 1 && R.d && R.d.tzEnd) ends[dk] = { id: String(R.d.tzEnd), to: R.d.tzEndDaf || '' };
+    if (R.pg === 1 && R.d && R.d.tzPrev) starts[dk] = { id: String(R.d.tzPrev), from: R.d.tzPrevDaf || '' };
+  });
+  var use = [S.daf, bf];
+  /* דף מטקסט אחרי דף סרוק — הזנב שהשבוע שלנו גולש אליו (ובעריכה — כולו, לסימון) */
+  if (!TZA_ON && af && tz[SidDaf(af)] && TZF[dafKey(af)] && (SIDE_ADM || starts[SidDaf(af)])) use.push(af);
+  use.forEach(function (d) {
+    if (!d || !tz[SidDaf(d)]) return;
+    var a = TZF[dafKey(d)];
+    if (!a || !a.rows) return;
+    var fr = SidParse(a.rows).filter(function (R) { return R.mas === S.mas && R.src === '0' && R.d; });
+    fr.forEach(function (R) { delete R.d.upto; delete R.d.uptoDaf; delete R.d.prev; delete R.d.prevDaf; });
+    var e = ends[SidDaf(d)];
+    var at = e && e.to ? tzEndAt_(fr, e.id) : null;
+    if (at) { at.R.d.upto = at.si; at.R.d.uptoDaf = e.to; }
+    var b0 = starts[SidDaf(d)], pa = b0 && b0.from ? tzPrevAt_(fr, b0.id) : null;
+    if (pa) { pa.R.d.prev = pa.si + 1; pa.R.d.prevDaf = b0.from; }
+    out = out.concat(fr);
+  });
+  return out;
+}
 function loadMarks() {
   var q = marksQuery();
   var pre = TZA_ON ? null : markPreTake(q);
-  var src = TZA_ON ? tzGet_().then(function (a) { return a ? a.rows : []; })
+  var src = TZA_ON ? Promise.all([tzSheet_(q), tzGet_()]).then(function (r) {
+      if (r[1]) TZF[dafKey(S.daf)] = r[1];
+      return r[0] || [];
+    })
     : (pre ? Promise.resolve(pre) : sheetCsv(MARK_TAB, q));
   return src.then(function (rows) {
     MARKS_FILTERED = !TZA_ON && !!(q && rows && rows.length >= 2);
     if (!TZA_ON && q && !hasMine(rows)) return sheetCsv(MARK_TAB);
     return rows;
   }).then(function (rows) {
-    if (!hasMine(rows)) return 0;
+    /* דף מטקסט לפני הדף שלנו — היתרה שלו אחרי סוף השבוע שלו פותחת את השבוע שלנו */
+    return TZA_ON ? rows : Promise.all([tzFileBefore_(), tzFileAfter_(rows)]).then(function () { return rows; });
+  }).then(function (rows) {
+    if (TZA_ON) {
+      if (!TZF[dafKey(S.daf)]) return 0;
+    } else if (!hasMine(rows)) return 0;
+    TZ_SH = rows || [];
     /* הבנייה עצמה עברה ל-`SidFlat` (stepid.js), כדי שההסבה למזהים,
        הסטודיו והניהול יחשבו את אותו הסדר ממש. מה שנשמר בה:
 
@@ -8631,7 +8825,7 @@ function loadMarks() {
        · קטע שחוצה את מעבר העמוד נשמר כשני חלקים, והשני (`cont`)
          מקבל את אותו מספר — ואת אותו מזהה. */
     /* הדף כולו נשמר: המעבר מ-ב. ל-ב: חותך ממנו שוב, בלי לטעון. */
-    BUILT = SidFlat(SidParse(rows), S.mas, S.daf, flatOpt());
+    BUILT = SidFlat(tzMergeRecs_(SidParse(rows)), S.mas, S.daf, flatOpt());
     var built = amudCut(BUILT);
     PAGES = built.pages;
     FLAT = built.flat;
@@ -8913,7 +9107,9 @@ function segBtn_(id, ic, lbl, on) {
 function tzdOwnBtns_(n) {
   var st = FLAT[IDX] || {}, nx = vOfN_(n + 1);
   var tzd = tzdOn_() && st.id && st.c && st.c.pos;
-  var mrg = tzd ? !!(nx && nx.id) : !!(!TZA_ON && nx && !nx.peek && !st.peek);
+  /* קטע מדף מטקסט בשבוע סרוק (היתרה שפותחת אותו) — האיחוד הישן כותב ל"סימוני הדף", לא לקובץ */
+  var tzAway = function (v) { return !!(v && TzOn(S.mas, (PAGES[v.p] || {}).daf)); };
+  var mrg = tzd ? !!(nx && nx.id) : !!(!TZA_ON && nx && !nx.peek && !st.peek && !tzAway(st) && !tzAway(nx));
   var h = '<div class="seg-row">' +
     (mrg ? segBtn_('seg-merge', 'merge', UI.segMerge || '') : '') +
     (tzd ? segBtn_('seg-split', 'split', UI.segSplit || '', TZD_SPLIT === st.id) : '') +
@@ -9080,7 +9276,8 @@ function tzdLocSplit_(a, loc) {
 /* בונים מחדש מהרשומות ונשארים על הקטע שפוצל */
 function tzdRebuild_(a, id) {
   OWN_EDIT = null; OWN_EDIT_N = -1;
-  BUILT = SidFlat(SidParse(a.rows), S.mas, S.daf, flatOpt());
+  TZF[dafKey(S.daf)] = a;
+  BUILT = SidFlat(tzMergeRecs_(SidParse(TZ_SH || [])), S.mas, S.daf, flatOpt());
   var built = amudCut(BUILT);
   PAGES = built.pages; FLAT = built.flat; GROUPS = built.groups;
   var at = 0;
@@ -9265,7 +9462,7 @@ function boot2_() {
           go(segAt);
           if (YR_Q) drawer(true);
         }
-        else if (AT_END && !quiet()) go(FLAT.length - 1);
+        else if (AT_END && !quiet()) go(lastIn_());
         /* `amud` שהוא חלק מהיחידה (ב:) אינו קפיצה — הוא כבר מה שעל
            המסך, והחזרה למקום השמור חלה עליו כמו על כל דף. */
         else if (AMUD_Q && !S.am && !quiet() && amudIdx(AMUD_Q) >= 0) go(amudIdx(AMUD_Q));

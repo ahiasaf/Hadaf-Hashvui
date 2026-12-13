@@ -576,6 +576,7 @@ function host() {
     get(OPENH ? 'hqg=onq' : 'hqg=cls&' + AUTH0).then(function (d) {
       netOk();
       if (d && d.status === 'denied') return say(UI.hqDenied);
+      if (d && d.status === 'shut') return say(UI.hqClosed);
       if (!d || d.status !== 'ok') throw new Error('bad');
       C = d.cls || {}; NQ = d.nq || 0;
       if (!NQ) return say(UI.hgNoQs);
@@ -624,6 +625,7 @@ function host() {
       netOk();
       if (d && d.status === 'nocls') return setPaint(UI.hgNoCls);
       if (d && d.status === 'noqs') return setPaint(UI.hgNoQs);
+      if (d && d.status === 'shut') return say(UI.hqClosed);
       if (!d || d.status !== 'ok') throw new Error('bad');
       hset({ code: d.code, ht: d.ht || '', op: OPENH ? 1 : 0, names: d.names || [], nq: d.nq, g: d.g, c: d.c, j: [], pm: H.pm ? 1 : 0 });
       lobby();

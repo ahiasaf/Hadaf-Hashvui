@@ -1,3 +1,7 @@
 android/
 rakafot/
-tools/promo/
+# שיטת הייצור — לא מוגשת באתר
+/tools/
+/docs/
+/.claude/
+/CLAUDE.md

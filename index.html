@@ -82,8 +82,7 @@ function parLinkGo() {
 <meta property="og:title" content="הדף השבועי של בני עקיבא">
 <meta property="og:description" content="דף אחד בשבוע. מסכת שלמה בשנה. תשפ״ז — מסכת תענית ומסכת מגילה.">
 <meta property="og:url" content="https://hadaf-hashvui.vercel.app/">
-<!-- חנוכה בלבד (אחיאסף, 9.12): איור החידון עם המנורה. אחרי חנוכה — חוזר ל-share-card-2.jpg (preflight נופל מ-13.12). -->
-<meta property="og:image" content="https://hadaf-hashvui.vercel.app/mishak-share.jpg?v=2">
+<meta property="og:image" content="https://hadaf-hashvui.vercel.app/share-card-2.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -2347,6 +2346,19 @@ footer i{display:block;width:34px;height:1px;background:var(--rule);margin:0 aut
        display:flex;align-items:center;justify-content:center;color:#fff;font-size:.95rem;font-weight:900;
        font-style:normal}
 .am-nm.sel .am-bx{background:var(--green-d);border-color:var(--green-d)}
+/* שיעור כיתה: "לומד" / "לא לומד" בשורה של התלמיד (8.99.801). */
+.am-lrw{display:flex;align-items:center;border-bottom:1px solid var(--rule)}
+.am-lrw:last-child{border-bottom:0}
+.am-names.ck .am-lrw .am-nm{flex:1;min-width:0;border-bottom:0}
+.am-lrs{flex:none;display:flex;gap:4px;padding:0 10px 0 0}
+.am-lrs button{font:inherit;font-size:.8rem;font-weight:800;min-height:40px;padding:0 10px;border-radius:999px;
+               border:1.5px solid var(--rule);background:var(--surface);color:var(--ink-3)}
+.am-lrs button.on{background:var(--green-d);border-color:var(--green-d);color:#fff}
+.am-lrs button.on.n{background:var(--ink-2);border-color:var(--ink-2)}
+.am-lrb{padding:0}
+.am-lrb button{flex:1;min-height:44px;font-size:.92rem}
+.am-mn{flex:1;border:0;border-radius:var(--r);padding:16px 0;color:#fff;background:var(--ink-2);
+      font:inherit;font-size:1.1rem;font-weight:800}
 /* "שמור" — בולט, קבוע בתחתית העמדה. כשיש גם "שמירה — N תלמידים"
    של כל הכיתה, היא עולה מעליו. */
 .am-in{padding-bottom:96px}
@@ -3297,7 +3309,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.793';
+var APP_VERSION = '8.99.803';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -11695,7 +11707,7 @@ function pmgInfo(x) {
   var miss = !x[3] ? 'tel' : tel === null ? 'bad' : !x[1] ? 'par' : !kid ? 'kid' : '';
   return { k:x[0], first:x[1] || '', kid:kid, tel:tel, miss:miss, sent:s[0] || 0, last:x[9] || '' };
 }
-/* בסוף כל הודעה — קישור לדף הראשי (8.99.745). `?hanuka` — כתובת שוואטסאפ לא ראה, כדי שלא יציג תמונה ישנה מהזיכרון שלו.
+/* בסוף כל הודעה — קישור לדף הראשי (8.99.745). אחרי חנוכה (8.99.797) — בלי `?hanuka`; הקישורים שכבר יצאו עם `?hanuka` עובדים (parLinkGo).
    `for=dad` (8.99.754) — מכשיר נקי עובר משם לעמוד ההורים (parLinkGo), ולא נשאר באפליקציה של הצוות. */
 function pmgMsg(o, noKid) {
   /* שם המשפחה — כמו pmgFill_ בשרת: בלעדיו "משפחת {שם המשפחה} היקרה" → "הורים יקרים". */
@@ -11703,7 +11715,7 @@ function pmgMsg(o, noKid) {
   if (!o.last) t = t.split(UI.pmgFamPhr).join(UI.pmgFamNone);
   return t.split(UI.pmgTokFam).join(o.last || '').split(UI.pmgTokKid).join(kid).split(UI.pmgTokKid2).join(kid)
           .split(UI.pmgTokPar).join(o.first) +
-    '\n\n' + location.origin + location.pathname.replace(/[^\/]*$/, '') + '?for=dad&hanuka';
+    '\n\n' + location.origin + location.pathname.replace(/[^\/]*$/, '') + '?for=dad';
 }
 function pmgWa(o, noKid) {
   return 'https://wa.me/' + o.tel + '?text=' + encodeURIComponent(pmgMsg(o, noKid));
@@ -21939,8 +21951,19 @@ function dkSetCover(f) {
 /* מה שרואים בפועל בעמוד הראשי. */
 function dkCoverNow() { return dkCover || (dkList.length ? dkPath(dkList[0]) : ''); }
 
+/* שבוע בלי דף (חנוכה, חופשה, סיום) אינו מופיע ברשימת השבועות — והטלפון
+   הציג במקומו את השורה הראשונה, "שבוע 1", בזמן שהעורך עבד על השבוע
+   הנסתר. כך עלו שקפים לחנוכה (12.12.2026). לכן — השבוע הבא שיש בו דף,
+   ואם אין כזה — הקודם. */
+function dkFixWk(mas, wk) {
+  var cal = trackById(mas).cal, ok = function (k) { var r = cal[k - 1]; return r && r[2] && r[2] !== 'סיום'; };
+  var k;
+  for (k = wk; k <= cal.length; k++) if (ok(k)) return k;
+  for (k = wk - 1; k >= 1; k--) if (ok(k)) return k;
+  return wk;
+}
 function dkGo(mas, wk) {
-  dkSel = { mas: mas, wk: wk };
+  dkSel = { mas: mas, wk: dkFixWk(mas, wk) };
   dkSlPick = {}; dkBust = Date.now();
   dkPool = null;
   dkLoadSel();
@@ -22594,7 +22617,7 @@ function dkImgPick(inp) {
 }
 
 function admDecks(el) {
-  if (!dkSel) { dkSel = { mas: homeTrack, wk: Math.max(1, weekOf(trackById(homeTrack)) + 1) };
+  if (!dkSel) { dkSel = { mas: homeTrack, wk: dkFixWk(homeTrack, Math.max(1, weekOf(trackById(homeTrack)) + 1)) };
                 dkLoadSel(); dkAsk(); }
   var tr = trackById(dkSel.mas);
   var row = tr.cal[dkSel.wk - 1] || ['', '', ''];
@@ -24114,7 +24137,75 @@ function amdaHadDay(base) {
    נשלחת (amdaDel_ בשרת) עד שהקריאה החוזרת כבר לא רואה אף אחד מהם —
    no-cors אינו הוכחה. סימון שעוד לא יצא מהמכשיר — פשוט יורד מהתור. */
 function amdaDq() { return Store.get('amdaDq', []) || []; }
-function amdaPendN() { return amdaQ().length + amdaDq().length; }
+function amdaPendN() { return amdaQ().length + amdaDq().length + amdaLq().length; }
+/* ============================================================
+   "לומד" / "לא לומד" בשיעור כיתה (8.99.801, אחיאסף 13.12).
+   ============================================================
+   כשהמורה מסמן ("אני מסמן", או בלוח הכיתה) — לכל תלמיד בשיעור
+   בוחרים לומד או לא לומד. שניהם נוכחות אחת; "לא לומד" אינו נרשם
+   כלימוד הדף גם כשהשיעור נפתח על דף (השרת — amdaLrn_). הערך ברישום
+   עצמו (`m.lrn`: 'y'/'n' → עמודת `לומד`: כן/לא), בנפרד מהסוג ומסימוני
+   ההשתתפות. רישום בלי ערך (התלמידים מסמנים, וכל מה שלפני כן) — כמו קודם.
+   **החלפה** על רישום שכבר יצא — תור `amdaLq` (מזהי השורות והערך), נשלח
+   כ-`amdalrn` עד שהקריאה החוזרת רואה את הערך בכל השורות (`lids` ב-amdaok,
+   או הקריאה המלאה). מה שעוד בתור — מתעדכן בתור עצמו.
+   `amdaLrnMap` — מה שנקרא מהגיליון להיום: { מועד: { תלמיד: 'y'|'n' } }.
+   חשיפה מדורגת: רק במכשיר הניהול, עד AMDA_LRN_ALL. */
+var AMDA_LRN_ALL = false;
+function amdaLrnOn() { return AMDA_LRN_ALL || isAdminView(); }
+function amdaLq() { return Store.get('amdaLq', []) || []; }
+function amdaLrnV(t) { return t === 'לא' ? 'n' : t === 'כן' ? 'y' : ''; }
+/* המצב של תלמיד במועד: החלפה שממתינה, אחריה התור, ואחריו הגיליון. */
+function amdaLrnOf(sess, k) {
+  var v = '';
+  amdaLq().forEach(function (r) { if (r.sess === sess && r.k === k) v = r.v; });
+  if (v) return v;
+  amdaQ().forEach(function (m) { if (m.lrn && amdaSessOf(m) === sess && amdaKey(m.g, m.c, m.n) === k) v = m.lrn; });
+  if (v) return v;
+  return (((Store.get('amdaLrnMap' + amdaVS(), {}) || {})[sess] || {})[k]) || '';
+}
+/* החלפה בין המצבים — בלי להסיר את הנוכחות ובלי רישום נוסף. */
+function amdaLrnSet(sess, k, v) {
+  if (amdaLrnOf(sess, k) === v) return;
+  var ids = [];
+  var q = amdaQ();
+  q.forEach(function (m) {
+    if (amdaSessOf(m) !== sess || amdaKey(m.g, m.c, m.n) !== k) return;
+    m.lrn = v;
+    if (m.sent) ids.push(m.id);                 /* אולי כבר נכתב בערך הקודם */
+  });
+  Store.set('amdaQ', q);
+  ids = ids.concat(amdaHadIds(sess, k));
+  var lq = amdaLq().filter(function (r) { return r.sess !== sess || r.k !== k; });
+  if (ids.length) {
+    lq.push({ sess: sess, k: k, v: v, ids: ids, inst: AMDA_STAFF ? AMDA_STAFF.inst : amdaInst(),
+              dev: AMDA_STAFF ? AMDA_STAFF.dev : '', vk: AMDA_STAFF && AMDA_STAFF.view ? 1 : 0, at: Date.now() });
+  }
+  Store.set('amdaLq', lq);
+  if (!ids.length) {
+    var mp = Store.get('amdaLrnMap' + amdaVS(), {}) || {};
+    if (mp[sess]) { delete mp[sess][k]; Store.set('amdaLrnMap' + amdaVS(), mp); }
+  }
+}
+/* החלפות שהגיליון כבר מראה. `lv` — { מזהה: 'כן'|'לא'|'' } של השורות שנקראו;
+   `all` — הקריאה כוללת את כל השורות (מזהה שאינו בה — נמחק, אין מה לעדכן). */
+function amdaLqDone(lv, all, stf) {
+  var vs = amdaVS(stf), mp = Store.get('amdaLrnMap' + vs, {}) || {}, inQ = {}, ch = false;
+  amdaQ().forEach(function (m) { inQ[m.id] = 1; });
+  var lq = amdaLq().filter(function (r) {
+    var ok = (r.ids || []).every(function (i) {
+      if (lv.hasOwnProperty(i)) return amdaLrnV(lv[i]) === r.v;
+      return all && !inQ[i];
+    });
+    if (!ok) return true;
+    (mp[r.sess] = mp[r.sess] || {})[r.k] = r.v;
+    ch = true;
+    return false;
+  });
+  if (!ch) return;
+  Store.set('amdaLrnMap' + vs, mp);
+  Store.set('amdaLq', lq);
+}
 /* `amdaHad2[sess][key]` — מזהי השורות (מכשיר ישן: 1). */
 function amdaHadIds(sess, k) {
   var v = ((Store.get('amdaHad2' + amdaVS(), {}) || {})[sess] || {})[k];
@@ -24153,6 +24244,8 @@ function amdaUnmark(g, c, n) {
     Store.set('amdaDq', dq);
   }
   if (mine) { s.n = Math.max(0, (+s.n || 0) - mine); Store.set('amdaSess', s); }
+  /* החלפת "לומד" שממתינה — השורות נמחקות ממילא. */
+  Store.set('amdaLq', amdaLq().filter(function (r) { return r.sess !== sess || r.k !== k; }));
 }
 /* "אני מסמן" — הסימונים יוצאים כמה שניות אחרי הלחיצה האחרונה. */
 function amdaFlushSoon() {
@@ -24338,14 +24431,16 @@ function amdaRowCols(m) {
           ['שכבה', m.g], ['כיתה', m.c], ['שם', m.n], ['מתי', m.at],
           /* מי סימן (8.99.567) — האופן והשם שבמכשיר; השרת קובע את הערך. */
           ['מי סימן', (m.by || '') + '|' + (m.bn || '')]]
-         .concat(m.kind === 'o' && m.ttl ? [['כותרת', m.ttl]] : []);
+         .concat(m.kind === 'o' && m.ttl ? [['כותרת', m.ttl]] : [])
+         .concat(m.lrn ? [['לומד', m.lrn === 'n' ? 'לא' : 'כן']] : []);
 }
 function amdaFlush(fast, stf0, noChk) {
   var key = (CFG.readKey || '').trim(), url = (CFG.api || API || '').trim();
   var q = amdaQ(), dq = amdaDq(), now = Date.now(), sent = 0, stf = stf0 || AMDA_STAFF, ps = [];
   /* מחזירה הבטחה שמסתיימת כשכל השליחות חזרו (amdaBg מאמת מיד אחריהן). */
   var hasDev = function (m) { return m.dev; };
-  if ((!key && !stf && !q.some(hasDev) && !dq.some(hasDev)) || !url) return Promise.resolve();
+  var lq = amdaLq();
+  if ((!key && !stf && !q.some(hasDev) && !dq.some(hasDev) && !lq.some(hasDev)) || !url) return Promise.resolve();
   var post = function (body) {
     ps.push(fetch(url, { method: 'POST', mode: 'no-cors', body: JSON.stringify(body) }).catch(function () {}));
   };
@@ -24366,6 +24461,17 @@ function amdaFlush(fast, stf0, noChk) {
            ids: JSON.stringify(r.ids || []) });
   });
   Store.set('amdaDq', dq);
+  /* "לומד" / "לא לומד" על שורות שכבר בגיליון. */
+  lq.forEach(function (r) {
+    if (r.sent && now - r.sent < (fast === true ? 8000 : 45000)) return;
+    var auth = authOf(r);
+    if (!auth.key && !auth.dev) return;
+    r.sent = now;
+    sent++;
+    post({ action: 'amdalrn', key: auth.key, dev: auth.dev, inst: auth.inst || r.inst || '',
+           ids: JSON.stringify(r.ids || []), v: r.v === 'n' ? 'לא' : 'כן' });
+  });
+  Store.set('amdaLq', lq);
   if (!stf && key) sent += amdaFlushMarks(key, url);
   /* הרישומים — מקובצים לפי ההרשאה, עד AMDA_BATCH בבקשה. */
   var groups = {}, order = [];
@@ -24407,19 +24513,21 @@ function amdaFlush(fast, stf0, noChk) {
    עושה. שרת ישן — חוזרים לקריאה המלאה. מחזירה true כשהבדיקה הצליחה. */
 function amdaCheck(stf0) {
   var key = (CFG.readKey || '').trim(), stf = stf0 || AMDA_STAFF;
-  var q = amdaQ(), dq = amdaDq(), ids = [];
+  var q = amdaQ(), dq = amdaDq(), lq = amdaLq(), ids = [], lids = [];
   q.forEach(function (m) { if (m.sent) ids.push(m.id); });
   dq.forEach(function (r) { (r.ids || []).forEach(function (i) { ids.push(i); }); });
+  lq.forEach(function (r) { (r.ids || []).forEach(function (i) { if (lids.indexOf(i) < 0) lids.push(i); }); });
   if (AMDA_V2 === false) return amdaPull(stf0);
-  if (!ids.length) return Promise.resolve(true);
+  if (!ids.length && !lids.length) return Promise.resolve(true);
   var dev = stf && !stf.view ? stf.dev : '', inst = stf && !stf.view ? stf.inst : '';
   if (!key && !dev) {
-    var m0 = q.concat(dq).filter(function (m) { return m.dev; })[0];
+    var m0 = q.concat(dq, lq).filter(function (m) { return m.dev; })[0];
     if (m0) { dev = m0.dev; inst = m0.inst; }
   }
   if (!key && !dev) return Promise.resolve(false);
   ids = ids.slice(0, 400);
   var p = { amdaok: 1, ids: ids.join(',') };
+  if (lids.length) p.lids = lids.slice(0, 400).join(',');
   if (key && !dev) p.key = key; else { p.dev = dev; p.inst = inst; }
   return scriptGet(p).then(function (d) {
     if (!d) return false;
@@ -24436,6 +24544,7 @@ function amdaCheck(stf0) {
     if (d.status !== 'ok' || d.v !== 1) return false;
     AMDA_V2 = true;
     amdaConfirm(d.have || [], stf, ids);
+    if (d.lrn) amdaLqDone(d.lrn, false, stf);
     if (document.getElementById('amda-adm')) admPane();
     return true;
   })['catch'](function () { return false; });
@@ -24446,7 +24555,8 @@ function amdaCheck(stf0) {
    הסרה שלא כל המזהים שלה נשאלו אינה נחשבת כגמורה. */
 function amdaConfirm(have, stf, asked) {
   var seen = {}, ask = {}, vs = amdaVS(stf), had = Store.get('amdaHad2' + vs, {}) || {},
-      cnt = Store.get('amdaCnt' + vs, {}) || {}, les = Store.get('amdaLesAtt' + vs, {}) || {}, ch = false;
+      cnt = Store.get('amdaCnt' + vs, {}) || {}, les = Store.get('amdaLesAtt' + vs, {}) || {}, ch = false,
+      lmp = Store.get('amdaLrnMap' + vs, {}) || {};
   have.forEach(function (i) { seen[i] = 1; });
   (asked || []).forEach(function (i) { ask[i] = 1; });
   var q = amdaQ().filter(function (m) {
@@ -24459,6 +24569,7 @@ function amdaConfirm(have, stf, asked) {
       if (String(m.slot || '').charAt(0) === 'L') les[sk] = (les[sk] || 0) + 1;
     }
     if (cur !== 1) { if (arr.indexOf(m.id) < 0) arr.push(m.id); hs[sk] = arr; }
+    if (m.lrn) (lmp[sess] = lmp[sess] || {})[sk] = m.lrn;
     ch = true;
     return false;
   });
@@ -24476,10 +24587,11 @@ function amdaConfirm(have, stf, asked) {
   Store.set('amdaHad2' + vs, had);
   Store.set('amdaCnt' + vs, cnt);
   Store.set('amdaLesAtt' + vs, les);
+  Store.set('amdaLrnMap' + vs, lmp);
   Store.set('amdaQ', q);
   Store.set('amdaDq', dq);
 }
-var AMDA_PULL_COLS = 'מזהה,שכבה,כיתה,שם,יום,קוד עמדה,שבוע,סוג,מקום,מתי,קוד ישיבה,מסלול,דף,כותרת';
+var AMDA_PULL_COLS = 'מזהה,שכבה,כיתה,שם,יום,קוד עמדה,שבוע,סוג,מקום,מתי,קוד ישיבה,מסלול,דף,כותרת,לומד';
 var AMDA_SYNC_AT = 0;
 /* בקשת השיוך שהקריאה המלאה הייתה מריצה לפני שענתה — עכשיו בנפרד, בלי
    לחכות לה, ולכל היותר פעם בדקה מהמכשיר (השרת ממילא משייך פעם בדקה). */
@@ -24508,12 +24620,13 @@ function amdaPull(stf0) {
   return scriptGet(p).then(function (d) {
     if (!d || d.status !== 'ok' || !d.rows) return false;
     var h = d.rows[0] || [], seen = {}, had = {}, cnt = {}, once = {}, today = amdaDay(), seatEv = [], lesAtt = {}, rep = [];
+    var lv = {}, lmp = {};
     /* המיקום של כל עמודה — פעם אחת, לא חיפוש בכותרת לכל תא (אלפי שורות). */
     var hi = {}; h.forEach(function (n, i) { if (hi[n] === undefined) hi[n] = i; });
     var col = function (x, n) { var i = hi[n]; return i === undefined ? '' : String(x[i] || ''); };
     d.rows.slice(1).forEach(function (x) {
       var id = col(x, 'מזהה'), g = amdaGK(col(x, 'שכבה')), c = col(x, 'כיתה'), n = col(x, 'שם');
-      if (id) seen[id] = 1;
+      if (id) { seen[id] = 1; lv[id] = col(x, 'לומד').trim(); }
       /* לרשימת הנוכחים (amdaRep) — כל רישום עם שם ויום, גם בלי כיתה. */
       var xo = col(x, 'סוג') === 'שיעור', xt = xo ? col(x, 'כותרת').trim() : '';
       if (n && col(x, 'יום')) rep.push([col(x, 'יום'), col(x, 'קוד עמדה'), xo ? 'o' : 'd',
@@ -24528,6 +24641,8 @@ function amdaPull(stf0) {
         var hs = had[sess] = had[sess] || {};
         if (Object.prototype.toString.call(hs[sk]) !== '[object Array]') hs[sk] = [];
         if (id) hs[sk].push(id);
+        var lx = amdaLrnV(col(x, 'לומד').trim());
+        if (lx) (lmp[sess] = lmp[sess] || {})[sk] = lx;
       }
       /* פעם אחת לכל יום|מועד — גם מי שסומן על שני דפים. */
       if (once[base + '#' + sk]) return;
@@ -24538,7 +24653,9 @@ function amdaPull(stf0) {
     Store.set('amdaHad2' + amdaVS(stf), had);
     Store.set('amdaCnt' + amdaVS(stf), cnt);
     Store.set('amdaLesAtt' + amdaVS(stf), lesAtt);
+    Store.set('amdaLrnMap' + amdaVS(stf), lmp);
     Store.set('amdaQ', amdaQ().filter(function (m) { return !seen[m.id]; }));
+    amdaLqDone(lv, true, stf);
     /* הסרה הושלמה — כשאף שורה שלה כבר לא בגיליון. */
     Store.set('amdaDq', amdaDq().filter(function (r) {
       return (r.ids || []).some(function (i) { return seen[i]; });
@@ -24730,7 +24847,7 @@ function amdaSvPaint(st, pts) {
    amdaBg קורא אותו מהמכשיר ברגע הריצה, ולכן נשלח תמיד התיקון האחרון;
    amdaFixRun מוחק רק את מה שאומת, ותיקון חדש יותר נשאר. */
 function amdaBgResume() {
-  var q = amdaQ().concat(amdaDq()), fix = Store.get('amdaFix', null);
+  var q = amdaQ().concat(amdaDq(), amdaLq()), fix = Store.get('amdaFix', null);
   if ((!q.length && !fix) || AMDA_BG.on || Store.get('amdaOn', 0)) return;
   var m = q.filter(function (x) { return x.dev; })[0];
   if (!m && !(CFG.readKey || '').trim()) return;
@@ -25034,12 +25151,23 @@ function amdaPaint() {
     if (amdaSt.all) {
       /* "אני מסמן": כל מי שנרשם במועד הזה מסומן — גם מי שסימן את עצמו.
          לחיצה מסמנת, לחיצה נוספת מסירה. */
+      /* שיעור כיתה: בכל שורה גם "לומד" / "לא לומד" (amdaLrnOn). לחיצה על
+         אחד מהם מסמנת נוכחות במצב הזה, או מחליפה אותו; על השם — כמו קודם
+         (מסמן כ"לומד", לחיצה נוספת מסירה). */
+      var lr = les && amdaLrnOn(), lsess = amdaSessNow();
       h += '<div class="am-names ck">';
       list.forEach(function (n, i) {
-        var on = !!had[amdaKey(amdaSt.g, amdaSt.c, n)];
-        h += '<button type="button" role="checkbox" aria-checked="' + on + '" class="am-nm' + (on ? ' sel' : '') +
+        var sk0 = amdaKey(amdaSt.g, amdaSt.c, n), on = !!had[sk0];
+        var nb = '<button type="button" role="checkbox" aria-checked="' + on + '" class="am-nm' + (on ? ' sel' : '') +
              '" data-n="' + i + '"><i class="am-bx" aria-hidden="true">' + (on ? '✓' : '') + '</i><span>' +
              esc(n) + '</span></button>';
+        if (!lr) { h += nb; return; }
+        var lv = on ? amdaLrnOf(lsess, sk0) : '';
+        h += '<div class="am-lrw">' + nb + '<span class="am-lrs">' +
+             '<button type="button" aria-pressed="' + (lv === 'y') + '" class="' + (lv === 'y' ? 'on' : '') +
+             '" data-lr="' + i + '|y">' + esc(amdaT('lrnY')) + '</button>' +
+             '<button type="button" aria-pressed="' + (lv === 'n') + '" class="' + (lv === 'n' ? 'on n' : '') +
+             '" data-lr="' + i + '|n">' + esc(amdaT('lrnN')) + '</button></span></div>';
       });
       h += '</div>';
     } else {
@@ -25082,7 +25210,7 @@ function amdaTap(e) {
           el.getAttribute('data-n') || el.getAttribute('data-x') || el.getAttribute('data-k') ||
           el.getAttribute('data-w') || el.getAttribute('data-lb') || el.getAttribute('data-la') ||
           el.getAttribute('data-gc') || el.getAttribute('data-pg') || el.getAttribute('data-tb') || el.getAttribute('data-ta') ||
-          el.getAttribute('data-df') || el.getAttribute('data-fin')))) el = el.parentNode;
+          el.getAttribute('data-df') || el.getAttribute('data-fin') || el.getAttribute('data-lr')))) el = el.parentNode;
   if (!el || el.id === 'amda') return;
   if (document.getElementById('am-ok').className === 'am-ok on') return;
   if (el.getAttribute('data-x') || el.getAttribute('data-fin')) { amdaClose(); return; }
@@ -25154,6 +25282,17 @@ function amdaTap(e) {
     amdaPaint();
     document.getElementById('amda').scrollTop = top;
   };
+  /* "לומד" / "לא לומד" בשורה: לא מסומן — נוכחות במצב הזה; מסומן — החלפה. */
+  var lrOn = amdaLrnOn() && !!amdaLesson(amdaSess().slot);
+  if (el.getAttribute('data-lr')) {
+    var lp = el.getAttribute('data-lr').split('|'), ln = all[+lp[0]];
+    if (!ln || !amdaSt.all || !lrOn) return;
+    var lk = amdaKey(amdaSt.g, amdaSt.c, ln);
+    if (had0[lk]) amdaLrnSet(amdaSessNow(), lk, lp[1]);
+    else amdaMarkRec(amdaSt.g, amdaSt.c, ln, lp[1]);
+    amdaFlushSoon(); keep();
+    return;
+  }
   /* "סמן את כולם" — מי שעוד לא מסומן. "נקה הכל" — עם "ביטול · 4". */
   if (el.getAttribute('data-ta')) {
     var g0 = amdaSt.g, c0 = amdaSt.c;
@@ -25166,7 +25305,7 @@ function amdaTap(e) {
       }, null, []);
       return;
     }
-    off.forEach(function (x) { amdaMarkRec(g0, c0, x); });
+    off.forEach(function (x) { amdaMarkRec(g0, c0, x, lrOn ? 'y' : ''); });
     amdaFlushSoon(); keep();
     return;
   }
@@ -25174,7 +25313,7 @@ function amdaTap(e) {
   if (!n) return;
   if (amdaSt.all) {
     if (had0[amdaKey(amdaSt.g, amdaSt.c, n)]) amdaUnmark(amdaSt.g, amdaSt.c, n);
-    else amdaMarkRec(amdaSt.g, amdaSt.c, n);
+    else amdaMarkRec(amdaSt.g, amdaSt.c, n, lrOn ? 'y' : '');
     amdaFlushSoon(); keep();
     return;
   }
@@ -25204,7 +25343,8 @@ function amdaOk(n, txt, after, ms) {
    פתוח עד מחר רושם את מחר. מי שכבר נרשם במועד הזה ובחר מקום —
    רק המקום נשלח. */
 /* רישום אחד לתור, בלי מסך. מחזיר true אם נוסף (ולא נרשם כבר). */
-function amdaMarkRec(g, c, n) {
+/* `lrn` — 'y'/'n' בשיעור כיתה ("לומד" / "לא לומד"); בלעדיו — כמו קודם. */
+function amdaMarkRec(g, c, n, lrn) {
   var s = amdaSess(), day = amdaDay(), key = amdaKey(g, c, n);
   /* אותו תלמיד על אותו דף באותו מועד — פעם אחת; על דף אחר — מותר. */
   if (amdaHadNow(amdaSessNow())[key]) return false;
@@ -25216,7 +25356,7 @@ function amdaMarkRec(g, c, n) {
            vk: AMDA_STAFF && AMDA_STAFF.view ? 1 : 0,
            g: g, c: c, n: n, at: new Date().toISOString(), ttl: s.kind === 'o' ? s.ttl || '' : '',
            /* `by` — 's' איש הצוות סימן ("אני מסמן"), 'u' התלמיד סימן בעמדה. */
-           by: amdaSt.all ? 's' : 'u', bn: headMe() ? headWho(headMe()) : '' });
+           by: amdaSt.all ? 's' : 'u', bn: headMe() ? headWho(headMe()) : '', lrn: lrn || '' });
   Store.set('amdaQ', q);
   s.n = (+s.n || 0) + 1; Store.set('amdaSess', s);
   return true;
@@ -25500,7 +25640,7 @@ function amdaMapHtml(les, occ, o) {
 function amdaBoard(slot) {
   var les = amdaLesson(slot);
   if (!les) return;
-  amdaSt.bSlot = slot; amdaSt.bSel = ''; amdaSt.bWho = '';
+  amdaSt.bSlot = slot; amdaSt.bSel = ''; amdaSt.bWho = ''; amdaSt.bAsk = '';
   var el = document.getElementById('amcb');
   if (!el) {
     el = document.createElement('div');
@@ -25516,7 +25656,7 @@ function amdaBoard(slot) {
   clearInterval(amdaSt.bT);
   amdaSt.bT = setInterval(function () {
     amdaFlush();
-    if (!amdaSt.bWho) amdaPull().then(amdaBoardPaint);
+    if (!amdaSt.bWho && !amdaSt.bAsk) amdaPull().then(amdaBoardPaint);
   }, 20000);
 }
 function amdaBoardPaint() {
@@ -25536,6 +25676,7 @@ function amdaBoardPaint() {
     return '<button class="am-chip' + cls + (amdaSt.bSel === sk ? ' on' : '') + '" data-k="' + esc(sk) + '">' +
            esc(amdaNm(sk)) + '</button>';
   };
+  var lrB = amdaLrnOn();
   var h = '<div class="am-in"><div class="am-top"><span class="am-logo"><img alt="" src="' + LOGO_MARK + '"></span>' +
     '<div class="am-brand"><b>' + esc(amdaT('brand1')) + '</b><span>' + esc(amdaT('brand2')) + ' · ' +
     esc(PROGRAM.year) + '</span></div><button class="am-x" data-bx="1">' + esc(amdaT('bClose')) + '</button></div>' +
@@ -25548,11 +25689,23 @@ function amdaBoardPaint() {
   if (away.length) h += '<div class="am-q">' + esc(amdaT('bAbsent')) + '</div><div class="am-chips">' +
     away.map(function (sk) { return chip(sk, ' away'); }).join('') + '</div>';
   h += '</div>';
+  /* חלון הסימון (amdaLrnOn): מי שעוד לא נרשם — "לומד" או "לא לומד". */
+  if (amdaSt.bAsk) {
+    h += '<div class="am-sheet" data-m="ax"><div class="am-sh-in" data-m="in"><b>' + esc(amdaNm(amdaSt.bAsk)) + '</b>' +
+      '<span>' + esc(amdaT('bAskHere', { n: amdaNm(amdaSt.bAsk) })) + '</span>' +
+      '<div class="am-mk"><button class="am-mp" data-m="ay">' + esc(amdaT('lrnY')) + '</button>' +
+      '<button class="am-mn" data-m="an">' + esc(amdaT('lrnN')) + '</button></div>' +
+      '<div class="am-mk"><button class="am-x" data-m="ax">' + esc(amdaT('bClose')) + '</button></div></div></div>';
+  }
   if (amdaSt.bWho) {
-    var w = amdaSt.bWho, td = amdaMkOf(w, sess), tt = amdaMkOf(w);
+    var w = amdaSt.bWho, td = amdaMkOf(w, sess), tt = amdaMkOf(w), wl = lrB ? amdaLrnOf(sess, w) : '';
     h += '<div class="am-sheet" data-m="x"><div class="am-sh-in" data-m="in"><b>' + esc(amdaNm(w)) + '</b>' +
       '<span>' + esc(amdaT('bToday', { p: td[0], d: td[1] })) + '<br>' +
       esc(amdaT('bTotal', { a: (amdaLesAtt()[w] || 0), p: tt[0], d: tt[1] })) + '</span>' +
+      (lrB ? '<div class="am-lrs am-lrb"><button type="button" aria-pressed="' + (wl === 'y') + '" class="' +
+        (wl === 'y' ? 'on' : '') + '" data-m="ly">' + esc(amdaT('lrnY')) + '</button>' +
+        '<button type="button" aria-pressed="' + (wl === 'n') + '" class="' + (wl === 'n' ? 'on n' : '') +
+        '" data-m="ln">' + esc(amdaT('lrnN')) + '</button></div>' : '') +
       '<div class="am-mk"><button class="am-mp" data-m="p"><span class="am-sym">✓</span>' + esc(amdaT('mkP')) + '</button>' +
       '<button class="am-md" data-m="d"><span class="am-sym">✗</span>' + esc(amdaT('mkD')) + '</button></div>' +
       '<div class="am-mk"><button class="am-minus" data-m="p-">' + esc(amdaT('mkUndoP')) + '</button>' +
@@ -25581,6 +25734,18 @@ function amdaBoardTap(e) {
   if (m) {
     var p = amdaNm(amdaSt.bWho);
     if (m === 'in') return;
+    /* חלון הסימון: נוכחות במצב שנבחר, ומיד לבחירת המקום — כמו קודם. */
+    if (m === 'ax' || m === 'ay' || m === 'an') {
+      var ak = amdaSt.bAsk;
+      amdaSt.bAsk = '';
+      if (m !== 'ax' && ak && !amdaHadNow(sess)[ak]) { amdaHereBy(les, ak, m === 'ay' ? 'y' : 'n'); amdaSt.bSel = ak; }
+      amdaBoardPaint(); return;
+    }
+    if (m === 'ly' || m === 'ln') {
+      amdaLrnSet(sess, amdaSt.bWho, m === 'ly' ? 'y' : 'n');
+      amdaFlush();
+      amdaBoardPaint(); return;
+    }
     if (m === 'x') amdaSt.bWho = '';
     else if (m === 'move') { amdaSt.bSel = amdaSt.bWho; amdaSt.bWho = ''; }
     else amdaMarkAdd(amdaSt.bSlot, les.g, les.c, p, m.charAt(0), m.length > 1 ? -1 : 1, '');
@@ -25589,6 +25754,7 @@ function amdaBoardTap(e) {
   var k = el.getAttribute('data-k');
   if (k) {
     var had = amdaHadNow(sess);
+    if (!had[k] && amdaLrnOn()) { amdaSt.bAsk = k; amdaSt.bSel = ''; amdaBoardPaint(); return; }
     if (!had[k]) {
       SureThen(function () {
         amdaHereBy(les, k);
@@ -25609,14 +25775,14 @@ function amdaBoardTap(e) {
   }
 }
 /* המורה מסמן נוכחות למי שלא נרשם בעמדה — אותו רישום בדיוק. */
-function amdaHereBy(les, sk) {
+function amdaHereBy(les, sk, lrn) {
   var s = amdaSess(), q = amdaQ(), wk = Math.max(0, LWeek()), track = amdaTrack();
   var kind = s.slot === amdaSt.bSlot ? s.kind : 'o';
   q.push({ id: 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
            w: wk + 1, day: amdaDay(), slot: amdaSt.bSlot, kind: kind === 'd' ? 'd' : 'o',
            track: track, daf: LDafName(track, wk) || '', inst: amdaInst(), seat: '',
            g: les.g, c: les.c, n: amdaNm(sk), at: new Date().toISOString(),
-           by: 's', bn: headMe() ? headWho(headMe()) : '' });
+           by: 's', bn: headMe() ? headWho(headMe()) : '', lrn: lrn || '' });
   Store.set('amdaQ', q);
   amdaFlush();
 }
