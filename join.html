@@ -4679,7 +4679,7 @@ function hnkPaint() {
   /* באנר החידון — רק בבית ההורה, מתחת לבאנר ההגרלה (8.99.744). */
   var q = $('hnq');
   if (q) {
-    q.hidden = !(hnkShow() && !hnkHome());
+    q.hidden = !(hnkShow() && !hnkHome() && !HqShut());
     if (!q.hidden && !q.innerHTML) {
       q.href = PageUrl('mishak');
       q.innerHTML = '<span class="hnq-art"><img src="mishak-share.jpg?v=2" alt=""></span>' +
@@ -7001,7 +7001,7 @@ window.ChalGuest = function () { if (gstOn()) gstGo(); };
    בלבד — החידון נפתח בלי הרשמה. באנר ההגרלה לא — הכרטיסים תלויים בהרשמה. */
 function gstQuiz() {
   var m = LMe();
-  return !(m && m.id) && gstPar() && !PRJ && !window.PrjOn && !INTER && HnkOn() && !!UI.hnkQuiz && !demoOn() &&
+  return !(m && m.id) && gstPar() && !PRJ && !window.PrjOn && !INTER && HnkOn() && !HqShut() && !!UI.hnkQuiz && !demoOn() &&
          !(window.TM && TM.on && TM.on());
 }
 function gstDraw() {

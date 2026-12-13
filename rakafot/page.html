@@ -86,8 +86,8 @@ function mailBody(ti, r) { return fillName(String(D.mbody || msgText()).replace(
 var MPEND = {};
 // מונה הוואטסאפים מאז השיתוף האחרון: אחרי חמישה — כפתור ששולח את ה-PDF דרך חלון השיתוף
 // של הטלפון, ובוואטסאפ מסמנים את חמש השיחות שבראש הרשימה (וואטסאפ מעביר לחמישה בכל פעם).
-// מצב שליחה: כפתור אחד במקום קבוע, דייר אחרי דייר; אחרי 5 — כפתור ה-PDF במקומו.
-var SM = false, MALL = null, MCONF = 0;
+// מצב שליחה (ברירת המחדל בכל כניסה): כפתור אחד במקום קבוע, דייר אחרי דייר; אחרי 5 — כפתור ה-PDF במקומו.
+var SM = true, MALL = null, MCONF = 0;
 function smQueue() {
   var t = D.tabs[TAB], q = [], r, i, j;
   for (j = 0; j < t.rows.length; j++) {
