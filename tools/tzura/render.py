@@ -91,6 +91,30 @@ def one(key):
     return {'gp': gp, 'sp': float(sp), 'cw': cw, 'h': H, 'fg': 33 * cw / 1160, 'fs': 20 * cw / 1160, 'id': key, 'label': lab,
             'title': lab + ' — צורת הדף מטקסט', 'amud': d['amud'], 'lines': lines,
             'n': {k: len(d.get(k, [])) for k in 'grt'}, 'scan': base64.b64encode(bio.getvalue()).decode()}
+def layout(key, o=None):
+    """בדיקת עימוד (13.12, אחרי תענית י.): שתי שורות שנופלות זו על זו, או שורה שזזה מהמקום שלה בדפוס.
+    מחזיר רשימת בעיות במילים; ריקה = תקין. img.py לא שומר תמונה כשיש בעיה, ו-run.py מסמן את העמוד "לבדיקה"."""
+    o = o or one(key)
+    f = os.path.join(HERE, 'build', key.split('_')[0], key + '.json')
+    if not os.path.exists(f): f = os.path.join(tz.OUT, key, 'daf.json')
+    d = json.load(open(f))
+    Y0 = min(ln['box'][0] for k in 'grt' for ln in d.get(k, [])) - 10
+    src = [(k, ln) for k in 'grt' for ln in d.get(k, [])]
+    name = {'g': 'גמרא', 'r': 'רש"י', 't': 'תוספות'}
+    txt = lambda ln: ' '.join(w for w, _ in ln['w'][:4])
+    bad = []
+    L = o['lines']
+    for i, (k, ln) in enumerate(src):
+        dv = L[i][2] - (ln['box'][1] - Y0)
+        if abs(dv) > 12: bad.append('%s, "%s": זזה %d נקודות מהמקום שלה בדפוס' % (name[k], txt(ln), round(dv)))
+    for i in range(len(L)):
+        for j in range(i + 1, len(L)):
+            a, b = L[i], L[j]
+            if min(a[1] + a[3], b[1] + b[3]) - max(a[1], b[1]) < 20: continue        # לא באותו טור
+            gap = min(o['gp'] if a[0] == 'g' else o['sp'], o['gp'] if b[0] == 'g' else o['sp'])
+            if abs(a[2] - b[2]) < 0.6 * gap:
+                bad.append('%s, "%s" ו-"%s": באותו מקום, זו על זו' % (name[src[i][0]], txt(src[i][1]), txt(src[j][1])))
+    return bad
 # רוחב האות של הגמרא ביחס לגופן: במקורות וילנא האותיות ברוחב של הסריקה בדיוק (נמדד על מגילה י, 8.12) — בלי מתיחה
 GX = 1.0
 # הקו שמעבה את אותיות הגמרא (-webkit-text-stroke, ביחס לגודל האות) — הוסף למקורות וילנא כדי שייראה כמו דיו הדפוס
