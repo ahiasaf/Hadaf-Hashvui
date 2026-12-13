@@ -1,0 +1,78 @@
+# ============================================================
+# בדיקת קריאה מאומתת של קובץ פרטי — פריסה חד-פעמית.
+#
+# יוצר פרויקט Apps Script חדש ונפרד בחשבון (לא נוגע בסקריפט של
+# האפליקציה), דוחף אליו את tools/iyur-probe-auth ופורס אותו
+# בגישה "Only myself": גוגל דוחה כל מי שלא נכנס לחשבון של אחיאסף.
+# הרשאה: קריאה מהדרייב בלבד. בסוף — בקשה בלי כניסה חייבת להידחות.
+# רץ פעם אחת בדחיפת הקובץ הזה, או ידנית. כל ריצה = פרויקט חדש.
+# ============================================================
+name: בדיקת קריאה מאומתת (אינסטינקט)
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/iyur-probe-auth.yml']
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: יצירה ופריסה
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+        run: |
+          set -euo pipefail
+          [ -n "${CLASPRC_JSON:-}" ] || { echo "::error::חסר CLASPRC_JSON"; exit 1; }
+          npm i -g @google/clasp@2.4.2 >/dev/null
+          printf '%s' "$CLASPRC_JSON" > raw.json
+          # אותה התאמת הזדהות כמו ב-apps-script.yml (צורה v2 או v3).
+          node -e '
+            var fs=require("fs"),raw=JSON.parse(fs.readFileSync("raw.json","utf8"));
+            if(raw.token&&raw.token.access_token){fs.writeFileSync("mode","v2");process.exit(0);}
+            var t=(raw.tokens&&(raw.tokens.default||raw.tokens))||raw;
+            fs.writeFileSync("mode","v3");
+            fs.writeFileSync("v3.json",JSON.stringify({id:t.client_id||(raw.oauth2ClientSettings||{}).clientId,
+              secret:t.client_secret||(raw.oauth2ClientSettings||{}).clientSecret,refresh:t.refresh_token,scope:t.scope||""}));'
+          if [ "$(cat mode)" = "v2" ]; then cp raw.json ~/.clasprc.json; else
+            node -e '
+              var fs=require("fs"),https=require("https"),qs=require("querystring"),v=JSON.parse(fs.readFileSync("v3.json","utf8"));
+              var body=qs.stringify({client_id:v.id,client_secret:v.secret,refresh_token:v.refresh,grant_type:"refresh_token"});
+              var r=https.request({host:"oauth2.googleapis.com",path:"/token",method:"POST",
+                headers:{"Content-Type":"application/x-www-form-urlencoded","Content-Length":Buffer.byteLength(body)}},function(res){
+                var d="";res.on("data",function(c){d+=c});res.on("end",function(){var j=JSON.parse(d);
+                  if(!j.access_token){console.error("גוגל דחתה: "+(j.error||""));process.exit(1);}
+                  fs.writeFileSync(process.env.HOME+"/.clasprc.json",JSON.stringify({token:{access_token:j.access_token,
+                    refresh_token:v.refresh,scope:v.scope||"https://www.googleapis.com/auth/script.projects https://www.googleapis.com/auth/script.deployments",
+                    token_type:"Bearer",expiry_date:Date.now()+3500*1000},
+                    oauth2ClientSettings:{clientId:v.id,clientSecret:v.secret,redirectUri:"http://localhost"},isLocalCreds:false}));});});
+              r.end(body);'
+          fi
+          rm -f raw.json v3.json mode
+
+          mkdir -p build && cd build
+          clasp create --type standalone --title "בדיקת קריאה מאומתת" --rootDir . > create.log 2>&1 || { cat create.log; exit 1; }
+          rm -f create.log
+          cp ../tools/iyur-probe-auth/appsscript.json appsscript.json
+          cp ../tools/iyur-probe-auth/Code.gs Code.gs
+          clasp push --force > /dev/null
+          clasp deploy -d "בדיקה" > deploy.log 2>&1 || { cat deploy.log; exit 1; }
+          DEP=$(grep -oE 'AKfyc[A-Za-z0-9_-]+' deploy.log | head -1)
+          rm -f deploy.log
+          [ -n "$DEP" ] || { echo "::error::לא התקבל מזהה פריסה"; exit 1; }
+          URL="https://script.google.com/macros/s/$DEP/exec"
+          echo "::notice::כתובת הבדיקה: $URL"
+
+          # בקשה בלי כניסה לגוגל חייבת להידחות (נבדק מ-GitHub, בלי שום אסימון).
+          sleep 10
+          C=$(curl -s -o out.txt -w '%{http_code} %{redirect_url}' -m 60 "$URL?f=xxxxxxxxxxxxxxxxxxxxxxxxx&n=gh" || true)
+          if grep -q '"ok"' out.txt; then
+            echo "::error::הכתובת ענתה בלי כניסה לגוגל: $C"; exit 1
+          fi
+          echo "::notice::בלי כניסה: $C (לא הגיע לקוד)"
+          rm -f ~/.clasprc.json
