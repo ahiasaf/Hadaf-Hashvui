@@ -1,0 +1,86 @@
+# ============================================================
+# בדיקת "פתיחת כתובת" מהצ'אט של אינסטינקט — פריסה חד-פעמית.
+#
+# יוצר פרויקט Apps Script **חדש ונפרד** בחשבון (לא נוגע בסקריפט של
+# האפליקציה), דוחף אליו את tools/iyur-probe ופורס אותו ככתובת.
+# לפרויקט אין שום הרשאה (oauthScopes ריק): לא דרייב, לא גיליון, לא רשת.
+#
+# מילת האימות נוצרת כאן באקראי, מוסתרת בלוג (add-mask) ונכתבת רק לקוד
+# שבפרויקט עצמו. אחיאסף רואה אותה בעורך (script.google.com ← "בדיקת
+# פתיחת כתובת"), והיא אינה בריפו ואינה בלוג.
+#
+# רץ פעם אחת בדחיפת הקובץ הזה, או ידנית. כל ריצה = פרויקט חדש.
+# ============================================================
+name: בדיקת פתיחת כתובת (אינסטינקט)
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/iyur-probe.yml']
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: יצירה ופריסה
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+        run: |
+          set -euo pipefail
+          [ -n "${CLASPRC_JSON:-}" ] || { echo "::error::חסר CLASPRC_JSON"; exit 1; }
+          npm i -g @google/clasp@2.4.2 >/dev/null
+          printf '%s' "$CLASPRC_JSON" > raw.json
+          # אותה התאמת הזדהות כמו ב-apps-script.yml (צורה v2 או v3).
+          node -e '
+            var fs=require("fs"),raw=JSON.parse(fs.readFileSync("raw.json","utf8"));
+            if(raw.token&&raw.token.access_token){fs.writeFileSync("mode","v2");process.exit(0);}
+            var t=(raw.tokens&&(raw.tokens.default||raw.tokens))||raw;
+            fs.writeFileSync("mode","v3");
+            fs.writeFileSync("v3.json",JSON.stringify({id:t.client_id||(raw.oauth2ClientSettings||{}).clientId,
+              secret:t.client_secret||(raw.oauth2ClientSettings||{}).clientSecret,refresh:t.refresh_token,scope:t.scope||""}));'
+          if [ "$(cat mode)" = "v2" ]; then cp raw.json ~/.clasprc.json; else
+            node -e '
+              var fs=require("fs"),https=require("https"),qs=require("querystring"),v=JSON.parse(fs.readFileSync("v3.json","utf8"));
+              var body=qs.stringify({client_id:v.id,client_secret:v.secret,refresh_token:v.refresh,grant_type:"refresh_token"});
+              var r=https.request({host:"oauth2.googleapis.com",path:"/token",method:"POST",
+                headers:{"Content-Type":"application/x-www-form-urlencoded","Content-Length":Buffer.byteLength(body)}},function(res){
+                var d="";res.on("data",function(c){d+=c});res.on("end",function(){var j=JSON.parse(d);
+                  if(!j.access_token){console.error("גוגל דחתה: "+(j.error||""));process.exit(1);}
+                  fs.writeFileSync(process.env.HOME+"/.clasprc.json",JSON.stringify({token:{access_token:j.access_token,
+                    refresh_token:v.refresh,scope:v.scope||"https://www.googleapis.com/auth/script.projects https://www.googleapis.com/auth/script.deployments",
+                    token_type:"Bearer",expiry_date:Date.now()+3500*1000},
+                    oauth2ClientSettings:{clientId:v.id,clientSecret:v.secret,redirectUri:"http://localhost"},isLocalCreds:false}));});});
+              r.end(body);'
+          fi
+          rm -f raw.json v3.json mode
+
+          WORD=$(openssl rand -hex 5)
+          echo "::add-mask::$WORD"
+          mkdir -p build && cd build
+          clasp create --type standalone --title "בדיקת פתיחת כתובת" --rootDir . > create.log 2>&1 || { cat create.log; exit 1; }
+          rm -f create.log
+          cp ../tools/iyur-probe/appsscript.json appsscript.json
+          sed "s/'CHANGE-ME'/'$WORD'/" ../tools/iyur-probe/Code.gs > Code.gs
+          grep -q "'$WORD'" Code.gs
+          clasp push --force > /dev/null
+          clasp deploy -d "בדיקה" > deploy.log 2>&1 || { cat deploy.log; exit 1; }
+          DEP=$(grep -oE 'AKfyc[A-Za-z0-9_-]+' deploy.log | head -1)
+          rm -f deploy.log
+          [ -n "$DEP" ] || { echo "::error::לא התקבל מזהה פריסה"; exit 1; }
+          URL="https://script.google.com/macros/s/$DEP/exec"
+          echo "::notice::כתובת הבדיקה: $URL"
+
+          # בדיקת שפיות מהשרת של GitHub (לא הוכחה לצ'אט): n=gh, ולא מדפיסים את המילה.
+          sleep 10
+          OUT=$(curl -sL -m 60 "$URL?n=gh" || true)
+          if printf '%s' "$OUT" | grep -q "\"word\":\"$WORD\""; then
+            echo "::notice::הכתובת עונה עם המילה הנכונה (נבדק מ-GitHub, n=gh)"
+          else
+            echo "::warning::הכתובת לא החזירה את התשובה הצפויה. תחילת התשובה (בלי המילה): $(printf '%s' "$OUT" | head -c 200 | sed "s/$WORD/***/g" | tr '\n' ' ')"
+          fi
+          rm -f ~/.clasprc.json
