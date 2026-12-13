@@ -594,7 +594,7 @@ var APPX = (function () {
         '<li>גללו למטה ובחרו <b>"הוספה למסך הבית"</b>, ואז "הוסף".<br>' +
           '<b>אין ברשימה?</b> גללו עד הסוף, "עריכת פעולות", ' +
           'והוסיפו אותה משם.</li>' +
-        '<li><b>פתחו את האייקון החדש</b> שנוסף למסך הבית — ומשם ' +
+        '<li><b>פתחו את האייקון החדש</b> שנוסף למסך הבית - ומשם ' +
           'נמשיך.</li></ol>' + icon();
     }
     if (firefox()) {
@@ -755,7 +755,7 @@ var APPX = (function () {
   }
   function upCrit() {
     var el = upEl();
-    el.textContent = (window.UI && UI.updCrit) || 'יש עדכון חשוב — לחצו כאן';
+    el.textContent = (window.UI && UI.updCrit) || 'יש עדכון חשוב - לחצו כאן';
     el.style.cursor = 'pointer';
     el.className = 'on';
     el.onclick = function () { upGo(); };

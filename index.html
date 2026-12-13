@@ -80,7 +80,7 @@ function parLinkGo() {
 <meta property="og:locale" content="he_IL">
 <meta property="og:type" content="website">
 <meta property="og:title" content="הדף השבועי של בני עקיבא">
-<meta property="og:description" content="דף אחד בשבוע. מסכת שלמה בשנה. תשפ״ז — מסכת תענית ומסכת מגילה.">
+<meta property="og:description" content="דף אחד בשבוע. מסכת שלמה בשנה. תשפ״ז - מסכת תענית ומסכת מגילה.">
 <meta property="og:url" content="https://hadaf-hashvui.vercel.app/">
 <meta property="og:image" content="https://hadaf-hashvui.vercel.app/share-card-2.jpg">
 <meta property="og:image:type" content="image/jpeg">
@@ -2353,7 +2353,7 @@ footer i{display:block;width:34px;height:1px;background:var(--rule);margin:0 aut
 .am-lrs{flex:none;display:flex;gap:4px;padding:0 10px 0 0}
 .am-lrs button{font:inherit;font-size:1.1rem;font-weight:800;min-height:44px;min-width:44px;padding:0 10px;border-radius:999px;
                border:1.5px solid var(--rule);background:var(--surface);color:var(--ink-2)}
-/* ניהול כיתה (8.99.802): 📖 ⭐ ליד השם, והמתג "מה מסמנים עכשיו". */
+/* ניהול כיתה (8.99.806): 📖 ⭐ ליד השם, והמתג "מה מסמנים עכשיו". */
 .am-tg{flex:none;font-style:normal;font-size:.95rem;line-height:1}
 .am-tg.p{font-size:.85rem;font-weight:800;color:var(--gold-t)}
 .am-mds .am-pk{font-size:.92rem;padding:0 14px}
@@ -3044,7 +3044,7 @@ textarea.pmg-q{resize:vertical;line-height:1.5}
   <span class="slogo"><img id="splash-logo" alt="מרכז ישיבות ואולפנות בני עקיבא"></span>
   <b>הדף השבועי</b><i></i>
   <span style="opacity:.62;font-size:.82rem;font-weight:700">שנת תשפ"ז</span>
-  <small id="splash-slow">החיבור איטי — טוען מהמכשיר…</small>
+  <small id="splash-slow">החיבור איטי - טוען מהמכשיר…</small>
 </div>
 <script>
   /* מסך הפתיחה הכחול — רק בפתיחה "קרה" (מהאייקון, מקישור מבחוץ). מעבר
@@ -3080,7 +3080,7 @@ textarea.pmg-q{resize:vertical;line-height:1.5}
 
 <div class="app">
 
-  <div class="strip" id="offline">אין חיבור — מוצג המידע השמור</div>
+  <div class="strip" id="offline">אין חיבור - מוצג המידע השמור</div>
   <div class="strip" id="queued"></div>
 
   <main class="content">
@@ -3099,7 +3099,7 @@ textarea.pmg-q{resize:vertical;line-height:1.5}
       <!-- שלב א׳ · לוח השנה — על הקרקע -->
       <section class="sec-b" id="sec-plan">
         <div class="zlabel"><span class="tag a">לוח התוכנית</span>
-          <span>תשפ"ז — מההרשמה ועד חגיגת הסיום.</span></div>
+          <span>תשפ"ז - מההרשמה ועד חגיגת הסיום.</span></div>
         <div id="plan"></div>
       </section>
 
@@ -3209,7 +3209,7 @@ textarea.pmg-q{resize:vertical;line-height:1.5}
       <div class="sec"><b>ישיבות בתוכנית · תשפ"ז</b><i></i></div>
       <div class="card" style="padding:6px 18px" id="inst-list"></div>
       <p style="font-size:.78rem;color:var(--ink-3);text-align:center;font-weight:600">
-        סימון זהב — ישיבות שלמדו כבר בתשפ"ו.</p>
+        סימון זהב - ישיבות שלמדו כבר בתשפ"ו.</p>
     </div>
 
     <!-- ===== שער ===== -->
@@ -3312,7 +3312,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.802';
+var APP_VERSION = '8.99.806';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -3696,7 +3696,7 @@ function renderHome() {
   ];
   document.getElementById('soon').innerHTML = !CFG_SOON() ? '' :
     '<div class="soon" role="button" tabindex="0" ' +
-    'onclick="toast(\'הלוח בפיתוח — יגיע לפני תחילת התוכנית.\')">' +
+    'onclick="toast(\'הלוח בפיתוח - יגיע לפני תחילת התוכנית.\')">' +
     '<div class="sn-h"><span class="sn-tag">בקרוב</span>' +
     '<b>לוח ההתקדמות של הישיבה</b></div>' +
     '<div class="sn-g">' + SOON_G.map(function (g) {
@@ -7299,7 +7299,7 @@ function quizWho() {
     pkField('הישיבה שלי', qInstName, 'בחרו ישיבה', 'pickQuizInst()') +
     '<div class="fld"><div class="label">השם שלי</div>' +
     '<input type="text" id="q-name" placeholder="שם מלא" value="' + esc(myName) + '"></div>' +
-    '<div class="fld"><div class="label">טלפון — לשליחת הפרס</div>' +
+    '<div class="fld"><div class="label">טלפון - לשליחת הפרס</div>' +
     '<input type="tel" id="q-phone" placeholder="05X-XXXXXXX" value="' + esc(myPhone()) + '"></div>';
 }
 function myPhone() {
@@ -7940,7 +7940,7 @@ function pushCalls(now) {
         if (my === callSeq) callSend(callMergeRows(rows, list, sheet));
       });
     } else {
-      callSay('אין מה לשמור — הגיליון לא נגע');
+      callSay('אין מה לשמור - הגיליון לא נגע');
     }
     pushTeamView(list);
   };
@@ -8111,7 +8111,7 @@ function teamLogCard() {
 
 function teamLinkCopy() {
   if (!CFG.teamKey) {
-    SayMsg('קודם למלא "סיסמת עמוד הצוות" בהגדרות המערכת — ואת אותה מחרוזת ' +
+    SayMsg('קודם למלא "סיסמת עמוד הצוות" בהגדרות המערכת - ואת אותה מחרוזת ' +
           'גם ב-Apps Script, בשורת TEAM_KEY. ניהול ← הגדרות ← מערכת.');
     return;
   }
@@ -8613,7 +8613,7 @@ function rmTest() {
   var d = new Date(), z = function (n) { return (n < 10 ? '0' : '') + n; };
   var hm = z(d.getHours()) + ':' + z(d.getMinutes());
   var me = { id: rmId(), date: rmToday(), time: hm,
-             text: RM_TEST + 'אם זה הגיע — התזכורות עובדות (נשלח ב-' + hm + ')' };
+             text: RM_TEST + 'אם זה הגיע - התזכורות עובדות (נשלח ב-' + hm + ')' };
   var list = rmRows.filter(function (o) { return !rmIsTest(o); });
   list.push(me);
   rmTestMsg = 'שומר את הבדיקה…'; admPane();
@@ -8632,7 +8632,7 @@ function rmTest() {
         rmTestMsg = 'GitHub לא קיבל את ההצתה (' + (f.err || f.code) + '). ' +
                     'הבדיקה תצא בכל זאת בהפעלה הבאה של השעון.';
       } else {
-        rmTestMsg = 'נשלח. ההתראה אמורה להגיע לטלפון הזה תוך דקה–שתיים.';
+        rmTestMsg = 'נשלח. ההתראה אמורה להגיע לטלפון הזה תוך דקה-שתיים.';
       }
       admPane();
     }).catch(function () {
@@ -9845,7 +9845,7 @@ function renderCalls() {
       'ואחריה שורה לכל ישיבה: שם, אנשי קשר, טלפון, וטור TRUE למי שהיה בתשפ"ו. ' +
       'סדר העמודות אינו חשוב.</p>' +
       '<p style="margin-top:8px">אפשר גם להדביק ישירות, אבל אז התיעוד חי על ' +
-      'המכשיר הזה בלבד — וזה מה שנמחק בפעם הקודמת.</p></div>' +
+      'המכשיר הזה בלבד - וזה מה שנמחק בפעם הקודמת.</p></div>' +
       '<textarea id="paste" rows="5" placeholder="או הדביקו כאן מהגיליון…"></textarea>' +
       '<button class="btn g" onclick="importContacts()">ייבוא בהדבקה</button>' +
       '<button class="btn g" style="margin-top:8px" onclick="bulkImportOpen()">' +
@@ -9995,7 +9995,7 @@ function renderCalls() {
       ? 'אף שם ברשימה לא זוהה כישיבה שהייתה בתשפ"ו. בדקו ששמות ' +
         'הישיבות בגיליון זהים לאלה שבמסך "מוסדות".'
       : fl === 'signed'
-        ? 'עוד לא נרשמה אף ישיבה דרך הכפתור — או שרשימת ההרשמות ' +
+        ? 'עוד לא נרשמה אף ישיבה דרך הכפתור - או שרשימת ההרשמות ' +
           'עוד לא נטענה. היא נטענת ב"מה קורה ← אנשים".'
         : 'אין מוסדות בקטגוריה הזו.') + '</div>';
   else {
@@ -10172,7 +10172,7 @@ function ctCard(c, i, ctx) {
        '<label class="teamshow"><input type="checkbox"' +
        (c.teamShow ? ' checked' : '') +
        ' onchange="setTeamShow(' + i + ',this.checked)">להציג את המוסד הזה בעמוד הצוות</label>' +
-       '<div class="notelbl">הערה לעצמך — פרטי, לא נראה לאיש</div>' +
+       '<div class="notelbl">הערה לעצמך - פרטי, לא נראה לאיש</div>' +
        '<textarea rows="3" placeholder="הערה מהשיחה…" ' +
        'oninput="noteGrow(this)" ' +
        'onchange="setNote(' + i + ',this.value)">' + esc(c.note) + '</textarea></div></div>';
@@ -10335,7 +10335,7 @@ function tagEditOpen() {
   box.innerHTML =
     '<div class="sh"><div class="hd"><b>ניהול תגיות</b>' +
     '<button onclick="tagEditClose()">סגירה</button></div>' +
-    '<div class="sub">"לצוות" — התגית הזו תופיע גם בעמוד הצוות, לכל מוסד ' +
+    '<div class="sub">"לצוות" - התגית הזו תופיע גם בעמוד הצוות, לכל מוסד ' +
     'שמסומן להצגה שם. מחיקת תגית כאן לא מוחקת מה שכבר סומן בכרטיסים.</div>' +
     '<div id="tg-rows" style="margin-top:12px">' +
     tagDefs().map(tgRow).join('') + '</div>' +
@@ -10405,7 +10405,7 @@ function bulkImportOpen() {
     '<div class="sh"><div class="hd"><b>ייבוא מרשימה</b>' +
     '<button onclick="bulkImportClose()">סגירה</button></div>' +
     '<div class="sub">מדביקים כאן טקסט מוכן (JSON) ולוחצים "ייבוא". מוסד קיים ' +
-    'מתעדכן — אנשי קשר, תגיות ועדכון קצר; השלב וההערה הפרטית שלכם לא נמחקים.</div>' +
+    'מתעדכן - אנשי קשר, תגיות ועדכון קצר; השלב וההערה הפרטית שלכם לא נמחקים.</div>' +
     '<textarea id="bimport-txt" placeholder="{&quot;contacts&quot;:[...]}"></textarea>' +
     '<button class="btn p" style="margin-top:10px" onclick="bulkImportRun()">ייבוא</button>' +
     '<div class="msg" id="bimport-msg"></div></div>';
@@ -11108,7 +11108,7 @@ function publishSettings() {
       var never = !Object.keys(PUB_CFG || {}).length;
       if ((!okSet && !(fs && never)) || (!ft && fresh[1] == null)) {
         say('cond', '<b>לא פרסמתי.</b> לא הצלחתי לקרוא מהגיליון מה כבר ' +
-            'פורסם — וכתיבה בלי קריאה עלולה לדרוס פרסום ממכשיר אחר. ' +
+            'פורסם - וכתיבה בלי קריאה עלולה לדרוס פרסום ממכשיר אחר. ' +
             'מה שסימנתם שמור במכשיר הזה; נסו שוב בעוד רגע.');
         return;
       }
@@ -11174,7 +11174,7 @@ function writeSettings_(say) {
     .then(function (back) {
       if (!back || !back.length) {
         say('cond', '<b>הפרסום לא אושר.</b> לא הצלחתי לקרוא את לשונית "' +
-            SET_TAB + '" בגיליון.<br>מה שסימנתם נשמר במכשיר הזה בלבד — ' +
+            SET_TAB + '" בגיליון.<br>מה שסימנתם נשמר במכשיר הזה בלבד - ' +
             'מי שנכנס לאפליקציה עדיין רואה את הקודם.<br>' +
             'לחצו "בדיקת חיבור" בכרטיס שרת ההרשמות: הוא יאמר מה חסר.');
         return;
@@ -11193,7 +11193,7 @@ function writeSettings_(say) {
       if (bad.length) {
         say('cond', '<b>הפרסום לא אושר.</b> ' + bad.length +
             ' מתוך ' + rows.length + ' ההגדרות לא חזרו מהגיליון.<br>' +
-            'מה שסימנתם נשמר במכשיר הזה בלבד — מי שנכנס לאפליקציה ' +
+            'מה שסימנתם נשמר במכשיר הזה בלבד - מי שנכנס לאפליקציה ' +
             'עדיין רואה את הקודם.<br>' +
             'לחצו "בדיקת חיבור" בכרטיס שרת ההרשמות: הוא יאמר מה חסר.');
         return;
@@ -11248,7 +11248,7 @@ function publishTexts(say, nCfg) {
         say('cond', '<b>ההגדרות פורסמו, המלל לא אושר.</b> ' + (!map
           ? 'לא הצלחתי לקרוא את לשונית "טקסטים".'
           : miss.length + ' מתוך ' + rows.length + ' הנוסחים לא חזרו מהגיליון.') +
-          '<br>הנוסחים שמורים במכשיר הזה — אפשר לנסות שוב.');
+          '<br>הנוסחים שמורים במכשיר הזה - אפשר לנסות שוב.');
       });
   };
   return check();
@@ -11261,7 +11261,7 @@ function loadContactsFromSheet() {
   if (!id) { SayMsg('קודם הזינו את מזהה גיליון אנשי הקשר בהגדרות.'); return; }
   fetchSheet(id, CFG.contactsTab || 'גיליון1').then(function (rows) {
     if (!rows || rows.length < 2) {
-      SayMsg('לא הצלחתי לקרוא מהגיליון. ודאו שהוא משותף כ"כל מי שיש לו הקישור — מציג".');
+      SayMsg('לא הצלחתי לקרוא מהגיליון. ודאו שהוא משותף כ"כל מי שיש לו הקישור - מציג".');
       return;
     }
     var out = [];
@@ -11434,7 +11434,7 @@ function admRefreshBtn() {
 /* ---------- חלקים ויזואליים ---------- */
 function vTiles(list) {
   return '<div class="vt">' + list.map(function (x) {
-    return '<div class="vt-i ' + (x.c || '') + '"><b>' + (x.n == null ? '—' : x.n) + '</b><span>' + esc(x.t) + '</span></div>';
+    return '<div class="vt-i ' + (x.c || '') + '"><b>' + (x.n == null ? '-' : x.n) + '</b><span>' + esc(x.t) + '</span></div>';
   }).join('') + '</div>';
 }
 /* פס אחד מחולק — חלקי השלם בצבעים, ומקרא קצר מתחת. */
@@ -11653,7 +11653,7 @@ function pmgPushHtml() {
     '<p class="h"><b>' + esc(fill(UI.pmgPushN, { n:d.n })) + '</b></p>';
   if (d.M.length) {
     h += '<details><summary class="pmg-a">' + esc(UI.pmgPushAll) + '</summary>' + d.M.map(function (m) {
-      return '<div class="pmg-r"><div class="pmg-h"><b>' + esc(m[0] || '—') + '</b></div>' +
+      return '<div class="pmg-r"><div class="pmg-h"><b>' + esc(m[0] || '-') + '</b></div>' +
         '<p class="pmg-pv"><b>' + esc(m[1]) + '</b>\n' + esc(m[2]) + '</p>' +
         '<p class="pmg-pv"><b>' + esc(UI.pmgPushFull) + '</b>\n' + emph(m[3]) + '</p></div>';
     }).join('') + '</details>';
@@ -11846,7 +11846,7 @@ function pmgList() {
     var what = o.sent ? '<span class="pmg-ok">✔ ' + esc(fill(UI.pmgSentAt, { t:pmgWhen(o.sent) })) + '</span>' : '';
     var lbl = red ? '<span class="pmg-x">' + esc({ tel:UI.pmgNoTel, bad:UI.pmgBadTel, par:UI.pmgNoPar, kid:UI.pmgNoKid }[o.miss]) + '</span>' : '';
     var h = '<div class="pmg-r' + (red ? ' x' : '') + '"><div class="pmg-h" onclick="pmgOpen(\'' + k + '\')"><b>' +
-      esc(x[2] || x[1] || '—') + '</b>' + (o.kid ? ' · ' + esc(fill(UI.pmgKid, { k:o.kid })) : '') +
+      esc(x[2] || x[1] || '-') + '</b>' + (o.kid ? ' · ' + esc(fill(UI.pmgKid, { k:o.kid })) : '') +
       (lbl ? ' · ' + lbl : '') + (what ? ' ' + what : '') + '</div>';
     if (PMG.open === o.k) {
       var tel = digits(x[3]);
@@ -11959,10 +11959,10 @@ function parLsPaint() {
                x[4] ? UI.parLsLrn : '', fill(UI.parLsDafs, { n:x[5] }), fill(UI.parLsTk, { n:x[6] })]
       .filter(function (b) { return !!b; }).join(' · ');
     var ks = x[7].length ? x[7].map(function (k) {
-      var t = fill(k[1] ? UI.parLsKidOk : k[2] ? UI.parLsKidWait : UI.parLsKidNo, { k:k[0] || '—' });
+      var t = fill(k[1] ? UI.parLsKidOk : k[2] ? UI.parLsKidWait : UI.parLsKidNo, { k:k[0] || '-' });
       return '<span>' + esc(t + (k[3] ? ' · ' + UI.parLsKidL : '')) + '</span>';
     }).join('') : '<span>' + esc(x[8] ? fill(UI.parLsDecl, { k:x[8] }) : UI.parLsNoKid) + '</span>';
-    return '<div class="prow2"><div style="flex:1;min-width:0"><b>' + esc(x[0] || '—') + '</b><span>' + esc(top) + '</span>' + ks +
+    return '<div class="prow2"><div style="flex:1;min-width:0"><b>' + esc(x[0] || '-') + '</b><span>' + esc(top) + '</span>' + ks +
       (x[1] ? '<a class="yr-c" style="display:inline-block;margin-top:6px" target="_blank" rel="noopener" href="https://wa.me/' +
               waNum(x[1]) + '">💬 ' + esc(UI.dupWa) + '</a>' : '') + '</div></div>';
   }).join('') + '</div>';
@@ -12299,7 +12299,7 @@ function admSetupTiles() {
   var today = ros ? ros.filter(function (p) { return idDay(p.id) === funDay(0); }).length
             : has ? funJoinOn(F, funPeople(F, ''), funDay(0)) : null;
   var stuck = stuckRows ? stuckOpen().length : null;
-  var t = function (v, s) { return '<b>' + (v == null ? '—' : v) + '</b><span>' + esc(s) + '</span>'; };
+  var t = function (v, s) { return '<b>' + (v == null ? '-' : v) + '</b><span>' + esc(s) + '</span>'; };
   return '<div class="st-n"><div>' + t(reg, UI.stReg) + '</div><div>' + t(push, UI.stPush) + '</div>' +
     '<button class="' + (stuck ? 'r' : '') + '" onclick="stGoHelp()">' + t(stuck, UI.stStuck) + '</button>' +
     '<div>' + t(today, UI.stToday) + '</div></div>';
@@ -12337,7 +12337,7 @@ function admParCard() {
     (L.length > push.length ? '<p class="h" style="margin-top:6px">' + esc(fill(UI.parNoPush, { n: L.length - push.length })) + '</p>' : '') +
     (parSend.msg ? '<div class="cond" style="margin-top:8px">' + esc(parSend.msg) + '</div>' : '') +
     '<div style="margin-top:10px">' + L.map(function (q) {
-      var nm = ((q.first || '') + ' ' + (q.last || '')).trim() || '—';
+      var nm = ((q.first || '') + ' ' + (q.last || '')).trim() || '-';
       var wa = !q.push && q.phone ? waNum(q.phone) : '';
       var msg = String(Store.get('parLinkMsg', null) != null ? Store.get('parLinkMsg', '') : (UI.parLinkMsg || ''))
         .split('{name}').join(q.first || '') + '\n' + joinUrl('') + '#invite';
@@ -12396,7 +12396,7 @@ function admSetupHelp() {
     var num = waNum(p.phone);
     var tag = !p.done && stuckNo(p) ? '<i class="st-no">' + esc(UI.stAnsNo) + '</i>'
       : !p.done && p.sa ? '<i class="st-sa">' + esc(UI.stSaOk) + '</i>' : '';
-    return '<div class="st-r' + (p.done ? ' ok' : '') + '"><div class="st-w"><b>' + esc(p.name || '—') + '</b>' + tag +
+    return '<div class="st-r' + (p.done ? ' ok' : '') + '"><div class="st-w"><b>' + esc(p.name || '-') + '</b>' + tag +
       '<span>' + esc([p.inst, p.dev].filter(Boolean).join(' · ')) + '</span></div>' +
       (num
         ? '<a class="btn gr st-b" target="_blank" rel="noopener" href="https://wa.me/' + num + '?text=' +
@@ -12681,7 +12681,7 @@ function admScr() {
       (SC_PIC[k] ? '<img src="joinpics/' + k + '.webp" alt="" loading="lazy">'
                  : '<div class="sc-p">' + esc(trName('trs_', k)) + '</div>') +
       '<div class="sc-b"><b class="sc-h">' + esc(trName('trs_', k)) + '</b>' +
-      '<div class="sc-t"><b>' + (med == null ? '—' : trDur(med)) + '</b><small>' + esc(UI.scTyp) + '</small></div>' +
+      '<div class="sc-t"><b>' + (med == null ? '-' : trDur(med)) + '</b><small>' + esc(UI.scTyp) + '</small></div>' +
       '<div class="sc-r">' + esc(fill(UI.scGot, { n: d.got })) + (L.length ? ' · ' + pc + '%' : '') + '</div>' +
       '<div class="sc-x' + (d.lost.length ? '' : ' z') + '">' + (d.lost.length
         ? esc(fill(UI.scLost, { n: d.lost.length })) + ' · ' + esc(fill(UI.scAfter, { t: trDur(lm) }))
@@ -12858,7 +12858,7 @@ function admUseViz() {
   var lbl = { ok: UI.uStOk, part: UI.uStPart, bad: UI.uStBad, none: UI.uStNone, wait: UI.uStWait };
   h += '<h5>' + esc(UI.uRecentT) + '</h5>' + (L.length ? L.slice(0, 12).map(function (m) {
     return '<div class="ur"><div class="ur-h"><span class="uc ' + m.st + '">' + esc(lbl[m.st]) + '</span>' +
-      '<b>' + esc(m.who || '—') + (m.code ? ' · ' + esc(m.inst) : '') + '</b><time>' + esc(useWhen(m.t)) + '</time></div>' +
+      '<b>' + esc(m.who || '-') + (m.code ? ' · ' + esc(m.inst) : '') + '</b><time>' + esc(useWhen(m.t)) + '</time></div>' +
       '<div class="ur-t">' + esc((m.title ? m.title + ' — ' : '') + m.body) + '</div>' +
       (m.got ? '<div class="ur-m">' + esc(fill(UI.uTo, { n: m.got })) + '</div>' : '') + '</div>';
   }).join('') : '<p class="h">' + esc(UI.whyNone) + '</p>');
@@ -13101,7 +13101,7 @@ function admVisitorCheck() {
         say('cond', '<b>לשונית "' + SET_TAB + '" ריקה או שלא נקראה.</b><br>' +
             'כלומר: מי שנכנס לאפליקציה רואה את ברירות המחדל שבקוד, ' +
             'ולא את מה שסימנתם כאן.<br>' +
-            'לחצו "פרסום מחדש" למעלה — הוא יאמר אם הכתיבה הגיעה. ' +
+            'לחצו "פרסום מחדש" למעלה - הוא יאמר אם הכתיבה הגיעה. ' +
             'אם גם היא נכשלת, "בדיקת חיבור" בכרטיס שרת ההרשמות ' +
             'יאמר מה חסר.');
         return;
@@ -13126,7 +13126,7 @@ function admVisitorCheck() {
             'מה שנמצא בעמודה הראשונה: ' +
             esc(seen.slice(0, 8).join(' · ') || '(ריק)') +
             (broke.length ? '<br>ערכים שלא ניתן לקרוא: ' + esc(broke.join(' · ')) : '') +
-            '<br><br>לחצו "פרסום מחדש" למעלה — הוא כותב עכשיו בצורה ' +
+            '<br><br>לחצו "פרסום מחדש" למעלה - הוא כותב עכשיו בצורה ' +
             'שגוגל אינה משנה, והבדיקה הזו אמורה להתמלא.');
         return;
       }
@@ -13145,7 +13145,7 @@ function admVisitorCheck() {
       TRACKS.forEach(function (tr) {
         var daf = (tr.cal[wk] || [])[2];
         h += '<div style="margin-top:6px"><b>מסכת ' + esc(tr.masechet) + '</b> · ' +
-             (first ? 'הדף הראשון' : 'הדף השבוע') + ': ' + esc(daf || '—') + '</div>';
+             (first ? 'הדף הראשון' : 'הדף השבוע') + ': ' + esc(daf || '-') + '</div>';
         ROW_KEYS.forEach(function (rk) {
           var k = rk[0];
           var on = pub.rows && pub.rows[k] != null ? !!pub.rows[k]
@@ -13158,12 +13158,12 @@ function admVisitorCheck() {
                שום הודעה. */
             if (!daf || !(marks[tr.id] || {})[dafKey(daf)]) {
               on = false;
-              why = ' — <b>המתג דלוק, אבל הדף לא סומן בסטודיו</b>';
+              why = ' - <b>המתג דלוק, אבל הדף לא סומן בסטודיו</b>';
             }
           }
           h += '<div class="sub" style="margin-right:10px">' +
                (on ? '✓ ' : '✗ ') + esc(rk[1]) +
-               (on || why ? '' : ' — לא מוצג') + why + '</div>';
+               (on || why ? '' : ' - לא מוצג') + why + '</div>';
         });
       });
       h += '</div>';
@@ -13266,23 +13266,23 @@ function pubChangesPaint(pub, txt) {
   el.className = 'adm-card';
   el.style.marginTop = '10px';
   var h = '<h4>מה שפורסם ושונה מהקוד</h4>';
-  if (!txt) h += '<div class="cond">לשונית המלל לא נקראה — הרשימה כוללת רק הגדרות.</div>';
+  if (!txt) h += '<div class="cond">לשונית המלל לא נקראה - הרשימה כוללת רק הגדרות.</div>';
   if (!ch.cfg.length && !ch.tx.length) {
     h += '<p class="h">כלום. מה שכל מי שנכנס רואה הוא בדיוק מה שכתוב בקוד' +
          (Object.keys(pub).length || (txt && Object.keys(txt).length)
-           ? ' — מה שעוד יושב בגיליון זהה לקוד, או שהוא פרטי קשר שנשמרים שם.'
+           ? ' - מה שעוד יושב בגיליון זהה לקוד, או שהוא פרטי קשר שנשמרים שם.'
            : '.') + '</p>';
   } else {
     h += '<p class="h">' + ch.cfg.length + ' הגדרות ו-' + ch.tx.length + ' נוסחים. ' +
          'מעתיקים ושולחים להטמעה בקוד. אחרי שההטמעה עלתה, הרשימה הזו ' +
-         'מתרוקנת מעצמה — ואז מוחקים.</p>';
+         'מתרוקנת מעצמה - ואז מוחקים.</p>';
     ch.cfg.forEach(function (c) {
       h += '<div class="sub" style="margin:4px 0">⚙ <b>' + esc(c.k + (c.sub ? '.' + c.sub : '')) +
            '</b>: ' + esc(JSON.stringify(c.code)) + ' ← <b>' + esc(JSON.stringify(c.now)) + '</b></div>';
     });
     ch.tx.forEach(function (t) {
       h += '<div class="sub" style="margin:6px 0">✎ <b>' + esc(t.lbl || t.k) + '</b>' +
-           '<div style="color:var(--ink-3)">' + esc(t.code == null ? '—' : t.code) + '</div>' +
+           '<div style="color:var(--ink-3)">' + esc(t.code == null ? '-' : t.code) + '</div>' +
            '<div>' + esc(t.now) + '</div></div>';
     });
     h += '<textarea id="adm-chg-t" rows="7" dir="ltr" readonly ' +
@@ -13309,7 +13309,7 @@ function admChgCopy() {
   var t = document.getElementById('adm-chg-t');
   if (!t) return;
   var b = t.nextSibling;
-  var done = function (ok) { if (b) b.textContent = ok ? 'הועתק ✓' : 'לא הצלחתי — סמנו ידנית'; };
+  var done = function (ok) { if (b) b.textContent = ok ? 'הועתק ✓' : 'לא הצלחתי - סמנו ידנית'; };
   t.readOnly = false; t.focus(); t.select();
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(t.value)
@@ -13331,7 +13331,7 @@ function pubWipe() {
   };
   if (!API) { msg('cond', 'אין כתובת שרת במכשיר הזה.'); return; }
   if (!PUB_SEEN || !PUB_SEEN.txtOk) {
-    msg('cond', 'לשונית המלל לא נקראה — לחצו שוב "מה רואה מי שנכנס עכשיו" ונסו שוב.');
+    msg('cond', 'לשונית המלל לא נקראה - לחצו שוב "מה רואה מי שנכנס עכשיו" ונסו שוב.');
     return;
   }
   var n = PUB_SEEN.n;
@@ -13733,7 +13733,7 @@ function qbCardHtml(x) {
     '<span class="' + ('qb-st s' + si) + '">' + esc(qbStLbl(x.st)) + '</span></div>' +
     '<div class="qb-q">' + esc(x.q) + '</div>' +
     '<div class="qb-a">' + x.a.map(function (t, k) {
-      return '<div' + (k === x.correct ? ' class="ok">✓ ' : '>') + esc(t || '—') + '</div>';
+      return '<div' + (k === x.correct ? ' class="ok">✓ ' : '>') + esc(t || '-') + '</div>';
     }).join('') + '</div>' +
     (x.note ? '<div class="qb-note">' + esc(x.note) + '</div>' : '') +
     '<div class="qb-act">' +
@@ -14247,7 +14247,7 @@ function admOrders(el) {
     '<div class="adm-card"><h4>' + esc(UI.ordBy) + '</h4>' +
     (list.length ? list.map(function (r) {
       var io = INSTITUTIONS.filter(function (x) { return x.code === r.code; })[0];
-      return '<div class="row" style="padding:7px 0"><span>' + esc((io && io.name) || r.inst || r.code || '—') +
+      return '<div class="row" style="padding:7px 0"><span>' + esc((io && io.name) || r.inst || r.code || '-') +
         (r.who ? '<div class="sub">' + esc(r.who) + '</div>' : '') + '</span>' +
         '<b style="white-space:nowrap">' + esc(UI.ordN.replace('{n}', r.total || 0)) + '</b></div>';
     }).join('') : '<p class="h">' + esc(UI.ordNone) + '</p>') + '</div>';
@@ -14455,7 +14455,7 @@ function pplPartBits(x, d) {
   }
   if (x.pu) bits.push(UI.pplAmb.replace('{n}', x.pu));
   var at = d.at ? whenTxt(d.at) : '';
-  if (admPartFail && (!d.at || admPartFail > d.at)) bits.push(UI.pplStale.replace('{t}', at || '—'));
+  if (admPartFail && (!d.at || admPartFail > d.at)) bits.push(UI.pplStale.replace('{t}', at || '-'));
   else if (at) bits.push(UI.admUpd + ' ' + at);
   return bits;
 }
@@ -14743,7 +14743,7 @@ function pplSnap(d) {
 
   var parN = n ? n.con + (n.parKnown ? n.loose : 0) : null;
   var tile = function (v, t, sub) {
-    return '<div><b>' + (v === null ? '—' : v) + '</b><span>' + esc(t) + '</span>' +
+    return '<div><b>' + (v === null ? '-' : v) + '</b><span>' + esc(t) + '</span>' +
       (sub ? '<i>' + esc(sub) + '</i>' : '') + '</div>';
   };
   var instN = n ? Object.keys(n.inst).filter(function (k) { return k !== '-'; }).length : 0;
@@ -14930,7 +14930,7 @@ function funFoot() {
   var F = Store.get('funnel', null);
   if (!F || !F.people) return '';
   var first = F.people.length ? F.people.reduce(function (a, p) { return p[0] < a ? p[0] : a; }, F.people[0][0]) : '';
-  return '<p class="h st-ft">' + esc(fill(UI.resFoot, { d: first ? first.split('-').reverse().join('.') : '—', t: whenTxt(F.at) })) + '</p>';
+  return '<p class="h st-ft">' + esc(fill(UI.resFoot, { d: first ? first.split('-').reverse().join('.') : '-', t: whenTxt(F.at) })) + '</p>';
 }
 
 function pplOrderList() {
@@ -15149,9 +15149,9 @@ function limSet(id) {
   if (g && k) { q.g = g.value.trim(); q.c = k.value.trim(); }
   limMsg[id] = UI.ovSaving; admPane();
   scriptGet(q).then(function (d) {
-    if (!d || d.status !== 'ok' || !d.rows) { limMsg[id] = fill(UI.limErr, { m:(d && d.message) || '—' }); admPane(); return; }
+    if (!d || d.status !== 'ok' || !d.rows) { limMsg[id] = fill(UI.limErr, { m:(d && d.message) || '-' }); admPane(); return; }
     delete limMsg[id]; limRows = d.rows; Store.set('limCache', limRows); admPane();
-  }).catch(function () { limMsg[id] = fill(UI.limErr, { m:'—' }); admPane(); });
+  }).catch(function () { limMsg[id] = fill(UI.limErr, { m:'-' }); admPane(); });
 }
 function limHas(L) { return !!(L && String(L.g || '').trim() && String(L.c || '').trim()); }
 /* אפשר לאשר ר"ם רק כשהכיתה שלו ידועה (או שתפקיד מאושר אחר גובר). */
@@ -15199,7 +15199,7 @@ function accHtml(c, waitOnly, ramOnly) {
       var tag = a.st === 'אושר' ? '<i class="pt g">אושר</i>'
               : a.st === 'נעול' ? '<i class="pt r">נעול</i>'
               : '<i class="pt w">ממתין לאימות</i>';
-      return '<div class="acc-r"><div class="acc-n"><b>' + esc(a.name || '—') + '</b> ' + tag +
+      return '<div class="acc-r"><div class="acc-n"><b>' + esc(a.name || '-') + '</b> ' + tag +
         '<div class="sub">' + esc([a.role, c === '' ? (a.instName || '') : ''].filter(Boolean).join(' · ')) +
         (a.phone ? ' · <a href="tel:' + digits(a.phone) + '" dir="ltr">' + esc(a.phone) + '</a>'
                  : ' · <b style="color:var(--bad, #B3261E)">חסר טלפון</b>') +
@@ -15212,7 +15212,7 @@ function accHtml(c, waitOnly, ramOnly) {
         (a.st !== 'נעול' ? '<button class="btn g" onclick="accSet(' + dq(a.id) + ',\'נעול\')">נעילה</button>' : '') +
         '</div>' + (limRam(a.role) ? limHtml(limOf(a.id)) : '') + '</div>';
     }).join('') + extra.map(function (L) {
-      return '<div class="acc-r"><div class="acc-n"><b>' + esc(L.name || '—') + '</b>' +
+      return '<div class="acc-r"><div class="acc-n"><b>' + esc(L.name || '-') + '</b>' +
         '<div class="sub">' + esc([L.role, c === '' ? (L.instName || '') : '', UI.limNoAcc].filter(Boolean).join(' · ')) +
         '</div></div>' + limHtml(L) + '</div>';
     }).join('') + '</div>';
@@ -15270,7 +15270,7 @@ function sayLogCard() {
   return '<div class="adm-card"><h4>ההודעות האחרונות</h4>' +
     groups.slice(0, 15).map(function (g) {
       var m = g.last, n = g.all.length;
-      return '<div class="slog' + cls(m) + '"><div class="slog-h"><b>' + esc(m.who || '—') + '</b>' +
+      return '<div class="slog' + cls(m) + '"><div class="slog-h"><b>' + esc(m.who || '-') + '</b>' +
         ' · ' + esc(m.aud) + '<span>' + esc(sheetAgo(m.at)) + '</span></div>' +
         '<div class="slog-t">' + esc((m.title ? m.title + ' — ' : '') + m.body) + '</div>' +
         (m.res ? '<div class="slog-r">' + esc(m.res) + '</div>' : '') +
@@ -15331,7 +15331,7 @@ function needsResend(sid) {
     needsBusy = '';
     if (d && d.status === 'ok') {
       needsFail = (needsFail || []).filter(function (m) { return m.sid !== sid; });
-      needsMsg = '✓ נשלחה שוב. אם גם הפעם לא תצא — תקבל התרעה.';
+      needsMsg = '✓ נשלחה שוב. אם גם הפעם לא תצא - תקבל התרעה.';
     } else needsMsg = 'לא נשלחה. ' + ((d && d.message) || 'אין תשובה מהסקריפט.');
     admPane();
   }).catch(function () { needsBusy = ''; needsMsg = 'אין תשובה מהסקריפט.'; admPane(); });
@@ -15563,7 +15563,7 @@ function admHotHtml() {
           esc(m.body) + '</div><div class="need-w">' + esc(m.why) + '</div>' +
           '<button class="btn p" style="margin:8px 0 0"' + (needsBusy ? ' disabled' : '') +
           ' onclick="needsResend(\'' + esc(m.sid) + '\')">' +
-          (needsBusy === m.sid ? 'שולח…' : 'שליחה חוזרת — כמו שהייתה') + '</button></div>';
+          (needsBusy === m.sid ? 'שולח…' : 'שליחה חוזרת - כמו שהייתה') + '</button></div>';
       }).join('') + (needsMsg ? '<div class="cond" style="margin-top:8px">' + esc(needsMsg) + '</div>' : '') + '</div>';
   }
   /* "ההיסטוריה" נשמרת: כאן נשאר הפריט עד שמטופל, וכשאין כלום — אומרים. */
@@ -15587,7 +15587,7 @@ function admNeeds(bare) {
       esc(m.body) + '</div><div class="need-w">' + esc(m.why) + '</div>' +
       '<button class="btn p" style="margin:8px 0 0"' + (needsBusy ? ' disabled' : '') +
       ' onclick="needsResend(\'' + esc(m.sid) + '\')">' +
-      (needsBusy === m.sid ? 'שולח…' : 'שליחה חוזרת — כמו שהייתה') + '</button></div>';
+      (needsBusy === m.sid ? 'שולח…' : 'שליחה חוזרת - כמו שהייתה') + '</button></div>';
   });
   if (stuck.length) {
     h += '<div class="need"><div class="need-h">🙋 ' + stuck.length +
@@ -15599,7 +15599,7 @@ function admNeeds(bare) {
   var aw = accWait(null);
   if (aw.length) {
     h += '<div class="need"><div class="need-h">🔑 ' + aw.length +
-      (aw.length === 1 ? ' ממתין' : ' ממתינים') + ' לאימות — אזור הניהול האישי</div>' +
+      (aw.length === 1 ? ' ממתין' : ' ממתינים') + ' לאימות - אזור הניהול האישי</div>' +
       '<div class="need-m">' + aw.slice(0, 3).map(function (a) {
         return esc((a.name || '') + (a.instName ? ' · ' + a.instName : ''));
       }).join('<br>') + (aw.length > 3 ? '<br>ועוד' : '') + '</div>' +
@@ -15712,7 +15712,7 @@ function admPart(el) {
   if (partState.msg === 'nokey') {
     el.innerHTML = '<div class="adm-card"><h4>חסרה סיסמת הקריאה</h4>' +
       '<p class="h">רשימת התלמידים יושבת בגיליון סגור, והסקריפט לא ימסור ' +
-      'אותה בלי סיסמה — אחרת כל אחד היה יכול לקרוא אותה. ' +
+      'אותה בלי סיסמה - אחרת כל אחד היה יכול לקרוא אותה. ' +
       'הדביקו בהגדרות ← "סיסמת הקריאה" את אותה מחרוזת שכתובה ' +
       'ב-Apps Script בשורת <code>READ_KEY</code>.</p>' +
       '<button class="btn p" onclick="admGo(\'sys\')">למסך ההגדרות</button></div>';
@@ -15894,7 +15894,7 @@ function partSet(k, v) { partView[k] = v; partView.msg = ''; admPane();
    אישר שהיא אכן נמחקה — הרשימה שעל המסך אינה מקור האמת. */
 function partDel(id, name) {
   var key = (CFG.readKey || '').trim();
-  if (!key) { partView.msg = 'חסרה סיסמת הקריאה — אי אפשר למחוק.'; admPane(); return; }
+  if (!key) { partView.msg = 'חסרה סיסמת הקריאה - אי אפשר למחוק.'; admPane(); return; }
   if (!id) { partView.msg = 'לשורה הזו אין מזהה בגיליון, ולכן אי אפשר למחוק ' +
                             'אותה מכאן. אפשר לנקות את כל הלשונית בלשונית "נתונים".';
              admPane(); return; }
@@ -15999,7 +15999,7 @@ function admReg(el) {
 
   if (regState.msg === 'nokey') {
     el.innerHTML = conf + '<div class="adm-card"><h4>חסרה סיסמת הקריאה</h4>' +
-      '<p class="h">רשימת ההרשמות יושבת בגיליון הפרטי — שם של ראש חטיבה ' +
+      '<p class="h">רשימת ההרשמות יושבת בגיליון הפרטי - שם של ראש חטיבה ' +
       'והטלפון שלו אינם דבר שיושב בגיליון משותף לצפייה. הדביקו בהגדרות ← ' +
       '"סיסמת הקריאה" את המחרוזת שכתובה ב-Apps Script.</p>' +
       '<button class="btn p" onclick="admGo(\'sys\')">למסך ההגדרות</button></div>';
@@ -16008,7 +16008,7 @@ function admReg(el) {
   if (!list.length) {
     el.innerHTML = conf + '<div class="adm-card"><h4>אין עדיין הרשמות</h4>' +
       '<p class="h">כל הרשמה שנשלחת מהאפליקציה נכתבת לגיליון הפרטי. ' +
-      'לחצו כאן כדי למשוך אותן — כולל הרשמות שנשלחו ממכשירים אחרים.</p>' +
+      'לחצו כאן כדי למשוך אותן - כולל הרשמות שנשלחו ממכשירים אחרים.</p>' +
       (regState.msg ? '<div class="cond" style="margin-top:10px">' +
                       esc(regState.msg) + '</div>' : '') +
       sync + '</div>';
@@ -16110,12 +16110,12 @@ function admShow(el) {
        למראה של אחר — וזו החלטה של העין ולא של הקוד. */
     '<div class="adm-card" data-g="help" style="margin-bottom:11px"><h4>המדריך</h4>' +
     '<p class="h">סיור של שישה מסכים שנפתח בכניסה הראשונה. ' +
-    'הצפייה מכאן עובדת תמיד — גם כשהוא כבוי לכולם.</p>' +
+    'הצפייה מכאן עובדת תמיד - גם כשהוא כבוי לכולם.</p>' +
 
     '<div class="row"><div>המדריך פעיל' +
     '<div class="sub">' + (tourLive()
-      ? 'דלוק — נפתח בכניסה הראשונה, והכפתור מוצג'
-      : '<b>כבוי — אף אחד אינו רואה אותו</b>') + '</div></div>' +
+      ? 'דלוק - נפתח בכניסה הראשונה, והכפתור מוצג'
+      : '<b>כבוי - אף אחד אינו רואה אותו</b>') + '</div></div>' +
     '<button class="sw' + (tourLive() ? ' on' : '') +
     '" onclick="cfgSet(\'tourOn\',!tourLive());admPane();renderHome()" ' +
     'aria-label="המדריך פעיל"></button></div>' +
@@ -16124,7 +16124,7 @@ function admShow(el) {
     'onclick="tourOpen(0)">צפייה במדריך עכשיו</button></div>' +
 
     '<div class="sec" style="margin-top:15px"><b>איפה יושב הכפתור</b><i></i></div>' +
-    '<p class="h">כשהמדריך דלוק — מכאן פותחים אותו שוב.</p>' +
+    '<p class="h">כשהמדריך דלוק - מכאן פותחים אותו שוב.</p>' +
     [['foot', 'בתחתית העמוד', 'שורה רחבה מתחת לכל התוכן. לא מפריע לכלום.'],
      ['float', 'עיגול צף בפינה', 'תמיד בהישג יד, גם באמצע גלילה.'],
      ['mast', 'בחתימה למעלה', 'עיגול קטן ליד הלוגו.']
@@ -16139,9 +16139,9 @@ function admShow(el) {
     (tourSeen()
       ? '<div style="margin-top:10px"><button class="cp" ' +
         'onclick="Store.set(\'tourSeen\',0);admPane()">' +
-        'לשכוח שראיתי — כדי לבדוק את הפתיחה האוטומטית</button></div>'
+        'לשכוח שראיתי - כדי לבדוק את הפתיחה האוטומטית</button></div>'
       : '<div class="done-box" style="margin-top:10px">המכשיר הזה טרם ראה ' +
-        'את המדריך — כשהוא דלוק, הוא ייפתח בכניסה הבאה.</div>') +
+        'את המדריך - כשהוא דלוק, הוא ייפתח בכניסה הבאה.</div>') +
     '</div>' +
 
     /* הקישור לתלמידים. כבוי = ראש חטיבה רואה את הלוח שלו בלי
@@ -16149,11 +16149,11 @@ function admShow(el) {
        אליו. רשימת הקישורים למטה נשארת — היא כלי של הרכז
        הראשי, ואינה מושפעת. */
     '<div class="adm-card" data-g="team" style="margin-bottom:11px"><h4>הפצת הקישור לתלמידים</h4>' +
-    '<p class="h">כשדלוק — ראש חטיבה שנרשם מקבל בלוח שלו כפתור לשליחת ' +
-    'ההזמנה לכיתות ולהורים. כשכבוי — הוא רואה את הלוח בלבד, ואתם ' +
+    '<p class="h">כשדלוק - ראש חטיבה שנרשם מקבל בלוח שלו כפתור לשליחת ' +
+    'ההזמנה לכיתות ולהורים. כשכבוי - הוא רואה את הלוח בלבד, ואתם ' +
     'מחליטים מתי ולמי למסור את הקישור.</p>' +
     '<div class="row"><div>כפתור השליחה אצל ראשי החטיבות' +
-    '<div class="sub">' + (joinLinkOn() ? 'דלוק' : 'כבוי — הקישור נמסר על ידכם') +
+    '<div class="sub">' + (joinLinkOn() ? 'דלוק' : 'כבוי - הקישור נמסר על ידכם') +
     '</div></div>' +
     '<button class="sw' + (joinLinkOn() ? ' on' : '') +
     '" onclick="cfgSet(\'joinLink\',!joinLinkOn());admPane();renderHome()" ' +
@@ -16166,12 +16166,12 @@ function admShow(el) {
        הבטחות שונות ואפשר לרצות אחת בלי השנייה. */
     /* השאלה על מספר התלמידים. כבויה, ואפשר להחזיר אותה. */
     '<div class="adm-card" data-g="kid" style="margin-bottom:11px"><h4>מסך ההרשמה</h4>' +
-    '<p class="h">השאלה "' + esc(UI.sizeLabel) + '" — הערכה שראש חטיבה ' +
+    '<p class="h">השאלה "' + esc(UI.sizeLabel) + '" - הערכה שראש חטיבה ' +
     'נותן לפני שהוא יודע כמה ייכנסו בפועל. המספר המדויק מגיע ' +
     'ממילא מקישור ההצטרפות.</p>' +
     '<div class="row"><div>שאלת מספר התלמידים' +
     '<div class="sub">' + (sizeLive() ? 'מוצגת בטופס ההרשמה'
-                                      : 'כבויה — אינה מוצגת') + '</div></div>' +
+                                      : 'כבויה - אינה מוצגת') + '</div></div>' +
     '<button class="sw' + (sizeLive() ? ' on' : '') +
     '" onclick="cfgSet(\'sizeOn\',!sizeLive());admPane()" ' +
     'aria-label="שאלת מספר התלמידים"></button></div></div>' +
@@ -16204,21 +16204,21 @@ function admShow(el) {
     '<p class="h">שתי אפשרויות בראש הטופס, "בן" מסומן מראש. הן מציגות ' +
     'את אפשרות הלימוד המשותף לכל מי שפותח את הקישור, ומאפשרות לאב ' +
     'למלא את הפרטים שלו ולצרף את בנו.<br>' +
-    'מוצגות בקישור הכללי ובקישור להורים בלבד — <b>בקישורים של ' +
+    'מוצגות בקישור הכללי ובקישור להורים בלבד - <b>בקישורים של ' +
     'המוסדות הן אינן מוצגות</b>, שם הקישור נשלח לתלמידים.</p>' +
     '<div class="row"><div>הבחירה "בן · אבא"' +
     '<div class="sub">' + (roleAskOn() ? 'מוצגת'
-                                       : 'כבויה — כולם ממלאים כתלמידים') +
+                                       : 'כבויה - כולם ממלאים כתלמידים') +
     '</div></div>' +
     '<button class="sw' + (roleAskOn() ? ' on' : '') +
     '" onclick="cfgSet(\'roleAsk\',!roleAskOn());admPane()" ' +
     'aria-label="הבחירה בן ואבא"></button></div></div>' +
 
     '<div class="adm-card" data-g="kid" style="margin-bottom:11px"><h4>ההגרלה השבועית</h4>' +
-    '<p class="h">מוצגת במסך הפתיחה של התלמיד: עונים נכון על החידה — ' +
+    '<p class="h">מוצגת במסך הפתיחה של התלמיד: עונים נכון על החידה - ' +
     'ונכנסים להגרלה של אותו שבוע.</p>' +
     '<div class="row"><div>הגרלה שבועית' +
-    '<div class="sub">' + (CV('weekRaffle') ? 'דלוקה' : 'כבויה — התלמיד לא רואה אותה') +
+    '<div class="sub">' + (CV('weekRaffle') ? 'דלוקה' : 'כבויה - התלמיד לא רואה אותה') +
     '</div></div>' +
     '<button class="sw' + (CV('weekRaffle') ? ' on' : '') +
     '" onclick="cfgSet(\'weekRaffle\',!CV(\'weekRaffle\'));admPane()" ' +
@@ -16231,7 +16231,7 @@ function admShow(el) {
     '<div class="row"><div>הגרלה למצטרפים' +
     '<div class="sub">' + (CV('raffle')
       ? (JOIN.rfPrize ? 'דלוקה · הפרס מולא' : 'דלוקה · הפרס עדיין ריק')
-      : 'כבויה — התלמיד לא רואה אותה') + '</div></div>' +
+      : 'כבויה - התלמיד לא רואה אותה') + '</div></div>' +
     '<button class="sw' + (CV('raffle') ? ' on' : '') +
     '" onclick="cfgSet(\'raffle\',!CV(\'raffle\'));admPane()" aria-label="הגרלה"></button></div></div>' +
 
@@ -16242,7 +16242,7 @@ function admShow(el) {
     '<div class="adm-card" data-g="pub" style="margin-bottom:11px"><h4>מסך הבית</h4>' +
     '<p class="h">לכיבוי זמני כשמצלמים מסך לפרסום.</p>' +
     '<div class="row"><div>לוח התוכנית' +
-    '<div class="sub">אב–אלול, תשרי, 31 שבועות, סיום</div></div>' +
+    '<div class="sub">אב-אלול, תשרי, 31 שבועות, סיום</div></div>' +
     '<button class="sw' + (showRow('plan') ? ' on' : '') +
     '" onclick="homeToggle(\'plan\')" aria-label="לוח"></button></div>' +
     '<div class="row"><div>הפס "עכשיו"' +
@@ -16312,7 +16312,7 @@ function waMsgs() {
     /* המסע — לצוות המוביל: ראש החטיבה, ראש הישיבה ורכז התוכנית.
        הקישור החשוב ביותר, ולכן ראשון. הישיבה נבחרת בתוך המסע, ולכן
        הקישור אחד לכולם. הנוסח הוא זה של /kishurim — נוסח אחד. */
-    { k:'kish.headWa', lbl:'לצוות — ראש החטיבה, ראש הישיבה והרכז',
+    { k:'kish.headWa', lbl:'לצוות - ראש החטיבה, ראש הישיבה והרכז',
       url:function () { return tripUrl(); } },
     { k:'ui.teamWa', lbl:'לר״מים ולראשי חטיבות',
       url:function (c) { return tzevetUrl(c); } },
@@ -16352,7 +16352,7 @@ function admWaCard() {
     '<h4>ההודעות שאני שולח</h4>' +
     '<div class="fld"><div class="label">לאיזו ישיבה</div>' +
     '<select onchange="waPickSet(this.value)">' +
-    opt('', 'כללי — בלי ישיבה') + opt('~out', 'מחוץ לרשת — בלי בחירת ישיבה') +
+    opt('', 'כללי - בלי ישיבה') + opt('~out', 'מחוץ לרשת - בלי בחירת ישיבה') +
     INSTITUTIONS.map(function (o) { return opt(o.code, o.name); }).join('') +
     '</select></div>' +
     (row ? '<a class="wa-ed" target="_blank" rel="noopener" href="' + esc(tzevetUrl(row.code)) +
@@ -16377,7 +16377,7 @@ function admWaCard() {
             '<div class="label" style="margin-top:9px">כך זה ייראה</div>' +
             '<div class="wa-prev" id="wa-prev">' + esc(waOut(m, txt)) + '</div>' +
             '<div class="wa-act">' +
-            '<button class="btn p" onclick="waSave(\'' + m.k + '\')">שמירה — אצל כולם</button>' +
+            '<button class="btn p" onclick="waSave(\'' + m.k + '\')">שמירה - אצל כולם</button>' +
             (raw !== TX.base(m.k)
               ? '<button class="wa-ed" onclick="waSave(\'' + m.k + '\',1)">חזרה למקור</button>'
               : '') +
@@ -16478,19 +16478,19 @@ function admShowCard() {
     '<a class="wa-ed" target="_blank" rel="noopener" href="' + esc(tourUrl()) + '">סיור בכל השלבים</a>' +
     '</div>' +
     '<details class="wa-how"><summary>איך זה עובד?</summary>' +
-    '<p class="h"><b>ההדגמה</b> — הדף האינטראקטיבי מנגן את עצמו: תענית ב׳ — קטע ' +
+    '<p class="h"><b>ההדגמה</b> - הדף האינטראקטיבי מנגן את עצמו: תענית ב׳ - קטע ' +
     'עם החברותא, המצגת נפתחת, ועוד שני קטעים. ואז הוא עוצר ' +
     'ומזמין לגעת. כעשרים שניות. <b>כל נגיעה עוצרת אותו ומעבירה ' +
     'את השליטה.</b> על מקרן בכיתה, או מגישים את הטלפון.</p>' +
-    '<p class="h"><b>הקלטת הדגמה</b> — הקצב וסדר הלחיצות נקבעים בהקלטה: ' +
+    '<p class="h"><b>הקלטת הדגמה</b> - הקצב וסדר הלחיצות נקבעים בהקלטה: ' +
     'עושים את ההדגמה ביד, וכל לחיצה נשמרת עם הזמן שלה. מה שהוקלט ' +
     'נשמר <b>במכשיר הזה</b> ומתנגן במקום ברירת המחדל.</p>' +
-    '<p class="h"><b>המסע</b> — לראשי החטיבות. לא מצגת: האפליקציה עצמה, ' +
-    'עם רצועה בראש המסך שאומרת בכל שלב מה לעשות. שמונה שלבים — ' +
+    '<p class="h"><b>המסע</b> - לראשי החטיבות. לא מצגת: האפליקציה עצמה, ' +
+    'עם רצועה בראש המסך שאומרת בכל שלב מה לעשות. שמונה שלבים - ' +
     'הצטרפות, מילוי הטופס, שליחה לר"מים, התקנה, ואז הלוח, מילה ' +
     'לתלמידים, והדף עצמו. כל כפתור אמיתי ועובד. הנוסח נערך ' +
     'ב"מה מוצג" ← "מלל" ← "המסע".</p>' +
-    '<p class="h"><b>סיור בכל השלבים</b> — למי שכבר רשום ומותקן: המסע ' +
+    '<p class="h"><b>סיור בכל השלבים</b> - למי שכבר רשום ומותקן: המסע ' +
     'הרגיל ידלג לו על ההתחלה. הסיור מראה את כל השלבים לפי הסדר, ' +
     'בכפתור "הבא", בלי לשנות כלום במכשיר.</p>' +
     '</details></div>';
@@ -16527,7 +16527,7 @@ function admInstInner() {
     '<div class="cond" style="margin-top:9px"><b>' + INSTITUTIONS.length +
     ' מוסדות · מהרשימה שבקוד.</b><br>' +
     esc(INST_SRC.indexOf(':') > 0 ? INST_SRC.split(':').slice(1).join(':') : 'הגיליון טרם נקרא') +
-    ' — הרשימה שבקוד מוצגת, ושום דבר לא אבד.' +
+    ' - הרשימה שבקוד מוצגת, ושום דבר לא אבד.' +
     '<div style="margin-top:8px"><button class="btn g" style="margin:0" ' +
     'onclick="loadInstitutions().then(function(){renderHome();instPaint();})">' +
     'ניסיון טעינה מחדש</button></div></div>';
@@ -16579,7 +16579,7 @@ function admMarkHint() {
       return;
     }
     el2.innerHTML = '<b>המתג דלוק, אבל ' + esc(miss.join(' · ')) +
-      ' עדיין לא סומן בסטודיו — ולכן השורה לא מופיעה לאיש.</b>';
+      ' עדיין לא סומן בסטודיו - ולכן השורה לא מופיעה לאיש.</b>';
   }).catch(function () {});
 }
 
@@ -16653,7 +16653,7 @@ var dataState = { d:null, msg:'', done:'', open:'', got:{} };
 /* לשוניות שאינן "נתונים": מחיקה שלהן מוחקת עבודה, לא רשומות.
    אינה חסומה — הרכז רשאי — אבל אומרת בפירוש מה יילך. */
 var TAB_WARN = {
-  'סימוני הדף': 'כאן יושבת כל עבודת הסטודיו — גבולות עמודים וחלוקה לקטעים. ' +
+  'סימוני הדף': 'כאן יושבת כל עבודת הסטודיו - גבולות עמודים וחלוקה לקטעים. ' +
                 'ניקוי מוחק אותה, והדף האינטראקטיבי ייעלם לכל התלמידים.',
   'טקסטים':     'כאן יושב כל המלל שערכתם. ניקוי מחזיר את הנוסח שבקוד.',
   'הגדרות':     'כאן יושבים המתגים שפרסמתם. ניקוי מחזיר את כולם לברירת המחדל ' +
@@ -16666,7 +16666,7 @@ function admData(el) {
   if (!key) {
     el.innerHTML = '<div class="adm-card"><h4>נתונים</h4>' +
       '<p class="h">כאן רואים מה יש בגיליונות, מורידים עותק ומנקים. ' +
-      'צריך קודם סיסמת קריאה — היא גם מה שמונע ממישהו אחר למחוק ' +
+      'צריך קודם סיסמת קריאה - היא גם מה שמונע ממישהו אחר למחוק ' +
       'לכם את הגיליון.</p>' +
       '<div class="cond" style="margin-top:10px">מלאו את "סיסמת הקריאה" ' +
       'בכרטיס שרת ההרשמות שבהגדרות, ואת אותה מחרוזת ב-Apps Script ' +
@@ -16677,7 +16677,7 @@ function admData(el) {
   var d = dataState.d;
   var h = '<div class="adm-card" style="margin-bottom:11px"><h4>נתונים</h4>' +
     '<p class="h">מה יש בגיליונות ברגע זה. "הורדה" שומרת עותק אצלכם ' +
-    'כקובץ אקסל — שימושי לפני ניקוי, כי מחיקה כאן אינה הפיכה.</p>' +
+    'כקובץ אקסל - שימושי לפני ניקוי, כי מחיקה כאן אינה הפיכה.</p>' +
     '<div style="margin-top:10px;display:flex;gap:7px">' +
     '<button class="btn g" style="margin:0;flex:1" ' +
     'onclick="dataLoad()">' + (d ? 'רענון' : 'קריאת המצב') + '</button>' +
@@ -16711,7 +16711,7 @@ function admData(el) {
            : '<div class="adm-card"><h4>הגיליון הפרטי</h4>' +
              (d.privateOn
                ? '<div class="cond">מוגדר בסקריפט, אבל הסיסמה שבמכשיר הזה ' +
-                 'אינה תואמת לזו שבו — ולכן אי אפשר לראות אותו מכאן.<br>' +
+                 'אינה תואמת לזו שבו - ולכן אי אפשר לראות אותו מכאן.<br>' +
                  'הגדרות ← שרת ההרשמות ← "סיסמת הקריאה".</div>'
                : '<div class="cond"><b>אינו מוגדר.</b> שמות וטלפונים נכתבים ' +
                  'לגיליון שמשותף לצפייה.<br>ב-Apps Script, בראש הקובץ: ' +
@@ -16746,7 +16746,7 @@ function dq(v) { return "'" + String(v || '').replace(/\\/g, '\\\\').replace(/'/
 function dataConfirm(t, ss) {
   var warn = TAB_WARN[t.name];
   return '<div class="cond" style="margin-top:9px">' +
-    '<b>' + t.rows + ' שורות יימחקו מ"' + esc(t.name) + '" — לצמיתות.</b>' +
+    '<b>' + t.rows + ' שורות יימחקו מ"' + esc(t.name) + '" - לצמיתות.</b>' +
     (warn ? '<br>' + esc(warn) : '') +
     (dataState.got[ss + '|' + t.name] ? '<br>עותק ירד למכשיר ✓' : '') +
     '<button class="btn" style="margin-top:9px;background:#B3261E;color:#fff" ' +
@@ -16766,7 +16766,7 @@ function dataLoad(keep) {
       } else {
         dataState.d = d; dataState.msg = '';
         if (d.version < 13) dataState.msg =
-          'הפריסה ישנה — גרסה ' + d.version + '. מחיקה נוספה בגרסה 13, ' +
+          'הפריסה ישנה - גרסה ' + d.version + '. מחיקה נוספה בגרסה 13, ' +
           'ולכן כפתורי הניקוי לא יעבדו עד פריסה מחדש.';
       }
       admPane();
@@ -16881,7 +16881,7 @@ function dataWipe(tab, ss, rows) {
     }
     dataState.open = '';
     dataState.done = !d.removed
-      ? '"' + esc(tab) + '" כבר הייתה ריקה — לא נמחק דבר.'
+      ? '"' + esc(tab) + '" כבר הייתה ריקה - לא נמחק דבר.'
       : 'נמחקו ' + d.removed + ' שורות מ"' + esc(tab) + '".' +
         (d.left ? ' נשארו ' + d.left + '.' : ' הלשונית ריקה.');
     /* קוראים מחדש מהשרת ולא מעדכנים את המספר בזיכרון: זו בדיוק
@@ -16906,7 +16906,7 @@ function dataDedupe() {
       admPane(); return;
     }
     dataState.done = !d.removed && !d.merged
-      ? '"לומדים" כבר הייתה נקייה — לא נמחק דבר.'
+      ? '"לומדים" כבר הייתה נקייה - לא נמחק דבר.'
       : [d.removed ? 'נמחקו ' + d.removed + ' שורות כפולות מ"לומדים".' : '',
          d.merged ? 'אוחדו ' + d.merged + ' שנרשמו מכמה מכשירים.' : '']
         .filter(Boolean).join(' ');
@@ -16954,7 +16954,7 @@ function admText(el) {
   var PLACES = [
     ['העמוד הראשי', 'הבית, ההרשמה ומסך השבוע', 'tkStart()'],
     ['המדריך', 'שש העצירות שראש חטיבה רואה בכניסה', 'tkTour()'],
-    ['מסך התלמיד', '57 נוסחים — המלל הכי חשוף בתוכנית',
+    ['מסך התלמיד', '57 נוסחים - המלל הכי חשוף בתוכנית',
      'location.href=\'join.html?tedit=1\''],
     ['הפנייה להוצאה', 'המכתב שנשלח לוגשל', 'location.href=\'rights.html?tedit=1\''],
     ['הצהרת הנגישות', 'מה שהחוק מחייב אותנו לפרסם',
@@ -16969,7 +16969,7 @@ function admText(el) {
      'location.href=\'index.html?masa=1&tedit=1\''],
     /* כבויה לתלמידים — כאן רק לראות איך היא נראית. ראו INTRO_ON
        ב-join.html. */
-    ['הדגמת הפתיחה', 'כבויה כרגע — תלמידים והורים אינם רואים אותה. כאן רק לצפייה',
+    ['הדגמת הפתיחה', 'כבויה כרגע - תלמידים והורים אינם רואים אותה. כאן רק לצפייה',
      'window.open(\'join.html?intro=1\',\'_blank\')']
   ];
 
@@ -16977,7 +16977,7 @@ function admText(el) {
     '<div class="adm-card" style="margin-bottom:11px"><h4>עריכת המלל</h4>' +
     '<p class="h">כל נוסח נערך במקום שבו הוא מופיע: נכנסים למסך, ' +
     'מקישים על הטקסט, וכותבים. השינוי נראה מיד ונשמר במכשיר הזה ' +
-    'בלבד — עד <b>פרסום</b>, שמחיל אותו על כולם.</p>' +
+    'בלבד - עד <b>פרסום</b>, שמחיל אותו על כולם.</p>' +
     '<div class="row" style="padding:8px 0"><span>שינויים שטרם פורסמו</span>' +
     '<b' + (dirty ? '' : ' style="color:var(--ink-3)"') + '>' + dirty + '</b></div>' +
     PLACES.map(function (p) {
@@ -16994,7 +16994,7 @@ function admText(el) {
 
     /* מה שאין לו מסך להגיע אליו */
     '<div class="adm-card"><h4>שער הדף והתמונות</h4>' +
-    '<p class="h">השער נפתח בתוך הדף האינטראקטיבי, ולו יש סטודיו — ' +
+    '<p class="h">השער נפתח בתוך הדף האינטראקטיבי, ולו יש סטודיו - ' +
     'ולכן אין שולחים אתכם לערוך שם על המסך. ותמונה אינה טקסט ' +
     'שאפשר להקיש עליו. שניהם כאן.</p>' +
     textOrphans().map(textBox).join('') + '</div>';
@@ -17040,7 +17040,7 @@ function guCard() {
   return '<div class="adm-card" style="margin-bottom:11px">' +
     '<h4>מדריך ההתקנה</h4>' +
     '<p class="h">מה שרואים כשמתקינים את האפליקציה. לכל מכשיר ' +
-    'מסלול משלו — כאן שניהם, גם כשבידיים מכשיר אחד ' +
+    'מסלול משלו - כאן שניהם, גם כשבידיים מכשיר אחד ' +
     'והאפליקציה כבר מותקנת עליו.<br>' +
     'בחרו מסלול, ועברו בו עם "הבא" עד הסוף. מסלול האייפון ' +
     'הוא צילומי מסך אמיתיים; אנדרואיד מצויר.</p>' +
@@ -17311,7 +17311,7 @@ function conflictShowAll() { conflictAll = !conflictAll; admPane(); }
 function admConflicts() {
   var h = '<div class="adm-card"><h4>התנגשויות הרשמה</h4>';
   if (!conflictRows) {
-    h += '<p class="h">שני אנשי קשר שונים שנרשמו לאותו מוסד יופיעו כאן — ' +
+    h += '<p class="h">שני אנשי קשר שונים שנרשמו לאותו מוסד יופיעו כאן - ' +
          'הרשימה נקראת מהגיליון הפרטי.</p>' +
          '<button class="btn g" onclick="conflictLoad()">טעינה מהגיליון</button>';
     if (conflictMsg && conflictMsg !== 'nokey') {
@@ -17334,7 +17334,7 @@ function admConflicts() {
   var list = conflictAll ? conflictRows : open;
   h += '<p class="h">' + open.length + ' ' +
        (open.length === 1 ? 'התנגשות ממתינה' : 'התנגשויות ממתינות') +
-       '. שני הצדדים כפי שהם נכתבו בגיליון — ההחלטה אם זה עדכון ' +
+       '. שני הצדדים כפי שהם נכתבו בגיליון - ההחלטה אם זה עדכון ' +
        'תמים או סתירה שצריך לברר היא שלכם.</p><div class="plist">';
   h += list.map(function (p) {
     var side = function (who, phone, total, at) {
@@ -17473,8 +17473,8 @@ function rafAuLine() {
   else if (a && a.man && a.man.sun === a.next && (a.man.raf || a.man.ch)) st = a.man;
   if (!st) return UI.rafAutoWhen;
   var r = String(st.raf || '').replace(/^ידני · /, '');
-  return fill(UI.rafAutoDone, { raf: /^פורסם/.test(r) ? UI.rafAutoRafOk : (r || '—'),
-                                ch: String(st.ch || '—').replace(/^ידני · /, '') });
+  return fill(UI.rafAutoDone, { raf: /^פורסם/.test(r) ? UI.rafAutoRafOk : (r || '-'),
+                                ch: String(st.ch || '-').replace(/^ידני · /, '') });
 }
 function rafAutoGo() {
   if (!SureLater(rafAutoGo, this, arguments)) return;
@@ -17716,7 +17716,7 @@ function rafWaHtml(dis) {
     '<p class="h">' + esc(UI.rafWaNote) + '</p><div class="plist">' +
     W.map(function (x) {
       var z = x.pz, ok = z && z.p;
-      return '<div class="prow2 ' + (ok ? 'ok' : 'warn') + '"><span class="pm">' + (ok ? '🎁' : '–') + '</span>' +
+      return '<div class="prow2 ' + (ok ? 'ok' : 'warn') + '"><span class="pm">' + (ok ? '🎁' : '-') + '</span>' +
         '<div style="flex:1"><b>' + esc(x.name) + '</b><span>' + esc(rafInstName(x.code)) + (z ? ' · ' + esc(rafPrzLbl(z)) : '') + '</span>' +
         vchWaLine(x) +
         '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">' +
@@ -18352,7 +18352,7 @@ function rafPartLbl(k) { return UI[k === 'w' ? 'rafPartW' : k === 'd' ? 'rafPart
 function rafPartHtml(k) {
   var o = rafD[k] || { st: 'unk' }, ok = o.st === 'sent' || o.st === 'skip';
   var dl = rafPs && rafPs.dlv && rafPs.dlv[k], dv = dl ? Object.keys(dl.dev).map(function (x) { return x + ' ' + dl.dev[x]; }).join(' · ') : '';
-  return '<div class="prow2 ' + (ok ? 'ok' : 'warn') + '"><span class="pm">' + (ok ? '✓' : '–') + '</span>' +
+  return '<div class="prow2 ' + (ok ? 'ok' : 'warn') + '"><span class="pm">' + (ok ? '✓' : '-') + '</span>' +
     '<div style="flex:1"><b>' + esc(rafPartLbl(k)) + '</b><span>' +
     esc(UI['rafS_' + o.st] || o.st) + (o.msg ? ' · ' + esc(o.msg) : '') + '</span>' +
     (dl && o.st !== 'skip' ? '<span>' + esc(dv ? fill(UI.rafDlv, { list: dv }) : UI.rafDlvNone) + '</span>' : '') +
@@ -18436,10 +18436,10 @@ function tmDlv() { tmCall({ test: 'dlv' }, function (d) { tmDl = d; if (tmS && d
 function tmPartHtml(k, o) {
   o = o || { st: 'none' };
   var dl = tmDl && tmDl[k], L = dl && dl.log, dv = dl ? Object.keys(dl.dev).map(function (x) { return x + ' ' + dl.dev[x]; }).join(' · ') : '';
-  return '<div class="prow2 ' + (o.st === 'sent' ? 'ok' : 'warn') + '"><span class="pm">' + (o.st === 'sent' ? '✓' : '–') + '</span>' +
+  return '<div class="prow2 ' + (o.st === 'sent' ? 'ok' : 'warn') + '"><span class="pm">' + (o.st === 'sent' ? '✓' : '-') + '</span>' +
     '<div style="flex:1"><b>' + esc(UI[k === 'w' ? 'tmPartW' : 'tmPartG']) + '</b><span>' +
     esc(UI['tmSt_' + o.st] || o.st) + (o.msg ? ' · ' + esc(o.msg) : '') + '</span>' +
-    (dl ? '<span>' + esc(L ? fill(UI.tmDlvRun, { r: L.res || '—' }) : UI.tmDlvNone) + (dv ? ' · ' + esc(dv) : '') + '</span>' : '') +
+    (dl ? '<span>' + esc(L ? fill(UI.tmDlvRun, { r: L.res || '-' }) : UI.tmDlvNone) + (dv ? ' · ' + esc(dv) : '') + '</span>' : '') +
     '</div></div>';
 }
 function tmFin() {
@@ -18477,7 +18477,7 @@ function admTest() {
   }
   h += '<p class="h"><b>' + esc(UI.tmIsOn) + '</b> ' + esc(fill(UI.tmSess, { at: String(tmS.at || '').replace('T', ' ').slice(0, 16) })) + '</p>';
   h += '<div class="plist">' + tmS.slots.map(function (x) {
-    return '<div class="prow2 ' + (x.id ? 'ok' : 'warn') + '"><span class="pm">' + (x.id ? '✓' : '–') + '</span>' +
+    return '<div class="prow2 ' + (x.id ? 'ok' : 'warn') + '"><span class="pm">' + (x.id ? '✓' : '-') + '</span>' +
       '<div style="flex:1"><b>' + esc(UI['tmSlot' + x.k.toUpperCase()]) + '</b><span>' +
       esc(x.first + ' ' + x.last + ' · ' + x.phone) + ' · ' +
       esc(x.id ? fill(UI.tmDev, { n: x.dev }) : UI.tmNotYet) + '</span>' +
@@ -18566,7 +18566,7 @@ function hnkAdmHtml() {
        '<p class="h">' + esc(UI.hnkLaunchT) + ' — ' + esc(UI.hnkLaunchB) + '</p>';
   h += '<div class="plist" style="margin-top:8px">';
   (HNKA.days || []).forEach(function (x) {
-    var s = x.s || {}, row = '<b>' + esc(x.n) + ' · ' + esc(x.d) + '</b> — ';
+    var s = x.s || {}, row = '<b>' + esc(x.n) + ' · ' + esc(x.d) + '</b> - ';
     if (!s.rid) row += esc(fill(UI.hnkAdmWait, { h: hnkHm_(x.b) })) + (x.live != null ? ' · ' + esc(fill(UI.hnkAdmLive, { n: x.live })) : '');
     else {
       row += esc(UI.hnkAdmPub) + ': ' + (s.rid === 'none' ? esc(UI.hnkAdmNone) : esc(s.pn || '') + ' ' + esc(fill(UI.hnkAdmOf, { n: s.np || 0 })));
@@ -18631,8 +18631,8 @@ function admRaffle() {
   /* 8.99.569 (אחיאסף: "כפתור מפחיד, לחצתי בטעות"): בראש — שורת מצב בלבד. ההפעלה הידנית — ב"כלים מתקדמים". */
   h += '<div class="pp-h">' + esc(UI.rafAutoH) + '</div>' + (rafLoaded || RAFAU ? '<p class="h"><b>' + esc(rafAuLine()) + '</b></p>' : '');
   var auBtn = '<p class="h" style="margin-top:8px">' + esc(fill(UI.rafAutoP, { n: 10 })) + '</p>' +
-    (RAFAU ? '<p class="h"><b>' + esc(fill(UI.rafAutoRaf, { s: RAFAU.raf || fill(UI.rafAutoNo, { s: RAFAU.rafWhy || '—' }) })) + '</b><br><b>' +
-      esc(fill(UI.rafAutoCh, { s: RAFAU.ch || fill(UI.rafAutoNo, { s: RAFAU.chErr || '—' }) })) + '</b></p>' : '') +
+    (RAFAU ? '<p class="h"><b>' + esc(fill(UI.rafAutoRaf, { s: RAFAU.raf || fill(UI.rafAutoNo, { s: RAFAU.rafWhy || '-' }) })) + '</b><br><b>' +
+      esc(fill(UI.rafAutoCh, { s: RAFAU.ch || fill(UI.rafAutoNo, { s: RAFAU.chErr || '-' }) })) + '</b></p>' : '') +
     (RAFAU && RAFAU.raf && RAFAU.ch ? '' : '<button class="btn g" style="margin-top:6px"' + dis + ' onclick="rafAutoGo()">' +
       esc(rafBusy ? UI.rafBusy : UI.rafAutoBtn) + '</button>');
   /* הגרלת סכום חיה (8.99.649) — מסך מלא משלה, נפתח גם לפני שמסך ההגרלה נטען. */
@@ -18676,7 +18676,7 @@ function rafResHtml(dis) {
     '<p class="h">' + esc(fill(UI.rafMeta, { rid: rafD.rid, cut: String(rafD.cut).replace('T', ' ').slice(0, 16), by: rafD.by })) +
     '<br><b>' + esc(rafD.st === 'פורסם' ? UI.rafPubd : fill(UI.rafSt, { st: rafD.st })) + '</b></p><div class="plist">' +
     rafD.rows.map(function (x) {
-      return '<div class="prow2 ' + (x.win ? 'ok' : 'warn') + '"><span class="pm">' + (x.win ? '★' : '–') + '</span>' +
+      return '<div class="prow2 ' + (x.win ? 'ok' : 'warn') + '"><span class="pm">' + (x.win ? '★' : '-') + '</span>' +
         (rafD.gen ? '<div style="flex:1"><b>' + esc(x.name) + '</b><span>' + esc(x.inst || rafInstName(x.code)) + '</span>' :
         '<div style="flex:1"><b>' + esc(rafInstName(x.code)) + '</b><span>' +
         esc(x.win ? x.name : UI.rafNone) + ' · ' + esc(fill(UI.rafN, { n: x.n })) + '</span>') +
@@ -19347,7 +19347,7 @@ function hqaResHtml() {
       esc(fill(UI.hqRCls, { gc: tzmCls(c.g, c.c), n: c.n, t: c.tot })) + '</div>' +
       c.st.map(function (s) {
         var on = s.m != null, mk = '';
-        if (on) for (var i = 0; i < s.m.length; i++) mk += s.m.charAt(i) === '1' ? '✓' : s.m.charAt(i) === '0' ? '✗' : '–';
+        if (on) for (var i = 0; i < s.m.length; i++) mk += s.m.charAt(i) === '1' ? '✓' : s.m.charAt(i) === '0' ? '✗' : '-';
         return '<div style="padding:7px 12px;margin:3px 0;border-radius:9px;' + (on ? 'background:#E3F4D8;color:#1F4D0A;font-weight:800' : 'background:#F6F6F6;color:#777') + '">' +
           (on ? '✓ ' + esc(s.n) + ' · ' + (Math.round(s.s * R.nq * HQ_PTS / (c.nq || R.nq)) + (c.b || 0)) + '/' + (R.nq * HQ_PTS + (c.b || 0)) + ' · <span dir="ltr">' + mk + '</span>' + (s.t ? ' · ' + esc(s.t) : '') : esc(s.n) + ' · ' + esc(UI.hqRNo)) + '</div>';
       }).join('');
@@ -19870,7 +19870,7 @@ function admChn(body) {
 }
 /* הר"מים לפי כיתה (8.99.533) — לשונית פרטית, נקראת ומודבקת כאן בלבד. */
 function chnRamTxt(L) {
-  return (L || []).map(function (x) { return chnGrD(x[0]) + x[1] + (x[2] ? ' – ' + x[2] : ''); }).join('\n');
+  return (L || []).map(function (x) { return chnGrD(x[0]) + x[1] + (x[2] ? ' - ' + x[2] : ''); }).join('\n');
 }
 function chnRamLoad(after) {
   if (!chnKey()) return;
@@ -19973,7 +19973,7 @@ function chnPaint() {
     (CHN.msg ? '<div class="cond" style="margin-bottom:10px">' + esc(CHN.msg) + '</div>' : '');
   if (d) {
     /* מועד הסגירה */
-    h += '<p class="h"><b>' + esc(UI.chnAdmCloseH) + '</b> — ' + esc(
+    h += '<p class="h"><b>' + esc(UI.chnAdmCloseH) + '</b> - ' + esc(
       d.open === 'open' && d.close ? fill(UI.chnAdmOpenT, { d: chnDate(d.close) }) :
       d.open === 'closed' ? fill(UI.chnAdmClosedT, { d: chnDate(d.close) }) : UI.chnAdmNone) + '</p>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0 12px">' +
@@ -20142,7 +20142,7 @@ function hsbCard(name, dis) {
   if (HSB.msg) h += '<div class="cond" style="margin-bottom:10px">' + esc(HSB.msg) + '</div>';
   var r = HSB.res, d = HSB.pre;
   if (r) {
-    h += '<p class="h"><b>' + esc(fill(UI.hsbDone, { n: r.moved || 0, b: r.backup || '—' })) + '</b></p>';
+    h += '<p class="h"><b>' + esc(fill(UI.hsbDone, { n: r.moved || 0, b: r.backup || '-' })) + '</b></p>';
     if (r.bad && r.bad.length) h += '<div class="cond">' + esc(fill(UI.hsbBad, { names: r.bad.join(', ') })) + '</div>';
   }
   if (d) {
@@ -20172,7 +20172,7 @@ function hsaTable() {
   var reg = TRACKS[0], hs = trackById(TrackHash(reg.id)), cell = 'padding:5px 7px;border-bottom:1px solid var(--line)';
   var dafOf = function (r, wk) {
     if (!r) return '';
-    if (!r[2]) return wk < 3 && hs && r === hs.cal[wk] ? '—' : UI.hsaVac;
+    if (!r[2]) return wk < 3 && hs && r === hs.cal[wk] ? '-' : UI.hsaVac;
     return r[2] === 'סיום' ? r[1] : CalDaf(r);
   };
   var h = '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:.86rem">' +
@@ -20327,7 +20327,7 @@ function chaSeat(p) {
    מול שאר התלמידים, שלושה שבועות אחרונים. המספרים מהשרת (mx ב-chSync_). */
 function chaMx(m) {
   if (!m || !m.r) return '';
-  var pc = function (k, n) { return n ? Math.round(k * 100 / n) + '%' : '—'; };
+  var pc = function (k, n) { return n ? Math.round(k * 100 / n) + '%' : '-'; };
   var lbl = function (w) { return w === m.w ? UI.chaMxW0 : w === m.w - 1 ? UI.chaMxW1 : UI.chaMxW2; };
   var h = '<div class="adm-card"><h4>' + esc(UI.chaMxH) + '</h4>' +
     '<p>' + esc(fill(UI.chaMxNew, { n: m.nn || 0, l: m.nl || 0 })) + '</p>' +
@@ -20587,7 +20587,7 @@ function chaMs(m, d, dis) {
         '<input type="text" dir="ltr" id="cha-cd-' + k + '"></div><p class="h">' + esc(UI.chaCodeNote) + '</p>' +
         '<button class="btn p" type="button"' + dis + ' onclick="chaAct(\'deliver\',{ms:\'' + k + '\',code:chaVal(\'cha-cd-' + k + '\')})">' + esc(UI.chaDlv) + '</button>';
     } else {
-      h += '<p class="h"><b>' + esc(fill(UI.chaDlvH, { t: chaT(m.dlvAt), code: m.code || '—' })) + '</b></p>' +
+      h += '<p class="h"><b>' + esc(fill(UI.chaDlvH, { t: chaT(m.dlvAt), code: m.code || '-' })) + '</b></p>' +
         all.map(function (p) {
           return '<a class="btn g" style="margin-top:6px" target="_blank" rel="noopener" href="' +
             esc(chaWa(fill(UI.chaDlvMsg, { name: p.f, code: m.code || '' }), p.ph)) + '">' + esc(fill(UI.chaDlvMsgBtn, { name: p.f })) + '</a>';
@@ -20655,15 +20655,15 @@ function dmResetHtml(dis) {
     var n = DM_PRE[sc], list = Object.keys(n).filter(function (k) { return n[k] > 0; })
       .map(function (k) { return esc(k) + ' · ' + n[k]; }).join('<br>');
     return '<label class="cha-chk" style="display:block;margin-top:10px"><input type="radio" name="dm-sc"' +
-      (DM_SC === sc ? ' checked' : '') + ' onchange="dmPick(\'' + sc + '\')"> <b>' + esc(lbl) + '</b> — ' +
-      esc(fill(UI.dmResetN, { n: dmSum(n) })) + '</label><p class="h" style="margin-inline-start:26px">' + (list || '—') + '</p>';
+      (DM_SC === sc ? ' checked' : '') + ' onchange="dmPick(\'' + sc + '\')"> <b>' + esc(lbl) + '</b> - ' +
+      esc(fill(UI.dmResetN, { n: dmSum(n) })) + '</label><p class="h" style="margin-inline-start:26px">' + (list || '-') + '</p>';
   };
   var pz = DM_PRE.prize || [];
   return '<div class="pp-h" style="margin-top:16px">' + esc(UI.dmResetH) + '</div><p class="h">' + esc(UI.dmResetP) + '</p>' +
     row('all', UI.dmScAll) + row('data', UI.dmScData) +
     '<div class="pp-h">' + esc(UI.dmPrizeH) + '</div><p class="h">' + (pz.length ? pz.map(function (z) {
-      return esc(fill(UI.dmPrizeRow, { k: z.k, st: z.st, win: z.win || '—', ok: z.ok ? chaT(Date.parse(z.ok)) : '—',
-                                       dlv: z.dlv ? chaT(Date.parse(z.dlv)) : '—' }));
+      return esc(fill(UI.dmPrizeRow, { k: z.k, st: z.st, win: z.win || '-', ok: z.ok ? chaT(Date.parse(z.ok)) : '-',
+                                       dlv: z.dlv ? chaT(Date.parse(z.dlv)) : '-' }));
     }).join('<br>') : esc(UI.dmPrizeNone)) + '</p>' +
     '<button class="btn p" type="button"' + (DM_SC && !CHA.busy ? '' : ' disabled') + ' onclick="dmEnd()">' + esc(UI.dmResetGo) + '</button>' +
     (DM_SC ? '' : '<p class="h">' + esc(UI.dmResetPick) + '</p>');
@@ -20678,7 +20678,7 @@ function dmEnd() {
     if (r && r.status === 'changed') { CHA.msg = r.message; DM_PRE = null; chaPaint(); return dmPre(); }
     if (!r || (r.status !== 'ok' && r.status !== 'error') || !r.del) { CHA.msg = (r && r.message) || UI.chaFail; chaPaint(); return; }
     var del = dmSum(r.del);
-    SayMsgNext(r.left ? fill(UI.dmResetLeft, { n: del, left: r.left }) : fill(UI.dmResetOk, { n: del, bak: r.bak || '—' }));
+    SayMsgNext(r.left ? fill(UI.dmResetLeft, { n: del, left: r.left }) : fill(UI.dmResetOk, { n: del, bak: r.bak || '-' }));
     DM_PRE = null; DM_SC = '';
     if (window.TM && TM.demo()) TM.restore();
     location.reload();
@@ -20923,7 +20923,7 @@ function wuPick(key, code, mode, v) {
 }
 
 function admPairs() {
-  var h = '<div class="adm-card"><h4>לימוד משותף — אבא ובן</h4>';
+  var h = '<div class="adm-card"><h4>לימוד משותף - אבא ובן</h4>';
   if (!pairRows) {
     h += '<p class="h">כל שורה היא לימוד משותף שהבן דיווח עליו. ' +
          'מכאן נעשית ההגרלה. הרשימה נקראת מהגיליון הפרטי.</p>' +
@@ -21066,7 +21066,7 @@ function admStuck() {
   }
   var list = stuckAll ? stuckRows : open;
   h += '<p class="h">' + open.length + ' ממתינים. הכפתור פותח וואטסאפ ' +
-       'עם הודעה מוכנה — בשמו, ועם השאלות שאי אפשר לענות עליהן ' +
+       'עם הודעה מוכנה - בשמו, ועם השאלות שאי אפשר לענות עליהן ' +
        'מכאן.</p><div class="plist">';
   h += list.map(function (p) {
     var bits = [];
@@ -21078,7 +21078,7 @@ function admStuck() {
     var num = waNum(p.phone);
     return '<div class="prow2 ' + (p.done ? 'ok' : 'warn') + '">' +
       '<span class="pm">' + (p.done ? '✓' : '!') + '</span>' +
-      '<div style="flex:1"><b>' + esc(p.name || '—') + '</b>' +
+      '<div style="flex:1"><b>' + esc(p.name || '-') + '</b>' +
       (bits.length ? '<span>' + esc(bits.join(' · ')) + '</span>' : '') +
       (p.what ? '<span style="color:var(--ink)">„' + esc(p.what) + '"</span>' : '') +
       (p.diag ? '<span style="font-size:.68rem;opacity:.7;word-break:break-word">' +
@@ -21492,7 +21492,7 @@ function admPushReady() {
      מתי לקבל ומה לשלוח. וזו גם הבדיקה: מי שהגיע לשם הבין
      מה זו התראה, ומי שלא — פשוט לא לחץ. */
   h += '<div class="adm-card"><div class="pp-h">כמה מכיתתך הצטרפו</div>' +
-    '<p class="h">עדכון אישי לכל ר"ם שנרשם — כל אחד מקבל את המספר ' +
+    '<p class="h">עדכון אישי לכל ר"ם שנרשם - כל אחד מקבל את המספר ' +
     'של הכיתה שלו. למי שעוד לא קבע מתי נוח לו לקבל עדכונים, ' +
     'מתווספת לסוף ההודעה השאלה, ולחיצה פותחת אותה.</p>' +
     '<button class="btn p"' + (pushBusy ? ' disabled' : '') +
@@ -21501,7 +21501,7 @@ function admPushReady() {
 
   h += '<div class="pp-h" style="margin-top:14px">הזמנה לפינה האישית</div>' +
     '<p class="h">ממלא את הטופס שלמעלה: לצוות בלבד, ופותחת ' +
-    'ישר בפינה שבעמוד הצוות. צריך לבחור ישיבה — הקישור נושא ' +
+    'ישר בפינה שבעמוד הצוות. צריך לבחור ישיבה - הקישור נושא ' +
     'את הקוד שלה.</p>' +
     '<div class="fld"><div class="label">הישיבה</div><select ' +
     'onchange="pushInvite(this.value)">' +
@@ -21542,7 +21542,7 @@ function admPushWho(c) {
            if (p.dev) bits.push(p.dev);
            return '<div class="prow2 ' + cls + '">' +
              '<span class="pm">' + mark + '</span>' +
-             '<div><b>' + esc(p.name || '—') + '</b>' +
+             '<div><b>' + esc(p.name || '-') + '</b>' +
              (bits.length ? '<span>' + esc(bits.join(' · ')) + '</span>' : '') +
              '</div></div>';
          }).join('') + '</div>' +
@@ -21605,8 +21605,8 @@ function cfgDrift() {
 function admEmbedCard() {
   var n = textDrift().length, c = cfgDrift().length;
   return '<div class="adm-card"><h4>הטמעה בקוד</h4>' +
-    '<p class="h">כל מה שערכתם — הנוסחים <b>וגם המתגים של "מה ' +
-    'מוצג"</b> — יושב בשכבה שמעל הקוד, והיא נמשכת מהגיליון אצל ' +
+    '<p class="h">כל מה שערכתם - הנוסחים <b>וגם המתגים של "מה ' +
+    'מוצג"</b> - יושב בשכבה שמעל הקוד, והיא נמשכת מהגיליון אצל ' +
     'כל תלמיד בכל כניסה. מי שהשכבה לא הגיעה אליו רואה את מה ' +
     'שכתוב בקוד. הטמעה בקוד היא מה שהופך את ברירת המחדל לנכונה, ' +
     'ואחריה אפשר למחוק את השכבה.</p>' +
@@ -21616,7 +21616,7 @@ function admEmbedCard() {
     '<b' + (n ? '' : ' style="color:var(--ink-3)"') + '>' + n + '</b></div>' +
     ((n + c)
       ? '<button class="btn p" onclick="admEmbedMake()">הפקת הרשימה</button>'
-      : '<p class="h">אין מה להפיק — מה שמוצג הוא בדיוק מה שבקוד.</p>') +
+      : '<p class="h">אין מה להפיק - מה שמוצג הוא בדיוק מה שבקוד.</p>') +
     '<div id="adm-embed"></div></div>';
 }
 
@@ -21637,7 +21637,7 @@ function admEmbedMake() {
     'style="direction:ltr;text-align:left;font-size:.72rem"></textarea>' +
     '<button class="btn gd" onclick="admEmbedCopy()">העתקה</button>' +
     '<p class="h" style="margin-top:10px"><b>אחרי שההטמעה בקוד ' +
-    'נדחפה ופורסמה</b> — "שחזור כל הנוסחים שבקוד" למעלה, ואז ' +
+    'נדחפה ופורסמה</b> - "שחזור כל הנוסחים שבקוד" למעלה, ואז ' +
     '<b>פרסום</b>. בלי הפרסום השכבה נמחקת רק במכשיר הזה ' +
     'וממשיכה לרוץ אצל כולם.</p>';
   /* דרך value ולא דרך HTML: נוסח שיש בו < או & היה נשבר. */
@@ -21650,7 +21650,7 @@ function admEmbedCopy() {
   if (!t) return;
   var done = function (ok) {
     var b = t.parentNode.querySelector('button');
-    if (b) b.textContent = ok ? 'הועתק ✓' : 'לא הצלחתי — סמנו ידנית';
+    if (b) b.textContent = ok ? 'הועתק ✓' : 'לא הצלחתי - סמנו ידנית';
   };
   t.readOnly = false; t.focus(); t.select();
   if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -21678,12 +21678,12 @@ function admA11yCard() {
            ['a11y.coordWay',  'טלפון, דוא"ל, או שניהם', 1]];
   var filled = textGet('a11y.coordName') || textGet('a11y.coordWay');
   return '<div class="adm-card" style="margin-bottom:11px">' +
-    '<h4>הצהרת הנגישות — אל מי פונים</h4>' +
+    '<h4>הצהרת הנגישות - אל מי פונים</h4>' +
     '<p class="h">' + (filled
       ? 'הפרטים מופיעים בתחתית <b>הצהרת הנגישות</b>, שאליה מקשר ' +
         'כל עמוד באתר.'
       : '<b style="color:var(--warn)">טרם מולא.</b> עד שימולא, ' +
-        'ההצהרה אומרת שאין עדיין איש קשר — וזה בדיוק מה שהתקנה ' +
+        'ההצהרה אומרת שאין עדיין איש קשר - וזה בדיוק מה שהתקנה ' +
         'מבקשת שיהיה שם.') + '</p>' +
     F.map(function (f) {
       var cur = textGet(f[0]), changed = d[f[0]] != null && d[f[0]] !== belowText(f[0]);
@@ -21842,8 +21842,8 @@ function netCard() {
   var MODES = [['off', 'כבויה'], ['nums', 'מספרים'], ['names', 'שם ומספר']];
   return '<div class="adm-card" style="margin-bottom:11px"><h4>השורה הנעה</h4>' +
     '<p class="h">שורה אחת בעמוד הראשי, מעל כפתור ההרשמה, שאומרת שהתוכנית ' +
-    'רצה ברשת שלמה. <b>מספרים</b> — כמה ישיבות, כמה לומדים ואיך הם לומדים, ' +
-    'בלי אף שם. <b>שם ומספר</b> — כל ישיבה והמספר שלה, לפי סדר אלפביתי ולא ' +
+    'רצה ברשת שלמה. <b>מספרים</b> - כמה ישיבות, כמה לומדים ואיך הם לומדים, ' +
+    'בלי אף שם. <b>שם ומספר</b> - כל ישיבה והמספר שלה, לפי סדר אלפביתי ולא ' +
     'לפי גודל.</p>' +
     '<div class="tabs">' + MODES.map(function (o) {
       return '<button class="' + (mode === o[0] ? 'on' : '') +
@@ -21852,9 +21852,9 @@ function netCard() {
     }).join('') + '</div>' +
     (!has
       ? '<div class="cond" style="margin-top:10px">אין עדיין נתונים ברשת. ' +
-        'השורה לא תוצג בעמוד גם אם תדליקו אותה — היא נדלקת מעצמה ' +
+        'השורה לא תוצג בעמוד גם אם תדליקו אותה - היא נדלקת מעצמה ' +
         'ברגע שיהיו מספרים אמיתיים.</div>'
-      : '<p class="h" style="margin:12px 0 0">כך זה ייראה — בנתונים של עכשיו:</p>' +
+      : '<p class="h" style="margin:12px 0 0">כך זה ייראה - בנתונים של עכשיו:</p>' +
         '<div class="label" style="margin-top:8px">מספרים</div>' +
         netPreview('nums') +
         '<div class="label" style="margin-top:11px">שם ומספר</div>' +
@@ -22513,7 +22513,7 @@ function dkAskUntil(want, tries, done, seen) {
 function dkUpload(items) {
   if (!API) { dkPdfMsg('bad', 'אין כתובת שרת במכשיר הזה.'); return; }
   if (!CFG.readKey) {
-    dkPdfMsg('bad', 'צריך סיסמת סקריפט במכשיר — ניהול ← מערכת.'); return;
+    dkPdfMsg('bad', 'צריך סיסמת סקריפט במכשיר - ניהול ← מערכת.'); return;
   }
   /* שם קובץ שכבר קיים בתיקייה נדרס בלי שום סימן — וזה בדיוק ההבדל
      בין "שקף חדש" לבין שינוי מה שתלמיד שכבר ראה את הדף ימשיך לראות
@@ -22528,11 +22528,11 @@ function dkUpload(items) {
       });
       var warn = 'שקפים בשמות האלה כבר קיימים לשבוע הזה ויוחלפו: ' + clash.join(', ') + '.' +
         (live.length
-          ? ' חלקם במצגת החיה עכשיו — תלמיד שכבר פתח את הדף הזה עלול ' +
+          ? ' חלקם במצגת החיה עכשיו - תלמיד שכבר פתח את הדף הזה עלול ' +
             'להמשיך לראות אצלו את הגרסה הישנה גם אחרי הדריסה, כי המכשיר ' +
             'שלו לא בודק אם השקף השתנה.'
           : '') +
-        ' אם אתם מחליפים שקף בכוונה — עדיף להעלות בשם קובץ חדש ולהחליף ' +
+        ' אם אתם מחליפים שקף בכוונה - עדיף להעלות בשם קובץ חדש ולהחליף ' +
         'ברשימת הסדר, כדי שזה יגיע לכולם מיד. להמשיך ולדרוס בכל זאת?';
       if (!SureLater(dkUpload, this, arguments, null, warn.replace(/ להמשיך ולדרוס בכל זאת\?$/, ''))) return;
     }
@@ -22587,7 +22587,7 @@ function dkUpload(items) {
       return;
     }
     admPane();
-    dkPdfMsg('bad', 'לא הגיעו: ' + miss.join(', ') + ' — צריך GH_TOKEN ' +
+    dkPdfMsg('bad', 'לא הגיעו: ' + miss.join(', ') + ' - צריך GH_TOKEN ' +
       'ו-GH_REPO במאפייני הסקריפט, וגרסת סקריפט 26 ומעלה ' +
       '(מערכת ← בדיקת חיבור).');
   });
@@ -22759,7 +22759,7 @@ function admDecks(el) {
       '<button class="btn g" ' + (dkSelN ? 'onclick="dkPdfAll()"' : 'disabled') + '>' +
       'הורדת ' + dkSelN + ' השקפים למכשיר</button>' +
       '<p class="h" style="margin-top:10px">לחצו על שקף כדי לכלול או ' +
-      'להוציא אותו — לא כל עמוד ב-PDF הוא שקף שרוצים.</p>' +
+      'להוציא אותו - לא כל עמוד ב-PDF הוא שקף שרוצים.</p>' +
       '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:7px;' +
       'margin-top:6px">' +
       dkPdf.map(function (sl, i) {
@@ -23205,10 +23205,10 @@ function admOpen(el) {
   }
   var map = OpenMap(), h = '';
   h += '<div class="adm-card" style="margin-bottom:11px"><h4>פתיחת דפים</h4>' +
-    '<p class="h">דף שנפתח זמין מיד לכל התלמידים — גם לפני השבוע שלו. ' +
+    '<p class="h">דף שנפתח זמין מיד לכל התלמידים - גם לפני השבוע שלו. ' +
     'דף נעול מציג לתלמיד "' + esc(UI.lockT) + '", ושם אפשר לבקש התראה.</p>' +
     opNtfHtml() +
-    (OPENS ? '' : '<p class="h">עדיין לא נפתח דבר מכאן — לכן רק הדף ' +
+    (OPENS ? '' : '<p class="h">עדיין לא נפתח דבר מכאן - לכן רק הדף ' +
       'הראשון בכל מסכת פתוח.</p>') +
     (opMsg ? '<p class="h" style="margin-top:9px;color:var(--' +
       (opCls === 'ok' ? 'ok' : opCls === 'bad' ? 'stop' : 'ink-2') + ')">' +
@@ -23332,7 +23332,7 @@ function opNotifyGo_(t, daf, am, key, v, all, done) {
               url:'learn?mas=' + t.id + '&daf=' + OpenKey(t.id, daf).split('|')[1] +
                   (am ? '&amud=' + am : '') })
     .then(function (d) {
-      if (d && d.status === 'ok') done('התקבל לשליחה. התוצאה — ב"מה קורה ← שליחה".', 'ok');
+      if (d && d.status === 'ok') done('התקבל לשליחה. התוצאה - ב"מה קורה ← שליחה".', 'ok');
       else done('ההתראה לא יצאה: ' + ((d && d.message) || 'אין תשובה מהסקריפט.'), 'bad');
     })['catch'](function () { done('ההתראה לא יצאה: אין תשובה מהסקריפט.', 'bad'); });
 }
@@ -23433,7 +23433,7 @@ function qzrMasHtml(mas, i) {
       (st.prev ? '<br>' + esc(fill(UI.qzrPrev, { n: st.prev })) : '') +
       (st.bad ? '<br>' + esc(fill(UI.qzrBadSub, { n: st.bad })) : '') + '</p>';
     if (st.last) h += '<p class="h" style="margin:0 0 9px">' +
-      esc(fill(UI.qzrLast, { when: qzrWhen(st.last.at), res: st.last.res || '—' })) + '</p>';
+      esc(fill(UI.qzrLast, { when: qzrWhen(st.last.at), res: st.last.res || '-' })) + '</p>';
   }
   var M = ' data-qzm="' + mas + '"';
   if (ready && open && QZR.step === 'list') {
@@ -23478,7 +23478,7 @@ function qzrMasHtml(mas, i) {
 }
 function qzrWhen(iso) {
   var d = iso ? new Date(iso) : null;
-  if (!d || isNaN(d.getTime())) return '—';
+  if (!d || isNaN(d.getTime())) return '-';
   return d.getDate() + '.' + (d.getMonth() + 1) + ' ' + ('0' + d.getHours()).slice(-2) + ':' +
          ('0' + d.getMinutes()).slice(-2);
 }
@@ -23707,7 +23707,7 @@ function admTmpl(el) {
   var h = '<div class="adm-card" style="margin-bottom:11px"><h4>נוסח חדש</h4>' +
     '<p class="h">ראשי החטיבה והרכזים יראו אותו כהצעה בכרטיס "מילה לתלמידים", ' +
     'כשבחרו בקבוצה שאליה שייכתם אותו. לחיצה מעתיקה אותו לתיבה, ושם אפשר לשנות. ' +
-    '<span dir="ltr">{daf}</span> — הדף של השבוע. אין צורך לכתוב את שם התלמיד: ' +
+    '<span dir="ltr">{daf}</span> - הדף של השבוע. אין צורך לכתוב את שם התלמיד: ' +
     'הפנייה בשם נוספת לבד.</p>' +
     '<div class="fld"><label class="label" for="tm-cat">לאיזו קבוצה</label>' +
     '<select id="tm-cat" onchange="tmCat=this.value">' +
@@ -23784,18 +23784,18 @@ function admPrice(el) {
   el.innerHTML =
     '<div class="adm-card"><h4>מחיר לחוברת</h4>' +
     '<p class="h">משפיע על מסך הבית, מסך ההרשמה, מסך הספרים וסיכום ההרשמות. ' +
-    'מחיר מוזל השווה למחיר המלא — לא תוצג הנחה. ' +
+    'מחיר מוזל השווה למחיר המלא - לא תוצג הנחה. ' +
     '"כמות מינימלית" היא התנאי של ההוצאה, והיא מוצגת לראשי החטיבות ' +
-    'ליד כל מחיר מוזל. אפס — ההערה לא תופיע.</p>' +
+    'ליד כל מחיר מוזל. אפס - ההערה לא תופיע.</p>' +
     SFARIM.map(function (s) {
       var p = priceOf(s.id);
-      return '<div class="fld"><div class="label">' + esc(s.name) + ' — מחיר מוזל</div>' +
+      return '<div class="fld"><div class="label">' + esc(s.name) + ' - מחיר מוזל</div>' +
         '<input type="tel" value="' + p.price + '" onchange="admPriceSet(\'' + s.id +
         '\',\'price\',this.value)"></div>' +
-        '<div class="fld"><div class="label">' + esc(s.name) + ' — מחיר מלא</div>' +
+        '<div class="fld"><div class="label">' + esc(s.name) + ' - מחיר מלא</div>' +
         '<input type="tel" value="' + p.list + '" onchange="admPriceSet(\'' + s.id +
         '\',\'list\',this.value)"></div>' +
-        '<div class="fld"><div class="label">' + esc(s.name) + ' — כמות מינימלית להנחה</div>' +
+        '<div class="fld"><div class="label">' + esc(s.name) + ' - כמות מינימלית להנחה</div>' +
         '<input type="tel" value="' + p.min + '" onchange="admPriceSet(\'' + s.id +
         '\',\'min\',this.value)"></div>';
     }).join('') + '</div>';
@@ -24210,7 +24210,7 @@ function amdaLqDone(lv, all, stf) {
   Store.set('amdaLq', lq);
 }
 /* ============================================================
-   ניהול כיתה לומדת (8.99.802, אחיאסף 13.12).
+   ניהול כיתה לומדת (8.99.806, אחיאסף 13.12).
    ============================================================
    מתג אחד — "מה מסמנים עכשיו": נוכח · למד בחוברת · השתתפות יפה (ובמפה
    גם "מקומות"). הוא קובע מה עושה לחיצה על תלמיד, ב"אני מסמן", במפה
@@ -25835,7 +25835,7 @@ function amdaWhoSheet(sess) {
   return h;
 }
 /* ============================================================
-   מפת ניהול הכיתה (8.99.802, amdaLrnOn) — במקום לוח הכיתה.
+   מפת ניהול הכיתה (8.99.806, amdaLrnOn) — במקום לוח הכיתה.
    ============================================================
    כל תלמידי הכיתה במקום הקבוע שלהם (המקום האחרון שבחרו — amdaSeats),
    ומי שלא נוכח — אפור. לחיצה על תלמיד — לפי המתג, כמו ברשימה. "מקומות" —
@@ -26506,7 +26506,7 @@ function admAmda(body) {
         '<button class="' + (kd === 'f' ? 'on' : '') + '" onclick="amdaKindPick(\'f\')">' + esc(amdaT('admDafTtl')) + '</button></div>' +
         (amdaSt.flex ? amdaTtlHtml() :
         '<p class="h" style="margin:-4px 2px 8px">' + esc(amdaT(amdaSt.kind ? 'admDafHand' : 'admDafAuto',
-          { t: amdaT('dafTimes') || '—' })) + '</p>');
+          { t: amdaT('dafTimes') || '-' })) + '</p>');
       h += '<button class="btn p" style="width:100%;margin:6px 0 8px" onclick="amdaOpenGo(0)">' +
              esc(amdaT('admOne')) + '</button>' +
            /* כמו אצל איש הצוות: בוחרים כיתה, מסמנים, ושומרים פעם אחת. */
@@ -27591,7 +27591,7 @@ function netDispHtml(i, S) {
     var nm = 'nd' + i + '_' + j;
     return '<div class="h" style="margin:6px 0"><b>' + esc(d.c) + '</b>' +
       '<label style="display:block"><input type="radio" name="' + nm + '"' + (d.pick === 'o' ? ' checked' : '') +
-      ' onchange="netDispPick(' + i + ',' + j + ',\'o\')"> ' + esc(fill(UI.netNow, { s: S.e.v['מקור'] || '—' })) +
+      ' onchange="netDispPick(' + i + ',' + j + ',\'o\')"> ' + esc(fill(UI.netNow, { s: S.e.v['מקור'] || '-' })) +
       ': ' + esc(d.o) + '</label>' +
       '<label style="display:block"><input type="radio" name="' + nm + '"' + (d.pick === 'v' ? ' checked' : '') +
       ' onchange="netDispPick(' + i + ',' + j + ',\'v\')"> ' + esc(fill(UI.netNew, { s: NETP.src })) +
@@ -27666,7 +27666,7 @@ function netPlanHtml() {
       a.cands.forEach(function (e) {
         h += opt('r:' + e.r, esc(fill(UI.netSameAs, { s: netWho(e.v) })) +
           (e.v['טלפון'] || e.v['טלפון הורה'] ? ' · ' + esc([e.v['טלפון'], e.v['טלפון הורה']].filter(function (t) { return !!t; }).join(' · ')) : '') +
-          ' (' + esc(e.v['מקור'] || '—') + ')');
+          ' (' + esc(e.v['מקור'] || '-') + ')');
       });
       h += opt('new', esc(UI.netAsNew)) + opt('skip', esc(UI.netAside));
       if (a.S && a.S.disp.length) h += netDispHtml(i, a.S);
@@ -28265,7 +28265,7 @@ function clockLine() {
   if (L.err) return { t: head + ' · נכשלה: ' + L.err, bad: true };
   if (L.code !== 204) return { t: head + ' · GitHub החזיר ' + L.code, bad: true };
   /* חצי שעה ועוד מרווח: הטריגר של גוגל רץ בתוך החלון, לא בדקה. */
-  if (min > 65) return { t: head + ' · השעון אמור להצית כל חצי שעה — הוא נתקע', bad: true };
+  if (min > 65) return { t: head + ' · השעון אמור להצית כל חצי שעה - הוא נתקע', bad: true };
   return { t: 'פעיל · ' + head + ' · GitHub קיבל', bad: false };
 }
 function clockCard() {
@@ -28277,7 +28277,7 @@ function clockCard() {
   return '<div class="adm-card" style="margin-bottom:11px">' +
     '<h4>שעון השליחות</h4>' +
     '<p class="h">מה שמקפיץ את התזכורות שלך ואת העדכון לר"מים ' +
-    'במועד. הקרון של גיטהאב מאחר ומדלג — הטריגר של גוגל לא.<br>' +
+    'במועד. הקרון של גיטהאב מאחר ומדלג - הטריגר של גוגל לא.<br>' +
     '<b' + (st.bad ? ' style="color:#b3261e"' : '') + '>מצב: ' + esc(st.t) + '</b></p>' +
     '<button class="btn p" style="margin:0 0 8px" ' +
     'onclick="clockGo(\'clock\')">התקנת השעון</button>' +
@@ -28382,14 +28382,14 @@ function admPing() {
         say('cond', '<b>הסקריפט מחובר לגיליון אחר.</b><br>' +
             'הוא כותב אל: ' + esc(d.sheet || d.sheetId) + '<br>' +
             'והאפליקציה קוראת מגיליון אחר לגמרי.<br>' +
-            'לכן כל פרסום שלכם מצליח — ואף אחד לא רואה אותו.<br><br>' +
+            'לכן כל פרסום שלכם מצליח - ואף אחד לא רואה אותו.<br><br>' +
             'הפתרון: פתחו את הגיליון שהאפליקציה קוראת, ומשם ' +
             'תוספים ← Apps Script, והדביקו שם את הקוד. הכתובת ' +
             'שתתקבל היא זו שצריכה להיות כאן.');
         return;
       }
       if (v < SCRIPT_MIN) {
-        say('cond', 'הסקריפט מגיב, אבל הפריסה ישנה — גרסה ' + v +
+        say('cond', 'הסקריפט מגיב, אבל הפריסה ישנה - גרסה ' + v +
             ' במקום ' + SCRIPT_MIN + '.<br>ב-Apps Script: Deploy ← Manage ' +
             'deployments ← עריכה ← New version.');
       } else if (!d.privateOn) {
@@ -28462,7 +28462,7 @@ function admInstallBox() {
 
   var h = deferredInstall
     ? '<button class="btn gd" onclick="admInstall()">הוספת הניהול למסך הבית</button>' +
-      '<div class="cond" style="margin-top:10px">לחצו מכאן ולא ממסך הבית — ' +
+      '<div class="cond" style="margin-top:10px">לחצו מכאן ולא ממסך הבית - ' +
       'הדפדפן מתקין את מה שפתוח מולו.</div>'
     : '<div class="cond">הדפדפן אינו מציע התקנה כרגע. כך זה עובד: ברגע ' +
       'שהאפליקציה הרגילה מותקנת, כרום מפסיק להציע התקנה גם לאפליקציה ' +
@@ -28538,7 +28538,7 @@ function admInstall() {
   p.prompt();
   p.userChoice.then(function (r) {
     document.getElementById('adm-inst').innerHTML = (r && r.outcome === 'accepted')
-      ? '<div class="done-box">נוסף למסך הבית — חפשו את האייקון הזהוב.</div>'
+      ? '<div class="done-box">נוסף למסך הבית - חפשו את האייקון הזהוב.</div>'
       : '<div class="cond">בוטל. אפשר לנסות שוב מתפריט הדפדפן.</div>';
   }).catch(function () {});
 }
@@ -28579,13 +28579,13 @@ function sidCard() {
   }
   return '<div class="adm-card" style="margin-bottom:11px"><h4>מזהים קבועים לקטעים</h4>' +
     '<p class="h">כדי שפיצול ואיחוד בסטודיו לא יזיזו את הפירוש, השאלות, ההקלטות והשקפים ' +
-    'של קטעים אחרים. <b>בדיקה</b> אינה משנה דבר. <b>הסבה</b> — לשונית אחת בכל לחיצה, ' +
+    'של קטעים אחרים. <b>בדיקה</b> אינה משנה דבר. <b>הסבה</b> - לשונית אחת בכל לחיצה, ' +
     'עם גיבוי מאומת לפני הכתיבה; לחיצה הבאה ממשיכה מאיפה שנעצרה. ' +
-    '<b>שחזור</b> — מחזיר כל לשונית שהוסבה למצב שבגיבוי שלה.</p>' +
-    '<button class="btn g" onclick="sidDry()"' + (SID.busy ? ' disabled' : '') + '>בדיקה — בלי לשנות</button>' +
+    '<b>שחזור</b> - מחזיר כל לשונית שהוסבה למצב שבגיבוי שלה.</p>' +
+    '<button class="btn g" onclick="sidDry()"' + (SID.busy ? ' disabled' : '') + '>בדיקה - בלי לשנות</button>' +
     (r ? '<button class="btn g" style="margin-top:8px" onclick="sidSaveReport()">הורדת הדוח</button>' +
          (SID.next ? '<button class="btn gd" style="margin-top:8px" onclick="sidRun()"' +
-         (SID.busy ? ' disabled' : '') + '>הסבה — החלק הבא: ' + esc(SID_TABS[SID.next]) + '</button>' : '') : '') +
+         (SID.busy ? ' disabled' : '') + '>הסבה - החלק הבא: ' + esc(SID_TABS[SID.next]) + '</button>' : '') : '') +
     /* תמיד גלוי: מי שצריך לשחזר לא תמיד הריץ בדיקה באותה כניסה */
     '<button class="btn g" style="margin-top:8px" onclick="sidRestore()"' +
     (SID.busy ? ' disabled' : '') + '>שחזור מהגיבוי</button>' +
@@ -28657,7 +28657,7 @@ function sidSaveReport() {
     });
     ['own', 'q', 'deck'].forEach(function (k) {
       d.orph[k].forEach(function (n) {
-        lines.push(['"' + d.mas + '"', '"' + d.daf + '"', n, '"בלי קטע — ' + SID_TABS[k] + '"'].join(','));
+        lines.push(['"' + d.mas + '"', '"' + d.daf + '"', n, '"בלי קטע - ' + SID_TABS[k] + '"'].join(','));
       });
     });
   });
@@ -28756,9 +28756,9 @@ function sidState_(t) {
 function sidProg_() {
   if (!SID.todo) return '';
   if (SID.bad) return '<div class="bad" style="margin-top:10px">ללשונית "' + esc(SID.bad) +
-    '" אין שורת כותרת — ההסבה לא תרוץ עליה.</div>';
+    '" אין שורת כותרת - ההסבה לא תרוץ עליה.</div>';
   return '<div class="cond" style="margin-top:10px">' + Object.keys(SID_TABS).map(function (k) {
-    return (SID.todo[k] ? '◻ ' : '✓ ') + esc(SID_TABS[k]) + (SID.todo[k] ? ' — ממתינה' : ' — מוסבת');
+    return (SID.todo[k] ? '◻ ' : '✓ ') + esc(SID_TABS[k]) + (SID.todo[k] ? ' - ממתינה' : ' - מוסבת');
   }).join('<br>') + '</div>';
 }
 /* התשובה של הסקריפט לצעד שנשלח (rid), בקריאה חוזרת עד שהיא מגיעה */
@@ -28768,7 +28768,7 @@ function sidWait_(rid, tries) {
   }).then(function (d) {
     if (d && d.sid && d.sid.rid === rid) return d.sid;
     if ((tries || 0) < 40) return sidWait_(rid, (tries || 0) + 1);
-    throw new Error('לא התקבלה תשובה מהסקריפט. ייתכן שהוא עוד עובד — לחצו "בדיקה" בעוד דקה: ' +
+    throw new Error('לא התקבלה תשובה מהסקריפט. ייתכן שהוא עוד עובד - לחצו "בדיקה" בעוד דקה: ' +
                     'היא תראה מה כבר נכתב, וההסבה תמשיך משם.');
   });
 }
@@ -28799,9 +28799,9 @@ function sidRun() {
     if (!k) { SID.busy = false; sidSay_('ok', '✓ ארבע הלשוניות כבר מוסבות. לא נכתב דבר.'); return null; }
     name = SID_TABS[k];
     var left = Object.keys(SID_TABS).filter(function (x) { return SID.todo[x]; }).length;
-    var ask = 'להסב את "' + name + '" — נותרו ' + left + ' מתוך 4 לשוניות. ' +
+    var ask = 'להסב את "' + name + '" - נותרו ' + left + ' מתוך 4 לשוניות. ' +
         'הסקריפט יעתיק קודם את הלשונית ל"' + SID_BAK + name + '" ויבדוק את ההעתק, ' +
-        'ורק אז יכתוב ויאמת. לא מאומת — הוא מחזיר את מה שהיה.\n' +
+        'ורק אז יכתוב ויאמת. לא מאומת - הוא מחזיר את מה שהיה.\n' +
         'גם למכשיר יירד קובץ של הלשונית כפי שהיא עכשיו.';
     return new Promise(function (ok) {
       SureThen(function () { ok(true); }, function () { ok(false); }, ask);
@@ -28814,7 +28814,7 @@ function sidRun() {
       .then(function (res) {
         if (res.status === 'rolledback') throw new Error('"' + name + '": ' + esc(res.message || '') +
           ' — ' + esc(res.back || '') + '. הגיבוי: "' + esc(res.backup || '') + '".');
-        if (res.status === 'changed') throw new Error('"' + name + '" השתנתה בגיליון בזמן הלחיצה. לא נכתב דבר — לחצו שוב.');
+        if (res.status === 'changed') throw new Error('"' + name + '" השתנתה בגיליון בזמן הלחיצה. לא נכתב דבר - לחצו שוב.');
         if (res.status !== 'ok') throw new Error('"' + name + '": ' + esc(res.message || res.status || '') + '. לא נכתב דבר.');
         /* אימות שני, מהמכשיר: קוראים שוב ומחשבים מחדש */
         return sidRead_().then(function (t2) {
@@ -29080,11 +29080,11 @@ function admSet(el) {
     '<a class="btn gd" style="display:block;text-align:center;text-decoration:none" ' +
     'href="studio.html">פתיחת הסטודיו</a>' +
     '<button class="btn g" style="margin-top:8px" onclick="admCopyStudio()">' +
-    'העתקת הקישור — לעוזרי עריכה</button>' +
+    'העתקת הקישור - לעוזרי עריכה</button>' +
     '<div id="adm-studio-msg"></div>' +
     /* המעבדה אינה כלי עבודה אלא מקום לנסות בו שיטת זיהוי חדשה
        בלי לגעת בסטודיו. היא אינה כותבת לשום מקום. */
-    '<p class="h" style="margin-top:12px">מעבדה — ניסוי שיטת זיהוי ' +
+    '<p class="h" style="margin-top:12px">מעבדה - ניסוי שיטת זיהוי ' +
     'חדשה על דפים אקראיים, בלי לגעת בסטודיו ובלי לשמור דבר.</p>' +
     '<a class="btn g" style="display:block;text-align:center;text-decoration:none" ' +
     'href="lab.html">פתיחת המעבדה</a></div>' +
@@ -29097,14 +29097,14 @@ function admSet(el) {
     '<div id="adm-inst"></div></div>' +
 
     '<div class="adm-card" style="margin-bottom:11px"><h4>גרסה</h4>' +
-    '<p class="h">אם משהו נראה ישן — כאן מרעננים בכוח: מוחק את המטמון ' +
+    '<p class="h">אם משהו נראה ישן - כאן מרעננים בכוח: מוחק את המטמון ' +
     'וטוען מחדש מהשרת. ההגדרות וההרשמות אינן נמחקות.</p>' +
     '<div class="row" style="padding:8px 0"><span>גרסת האפליקציה</span>' +
     '<b>' + esc(APP_VERSION) + '</b></div>' +
     '<button class="btn g" onclick="admRefresh()">רענון מלא מהשרת</button></div>' +
 
     '<div class="adm-card" style="margin-bottom:11px"><h4>גוגל־שיטס</h4>' +
-    '<p class="h">הגיליון צריך להיות משותף כ"כל מי שיש לו הקישור — מציג". ' +
+    '<p class="h">הגיליון צריך להיות משותף כ"כל מי שיש לו הקישור - מציג". ' +
     'גיליון אנשי הקשר נשמר על המכשיר הזה בלבד ואינו בקוד.</p>' +
     '<div class="fld"><div class="label">מזהה גיליון המוסדות (ציבורי)</div>' +
     '<input type="text" dir="ltr" value="' + esc(CFG.sheetId || SHEET_ID) +
@@ -29130,7 +29130,7 @@ function admSet(el) {
        היא כל מה שמפריד בין רשימת התלמידים לבין העולם. */
     '<div class="adm-card" style="margin-bottom:11px"><h4>סיסמת הקריאה</h4>' +
     '<p class="h">אותה מחרוזת שכתובה ב-Apps Script בשורת ' +
-    '<code>READ_KEY</code>. בלעדיה מסך המשתתפים יישאר ריק — ובלעדיה ' +
+    '<code>READ_KEY</code>. בלעדיה מסך המשתתפים יישאר ריק - ובלעדיה ' +
     'גם אף אחד אחר אינו יכול לקרוא את רשימת התלמידים. נשמרת על ' +
     'המכשיר הזה בלבד ואינה מתפרסמת.</p>' +
     '<div class="fld"><input type="text" dir="ltr" ' +
@@ -29141,16 +29141,16 @@ function admSet(el) {
        ולאלחנן, כי היא פותחת רק מה שסומן במפורש להצגה בעמוד
        הצוות, ולא שום דבר אחר. */
     '<div class="adm-card" style="margin-bottom:11px"><h4>סיסמת עמוד הצוות</h4>' +
-    '<p class="h">מחרוזת חדשה ונפרדת — אינה סיסמת הקריאה. הדביקו אותה גם ' +
+    '<p class="h">מחרוזת חדשה ונפרדת - אינה סיסמת הקריאה. הדביקו אותה גם ' +
     'ב-Apps Script בשורת <code>TEAM_KEY</code>, וגם כאן. זו הסיסמה שמותר ' +
     'למסור הלאה: היא פותחת רק את "עמוד הצוות" (מוקד שיחות ← קישור לעמוד ' +
-    'הצוות), ובו רק מה שסימנתם להציג — לא את רשימת אנשי הקשר המלאה.</p>' +
+    'הצוות), ובו רק מה שסימנתם להציג - לא את רשימת אנשי הקשר המלאה.</p>' +
     '<div class="fld"><input type="text" dir="ltr" ' +
     'placeholder="נשמר על המכשיר בלבד" value="' + esc(CFG.teamKey || '') +
     '" onchange="cfgSet(\'teamKey\',this.value.trim())"></div></div>' +
 
     '<div class="adm-card" style="margin-bottom:11px"><h4>קוד הכניסה לניהול</h4>' +
-    '<p class="h">ארבע ספרות. שמור אותו — בלעדיו אין כניסה למסך הזה.</p>' +
+    '<p class="h">ארבע ספרות. שמור אותו - בלעדיו אין כניסה למסך הזה.</p>' +
     '<div class="fld"><input type="tel" dir="ltr" maxlength="4" value="' +
     esc(CFG.pin || ADMIN_PIN) + '" onchange="admPin(this.value)"></div></div>' +
 

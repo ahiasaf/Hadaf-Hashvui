@@ -16,7 +16,7 @@ function rkOn_(v, d) { return v === true || String(d).toUpperCase() === 'TRUE' |
 
 function doGet() {
   return HtmlService.createHtmlOutputFromFile('page')
-    .setTitle('עדכון דיירים — הרקפות')
+    .setTitle('עדכון דיירים - הרקפות')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.DEFAULT);
 }

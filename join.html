@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <!-- מחשב עם "מצב כהה אוטומטי" צבע את העמוד בדהוי. הצבעים כאן קבועים. -->
 <meta name="color-scheme" content="only light">
-<title>הצטרפות — הדף השבועי של בני עקיבא</title>
+<title>הצטרפות - הדף השבועי של בני עקיבא</title>
 <!-- ============================================================
      התצוגה המקדימה בוואטסאפ — התמונה, הכותרת והשורה.
      ============================================================
@@ -2988,7 +2988,7 @@ function CV_ROWS() {
    הקובץ סטטי. לכן הוא נשמר במכשיר ברגע שמגיעים עם קישור, וזה
    גם עובד באייפון — שם אין שום שליטה על ההתקנה בכלל. */
 /* לא ישיבה, ולכן לא ברשימה. ראו הבורר שלמטה. */
-var OTHER = { code:'other', name:'אחר', label:'אחר — לא מאחת הישיבות' };
+var OTHER = { code:'other', name:'אחר', label:'אחר - לא מאחת הישיבות' };
 
 /* 8.99.716 — מאיפה הגיע להרשמה (משחק חנוכה: hg/hgw/hge). נשמר במכשיר לשבועיים, ונכתב
    בשורת ההרשמה ("מקור הגעה"); השרת שומר אותו רק בשורה של אדם חדש (joinWrite_). */
@@ -3020,15 +3020,15 @@ if (OUT && !qs('inst')) instCode = '';
      ניתן לשינוי, עדיין רומז לו לישיבה הלא נכונה. הבורר נשאר
      ריק לגמרי, בדיוק כמו בקישור הכללי — כל אחד בוחר בעצמו,
      בלי שום עדיפות לאף ישיבה. */
-  $('inst').innerHTML = '<option value="">— בחרו ישיבה —</option>' +
+  $('inst').innerHTML = '<option value="">- בחרו ישיבה -</option>' +
     INSTITUTIONS.map(function (o) {
       return '<option value="' + esc(o.code) + '">' + esc(o.name) + '</option>';
     }).join('') +
     '<option disabled>──────────</option>' +
     '<option value="' + esc(OTHER.code) + '">' + esc(OTHER.label) + '</option>';
-  $('grade').innerHTML = '<option value="">— בחרו —</option>' +
+  $('grade').innerHTML = '<option value="">- בחרו -</option>' +
     GRADES.map(function (g) { return '<option>' + g + '</option>'; }).join('');
-  $('klass').innerHTML = '<option value="">—</option>' +
+  $('klass').innerHTML = '<option value="">-</option>' +
     CLASSES.map(function (c) { return '<option>' + c + '</option>'; }).join('');
   /* קישור של ישיבה (או ישיבה שנשמרה מקישור כזה) — מסומנת מראש,
      והבורר נשאר פתוח לשינוי. החלטת אחיאסף (8.99.368): מי שהגיע
@@ -3359,13 +3359,13 @@ $('go').onclick = function () {
      רווח או עם קידומת בינלאומית הוא מספר תקין, וטופס שדוחה
      אותו מרחיק תלמיד בגלל צורת כתיבה. */
   if (!first || !last) return say('צריך שם פרטי ושם משפחה.');
-  if (!code)           return say('צריך לבחור ישיבה. מי שאינו באחת מהן — ' +
+  if (!code)           return say('צריך לבחור ישיבה. מי שאינו באחת מהן - ' +
                                   'יש "אחר" בסוף הרשימה.');
   if (phLen(val('phone'))) return say(phLen(val('phone')));
   if (code !== OTHER.code && !phoneSkip() && (val('phone').match(/\d/g) || []).length < 9)
     return say(role === 'dad'
-      ? 'צריך מספר טלפון — הוא מה שמקשר ביניכם לבין הבן במערכת.'
-      : 'צריך מספר טלפון — לשם נודיע אם זכית בהגרלה.');
+      ? 'צריך מספר טלפון - הוא מה שמקשר ביניכם לבין הבן במערכת.'
+      : 'צריך מספר טלפון - לשם נודיע אם זכית בהגרלה.');
   /* אבא אינו נשאל איך הוא לומד, ולכן אין מה לאמת אצלו. תנאי
      שנשאר על שדה מוסתר הוא כפתור שאינו עושה דבר ואינו מסביר. */
   if (role !== 'dad' && !way) return say('צריך לבחור איך אתה לומד.');
@@ -5208,7 +5208,7 @@ function drawApp() {
   if (st === 3) {
     box.innerHTML = '<div class="getapp ok cen"><h3>הכול מוכן</h3>' +
       '<p>האפליקציה על מסך הבית, וההתראות מאושרות. ' +
-      'כשיֵצא דף חדש — תדעו.</p>' +
+      'כשיֵצא דף חדש - תדעו.</p>' +
       (standalone() ? '' : appIcon()) + '</div>';
     return;
   }
@@ -5222,7 +5222,7 @@ function drawApp() {
   /* ---- שלב 1: ההתקנה ---- */
   var h = '<div class="getapp"><div class="kick">שלב 1 מתוך 2</div>' +
           '<h3>' + esc(JOIN.appTitle) + '</h3>' +
-          '<p>משם נדע להודיע לכם כשיש דף חדש — ואם זכיתם בהגרלה.</p>';
+          '<p>משם נדע להודיע לכם כשיש דף חדש - ואם זכיתם בהגרלה.</p>';
 
   /* חלון בתוך אפליקציה (או כרום באייפון): משם אי אפשר להתקין,
      ולכן המסגרת בלבד — אותה מסגרת של המסע. ראו `wzInstall`. */
@@ -5266,7 +5266,7 @@ function appNoteCard(box) {
          (isIOS()
            ? 'ב<b>הגדרות ← הדף השבועי ← התראות</b>.'
            : 'ב<b>הגדרות ← אפליקציות ← הדף השבועי ← התראות</b>.') +
-         '<br>ואפשר גם להמשיך בלי — הדף מחכה לכם כאן בכל מקרה.</p>' +
+         '<br>ואפשר גם להמשיך בלי - הדף מחכה לכם כאן בכל מקרה.</p>' +
          '<a class="hitlink" href="hitraot.html">' + esc(UI.hitLink) + '</a>' +
          '<button class="thin" id="app-skip">להמשיך בלי התראות</button>';
     box.innerHTML = h + '</div>';
@@ -5320,7 +5320,7 @@ function noteWhy() {
   var me = get('me', null);
   if (!me || !me.id || noteDone()) return;
   var why = '';
-  if (isIOS() && !standalone()) why = 'אייפון — לא הותקן';
+  if (isIOS() && !standalone()) why = 'אייפון - לא הותקן';
   else if (!canNote()) why = 'דפדפן בלי התראות';
   else if (notePerm() === 'denied') why = 'חסום';
   else if (notePerm() === 'granted') return;      /* noteHeal מטפל */
@@ -5543,7 +5543,7 @@ function showPre() {
   var h = '<div class="getapp"><div class="kick">שלב 1 מתוך 3</div>' +
     '<h3>קודם מוסיפים את האפליקציה למסך הבית</h3>' +
     '<p>באייפון ההרשמה נשמרת בתוך האפליקציה בלבד. אם נירשם ' +
-    'כאן בדפדפן, היא לא תהיה שם — ונצטרך להירשם שוב. ' +
+    'כאן בדפדפן, היא לא תהיה שם - ונצטרך להירשם שוב. ' +
     'שתי דקות עכשיו, ונרשמים פעם אחת.</p>';
 
   /* מתוך אפליקציה (או מכרום באייפון) אי אפשר להתקין — המסגרת
@@ -6332,7 +6332,7 @@ function wzNote() {
       '<p>ההתראות חסומות במכשיר הזה. אפשר לפתוח אותן ' +
       (isIOS() ? 'ב<b>הגדרות ← הדף השבועי ← התראות</b>'
                : 'ב<b>הגדרות ← אפליקציות ← הדף השבועי ← התראות</b>') +
-      ' — ואפשר גם להמשיך בלי. הדף מחכה לך למטה בכל מקרה.</p>' +
+      ' - ואפשר גם להמשיך בלי. הדף מחכה לך למטה בכל מקרה.</p>' +
       '<a class="hitlink" href="hitraot.html">' + esc(UI.hitLink) + '</a>' +
       '<button class="thin" id="wz-nonote">' + esc(jt('wzNoteNo')) + '</button>';
   }
@@ -6428,13 +6428,13 @@ function wzDetOk() {
   if (e) e.textContent = '';
   var code = val('inst');
   if (!val('first') || !val('last')) return no('צריך שם פרטי ושם משפחה.');
-  if (!code) return no('צריך לבחור ישיבה. מי שאינו באחת מהן — ' +
+  if (!code) return no('צריך לבחור ישיבה. מי שאינו באחת מהן - ' +
                        'יש "אחר" בסוף הרשימה.');
   if (phLen(val('phone'))) return no(phLen(val('phone')));
   if (code !== OTHER.code && !phoneSkip() && (val('phone').match(/\d/g) || []).length < 9)
     return no(role === 'dad'
-      ? 'צריך מספר טלפון — הוא מה שמקשר ביניכם לבין הבן במערכת.'
-      : 'צריך מספר טלפון — לשם נודיע אם זכית בהגרלה.');
+      ? 'צריך מספר טלפון - הוא מה שמקשר ביניכם לבין הבן במערכת.'
+      : 'צריך מספר טלפון - לשם נודיע אם זכית בהגרלה.');
   if (role === 'dad' && $('dad').className.indexOf('on') >= 0 && !val('dad-first')) return no(JOIN.errKidName);
   return true;
 }

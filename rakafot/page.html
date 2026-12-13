@@ -86,8 +86,8 @@ function mailBody(ti, r) { return fillName(String(D.mbody || msgText()).replace(
 var MPEND = {};
 // מונה הוואטסאפים מאז השיתוף האחרון: אחרי חמישה — כפתור ששולח את ה-PDF דרך חלון השיתוף
 // של הטלפון, ובוואטסאפ מסמנים את חמש השיחות שבראש הרשימה (וואטסאפ מעביר לחמישה בכל פעם).
-// מצב שליחה: כפתור אחד במקום קבוע, דייר אחרי דייר; אחרי 5 — כפתור ה-PDF במקומו.
-var SM = false, MALL = null, MCONF = 0;
+// מצב שליחה (ברירת המחדל בכל כניסה): כפתור אחד במקום קבוע, דייר אחרי דייר; אחרי 5 — כפתור ה-PDF במקומו.
+var SM = true, MALL = null, MCONF = 0;
 function smQueue() {
   var t = D.tabs[TAB], q = [], r, i, j;
   for (j = 0; j < t.rows.length; j++) {
@@ -166,7 +166,7 @@ function getPdf() {
   PDFL = true;
   google.script.run.withSuccessHandler(function (o) {
     PDFL = false;
-    if (ERR === 'ה-PDF נטען — עוד רגע.') ERR = '';
+    if (ERR === 'ה-PDF נטען - עוד רגע.') ERR = '';
     if (!o || !o.b64) return;
     try {
       var bin = atob(o.b64), u = new Uint8Array(bin.length);
@@ -185,11 +185,11 @@ function shareHit() {
   var fall = function () {
     var id = pdfId();
     setCnt(0);
-    ERR = 'השיתוף לא נפתח כאן. נפתח ה-PDF — שתפו משם לוואטסאפ.';
+    ERR = 'השיתוף לא נפתח כאן. נפתח ה-PDF - שתפו משם לוואטסאפ.';
     paint();
     if (id) window.open('https://drive.google.com/file/d/' + id + '/view', '_blank');
   };
-  if (!PDFF) { if (navigator.share && window.File) { ERR = 'ה-PDF נטען — עוד רגע.'; getPdf(); paint(); } else fall(); return; }
+  if (!PDFF) { if (navigator.share && window.File) { ERR = 'ה-PDF נטען - עוד רגע.'; getPdf(); paint(); } else fall(); return; }
   var d = { files: [PDFF] };
   if (navigator.canShare && !navigator.canShare(d)) { fall(); return; }
   try {
@@ -319,7 +319,7 @@ function load() {
   BUSY = true;
   google.script.run.withSuccessHandler(function (d) {
     BUSY = false; D = d; if (TAB >= D.tabs.length) TAB = 0;
-    if (ERR === 'אין חיבור — מנסה שוב…') ERR = '';
+    if (ERR === 'אין חיבור - מנסה שוב…') ERR = '';
     if (WCNT) getPdf();
     paint();
   }).withFailureHandler(function (e) {
@@ -328,7 +328,7 @@ function load() {
       document.getElementById('app').innerHTML = '<div class="msg">אין לחשבון הזה גישה לרשימה.<br>' +
         '<small>הרשימה נפתחת רק בחשבון גוגל שהגיליון משותף איתו.</small><br>' +
         '<button class="again" onclick="load()">נסה שוב</button></div>';
-    } else { ERR = 'אין חיבור — מנסה שוב…'; paint(); }
+    } else { ERR = 'אין חיבור - מנסה שוב…'; paint(); }
   }).rkData();
 }
 
@@ -348,7 +348,7 @@ function toggle(rowNum) {
       for (var q = 0; q < R.length; q++) if (R[q].src === r.src && R[q].name === r.name) R[q].sent = res.sent;
       r.sent = res.sent; if (res.r !== r.r) load();
     }
-    else { ERR = res && res.e === 'moved' ? 'הרשימה השתנתה — רענון…' : 'לא נשמר. נסה שוב.'; load(); }
+    else { ERR = res && res.e === 'moved' ? 'הרשימה השתנתה - רענון…' : 'לא נשמר. נסה שוב.'; load(); }
     paint();
   }).withFailureHandler(function () {
     delete PEND[k]; ERR = 'לא נשמר. נסה שוב.'; paint();
@@ -370,7 +370,7 @@ function waHit(a) {
     var fail = function (e) {
       delete MPEND[mk];
       ERR = e === 'quota' ? 'נגמרה מכסת המיילים להיום.' : e === 'pdf' ? 'ה-PDF לא נמצא. המייל לא נשלח.' :
-        e === 'moved' ? 'הרשימה השתנתה — רענון…' : 'המייל לא נשלח. נסה שוב.';
+        e === 'moved' ? 'הרשימה השתנתה - רענון…' : 'המייל לא נשלח. נסה שוב.';
       if (e === 'moved') load(); else paint();
     };
     google.script.run.withSuccessHandler(function (res) {

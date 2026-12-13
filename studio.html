@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="robots" content="noindex,nofollow">
-<title>סטודיו הדף — זיהוי אזורים ושורות</title>
+<title>סטודיו הדף - זיהוי אזורים ושורות</title>
 <!-- אפליקציה בפני עצמה, עם אייקון משלה. הסטודיו נמסר לעוזרי
      עריכה נוספים, ומי שעובד בו כמה שעות ביום צריך אותו על מסך
      הבית ולא בתוך כרטיסייה. ה-id הנפרד הוא מה שגורם למערכת לראות
@@ -599,7 +599,7 @@ body.mark #toast{top:auto !important}
       <b>טורים</b> = אילו טורים האזור מכסה; הגמרא תמיד בפנים,
       וצד נוסף נדלק כשטור הפירוש שם נגמר.
       <b>שורות</b> = הוספה והסרה בקצה העליון או התחתון, שורה
-      בכל לחיצה. השורה שזזה מהבהבת על הדף — ירוק נכנס, אדום יצא.</div>
+      בכל לחיצה. השורה שזזה מהבהבת על הדף - ירוק נכנס, אדום יצא.</div>
     <div id="msg"></div>
   </aside>
 
@@ -633,9 +633,9 @@ body.mark #toast{top:auto !important}
   <span class="gap"></span>
   <span class="gh" id="ghint"></span>
   <button id="contjoin" style="display:none"
-          title="המשך הקטע מהעמוד הקודם — והפסקה שנבחרה בחברותא מצטרפת לביאור שלו">↩ חיבור</button>
+          title="המשך הקטע מהעמוד הקודם - והפסקה שנבחרה בחברותא מצטרפת לביאור שלו">↩ חיבור</button>
   <button id="waitadd" style="display:none"
-          title="קטע גמרא בלבד — החברותא שלו בראש העמוד הבא, ושם מחברים">⏳ החברותא בעמוד הבא</button>
+          title="קטע גמרא בלבד - החברותא שלו בראש העמוד הבא, ושם מחברים">⏳ החברותא בעמוד הבא</button>
   <button class="add" id="addstep2">הוספת הקטע</button>
 </div>
 
@@ -1814,7 +1814,7 @@ function backfillChav() {
   if (n) m.push('הושלמו ' + n);
   if (mismatch) m.push(mismatch + ' לא תואמים לקובץ החברותא');
   if (noPar) m.push(noPar + ' בלי פסקאות');
-  say(miss + ' קטעים בעמוד בלי ביאור שמור — ' + m.join(' · ') +
+  say(miss + ' קטעים בעמוד בלי ביאור שמור - ' + m.join(' · ') +
       (n ? '. שמרו כדי לקבע.' : '.'), !n);
   return n;
 }
@@ -1989,7 +1989,7 @@ function jsonp(url) {
    זה המספר היחיד שאומר לרכז איזו גרסה רצה אצלו — וכשהוא נשאר
    מאחור הוא משקר בדיוק ברגע שבו סומכים עליו. `tools/preflight.py`
    בודק שכל השלושה תואמים. */
-var STUDIO_VER = '8.99.802';
+var STUDIO_VER = '8.99.806';
 window.addEventListener('DOMContentLoaded', function () {
   document.getElementById('ver').textContent = 'v' + STUDIO_VER;
   /* מה שנשמר מקומית ולא הגיע לגיליון חוזר מיד, עוד לפני שהגיליון
@@ -2197,7 +2197,7 @@ function loadPageState() {
      חוזר בכל כניסה ואינו מגיע לתלמיד. התג האדום יזכיר לשמור. */
   if (CONT_FIXED && rec) {
     QUIET++; try { touched(); } finally { QUIET--; }
-    say('קטע ההמשך בראש העמוד תוקן — צריך לשמור בגיליון.');
+    say('קטע ההמשך בראש העמוד תוקן - צריך לשמור בגיליון.');
   }
   GSEL = null; CSEL_P = null;
   /* קטע שנבחן או פוצל שייך לעמוד שעזבנו — המספר שלו אינו אומר
@@ -2518,7 +2518,7 @@ function inspSave() {
   /* קטע שממתין לחברותא מהעמוד הבא, ונבחרה לו פסקה כאן — נעשה רגיל.
      מחובר כבר — הביאור שלו נשאר זה שמהעמוד הבא. */
   if (CSEL_P && st.cn) {
-    if (!cnPend_(st, PKEY)) { CSEL_P = null; say('הביאור של הקטע הזה מגיע מהעמוד הבא — החברותא לא שונתה.', 1); }
+    if (!cnPend_(st, PKEY)) { CSEL_P = null; say('הביאור של הקטע הזה מגיע מהעמוד הבא - החברותא לא שונתה.', 1); }
     else delete st.cn;
   }
   if (CSEL_P) {
@@ -2558,14 +2558,14 @@ function inspSplit() {
   if (INSP < 0 || !STEPS[INSP]) return;
   var st = STEPS[INSP];
   if (st.cont) {
-    say('זה קטע המשך מהעמוד הקודם — מפצלים אותו בעמוד שבו הוא מתחיל.', 1);
+    say('זה קטע המשך מהעמוד הקודם - מפצלים אותו בעמוד שבו הוא מתחיל.', 1);
     return;
   }
   if (st.cn) {
-    say('החברותא של הקטע הזה בעמוד הבא — אין כאן פסקאות לפצל לפיהן.', 1);
+    say('החברותא של הקטע הזה בעמוד הבא - אין כאן פסקאות לפצל לפיהן.', 1);
     return;
   }
-  if (!CHV) { say('החברותא עוד לא נטענה — נסו שוב בעוד רגע.', 1); return; }
+  if (!CHV) { say('החברותא עוד לא נטענה - נסו שוב בעוד רגע.', 1); return; }
   if (!st.c || st.c.from == null || !(st.c.to > st.c.from)) {
     say('לקטע הזה פסקה אחת בלבד בחברותא. קודם לפצל את הפסקה: ⋯ ← "✂ פיצול פסקה בחברותא", ואז ✂ כאן.', 1);
     return;
@@ -2626,7 +2626,7 @@ function splitCancel(quiet) {
   SPL = null;
   document.body.classList.remove('splt');
   inspect(k, line);
-  if (!quiet) say('הפיצול בוטל — הקטע נשאר כמו שהיה.');
+  if (!quiet) say('הפיצול בוטל - הקטע נשאר כמו שהיה.');
 }
 /* הקשה על שורה בזמן פיצול — קובעת היכן החלק הראשון נגמר. */
 function splitLine(i, frac) {
@@ -2657,7 +2657,7 @@ function splitPara(i) {
     return;
   }
   if (i === c.to) {
-    say('הפסקה האחרונה נשארת לחלק השני — בחרו פסקה שלפניה.', 1);
+    say('הפסקה האחרונה נשארת לחלק השני - בחרו פסקה שלפניה.', 1);
     return;
   }
   SPL.cEnd = i;
@@ -2668,11 +2668,11 @@ function splitDo() {
   var why = splitWhy();
   if (why) { say(why + '.', 1); return; }
   var k = STEPS.indexOf(SPL.st);
-  if (k < 0) { say('הקטע השתנה בינתיים — הפיצול לא בוצע.', 1); splitCancel(1); return; }
+  if (k < 0) { say('הקטע השתנה בינתיים - הפיצול לא בוצע.', 1); splitCancel(1); return; }
   var st = SPL.st, c = st.c, e = splitEnd(), cEnd = SPL.cEnd;
   var r1 = chavRange(c.from, cEnd), r2 = chavRange(cEnd + 1, c.to);
   if (!r1 || !r2) {
-    say('אחד החלקים יוצא בלי ביאור — כל הפסקאות שלו מוסתרות. בחרו פסקה אחרת.', 1);
+    say('אחד החלקים יוצא בלי ביאור - כל הפסקאות שלו מוסתרות. בחרו פסקה אחרת.', 1);
     return;
   }
   var cut = { line: e.i, x: +(+e.x).toFixed(3) };
@@ -2724,12 +2724,12 @@ function splitDo() {
   var a = STEPS.indexOf(one);
   var rng = function (s) {
     var g0 = Math.min(s.g.from.line, s.g.to.line) + 1, g1 = Math.max(s.g.from.line, s.g.to.line) + 1;
-    return 'שורות ' + g0 + (g1 > g0 ? '–' + g1 : '') + ', פסקה ' + (s.c.from + 1) +
-           (s.c.to > s.c.from ? '–' + (s.c.to + 1) : '');
+    return 'שורות ' + g0 + (g1 > g0 ? '-' + g1 : '') + ', פסקה ' + (s.c.from + 1) +
+           (s.c.to > s.c.from ? '-' + (s.c.to + 1) : '');
   };
   say('✓ הקטע פוצל: קטע ' + (a + 1) + ' (' + rng(one) + ') וקטע ' + (a + 2) +
       ' (' + rng(two) + '). הפירוש, ההקלטות, השקף והשאלה נשארו בראשון; השני מתחיל ריק.' +
-      ' נשמר במכשיר — "שמירה" מעלה לגיליון.' +
+      ' נשמר במכשיר - "שמירה" מעלה לגיליון.' +
       '<button class="unsplit" data-unsplit="1">↶ ביטול</button>');
   /* ההודעה נושאת את כפתור הביטול, ולכן היא נשארת זמן לקרוא ולהחליט */
   clearTimeout(TOAST_T);
@@ -2741,7 +2741,7 @@ function splitUndo() {
   var a = u && u.key === PKEY ? STEPS.indexOf(u.one) : -1;
   if (a < 0 || STEPS[a + 1] !== u.two) {
     SPL_UNDO = null;
-    say('אי אפשר לבטל את הפיצול — הקטעים השתנו מאז. אפשר למחוק את החלק השני (🗑), והוא יתאחד עם הראשון.', 1);
+    say('אי אפשר לבטל את הפיצול - הקטעים השתנו מאז. אפשר למחוק את החלק השני (🗑), והוא יתאחד עם הראשון.', 1);
     return;
   }
   if (INSP >= 0) inspEnd();
@@ -2757,7 +2757,7 @@ function splitUndo() {
   seal();
   touched();
   paintChav(1); markDraw();
-  say('↶ הפיצול בוטל — הקטע חזר להיות אחד.');
+  say('↶ הפיצול בוטל - הקטע חזר להיות אחד.');
 }
 document.addEventListener('click', function (ev) {
   var t = ev.target;
@@ -2878,24 +2878,24 @@ function markPanel() {
   if (ih && INSP >= 0 && STEPS[INSP]) {
     var ist = STEPS[INSP], ic = ist.c || {};
     ih.textContent = 'קטע ' + (INSP + 1) + ' · שורות ' +
-      (Math.min(ist.g.from.line, ist.g.to.line) + 1) + '–' +
+      (Math.min(ist.g.from.line, ist.g.to.line) + 1) + '-' +
       (Math.max(ist.g.from.line, ist.g.to.line) + 1) +
       (ist.cn ? ' · ' + stepParaTxt_(ist) :
        ic.from != null ? ' · פסקה ' + (ic.from + 1) +
-        (ic.to > ic.from ? '–' + (ic.to + 1) : '') : '');
+        (ic.to > ic.from ? '-' + (ic.to + 1) : '') : '');
   }
 
   var sh = document.getElementById('shint'), so = document.getElementById('s-ok');
   if (SPL && sh) {
     var why = splitWhy(), se = splitEnd();
-    sh.textContent = why || ('חלק א׳: שורות ' + (SPL.st.g.from.line + 1) + '–' + (se.i + 1) +
+    sh.textContent = why || ('חלק א׳: שורות ' + (SPL.st.g.from.line + 1) + '-' + (se.i + 1) +
       ' · פסקה ' + (SPL.st.c.from + 1) +
-      (SPL.cEnd > SPL.st.c.from ? '–' + (SPL.cEnd + 1) : ''));
+      (SPL.cEnd > SPL.st.c.from ? '-' + (SPL.cEnd + 1) : ''));
     if (so) so.disabled = !!why;
   }
 
-  var g = GSEL ? (Math.min(GSEL.a.i, GSEL.b.i) + 1) + '–' + (Math.max(GSEL.a.i, GSEL.b.i) + 1) : null;
-  var c = CSEL_P ? (CSEL_P.a + 1) + (CSEL_P.b > CSEL_P.a ? '–' + (CSEL_P.b + 1) : '') : null;
+  var g = GSEL ? (Math.min(GSEL.a.i, GSEL.b.i) + 1) + '-' + (Math.max(GSEL.a.i, GSEL.b.i) + 1) : null;
+  var c = CSEL_P ? (CSEL_P.a + 1) + (CSEL_P.b > CSEL_P.a ? '-' + (CSEL_P.b + 1) : '') : null;
   var ready = !!(GSEL && CSEL_P);
 
   document.body.classList.toggle('gsel', !!GSEL);
@@ -2991,9 +2991,9 @@ function markPanel() {
      נלחץ הוא כישלון של המסך, לא של המשתמש. */
   saveChip_();
   var mh = document.getElementById('mhelp');
-  if (mh) mh.innerHTML = 'הקשה על שורה בגמרא ועל פסקה בחברותא — הקטע ממשיך ' +
+  if (mh) mh.innerHTML = 'הקשה על שורה בגמרא ועל פסקה בחברותא - הקטע ממשיך ' +
     'מהמקום שהקודם נגמר. <b>הקשה על שורה אחרת מזיזה את הסוף</b>, ולכן ' +
-    'סימנתם שורה אחת יותר מדי — הקישו על הקודמת. הקשה ארוכה מתחילה מחדש.';
+    'סימנתם שורה אחת יותר מדי - הקישו על הקודמת. הקשה ארוכה מתחילה מחדש.';
 
   var el = document.getElementById('pg'), df = document.getElementById('daf');
   document.getElementById('pgprev').disabled = +el.value <= 0 && +df.value <= 0;
@@ -3006,7 +3006,7 @@ function markPanel() {
     box.innerHTML = STEPS.map(function (st, i) {
       return '<div class="step"><span class="x" data-x="' + i + '" title="מחיקה">✕</span>' +
         '<span class="lk" data-lk="' + i + '" title="איחוד עם הקטע הבא">🔗</span>' +
-        '<b>' + (i + 1) + '.</b> שורות ' + (st.g.from.line + 1) + '–' + (st.g.to.line + 1) +
+        '<b>' + (i + 1) + '.</b> שורות ' + (st.g.from.line + 1) + '-' + (st.g.to.line + 1) +
         ' · ' + stepParaTxt_(st) +
         '<span class="q">' + esc((st.c.text || '').slice(0, 55)) + '…</span></div>';
     }).join('') || '<div class="hint">עדיין אין קטעים.</div>';
@@ -3149,7 +3149,7 @@ function stepParaTxt_(st) {
   if (st.cn) return cnPend_(st) ? '⏳ ממתין לחברותא מהעמוד הבא' : '↩ החברותא מהעמוד הבא';
   var c = st.cont && st.cj && st.c && st.c.from == null ? st.cj : st.c;
   if (!c || c.from == null) return 'בלי פסקה';
-  return 'פסקה ' + (c.from + 1) + (c.to > c.from ? '–' + (c.to + 1) : '');
+  return 'פסקה ' + (c.from + 1) + (c.to > c.from ? '-' + (c.to + 1) : '');
 }
 /* קטע `cn` שעוד לא חובר לחברותא */
 function cnPend_(st, key) {
@@ -3199,7 +3199,7 @@ function cnSyncDaf_() {
 /* "⏳ החברותא בעמוד הבא" — קטע גמרא בלבד, שממתין לחיבור */
 function addWait_() {
   if (INSP >= 0 || !GSEL) return;
-  if (CSEL_P) { say('נבחרה פסקה בחברותא — זה קטע רגיל: "הוספת הקטע".', 1); return; }
+  if (CSEL_P) { say('נבחרה פסקה בחברותא - זה קטע רגיל: "הוספת הקטע".', 1); return; }
   var i0 = Math.min(GSEL.a.i, GSEL.b.i), i1 = Math.max(GSEL.a.i, GSEL.b.i);
   var xa = GSEL.a.i <= GSEL.b.i ? GSEL.a.x : GSEL.b.x;
   var xb = GSEL.a.i <= GSEL.b.i ? GSEL.b.x : GSEL.a.x;
@@ -3209,10 +3209,10 @@ function addWait_() {
     say('קטע שהחברותא שלו בעמוד הבא חייב להיות האחרון בעמוד.', 1); return;
   }
   var nk = pageNext_(PKEY);
-  if (!nk) { say('אין עמוד אחרי העמוד הזה — אין לאן לחבר.', 1); return; }
+  if (!nk) { say('אין עמוד אחרי העמוד הזה - אין לאן לחבר.', 1); return; }
   var nr = BOOK[nk], n0 = nr && nr.steps && nr.steps[0];
   if (n0 && n0.cont) {
-    say('הקטע האחרון כאן כבר ממשיך בראש העמוד הבא. כדי לסמן אחריו קטע חדש — קודם מוחקים את ההמשך שם.', 1);
+    say('הקטע האחרון כאן כבר ממשיך בראש העמוד הבא. כדי לסמן אחריו קטע חדש - קודם מוחקים את ההמשך שם.', 1);
     return;
   }
   var step = { g: { from: { line: i0, x: +xa.toFixed(3) }, to: { line: i1, x: +xb.toFixed(3) } },
@@ -3224,7 +3224,7 @@ function addWait_() {
   GSEL = null; CSEL_P = null;
   paintChav(1); markDraw(); markPanel();
   say('⏳ הקטע נוסף כממתין לחברותא. בראש העמוד הבא: מסמנים גמרא וחברותא ולוחצים "↩ חיבור לקטע הממתין". ' +
-      'נשמר במכשיר — "שמירה" מעלה לגיליון.');
+      'נשמר במכשיר - "שמירה" מעלה לגיליון.');
 }
 /* בעמוד הבא כבר סומן קטע ראשון (רגיל) — מחברים אותו לקטע הממתין.
    הוא נעשה המשך, והפסקאות שלו הן הביאור של שניהם. המזהה שלו נרשם
@@ -3234,11 +3234,11 @@ function cnJoinFirst_() {
   if (!pv || !pv.cn || !st || st.cont) return;
   if (!cnPend_(pv)) { say('הקטע בעמוד הקודם כבר מחובר.', 1); return; }
   if (!st.c || st.c.from == null || !st.c.h) {
-    say('לקטע הראשון כאן אין ביאור שמור — אין מה לחבר.', 1); return;
+    say('לקטע הראשון כאן אין ביאור שמור - אין מה לחבר.', 1); return;
   }
   var go = function () {
     pv = prevStep(); st = STEPS[0];
-    if (!pv || !pv.cn || !st || st.cont || !cnPend_(pv)) { say('הקטעים השתנו בינתיים — לא חובר.', 1); return; }
+    if (!pv || !pv.cn || !st || st.cont || !cnPend_(pv)) { say('הקטעים השתנו בינתיים - לא חובר.', 1); return; }
     var cj = { from: st.c.from, to: st.c.to, text: st.c.text, h: st.c.h };
     var also = (pv.also || []).slice();
     if (!pv.id) pv.id = SidNew(studioTaken_());
@@ -3253,7 +3253,7 @@ function cnJoinFirst_() {
     touched();
     paintChav(1); markDraw(); markPanel();
     say('✓ חובר: הקטע הראשון כאן הוא המשך של הקטע הממתין, והביאור שלו הוא הביאור של שניהם. ' +
-        'נשמר במכשיר — "שמירה" מעלה לגיליון.');
+        'נשמר במכשיר - "שמירה" מעלה לגיליון.');
   };
   SureThen(go, function () { say('לא חובר.'); },
     'לחבר את הקטע הראשון בעמוד הזה לקטע שממתין בסוף העמוד הקודם?\n\n' +
@@ -3330,21 +3330,21 @@ function addStep(cont, join) {
   var cj = null, jc = null;
   /* קטע שממתין לחברותא: המשך בלי פסקה לא נותן לו ביאור. */
   if (cont && !join && prev.cn) {
-    say('הקטע בעמוד הקודם ממתין לחברותא מכאן — בחרו פסקה בחברותא ולחצו "↩ חיבור לקטע הממתין".', 1);
+    say('הקטע בעמוד הקודם ממתין לחברותא מכאן - בחרו פסקה בחברותא ולחצו "↩ חיבור לקטע הממתין".', 1);
     return;
   }
   if (cont && join) {
     if (!CSEL_P) return;
-    if (!CHV) { say('החברותא עוד לא נטענה — נסו שוב בעוד רגע.', 1); return; }
-    if (prev.cont) { say('הקטע בעמוד הקודם הוא עצמו המשך — אי אפשר לצרף אליו פסקה מכאן.', 1); return; }
+    if (!CHV) { say('החברותא עוד לא נטענה - נסו שוב בעוד רגע.', 1); return; }
+    if (prev.cont) { say('הקטע בעמוד הקודם הוא עצמו המשך - אי אפשר לצרף אליו פסקה מכאן.', 1); return; }
     if (prev.cn ? CSEL_P.a <= USED_C : (!crossDaf_() && CSEL_P.a <= prev.c.to)) {
       say('הפסקה הזו כבר שייכת לקטע בעמוד הקודם.', 1); return;
     }
     var r = chavRange(CSEL_P.a, CSEL_P.b);
-    if (!r) { say('הפסקאות שנבחרו מוסתרות — אין מה לצרף.', 1); return; }
+    if (!r) { say('הפסקאות שנבחרו מוסתרות - אין מה לצרף.', 1); return; }
     cj = { from: CSEL_P.a, to: CSEL_P.b, text: r.text, h: r.h };
     jc = joinedC_(prev, cj);
-    if (!jc) { say('לא הצלחתי לחבר את הביאור — לא נוסף.', 1); return; }
+    if (!jc) { say('לא הצלחתי לחבר את הביאור - לא נוסף.', 1); return; }
     /* קודם הקטע הקודם: `seal` מעתיק ממנו אל ההמשך */
     setRootC_(prev, jc);
   }
@@ -3370,7 +3370,7 @@ function addStep(cont, join) {
   /* אחרי קטע שהחברותא שלו בעמוד הבא אין קטע נוסף בעמוד — ההמשך
      בעמוד הבא היה נעשה המשך של הקטע החדש. */
   if (STEPS[at - 1] && STEPS[at - 1].cn) {
-    say('הקטע האחרון בעמוד ממתין לחברותא מהעמוד הבא — אחריו אין קטע נוסף כאן.', 1);
+    say('הקטע האחרון בעמוד ממתין לחברותא מהעמוד הבא - אחריו אין קטע נוסף כאן.', 1);
     return;
   }
   STEPS.splice(at, 0, step);
@@ -3380,9 +3380,9 @@ function addStep(cont, join) {
   GSEL = null; CSEL_P = null;
   paintChav(1); markDraw();
   if (cj && prev.cn) say('✓ חובר: הגמרא מכאן היא המשך של הקטע הממתין, והחברותא שנבחרה היא הביאור של שניהם. ' +
-              'נשמר במכשיר — "שמירה" מעלה לגיליון.');
-  else if (cj) say('✓ המשך הקטע נוסף, והפסקה צורפה לביאור שלו — גם בעמוד הקודם. ' +
-              'נשמר במכשיר — "שמירה" מעלה לגיליון.');
+              'נשמר במכשיר - "שמירה" מעלה לגיליון.');
+  else if (cj) say('✓ המשך הקטע נוסף, והפסקה צורפה לביאור שלו - גם בעמוד הקודם. ' +
+              'נשמר במכשיר - "שמירה" מעלה לגיליון.');
 }
 /* ---------- רשימת הקטעים, בטלפון ----------
    הרשימה עם כפתורי המחיקה קיימת מזמן — אבל היא יושבת בפאנל הצדדי,
@@ -3485,7 +3485,7 @@ function stepsRefresh_() {
 function showSteps() {
   var box = document.getElementById('splitbox');
   var html = '<div class="sh" id="stl"><b>הקטעים בעמוד הזה</b>' +
-    '<p>הקשה על קטע מציגה אותו על הדף. 🔗 מאחד אותו עם הקטע שאחריו — ' +
+    '<p>הקשה על קטע מציגה אותו על הדף. 🔗 מאחד אותו עם הקטע שאחריו - ' +
     'הפירוש, ההקלטות והשאלות של שניהם נשארים. ✕ מוחק אותו: השורות ' +
     'שלו עוברות לקטע שאחריו, ומה ששויך לו מוצג איתו ברצף, כמו באיחוד.</p>';
   if (!STEPS.length) html += '<div class="s0">עדיין אין קטעים בעמוד הזה.</div>';
@@ -3498,7 +3498,7 @@ function showSteps() {
     orph.forEach(function (k) { on += ((BOOK[k] || {}).steps || []).length; });
     html += '<div class="dup"><b>רשומה עודפת לדף הזה</b><div>' +
       (on ? 'נמצאה רשומה בלי מספר עמוד ובה ' + on + ' קטעים. אי אפשר ' +
-            'להגיע אליה מהסטודיו, אבל מסך הלימוד קורא גם אותה — וזה מה ' +
+            'להגיע אליה מהסטודיו, אבל מסך הלימוד קורא גם אותה - וזה מה ' +
             'שמחזיר את התלמיד לראש הדף באמצע.'
           : 'נמצאה רשומה ריקה בלי מספר עמוד. היא אינה מזיקה, אבל אין ' +
             'לה מה לעשות בגיליון.') +
@@ -3507,14 +3507,14 @@ function showSteps() {
   }
   stepRows().forEach(function (r) {
     if (r.gap) {
-      html += '<div class="gap">⚠ רווח לא מסומן — שורות ' +
-        r.from + '–' + r.to + '</div>';
+      html += '<div class="gap">⚠ רווח לא מסומן - שורות ' +
+        r.from + '-' + r.to + '</div>';
       return;
     }
     var st = r.st, rk = rowKey_(st);
     html += '<div class="row">' +
       '<button class="go" data-go="' + r.i + '"><b>' + (r.i + 1) + '.</b> שורות ' +
-      (st.g.from.line + 1) + '–' + (st.g.to.line + 1) + ' · ' + stepParaTxt_(st) +
+      (st.g.from.line + 1) + '-' + (st.g.to.line + 1) + ' · ' + stepParaTxt_(st) +
       '<i>' + esc((st.c.text || '').slice(0, 60)) + '</i></button>' +
       '<button class="mrg" id="stm' + rk + '" data-mrg="' + r.i + '" title="איחוד עם הקטע הבא">🔗</button>' +
       '<button class="del" id="std' + rk + '" data-del="' + r.i + '" title="מחיקה">✕</button></div>';
@@ -3842,7 +3842,7 @@ function mergeAsk_(info, b, after) {
   else if (info.legacy) msg += '\n\n⚠ הדף הזה עוד לא הוסב למזהים קבועים. האיחוד יזיז את הפירוש, השאלות והשקפים של כל הקטעים שאחריו.';
   else if (info.anch && info.anch.__ids && b && b.id && info.anch[b.id] !== undefined) {
     if (after && after.id && info.anch[after.id] !== undefined)
-      msg += '\n\nשימו לב: בקטע השני מתחיל שקף, ולקטע שאחריו יש שקף משלו — השקף של הקטע השני לא יוצג יותר ברצף.';
+      msg += '\n\nשימו לב: בקטע השני מתחיל שקף, ולקטע שאחריו יש שקף משלו - השקף של הקטע השני לא יוצג יותר ברצף.';
     else msg += '\n\nהשקף שמתחיל בקטע השני יעבור להתחיל בקטע שאחריו.';
   }
   return msg;
@@ -3854,27 +3854,27 @@ function mergeStep(i) {
   /* האחרון בעמוד מתאחד עם זה שלפניו — תמיד המוקדם הוא שנשאר. */
   if (!STEPS[i + 1]) {
     if (i > 0) { mergeStep(i - 1); return; }
-    say('זה הקטע היחיד בעמוד. איחוד עם קטע מעמוד אחר — בדף האינטראקטיבי ("איחוד קטע … עם קטע …").', 1);
+    say('זה הקטע היחיד בעמוד. איחוד עם קטע מעמוד אחר - בדף האינטראקטיבי ("איחוד קטע … עם קטע …").', 1);
     return;
   }
   var nx = STEPS[i + 1], rec = BOOK[PKEY] || {}, pg = +selVal('pg') || 1;
   if (typeof rec.upto === 'number' && i === rec.upto) {
-    say('השבוע נגמר בין שני הקטעים האלה — כל אחד שייך לשבוע אחר. אי אפשר לאחד אותם.', 1);
+    say('השבוע נגמר בין שני הקטעים האלה - כל אחד שייך לשבוע אחר. אי אפשר לאחד אותם.', 1);
     return;
   }
   if (rec.prev > 0 && i === rec.prev - 1) {
-    say('הקטע הראשון שייך ללימוד של הדף הקודם, והשני לדף הזה — כל אחד על חברותא אחרת. אי אפשר לאחד אותם.', 1);
+    say('הקטע הראשון שייך ללימוד של הדף הקודם, והשני לדף הזה - כל אחד על חברותא אחרת. אי אפשר לאחד אותם.', 1);
     return;
   }
   if (st.cn || nx.cn) {
-    say('החברותא של הקטע האחרון בעמוד הזה בעמוד הבא — אי אפשר לאחד אותו כאן.', 1);
+    say('החברותא של הקטע האחרון בעמוד הזה בעמוד הבא - אי אפשר לאחד אותו כאן.', 1);
     return;
   }
   var root = st;
   if (st.cont) {
-    if (pg === 1) { say('זה המשך של קטע מהדף הקודם, על החברותא של הדף ההוא — אי אפשר לאחד אותו עם קטע של הדף הזה.', 1); return; }
+    if (pg === 1) { say('זה המשך של קטע מהדף הקודם, על החברותא של הדף ההוא - אי אפשר לאחד אותו עם קטע של הדף הזה.', 1); return; }
     root = prevStep();
-    if (!root || root.cont) { say('לא מצאתי את תחילת הקטע בעמוד הקודם — לא אוחד.', 1); return; }
+    if (!root || root.cont) { say('לא מצאתי את תחילת הקטע בעמוד הקודם - לא אוחד.', 1); return; }
   }
   var after = STEPS[i + 2] || null;
   if (!after) {
@@ -3885,7 +3885,7 @@ function mergeStep(i) {
   studioContent_().then(function (info) {
     SureThen(function () {
     i = STEPS.indexOf(st);
-    if (i < 0 || STEPS[i + 1] !== nx) { say('הקטעים השתנו בינתיים — לא אוחד.', 1); return; }
+    if (i < 0 || STEPS[i + 1] !== nx) { say('הקטעים השתנו בינתיים - לא אוחד.', 1); return; }
     /* שורש שהחברותא שלו מכאן (`cn`): הפסקאות הן של ההמשך (`cj`) */
     var from = root.cn && st.cj ? st.cj.from : root.c.from, to = nx.c.to;
     var r = chavRange(from, to);
@@ -3925,7 +3925,7 @@ function mergeStep(i) {
     touched();
     paintChav(1); markDraw(); markPanel();
     stepsRefresh_();
-    say('✓ אוחד. נשמר במכשיר — "שמירה" מעלה לגיליון.');
+    say('✓ אוחד. נשמר במכשיר - "שמירה" מעלה לגיליון.');
     }, function () { say('לא אוחד.'); }, mergeAsk_(info, nx, after));
   });
 }
@@ -3954,7 +3954,7 @@ function deleteStep(i) {
   var go = function (keep, what) {
     /* מחיקה אחרת שהסתיימה לפניה מזיזה את המיקום — מחפשים את הקטע עצמו */
     i = STEPS.indexOf(st);
-    if (i < 0) { say('הקטעים השתנו בינתיים — לא נמחק.', 1); return; }
+    if (i < 0) { say('הקטעים השתנו בינתיים - לא נמחק.', 1); return; }
     var to = idsMove_(i, keep);
     if (rec.prev > i) rec.prev--;
     if (typeof rec.upto === 'number' && rec.upto >= i) {
@@ -3965,7 +3965,7 @@ function deleteStep(i) {
     markPanel();
     stepsRefresh_();
     if (to && what) say(fill_(T_('stDelMoved'), { what: what, n: STEPS.indexOf(to) + 1 }));
-    else say('✓ נמחק. נשמר במכשיר — "שמירה" מעלה לגיליון.');
+    else say('✓ נמחק. נשמר במכשיר - "שמירה" מעלה לגיליון.');
   };
   /* קטע המשך אינו נושא תוכן משלו, וקטע שסומן עכשיו — עוד אין לו */
   var ids = idsOf_(st);
@@ -4244,7 +4244,7 @@ function writeKey_() {
   try { c = JSON.parse(localStorage.getItem('df:cfg') || '{}') || {}; } catch (e) {}
   var k = String(c.readKey || '').trim();
   if (k) return k;
-  k = String(window.prompt('סיסמת הסקריפט — פעם אחת במכשיר הזה.\n' +
+  k = String(window.prompt('סיסמת הסקריפט - פעם אחת במכשיר הזה.\n' +
       'בלעדיה אי אפשר לשמור בגיליון.') || '').trim();
   if (k) {
     c.readKey = k;
@@ -5377,7 +5377,7 @@ function fixSheet(i) {
 function doFix(i, runs) {
   var p = CHV[i]; if (!p) return;
   var base = p.orig || p.runs, key = p.key || fixKey(base);
-  if (runs && !runs.length) { say('הפסקה ריקה — לא נשמר.', 1); return; }
+  if (runs && !runs.length) { say('הפסקה ריקה - לא נשמר.', 1); return; }
   /* התיקון יושב בעמוד הנוכחי; גרסה קודמת שלו, בכל עמוד, יורדת */
   hiddenKeys().forEach(function (k) {
     if (!BOOK[k].fixes) return;
@@ -5452,7 +5452,7 @@ function toggleHide(i) {
   else refreshHolders_(i);
   redrawChav();
   touched();
-  say(CHV[i].off ? 'הפסקה הוסתרה — לא תופיע אצל התלמיד'
+  say(CHV[i].off ? 'הפסקה הוסתרה - לא תופיע אצל התלמיד'
                  : 'הפסקה הוחזרה.');
 }
 function paraHtml_(p) { return '<p>' + runsHtml(p.runs || [], true) + '</p>'; }
@@ -5679,7 +5679,7 @@ function joinClash_(i) {
 function joinSheet(i) {
   var box = document.getElementById('splitbox');
   var why = '';
-  if (!CHV[i + 1]) why = 'זו הפסקה האחרונה — אין אחריה פסקה לאחד איתה.';
+  if (!CHV[i + 1]) why = 'זו הפסקה האחרונה - אין אחריה פסקה לאחד איתה.';
   else if (CHV[i].orig || CHV[i + 1].orig)
     why = 'באחת הפסקאות יש תיקון טקסט. קודם "החזרת המקור" ב"✎ תיקון טקסט", ואז האיחוד.';
   else if (!!CHV[i].off !== !!CHV[i + 1].off)
@@ -6232,7 +6232,7 @@ document.getElementById('joinpara').onclick = function () {
   setHideMode(false);
   JOIN_MODE = true;
   document.body.classList.add('joining');
-  say('הקישו על הפסקה הראשונה — היא תתאחד עם זו שאחריה.');
+  say('הקישו על הפסקה הראשונה - היא תתאחד עם זו שאחריה.');
 };
 document.getElementById('joinoff').onclick = function (e) { e.stopPropagation(); joinOff(); };
 /* נשאר דלוק עד שמכבים אותו: מי שמסתיר פסקה אחת מסתיר בדרך כלל
@@ -6251,7 +6251,7 @@ document.getElementById('hidepara').onclick = function () {
   if (FIX_MODE) fixOff(true);
   if (JOIN_MODE) joinOff(true);
   setHideMode(true);
-  say('הקישו על פסקה כדי להסתיר אותה — והקשה נוספת מחזירה.');
+  say('הקישו על פסקה כדי להסתיר אותה - והקשה נוספת מחזירה.');
 };
 
 /* אזהרה לפני סגירה, כשיש עבודה שלא נשמרה בגיליון */
@@ -6286,7 +6286,7 @@ document.getElementById('undo').onclick = function unStep() {
   }
   askBar_(fill_(T_('stDelNoHome'), { what: T_('ssKOwn') }),
     T_('stDelDrop'), function () {
-      if (STEPS[STEPS.length - 1] !== last) { say('הקטעים השתנו בינתיים — לא נמחק.', 1); return; }
+      if (STEPS[STEPS.length - 1] !== last) { say('הקטעים השתנו בינתיים - לא נמחק.', 1); return; }
       orphDrop_(ids); idsMove_(STEPS.length - 1, false); removeStep(STEPS.length - 1);
     },
     T_('stDelKeep'), function () { say('לא נמחק.'); });
