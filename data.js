@@ -138,6 +138,9 @@ var HNK_DAYS = [
 ];
 var HNK_FROM = 1796482800000, HNK_TO = 1797220800000;   /* עד שני 14.12 06:00 */
 function HnkOn() { var t = Date.now(); return t >= HNK_FROM && t < HNK_TO; }
+/* חידון חנוכה והמשחק — סגורים עד א׳ כסלו תשפ״ח (1.12.2027). = HQ_SHUT_TO_ בשרת (8.99.795). */
+var HQ_SHUT_TO = 1827612000000;
+function HqShut() { return Date.now() < HQ_SHUT_TO; }
 /* היום של עכשיו (אינדקס ב-HNK_DAYS), או -1 אחרי ההגרלה האחרונה. */
 function HnkCur() {
   var t = Date.now();
@@ -487,7 +490,7 @@ var SHEET_TAB = 'מוסדות';
    במטמון, ולכן היא נמשכת מהרשת מיד — גם תחת ה-Worker הישן.
 
    חייבת להיות זהה ל-APP_VERSION. `tools/preflight.py` בודק. */
-var DAF_REV = '8.99.794';
+var DAF_REV = '8.99.795';
 /* חידון חנוכה — נקודות לשאלה (אחיאסף, 30.11). */
 var HQ_PTS = 5;
 /* חידון חנוכה — הספירה לאחור אחרי השליחה, בשניות. בבדיקת העומס: 100 שליחות באותה שנייה — האחרונה נקלטה תוך 20. */

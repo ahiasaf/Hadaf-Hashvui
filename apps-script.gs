@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 359;
+var SCRIPT_VERSION = 360;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -24572,7 +24572,11 @@ function hqVKeyOf_(make) {
   if (!k && make) { k = Utilities.getUuid().replace(/-/g, '').slice(0, 20); hqProp_('HQ_VKEY', k); }
   return k;
 }
-function hqOpen_() { return hqProp_('HQ_OPEN') === '1'; }
+/* 8.99.795 (אחיאסף, 13.12.2026): החידון והמשחק סגורים עד א׳ כסלו תשפ״ח (1.12.2027, חצות שעון ישראל).
+   עד אז — החידון לתלמידים סגור גם אם "פתוח" בניהול, ואי אפשר לפתוח משחק חדש. = HQ_SHUT_TO ב-data.js. */
+var HQ_SHUT_TO_ = 1827612000000;
+function hqShut_() { return Date.now() < HQ_SHUT_TO_; }
+function hqOpen_() { return !hqShut_() && hqProp_('HQ_OPEN') === '1'; }
 function hqNow_() { return Utilities.formatDate(new Date(), 'Asia/Jerusalem', 'yyyy-MM-dd HH:mm:ss'); }
 function hqSid_(g, c, n) { return chnGr_(g) + '|' + clsK_(c) + '|' + tzmNm_(n); }
 function hqH_(s) {
@@ -25367,6 +25371,8 @@ function hqgRoute_(P) {
     return hqgSrc_();
   }
   /* ---------- המארח ---------- */
+  /* סגור עד כסלו הבא (hqShut_) — אין פתיחת משחק חדש; משחק שכבר רץ ממשיך עד שייגמר. */
+  if (hqShut_() && (op === 'onew' || op === 'onq' || op === 'cls' || op === 'new')) return { status: 'shut' };
   if (op === 'onew') {
     var OQ = hqPubQs_(), OIDS = hqQs_().map(function (y) { return y.id; });
     if (!OQ.length) return { status: 'noqs' };
