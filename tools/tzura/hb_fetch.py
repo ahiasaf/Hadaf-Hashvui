@@ -2,7 +2,7 @@
 # סופי השורות, ו-L — הטקסט של כל שורה עם ההדגשה. ה-HTML של האתר לא נשמר.
 # הטקסט — באישור (2.12): לשון הגמרא והמפרשים אינה מוגנת; האתר אוסר שימוש מסחרי, והאפליקציה חינמית. רץ ב-GitHub Actions (tzura.yml); סביבת הפיתוח חסומה לאתר.
 # שימוש: python3 tools/tzura/hb_fetch.py taanit [ב-ל]
-import sys, os, json, time, tempfile, urllib.request
+import sys, os, json, time, tempfile, urllib.request, urllib.error
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import hb, tz
 def fetch(mas, num, amud):
@@ -10,6 +10,10 @@ def fetch(mas, num, amud):
     req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0 (text-fetch)'})
     for k in range(3):
         try: return urllib.request.urlopen(req, timeout=40).read()
+        except urllib.error.HTTPError as e:
+            # 403 = האתר חסם אותנו (13.12, אחרי 16 עמודים ברצף). לא להמשיך לדפוק — העמודים שנותרו נבנים מ-OCR ומסומנים, ומריצים שוב אחר כך
+            if e.code == 403: print(num, amud, 'HebrewBooks חסם (403) — עוצר את ההורדה'); raise SystemExit(0)
+            print(num, amud, 'נכשל', e); time.sleep(3 * (k + 1))
         except Exception as e: print(num, amud, 'נכשל', e); time.sleep(3 * (k + 1))
 def main(mas, spec=None):
     pages = tz.pages(mas, spec)
@@ -23,6 +27,6 @@ def main(mas, spec=None):
         os.makedirs(os.path.dirname(out), exist_ok=True)
         json.dump(e, open(out, 'w'), ensure_ascii=False)
         print(daf, amud, {k: len(v) for k, v in e['L'].items()})
-        time.sleep(1.5)
+        time.sleep(6)   # לאט — 1.5 שניות נחסם אחרי 16 עמודים (13.12)
 if __name__ == '__main__':
     main(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else None)
