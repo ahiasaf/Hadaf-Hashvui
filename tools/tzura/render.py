@@ -42,7 +42,15 @@ def one(key):
         """מקום אחיד לכל שורה: נקודת הרשת הקרובה, במרווח p. השורה בסריקה זזה פיקסל-שניים לפי האותיות היורדות."""
         if not L or not p: return [l['box'][1] for l in L]
         b = [l['box'][1] for l in L]; a0 = b[0]
-        k = [round((x - a0) / p) for x in b]
+        # מקום ברשת לפי ההפרש מהשורה הקודמת (שגיאה קטנה במרווח לא מצטברת); קפיצה אחורה (טור חדש) — לפי המרחק מהראשונה
+        k = [0]
+        for x0_, x in zip(b, b[1:]):
+            k.append(k[-1] + max(1, round((x - x0_) / p)) if x - x0_ > p / 2 else round((x - a0) / p))
+        # המרווח האמיתי של הרצף הזה (קו ישר דרך המקומות). מרווח ממוצע של רש"י ותוספות יחד שקטן מעט מהאמיתי
+        # מצטבר לאורך הטור, ושתי שורות נופלות לאותו מקום (תענית י., "מעדן להשקות" על "הגשמים תחילה")
+        if len(set(k)) >= 5:
+            mk, mb = statistics.mean(k), statistics.mean(b)
+            p = sum((kk - mk) * (x - mb) for kk, x in zip(k, b)) / sum((kk - mk) ** 2 for kk in k)
         off = statistics.median([x - kk * p for x, kk in zip(b, k)])
         return [off + kk * p for kk in k]
     lines = []
