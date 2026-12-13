@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 360;
+var SCRIPT_VERSION = 361;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -680,7 +680,7 @@ function doPostMain_(e) {
         if (!limHit_(aLim, aGC.g, aGC.c)) return json_(limDeny_(aLim));
       }
       var aOk = ['מזהה', 'שבוע', 'יום', 'עמדה', 'קוד עמדה', 'סוג', 'מסלול', 'דף', 'מקום',
-                 'רמה', 'אישור חידון', 'שכבה', 'כיתה', 'שם', 'מתי', 'כותרת'];
+                 'רמה', 'אישור חידון', 'שכבה', 'כיתה', 'שם', 'מתי', 'כותרת', AMDA_LRN_COL_];
       var aCols = (parse_(d.cols) || []).filter(function (p) {
         return p && aOk.indexOf(String(p[0] || '')) >= 0;
       });
@@ -696,6 +696,15 @@ function doPostMain_(e) {
       var dLim = accLim_(String(d.dev), String(d.inst));
       if (dLim && dLim.bad) return json_(limDeny_(dLim));
       return json_(amdaDel_(parse_(d.ids) || [], String(d.inst), dLim));
+    }
+    /* "לומד" / "לא לומד" מאיש צוות — אותה הרשאה כמו ההסרה. */
+    if (!wAdm && d.action === 'amdalrn' && d.dev && d.inst) {
+      if (accGate_(String(d.inst), String(d.dev), true)) {
+        return json_({ status: 'denied', message: 'המכשיר אינו מאושר לישיבה הזו' });
+      }
+      var lLim = accLim_(String(d.dev), String(d.inst));
+      if (lLim && lLim.bad) return json_(limDeny_(lLim));
+      return json_(amdaLrnSet_(parse_(d.ids) || [], String(d.v || ''), String(d.inst), lLim));
     }
     /* כל הרישומים שבתור בבקשה אחת (amdaRows_) — לשונית העמדה בלבד. איש צוות
        (בלי סיסמה) — רק לישיבה שהמכשיר אושר אליה. */
@@ -967,6 +976,10 @@ function doPostMain_(e) {
     if (d.action === 'amdadel') {
       if (!wAdm) return json_({ status: 'denied', message: 'דורש את סיסמת הסקריפט' });
       return json_(amdaDel_(parse_(d.ids) || [], String(d.inst || '')));
+    }
+    if (d.action === 'amdalrn') {
+      if (!wAdm) return json_({ status: 'denied', message: 'דורש את סיסמת הסקריפט' });
+      return json_(amdaLrnSet_(parse_(d.ids) || [], String(d.v || ''), String(d.inst || '')));
     }
     if (d.action === 'amdakind') {
       if (!wAdm) return json_({ status: 'denied', message: 'דורש את סיסמת הסקריפט' });
@@ -4640,6 +4653,16 @@ function learnedOf_(ids) {
    ============================================================ */
 var AMDA_TAB_  = 'עמדת לימוד';
 var AMDA_LINK_ = 'עמדה — שיוך';
+/* ============================================================
+   "לומד" / "לא לומד" בשיעור כיתה (8.99.801 · SCRIPT_VERSION 361, אחיאסף 13.12).
+   ============================================================
+   עמודה משלה (`לומד`: כן / לא), בנפרד מהסוג (דף/שיעור) ומסימוני
+   ההשתתפות. שני המצבים — נוכחות אחת. "לא" — אין לימוד ואין זיכוי על
+   הדף, גם כשהשיעור נפתח על דף: בכל מקום שהסוג "דף" נחשב לימוד, עובר
+   דרך amdaLrn_. ריק (כל הרישומים שלפני כן) — כמו קודם, לפי הסוג בלבד.
+   ההחלפה בין המצבים — amdaLrnSet_ (פעולה `amdalrn`), על אותה שורה. */
+var AMDA_LRN_COL_ = 'לומד';
+function amdaLrn_(t, x) { return t.c(x, 'סוג') === 'דף' && t.c(x, AMDA_LRN_COL_) !== 'לא'; }
 
 /* ============================================================
    **מי שאיש צוות סימן בעמדה — לומד בחבורה.**
@@ -4725,7 +4748,7 @@ function amdaBy_(cols, dev, isKey, memo) {
   return cols;
 }
 var AMDA_ROW_COLS_ = ['מזהה', 'שבוע', 'יום', 'עמדה', 'קוד עמדה', 'סוג', 'מסלול', 'דף', 'מקום',
-                      'רמה', 'אישור חידון', 'שכבה', 'כיתה', 'שם', 'מתי', 'כותרת'];
+                      'רמה', 'אישור חידון', 'שכבה', 'כיתה', 'שם', 'מתי', 'כותרת', AMDA_LRN_COL_];
 var AMDA_OK_MAX_ = 400;
 function amdaRows_(tab, list, inst, dev) {
   if (!list || !list.length) return { status: 'success', tab: tab, n: 0 };
@@ -4814,6 +4837,18 @@ function amdaOk_(p, adm) {
     return out;
   };
   var res = { status: 'ok', v: 1, have: look(AMDA_TAB_, split(p.ids), adm ? '' : String(p.inst || '')) };
+  /* `lids` — מצב "לומד" של שורות (amdaLrnSet_): { מזהה: 'כן'|'לא'|'' }, רק מה שנמצא. */
+  var lids = split(p.lids);
+  if (lids.length) {
+    var lt0 = amdaTable_(AMDA_TAB_), lw = {}, li = adm ? '' : String(p.inst || '');
+    lids.forEach(function (i) { lw[i] = 1; });
+    res.lrn = {};
+    for (var lr = 1; lr < lt0.rows.length; lr++) {
+      var ly = lt0.rows[lr], lid = lt0.c(ly, 'מזהה');
+      if (!lw[lid] || (li && lt0.c(ly, 'קוד ישיבה') !== li)) continue;
+      res.lrn[lid] = lt0.c(ly, AMDA_LRN_COL_);
+    }
+  }
   if (adm && p.fix) {
     var fx = null;
     try { fx = JSON.parse(String(p.fix)); } catch (eF) {}
@@ -4943,7 +4978,7 @@ function amdaSync_() {
   if (Object.keys(need).length) {
     for (var r0 = 1; r0 < at.rows.length; r0++) {
       var x0 = at.rows[r0], c0 = function (n) { return at.c(x0, n); };
-      if (c0('סוג') !== 'דף' || !need[c0('קוד ישיבה')] || !c0('יום')) continue;
+      if (!amdaLrn_(at, x0) || !need[c0('קוד ישיבה')] || !c0('יום')) continue;
       var dk = days[keyOf(c0)] = days[keyOf(c0)] || {};
       dk[c0('יום')] = 1;
     }
@@ -4952,7 +4987,7 @@ function amdaSync_() {
   var want = [], seen = {};
   for (var r = 1; r < at.rows.length; r++) {
     var x = at.rows[r], cx = function (n) { return at.c(x, n); };
-    if (cx('סוג') !== 'דף' || !cx('קוד ישיבה') || !cx('מסלול') || !cx('שבוע')) continue;
+    if (!amdaLrn_(at, x) || !cx('קוד ישיבה') || !cx('מסלול') || !cx('שבוע')) continue;
     /* כל סימון בדף השבועי — לימוד מלא (8.99.292), גם "השתתף" ישן. */
     var key = keyOf(cx);
     if (seen[key] || had['k:' + key]) continue;
@@ -5517,7 +5552,7 @@ function amdaKind_(d) {
     return [at.c(x, 'קוד ישיבה'), at.c(x, 'שכבה'), at.c(x, 'כיתה'), amdaNorm_(at.c(x, 'שם')),
             at.c(x, 'מסלול'), at.c(x, 'שבוע')].join('|');
   };
-  var learned = function (x) { return at.c(x, 'סוג') === 'דף'; };
+  var learned = function (x) { return amdaLrn_(at, x); };
   for (var r = 1; r < at.rows.length; r++) {
     var x = at.rows[r];
     if (at.c(x, 'יום') !== day || at.c(x, 'קוד עמדה') !== slot) continue;
@@ -5540,7 +5575,7 @@ function amdaKind_(d) {
     var at2 = amdaTable_(AMDA_TAB_);
     for (var r2 = 1; r2 < at2.rows.length; r2++) {
       var y = at2.rows[r2];
-      if (at2.c(y, 'סוג') === 'דף') {
+      if (amdaLrn_(at2, y)) {
         delete drop[[at2.c(y, 'קוד ישיבה'), at2.c(y, 'שכבה'), at2.c(y, 'כיתה'), amdaNorm_(at2.c(y, 'שם')),
                      at2.c(y, 'מסלול'), at2.c(y, 'שבוע')].join('|')];
       }
@@ -5598,14 +5633,14 @@ function amdaDel_(ids, inst, lim) {
     if (inst && at.c(x, 'קוד ישיבה') !== inst) continue;
     if (lim && !limHit_(lim, at.c(x, 'שכבה'), at.c(x, 'כיתה'))) continue;
     del.push(r + 1);
-    if (at.c(x, 'סוג') === 'דף') drop[key(at, x)] = 1;
+    if (amdaLrn_(at, x)) drop[key(at, x)] = 1;
   }
   if (!del.length) return { status: 'ok', n: 0 };
   del.sort(function (a, b) { return b - a; }).forEach(function (rw) { at.sh.deleteRow(rw); });
   if (Object.keys(drop).length) {
     var at2 = amdaTable_(AMDA_TAB_);
     for (var r2 = 1; r2 < at2.rows.length; r2++) {
-      if (at2.c(at2.rows[r2], 'סוג') === 'דף') delete drop[key(at2, at2.rows[r2])];
+      if (amdaLrn_(at2, at2.rows[r2])) delete drop[key(at2, at2.rows[r2])];
     }
     if (Object.keys(drop).length) amdaUnlink_(drop);
   }
@@ -5614,6 +5649,44 @@ function amdaDel_(ids, inst, lim) {
   amdaQzBust_();
   try { ptsBust_(); } catch (eB) {}
   return { status: 'ok', n: del.length };
+}
+/* "לומד" ⇄ "לא לומד" על שורות קיימות (לפי מזהה) — הנוכחות לא זזה.
+   ל"לא": מי שבזכות השורה נחשב כמי שלמד את הדף — השיוך ושורת הסיום
+   יורדים (amdaUnlink_), אלא אם יש לו שורה לומדת אחרת באותו דף. ל"כן":
+   השיוך הרגיל (amdaSync_) כותב לו בסבב הבא. `inst`/`lim` — כמו amdaDel_. */
+function amdaLrnSet_(ids, v, inst, lim) {
+  var want = {}, val = v === 'לא' ? 'לא' : 'כן';
+  (ids || []).forEach(function (i) { i = String(i || '').trim(); if (i) want[i] = 1; });
+  if (!Object.keys(want).length) return { status: 'ok', n: 0 };
+  var at = amdaTable_(AMDA_TAB_), sh = at.sh, head = headers_(sh), iL = idx_(sh, head, AMDA_LRN_COL_), n = 0, drop = {};
+  var key = function (t, x) {
+    return [t.c(x, 'קוד ישיבה'), t.c(x, 'שכבה'), t.c(x, 'כיתה'), amdaNorm_(t.c(x, 'שם')),
+            t.c(x, 'מסלול'), t.c(x, 'שבוע')].join('|');
+  };
+  for (var r = 1; r < at.rows.length; r++) {
+    var x = at.rows[r];
+    if (!want[at.c(x, 'מזהה')]) continue;
+    if (inst && at.c(x, 'קוד ישיבה') !== inst) continue;
+    if (lim && !limHit_(lim, at.c(x, 'שכבה'), at.c(x, 'כיתה'))) continue;
+    if (at.c(x, AMDA_LRN_COL_) === val) continue;
+    if (val === 'לא' && amdaLrn_(at, x)) drop[key(at, x)] = 1;
+    sh.getRange(r + 1, iL + 1).setValue(val);
+    n++;
+  }
+  if (!n) return { status: 'ok', n: 0 };
+  if (Object.keys(drop).length) {
+    var at2 = amdaTable_(AMDA_TAB_);
+    for (var r2 = 1; r2 < at2.rows.length; r2++) {
+      if (amdaLrn_(at2, at2.rows[r2])) delete drop[key(at2, at2.rows[r2])];
+    }
+    if (Object.keys(drop).length) amdaUnlink_(drop);
+  }
+  recount_();
+  recountLearn_(true);
+  amdaQzBust_();
+  try { ptsBust_(); } catch (eB) {}
+  try { CacheService.getScriptCache().put('partDue', '1', 21600); } catch (eP) {}
+  return { status: 'ok', n: n };
 }
 
 /* ============================================================
@@ -12564,7 +12637,7 @@ function amdaQzRaw_() {
   var at = amdaTable_(AMDA_TAB_), want = {};
   for (var r = 1; r < at.rows.length; r++) {
     var x = at.rows[r];
-    if (at.c(x, 'סוג') !== 'דף') continue;
+    if (!amdaLrn_(at, x)) continue;
     var key = [at.c(x, 'קוד ישיבה'), at.c(x, 'שכבה'), at.c(x, 'כיתה'), amdaNorm_(at.c(x, 'שם')),
                at.c(x, 'מסלול'), at.c(x, 'שבוע')].join('|');
     var w = want[key] = want[key] || [at.c(x, 'מסלול'), at.c(x, 'דף'), {}, at.c(x, 'קוד ישיבה') === AMDA_EACH_, 0];
@@ -23064,7 +23137,7 @@ function tzmMarks_() {
   var at = amdaTable_(AMDA_TAB_), m = {};
   for (var r = 1; r < at.rows.length; r++) {
     var x = at.rows[r];
-    if (at.c(x, 'סוג') !== 'דף') continue;
+    if (!amdaLrn_(at, x)) continue;
     var n = at.c(x, 'שם'), y = at.c(x, 'קוד ישיבה');
     if (!n || !y) continue;
     var k = y + '|' + tzmBdKey_(at.c(x, 'שכבה'), at.c(x, 'כיתה'), n);
