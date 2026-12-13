@@ -2351,14 +2351,17 @@ footer i{display:block;width:34px;height:1px;background:var(--rule);margin:0 aut
 .am-lrw:last-child{border-bottom:0}
 .am-names.ck .am-lrw .am-nm{flex:1;min-width:0;border-bottom:0}
 .am-lrs{flex:none;display:flex;gap:4px;padding:0 10px 0 0}
-.am-lrs button{font:inherit;font-size:.8rem;font-weight:800;min-height:40px;padding:0 10px;border-radius:999px;
-               border:1.5px solid var(--rule);background:var(--surface);color:var(--ink-3)}
-.am-lrs button.on{background:var(--green-d);border-color:var(--green-d);color:#fff}
-.am-lrs button.on.n{background:var(--ink-2);border-color:var(--ink-2)}
-.am-lrb{padding:0}
-.am-lrb button{flex:1;min-height:44px;font-size:.92rem}
-.am-mn{flex:1;border:0;border-radius:var(--r);padding:16px 0;color:#fff;background:var(--ink-2);
-      font:inherit;font-size:1.1rem;font-weight:800}
+.am-lrs button{font:inherit;font-size:1.1rem;font-weight:800;min-height:44px;min-width:44px;padding:0 10px;border-radius:999px;
+               border:1.5px solid var(--rule);background:var(--surface);color:var(--ink-2)}
+/* ניהול כיתה (8.99.802): 📖 ⭐ ליד השם, והמתג "מה מסמנים עכשיו". */
+.am-tg{flex:none;font-style:normal;font-size:.95rem;line-height:1}
+.am-tg.p{font-size:.85rem;font-weight:800;color:var(--gold-t)}
+.am-mds .am-pk{font-size:.92rem;padding:0 14px}
+.am-cb .am-mds{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;overflow:visible;padding:4px 0 2px}
+.am-cb .am-mds .am-pk{min-width:0;padding:4px 4px;font-size:.82rem;line-height:1.15;white-space:normal}
+.am-seat.away{color:#CFC3AA}
+.am-seat.away b{color:var(--ink-3);font-weight:600}
+.am-seat i.l{inset-inline-end:-2px;background:none;padding:0;font-size:.72rem}
 /* "שמור" — בולט, קבוע בתחתית העמדה. כשיש גם "שמירה — N תלמידים"
    של כל הכיתה, היא עולה מעליו. */
 .am-in{padding-bottom:96px}
@@ -3309,7 +3312,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.801';
+var APP_VERSION = '8.99.802';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -24206,6 +24209,72 @@ function amdaLqDone(lv, all, stf) {
   Store.set('amdaLrnMap' + vs, mp);
   Store.set('amdaLq', lq);
 }
+/* ============================================================
+   ניהול כיתה לומדת (8.99.802, אחיאסף 13.12).
+   ============================================================
+   מתג אחד — "מה מסמנים עכשיו": נוכח · למד בחוברת · השתתפות יפה (ובמפה
+   גם "מקומות"). הוא קובע מה עושה לחיצה על תלמיד, ב"אני מסמן", במפה
+   וגם כשהתלמידים מסמנים — המורה בוחר פעם אחת, והם עושים את השאר.
+   · נוכח — ברירת המחדל **לא למד** (lrn 'n'). לחיצה נוספת מסירה.
+   · למד בחוברת — מסמן (ונוכח, אם עוד לא); לחיצה נוספת — חזרה ל"לא למד".
+   · השתתפות יפה — ⭐ לכל לחיצה (amdaMarkAdd, כמו בלוח), ונוכח אם עוד לא.
+     תלמיד שמסמן לעצמו — פעם אחת בשיעור (`amdaPSelf`, במכשיר).
+   המתג נשמר במכשיר (`amdaLMd`). */
+function amdaLMd(map) {
+  var m = Store.get('amdaLMd', 'h') || 'h';
+  return !map && m === 'S' ? 'h' : m;
+}
+/* המועד של שיעור הכיתה: הפתיחה הנוכחית אם היא השיעור הזה, אחרת היום|השיעור. */
+function amdaLsess(slot) { return amdaSess().slot === slot ? amdaSessNow() : amdaDay() + '|' + slot; }
+function amdaLMark(les, slot, sk, lrn) {
+  if (amdaSess().slot === slot) return amdaMarkRec(les.g, les.c, amdaNm(sk), lrn);
+  amdaHereBy(les, sk, lrn, slot);
+  return true;
+}
+function amdaPSelf() {
+  var o = Store.get('amdaPSelf', {}) || {}, d = amdaDay(), k;
+  for (k in o) { if (o.hasOwnProperty(k) && k.split('|')[0] !== d) delete o[k]; }
+  return o;
+}
+/* לחיצה של המורה על תלמיד — לפי המתג. */
+function amdaAct(les, slot, sk, md) {
+  var sess = amdaLsess(slot), had = !!amdaHadNow(sess)[sk], n = amdaNm(sk);
+  if (md === 'h') {
+    if (had) amdaUnmark(les.g, les.c, n, sess);
+    else amdaLMark(les, slot, sk, 'n');
+  } else if (md === 'l') {
+    if (!had) amdaLMark(les, slot, sk, 'y');
+    else amdaLrnSet(sess, sk, amdaLrnOf(sess, sk) === 'y' ? 'n' : 'y');
+  } else if (md === 'p') {
+    if (!had) amdaLMark(les, slot, sk, 'n');
+    amdaMarkAdd(slot, les.g, les.c, n, 'p', 1, '');
+  }
+  amdaFlushSoon();
+}
+/* כמה נוכחים, וכמה מהם למדו בחוברת. */
+function amdaLCnt(les, sess) {
+  var had = amdaHadNow(sess), n = 0, l = 0;
+  amdaList(les.g, les.c).forEach(function (x) {
+    var sk = amdaKey(les.g, les.c, x);
+    if (!had[sk]) return;
+    n++;
+    if (amdaLrnOf(sess, sk) === 'y') l++;
+  });
+  return { n: n, l: l };
+}
+/* תגיות ליד השם: 📖 למד בחוברת · ⭐ השתתפות יפה היום. */
+function amdaLTags(sess, slot, sk) {
+  var mk = amdaMkOf(sk, amdaDay() + '|' + slot)[0];
+  return (amdaLrnOf(sess, sk) === 'y' ? '<em class="am-tg">📖</em>' : '') +
+         (mk > 0 ? '<em class="am-tg p">⭐' + (mk > 1 ? mk : '') + '</em>' : '');
+}
+function amdaMdChips(md, map) {
+  return '<div class="am-pks am-mds" role="radiogroup">' + (map ? ['h', 'l', 'p', 'S'] : ['h', 'l', 'p']).map(function (m) {
+    var on = m === md;
+    return '<button type="button" role="radio" aria-checked="' + on + '" class="am-pk' + (on ? ' on' : '') +
+           '" data-md="' + m + '">' + esc(amdaT('md' + m)) + '</button>';
+  }).join('') + '</div>';
+}
 /* `amdaHad2[sess][key]` — מזהי השורות (מכשיר ישן: 1). */
 function amdaHadIds(sess, k) {
   var v = ((Store.get('amdaHad2' + amdaVS(), {}) || {})[sess] || {})[k];
@@ -24227,8 +24296,8 @@ function amdaHadNow(sess) {
   return out;
 }
 /* מסיר את הסימון של תלמיד במועד הזה — מהתור, ומהגיליון דרך amdaDq. */
-function amdaUnmark(g, c, n) {
-  var s = amdaSess(), sess = amdaSessNow(), k = amdaKey(g, c, n), ids = [], mine = 0;
+function amdaUnmark(g, c, n, sess0) {
+  var s = amdaSess(), sess = sess0 || amdaSessNow(), k = amdaKey(g, c, n), ids = [], mine = 0;
   var q = amdaQ().filter(function (m) {
     if (amdaSessOf(m) !== sess || amdaKey(m.g, m.c, m.n) !== k) return true;
     if (m.sent) ids.push(m.id);                 /* כבר יצא — אולי כבר בגיליון */
@@ -25079,7 +25148,7 @@ function amdaPaint() {
           '<button class="am-x" data-x="1">' + esc(amdaT('exit')) + '</button></div>' +
           /* שיעור כיתה: לוח הכיתה (השתתפות יפה / ביטול תורה, מקומות)
              ומתג בחירת המקום — גם מתוך העמדה, לא רק מהניהול. */
-          (les ? '<div class="am-tools"><button class="am-wd" data-lb="1">' + esc(amdaT('kBoard')) + '</button>' +
+          (les ? '<div class="am-tools"><button class="am-wd" data-lb="1">' + esc(amdaT(amdaLrnOn() ? 'kMap' : 'kBoard')) + '</button>' +
             '<button class="am-wd' + (amdaSeatAsk(les.id) ? '' : ' off') + '" data-la="1">' +
             esc(amdaT(amdaSeatAsk(les.id) ? 'kSeatOn' : 'kSeatOff')) + '</button></div>' : '') +
           tabs + '</div>';
@@ -25111,7 +25180,17 @@ function amdaPaint() {
         h += '</div>';
       }
     }
-    if (amdaSt.g && amdaSt.c) {
+    var lrK = les && amdaLrnOn();
+    if (lrK) h += amdaMdChips(amdaLMd());
+    if (lrK && amdaSt.g && amdaSt.c) {
+      /* ניהול כיתה: הספירה, והפעולה לכולם לפי המתג. */
+      var lc = amdaLCnt(les, amdaSessNow()), mdK = amdaLMd(), ta = '';
+      if (mdK === 'h' && lst.length) ta = amdaT(nOn === lst.length ? 'selfNone' : 'selfAll');
+      if (mdK === 'l' && lc.n) ta = amdaT(lc.l === lc.n ? 'noneL' : 'allL');
+      h += '<div class="am-cnt" id="am-nq"><span>' + esc(amdaT('selfCntL')).replace('{n}', '<b>' + lc.n + '</b>')
+             .replace('{m}', lst.length).replace('{l}', '<b>' + lc.l + '</b>') + '</span>' +
+           (ta ? '<button type="button" id="am-ta" data-ta="1">' + esc(ta) + '</button>' : '') + '</div>';
+    } else if (amdaSt.g && amdaSt.c) {
       h += '<div class="am-cnt" id="am-nq"><span>' + esc(amdaT('selfCnt')).replace('{n}', '<b>' + nOn + '</b>').replace('{m}', lst.length) +
            '</span>' + (lst.length ? '<button type="button" id="am-ta" data-ta="1">' +
            esc(amdaT(nOn === lst.length ? 'selfNone' : 'selfAll')) + '</button>' : '') + '</div>';
@@ -25151,31 +25230,31 @@ function amdaPaint() {
     if (amdaSt.all) {
       /* "אני מסמן": כל מי שנרשם במועד הזה מסומן — גם מי שסימן את עצמו.
          לחיצה מסמנת, לחיצה נוספת מסירה. */
-      /* שיעור כיתה: בכל שורה גם "לומד" / "לא לומד" (amdaLrnOn). לחיצה על
-         אחד מהם מסמנת נוכחות במצב הזה, או מחליפה אותו; על השם — כמו קודם
-         (מסמן כ"לומד", לחיצה נוספת מסירה). */
-      var lr = les && amdaLrnOn(), lsess = amdaSessNow();
+      /* ניהול כיתה (amdaLrnOn): לחיצה על השם — לפי המתג; ליד השם 📖 ו-⭐.
+         בהשתתפות יפה — "↶" לביטול אחת. */
+      var lr = les && amdaLrnOn(), lsess = amdaSessNow(), lmd = amdaLMd();
       h += '<div class="am-names ck">';
       list.forEach(function (n, i) {
         var sk0 = amdaKey(amdaSt.g, amdaSt.c, n), on = !!had[sk0];
         var nb = '<button type="button" role="checkbox" aria-checked="' + on + '" class="am-nm' + (on ? ' sel' : '') +
              '" data-n="' + i + '"><i class="am-bx" aria-hidden="true">' + (on ? '✓' : '') + '</i><span>' +
-             esc(n) + '</span></button>';
+             esc(n) + '</span>' + (lr ? amdaLTags(lsess, s.slot, sk0) : '') + '</button>';
         if (!lr) { h += nb; return; }
-        var lv = on ? amdaLrnOf(lsess, sk0) : '';
-        h += '<div class="am-lrw">' + nb + '<span class="am-lrs">' +
-             '<button type="button" aria-pressed="' + (lv === 'y') + '" class="' + (lv === 'y' ? 'on' : '') +
-             '" data-lr="' + i + '|y">' + esc(amdaT('lrnY')) + '</button>' +
-             '<button type="button" aria-pressed="' + (lv === 'n') + '" class="' + (lv === 'n' ? 'on n' : '') +
-             '" data-lr="' + i + '|n">' + esc(amdaT('lrnN')) + '</button></span></div>';
+        var pk0 = lmd === 'p' && amdaMkOf(sk0, amdaDay() + '|' + s.slot)[0] > 0;
+        h += '<div class="am-lrw">' + nb + (pk0 ? '<span class="am-lrs"><button type="button" data-pu="' + i +
+             '" aria-label="' + esc(amdaT('puUndo')) + '">↶</button></span>' : '') + '</div>';
       });
       h += '</div>';
     } else {
-      h += '<div class="am-q" id="am-nq">' + esc(amdaT('pickN')) + '</div><div class="am-names">';
+      /* ניהול כיתה: השאלה והסימון "כבר" — לפי המתג. */
+      var kmd = les && amdaLrnOn() ? amdaLMd() : 'h', ksess = amdaSessNow(), kps = amdaPSelf()[amdaDay() + '|' + s.slot] || {};
+      h += '<div class="am-q" id="am-nq">' + esc(amdaT(kmd === 'l' ? 'pickNL' : kmd === 'p' ? 'pickNP' : 'pickN')) +
+           '</div><div class="am-names">';
       list.forEach(function (n, i) {
-        var was = had[amdaKey(amdaSt.g, amdaSt.c, n)];
+        var sk1 = amdaKey(amdaSt.g, amdaSt.c, n);
+        var was = kmd === 'l' ? amdaLrnOf(ksess, sk1) === 'y' : kmd === 'p' ? kps[sk1] : had[sk1];
         h += '<button class="am-nm' + (was ? ' had' : '') + '" data-n="' + i + '"><span>' +
-             esc(n) + '</span>' + (was ? '<i>✓ ' + esc(amdaT('had')) + '</i>' : '') + '</button>';
+             esc(n) + '</span>' + (was ? '<i>✓ ' + esc(amdaT(kmd === 'l' ? 'hadL' : kmd === 'p' ? 'hadP' : 'had')) + '</i>' : '') + '</button>';
       });
       h += '</div>';
     }
@@ -25210,13 +25289,15 @@ function amdaTap(e) {
           el.getAttribute('data-n') || el.getAttribute('data-x') || el.getAttribute('data-k') ||
           el.getAttribute('data-w') || el.getAttribute('data-lb') || el.getAttribute('data-la') ||
           el.getAttribute('data-gc') || el.getAttribute('data-pg') || el.getAttribute('data-tb') || el.getAttribute('data-ta') ||
-          el.getAttribute('data-df') || el.getAttribute('data-fin') || el.getAttribute('data-lr')))) el = el.parentNode;
+          el.getAttribute('data-df') || el.getAttribute('data-fin') || el.getAttribute('data-md') ||
+          el.getAttribute('data-pu')))) el = el.parentNode;
   if (!el || el.id === 'amda') return;
   if (document.getElementById('am-ok').className === 'am-ok on') return;
   if (el.getAttribute('data-x') || el.getAttribute('data-fin')) { amdaClose(); return; }
   if (el.getAttribute('data-w')) { amdaSlotAsk(); return; }
   if (el.getAttribute('data-df')) { amdaDafAsk(); return; }
   if (el.getAttribute('data-lb')) { amdaBoard(amdaSess().slot); return; }
+  if (el.getAttribute('data-md')) { Store.set('amdaLMd', el.getAttribute('data-md')); amdaPaint(); return; }
   if (el.getAttribute('data-la')) {
     var lid = (amdaLesson(amdaSess().slot) || {}).id;
     if (lid) amdaSeatAskSet(lid, !amdaSeatAsk(lid));
@@ -25282,15 +25363,22 @@ function amdaTap(e) {
     amdaPaint();
     document.getElementById('amda').scrollTop = top;
   };
-  /* "לומד" / "לא לומד" בשורה: לא מסומן — נוכחות במצב הזה; מסומן — החלפה. */
-  var lrOn = amdaLrnOn() && !!amdaLesson(amdaSess().slot);
-  if (el.getAttribute('data-lr')) {
-    var lp = el.getAttribute('data-lr').split('|'), ln = all[+lp[0]];
-    if (!ln || !amdaSt.all || !lrOn) return;
-    var lk = amdaKey(amdaSt.g, amdaSt.c, ln);
-    if (had0[lk]) amdaLrnSet(amdaSessNow(), lk, lp[1]);
-    else amdaMarkRec(amdaSt.g, amdaSt.c, ln, lp[1]);
-    amdaFlushSoon(); keep();
+  /* ניהול כיתה (amdaLrnOn): כל לחיצה — לפי המתג (amdaAct). */
+  var lesK = amdaLesson(amdaSess().slot), lrOn = amdaLrnOn() && !!lesK, slK = amdaSess().slot;
+  if (el.getAttribute('data-pu')) {
+    var pn = all[+el.getAttribute('data-pu')];
+    if (pn && lrOn) amdaMarkAdd(slK, amdaSt.g, amdaSt.c, pn, 'p', -1, '');
+    keep(); return;
+  }
+  if (lrOn && amdaSt.all && el.getAttribute('data-ta') && amdaLMd() === 'l') {
+    var sNow = amdaSessNow(), pres = all.map(function (x) { return amdaKey(amdaSt.g, amdaSt.c, x); })
+      .filter(function (k) { return had0[k]; });
+    var notY = pres.filter(function (k) { return amdaLrnOf(sNow, k) !== 'y'; });
+    if (notY.length) { notY.forEach(function (k) { amdaLrnSet(sNow, k, 'y'); }); amdaFlushSoon(); keep(); return; }
+    SureLater(function () {
+      pres.forEach(function (k) { amdaLrnSet(sNow, k, 'n'); });
+      amdaFlushSoon(); keep();
+    }, null, []);
     return;
   }
   /* "סמן את כולם" — מי שעוד לא מסומן. "נקה הכל" — עם "ביטול · 4". */
@@ -25305,19 +25393,21 @@ function amdaTap(e) {
       }, null, []);
       return;
     }
-    off.forEach(function (x) { amdaMarkRec(g0, c0, x, lrOn ? 'y' : ''); });
+    off.forEach(function (x) { amdaMarkRec(g0, c0, x, lrOn ? 'n' : ''); });
     amdaFlushSoon(); keep();
     return;
   }
   var ni = +el.getAttribute('data-n'), n = all[ni];
   if (!n) return;
   if (amdaSt.all) {
+    if (lrOn) { amdaAct(lesK, slK, amdaKey(amdaSt.g, amdaSt.c, n), amdaLMd()); keep(); return; }
     if (had0[amdaKey(amdaSt.g, amdaSt.c, n)]) amdaUnmark(amdaSt.g, amdaSt.c, n);
-    else amdaMarkRec(amdaSt.g, amdaSt.c, n, lrOn ? 'y' : '');
+    else amdaMarkRec(amdaSt.g, amdaSt.c, n);
     amdaFlushSoon(); keep();
     return;
   }
   amdaSt.kn = (amdaSt.kn || 0) + 1;
+  if (lrOn) { amdaSelfMark(lesK, n); return; }
   amdaMark(amdaSt.g, amdaSt.c, n);
 }
 function amdaReset() {
@@ -25360,6 +25450,36 @@ function amdaMarkRec(g, c, n, lrn) {
   Store.set('amdaQ', q);
   s.n = (+s.n || 0) + 1; Store.set('amdaSess', s);
   return true;
+}
+/* התלמיד מסמן את עצמו בשיעור כיתה (amdaLrnOn) — לפי המתג שהמורה בחר. */
+function amdaSelfMark(les, n) {
+  var s = amdaSess(), md = amdaLMd(), sess = amdaSessNow(), sk = amdaKey(les.g, les.c, n);
+  var had = !!amdaHadNow(sess)[sk], pd = amdaDay() + '|' + s.slot;
+  var seat = function () {
+    if (amdaSeatAsk(les.id) && (md === 'h' || !amdaSeats(les.id)[sk])) {
+      amdaSt.pick = n; amdaPaint(); amdaIdle();
+      document.getElementById('amda').scrollTop = 0;
+    } else amdaReset();
+  };
+  if (md === 'p') {
+    var ps = amdaPSelf();
+    if ((ps[pd] || {})[sk]) { amdaOk(n, amdaT('dupP'), amdaReset); return; }
+    if (!had) amdaMarkRec(les.g, les.c, n, 'n');
+    amdaMarkAdd(s.slot, les.g, les.c, n, 'p', 1, '');
+    (ps[pd] = ps[pd] || {})[sk] = 1;
+    Store.set('amdaPSelf', ps);
+    amdaFlush();
+    amdaOk(n, amdaT('doneP'), amdaReset);
+    return;
+  }
+  if (md === 'l') {
+    if (had) amdaLrnSet(sess, sk, 'y'); else amdaMarkRec(les.g, les.c, n, 'y');
+    amdaFlush();
+    amdaOk(n, amdaT('doneL'), had ? amdaReset : seat);
+    return;
+  }
+  if (amdaMarkRec(les.g, les.c, n, 'n')) amdaFlush();
+  amdaOk(n, amdaT(s.kind === 'o' ? 'doneO' : 'done'), seat);
 }
 function amdaMark(g, c, n) {
   var s = amdaSess(), les = amdaLesson(s.slot);
@@ -25615,6 +25735,9 @@ function amdaMapHtml(les, occ, o) {
         if (who) {
           cls += ' taken';
           lbl = '<b>' + esc(amdaFirst(who)) + '</b>';
+          /* מפת ניהול הכיתה: כולם במקום הקבוע; מי שלא נוכח — אפור, 📖 למד בחוברת. */
+          if (o.all && !o.all.had[who]) cls += ' away';
+          if (o.all && amdaLrnOf(o.all.sess, who) === 'y') lbl += '<i class="l">📖</i>';
           if (o.me && who !== o.me) dis = true;
           if (o.board) {
             var mk = amdaMkOf(who, o.sess);
@@ -25640,7 +25763,7 @@ function amdaMapHtml(les, occ, o) {
 function amdaBoard(slot) {
   var les = amdaLesson(slot);
   if (!les) return;
-  amdaSt.bSlot = slot; amdaSt.bSel = ''; amdaSt.bWho = ''; amdaSt.bAsk = '';
+  amdaSt.bSlot = slot; amdaSt.bSel = ''; amdaSt.bWho = '';
   var el = document.getElementById('amcb');
   if (!el) {
     el = document.createElement('div');
@@ -25656,10 +25779,11 @@ function amdaBoard(slot) {
   clearInterval(amdaSt.bT);
   amdaSt.bT = setInterval(function () {
     amdaFlush();
-    if (!amdaSt.bWho && !amdaSt.bAsk) amdaPull().then(amdaBoardPaint);
+    if (!amdaSt.bWho) amdaPull().then(amdaBoardPaint);
   }, 20000);
 }
 function amdaBoardPaint() {
+  if (amdaLrnOn()) { amdaMapPaint(); return; }
   var el = document.getElementById('amcb'), les = amdaLesson(amdaSt.bSlot);
   if (!el || el.className !== 'amda on' || !les) return;
   var sess = amdaDay() + '|' + amdaSt.bSlot, had = amdaHadNow(sess), occ = amdaOcc(les, sess);
@@ -25676,7 +25800,6 @@ function amdaBoardPaint() {
     return '<button class="am-chip' + cls + (amdaSt.bSel === sk ? ' on' : '') + '" data-k="' + esc(sk) + '">' +
            esc(amdaNm(sk)) + '</button>';
   };
-  var lrB = amdaLrnOn();
   var h = '<div class="am-in"><div class="am-top"><span class="am-logo"><img alt="" src="' + LOGO_MARK + '"></span>' +
     '<div class="am-brand"><b>' + esc(amdaT('brand1')) + '</b><span>' + esc(amdaT('brand2')) + ' · ' +
     esc(PROGRAM.year) + '</span></div><button class="am-x" data-bx="1">' + esc(amdaT('bClose')) + '</button></div>' +
@@ -25689,23 +25812,19 @@ function amdaBoardPaint() {
   if (away.length) h += '<div class="am-q">' + esc(amdaT('bAbsent')) + '</div><div class="am-chips">' +
     away.map(function (sk) { return chip(sk, ' away'); }).join('') + '</div>';
   h += '</div>';
-  /* חלון הסימון (amdaLrnOn): מי שעוד לא נרשם — "לומד" או "לא לומד". */
-  if (amdaSt.bAsk) {
-    h += '<div class="am-sheet" data-m="ax"><div class="am-sh-in" data-m="in"><b>' + esc(amdaNm(amdaSt.bAsk)) + '</b>' +
-      '<span>' + esc(amdaT('bAskHere', { n: amdaNm(amdaSt.bAsk) })) + '</span>' +
-      '<div class="am-mk"><button class="am-mp" data-m="ay">' + esc(amdaT('lrnY')) + '</button>' +
-      '<button class="am-mn" data-m="an">' + esc(amdaT('lrnN')) + '</button></div>' +
-      '<div class="am-mk"><button class="am-x" data-m="ax">' + esc(amdaT('bClose')) + '</button></div></div></div>';
-  }
-  if (amdaSt.bWho) {
-    var w = amdaSt.bWho, td = amdaMkOf(w, sess), tt = amdaMkOf(w), wl = lrB ? amdaLrnOf(sess, w) : '';
+  if (amdaSt.bWho) h += amdaWhoSheet(sess);
+  var y = el.firstChild ? el.scrollTop : 0;
+  el.innerHTML = h;
+  el.scrollTop = y;
+}
+/* החלון של תלמיד שיושב: סימוני היום, עד היום, ✓/✗ ומעבר מקום. */
+function amdaWhoSheet(sess) {
+  var h = '';
+  {
+    var w = amdaSt.bWho, td = amdaMkOf(w, sess), tt = amdaMkOf(w);
     h += '<div class="am-sheet" data-m="x"><div class="am-sh-in" data-m="in"><b>' + esc(amdaNm(w)) + '</b>' +
       '<span>' + esc(amdaT('bToday', { p: td[0], d: td[1] })) + '<br>' +
       esc(amdaT('bTotal', { a: (amdaLesAtt()[w] || 0), p: tt[0], d: tt[1] })) + '</span>' +
-      (lrB ? '<div class="am-lrs am-lrb"><button type="button" aria-pressed="' + (wl === 'y') + '" class="' +
-        (wl === 'y' ? 'on' : '') + '" data-m="ly">' + esc(amdaT('lrnY')) + '</button>' +
-        '<button type="button" aria-pressed="' + (wl === 'n') + '" class="' + (wl === 'n' ? 'on n' : '') +
-        '" data-m="ln">' + esc(amdaT('lrnN')) + '</button></div>' : '') +
       '<div class="am-mk"><button class="am-mp" data-m="p"><span class="am-sym">✓</span>' + esc(amdaT('mkP')) + '</button>' +
       '<button class="am-md" data-m="d"><span class="am-sym">✗</span>' + esc(amdaT('mkD')) + '</button></div>' +
       '<div class="am-mk"><button class="am-minus" data-m="p-">' + esc(amdaT('mkUndoP')) + '</button>' +
@@ -25713,11 +25832,92 @@ function amdaBoardPaint() {
       '<div class="am-mk"><button class="am-x" data-m="move">' + esc(amdaT('bMove')) + '</button>' +
       '<button class="am-x" data-m="x">' + esc(amdaT('bClose')) + '</button></div></div></div>';
   }
+  return h;
+}
+/* ============================================================
+   מפת ניהול הכיתה (8.99.802, amdaLrnOn) — במקום לוח הכיתה.
+   ============================================================
+   כל תלמידי הכיתה במקום הקבוע שלהם (המקום האחרון שבחרו — amdaSeats),
+   ומי שלא נוכח — אפור. לחיצה על תלמיד — לפי המתג, כמו ברשימה. "מקומות" —
+   הלוח הישן: לחיצה על תלמיד (או על שם בלי מקום) ואז על מקום פנוי מעבירה;
+   לחיצה על תלמיד שיושב — החלון עם ✓/✗. */
+function amdaMapPaint() {
+  var el = document.getElementById('amcb'), slot = amdaSt.bSlot, les = amdaLesson(slot);
+  if (!el || el.className !== 'amda on' || !les) return;
+  var sess = amdaLsess(slot), had = amdaHadNow(sess), seats = amdaSeats(les.id), md = amdaLMd(true);
+  var list = amdaList(les.g, les.c), occ = {}, noSeat = [], lc = amdaLCnt(les, sess);
+  list.forEach(function (n) {
+    var sk = amdaKey(les.g, les.c, n);
+    if (seats[sk] && !occ[seats[sk]]) occ[seats[sk]] = sk; else noSeat.push(sk);
+  });
+  var h = '<div class="am-in am-cb"><div class="am-top"><span class="am-logo"><img alt="" src="' + LOGO_MARK + '"></span>' +
+    '<div class="am-brand"><b>' + esc(amdaT('brand1')) + '</b><span>' + esc(amdaT('brand2')) + ' · ' +
+    esc(PROGRAM.year) + '</span></div><button class="am-x" data-bx="1">' + esc(amdaT('bClose')) + '</button></div>' +
+    '<div class="am-h">' + esc(amdaLessonName(les)) + '</div>' +
+    '<div class="am-sub">' + esc(amdaT('mapHere', { n: lc.n, of: list.length, l: lc.l })) + '</div>' +
+    amdaMdChips(md, true) +
+    '<p class="am-lead">' + esc(md === 'S' && amdaSt.bSel ? amdaT('bPlace', { n: amdaNm(amdaSt.bSel) }) : amdaT('mapLead' + md)) + '</p>' +
+    amdaMapHtml(les, occ, { board: 1, sess: amdaDay() + '|' + slot, sel: md === 'S' ? amdaSt.bSel : '',
+                            all: { had: had, sess: sess } });
+  if (noSeat.length) h += '<div class="am-q">' + esc(amdaT('mapNoSeat')) + '</div><div class="am-chips">' +
+    noSeat.map(function (sk) {
+      return '<button class="am-chip' + (had[sk] ? '' : ' away') + (amdaSt.bSel === sk ? ' on' : '') + '" data-k="' + esc(sk) + '">' +
+             esc(amdaNm(sk)) + (amdaLrnOf(sess, sk) === 'y' ? ' 📖' : '') + '</button>';
+    }).join('') + '</div>';
+  h += '</div>';
+  if (amdaSt.bWho) h += amdaWhoSheet(amdaDay() + '|' + slot);
   var y = el.firstChild ? el.scrollTop : 0;
   el.innerHTML = h;
   el.scrollTop = y;
 }
+function amdaMapTap(e) {
+  var el = e.target;
+  while (el && el.id !== 'amcb' && !(el.getAttribute &&
+         (el.getAttribute('data-s') || el.getAttribute('data-k') || el.getAttribute('data-m') ||
+          el.getAttribute('data-bx') || el.getAttribute('data-md')))) el = el.parentNode;
+  if (!el || el.id === 'amcb') return;
+  var slot = amdaSt.bSlot, les = amdaLesson(slot), md = amdaLMd(true);
+  if (!les) return;
+  if (el.getAttribute('data-bx')) {
+    clearInterval(amdaSt.bT);
+    document.getElementById('amcb').className = 'amda';
+    if (Store.get('amdaOn', 0) && document.getElementById('am-in')) amdaPaint();
+    admPane(); return;
+  }
+  if (el.getAttribute('data-md')) {
+    Store.set('amdaLMd', el.getAttribute('data-md'));
+    amdaSt.bSel = ''; amdaSt.bWho = '';
+    amdaMapPaint(); return;
+  }
+  var m = el.getAttribute('data-m');
+  if (m) {
+    if (m === 'in') return;
+    if (m === 'x') amdaSt.bWho = '';
+    else if (m === 'move') { amdaSt.bSel = amdaSt.bWho; amdaSt.bWho = ''; }
+    else amdaMarkAdd(slot, les.g, les.c, amdaNm(amdaSt.bWho), m.charAt(0), m.length > 1 ? -1 : 1, '');
+    amdaMapPaint(); return;
+  }
+  var k = el.getAttribute('data-k');
+  if (k) {
+    if (md === 'S') amdaSt.bSel = amdaSt.bSel === k ? '' : k;
+    else amdaAct(les, slot, k, md);
+    amdaMapPaint(); return;
+  }
+  var id = el.getAttribute('data-s'), seats = amdaSeats(les.id), who = '', sk;
+  for (sk in seats) { if (seats.hasOwnProperty(sk) && seats[sk] === id && amdaList(les.g, les.c).indexOf(amdaNm(sk)) >= 0) who = sk; }
+  if (who) {
+    if (md === 'S') { amdaSt.bWho = who; amdaSt.bSel = ''; }
+    else amdaAct(les, slot, who, md);
+    amdaMapPaint(); return;
+  }
+  if (md === 'S' && amdaSt.bSel) {
+    amdaMarkAdd(slot, les.g, les.c, amdaNm(amdaSt.bSel), 'seat', 0, id);
+    amdaSt.bSel = '';
+    amdaMapPaint();
+  }
+}
 function amdaBoardTap(e) {
+  if (amdaLrnOn()) { amdaMapTap(e); return; }
   var el = e.target;
   while (el && el.id !== 'amcb' && !(el.getAttribute &&
          (el.getAttribute('data-s') || el.getAttribute('data-k') || el.getAttribute('data-m') ||
@@ -25734,18 +25934,6 @@ function amdaBoardTap(e) {
   if (m) {
     var p = amdaNm(amdaSt.bWho);
     if (m === 'in') return;
-    /* חלון הסימון: נוכחות במצב שנבחר, ומיד לבחירת המקום — כמו קודם. */
-    if (m === 'ax' || m === 'ay' || m === 'an') {
-      var ak = amdaSt.bAsk;
-      amdaSt.bAsk = '';
-      if (m !== 'ax' && ak && !amdaHadNow(sess)[ak]) { amdaHereBy(les, ak, m === 'ay' ? 'y' : 'n'); amdaSt.bSel = ak; }
-      amdaBoardPaint(); return;
-    }
-    if (m === 'ly' || m === 'ln') {
-      amdaLrnSet(sess, amdaSt.bWho, m === 'ly' ? 'y' : 'n');
-      amdaFlush();
-      amdaBoardPaint(); return;
-    }
     if (m === 'x') amdaSt.bWho = '';
     else if (m === 'move') { amdaSt.bSel = amdaSt.bWho; amdaSt.bWho = ''; }
     else amdaMarkAdd(amdaSt.bSlot, les.g, les.c, p, m.charAt(0), m.length > 1 ? -1 : 1, '');
@@ -25754,7 +25942,6 @@ function amdaBoardTap(e) {
   var k = el.getAttribute('data-k');
   if (k) {
     var had = amdaHadNow(sess);
-    if (!had[k] && amdaLrnOn()) { amdaSt.bAsk = k; amdaSt.bSel = ''; amdaBoardPaint(); return; }
     if (!had[k]) {
       SureThen(function () {
         amdaHereBy(les, k);
@@ -25775,11 +25962,11 @@ function amdaBoardTap(e) {
   }
 }
 /* המורה מסמן נוכחות למי שלא נרשם בעמדה — אותו רישום בדיוק. */
-function amdaHereBy(les, sk, lrn) {
-  var s = amdaSess(), q = amdaQ(), wk = Math.max(0, LWeek()), track = amdaTrack();
-  var kind = s.slot === amdaSt.bSlot ? s.kind : 'o';
+function amdaHereBy(les, sk, lrn, slot0) {
+  var s = amdaSess(), q = amdaQ(), wk = Math.max(0, LWeek()), track = amdaTrack(), slot = slot0 || amdaSt.bSlot;
+  var kind = s.slot === slot ? s.kind : 'o';
   q.push({ id: 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-           w: wk + 1, day: amdaDay(), slot: amdaSt.bSlot, kind: kind === 'd' ? 'd' : 'o',
+           w: wk + 1, day: amdaDay(), slot: slot, kind: kind === 'd' ? 'd' : 'o',
            track: track, daf: LDafName(track, wk) || '', inst: amdaInst(), seat: '',
            g: les.g, c: les.c, n: amdaNm(sk), at: new Date().toISOString(),
            by: 's', bn: headMe() ? headWho(headMe()) : '', lrn: lrn || '' });
@@ -26307,7 +26494,7 @@ function admAmda(body) {
         '<button class="btn p" style="width:100%;margin:6px 0 8px" onclick="amdaOpen(\'o\')">' +
           esc(amdaT('admOpenL')) + '</button>' +
         '<button class="btn p" style="width:100%;margin:0 0 8px" onclick="amdaBoard(\'' + esc(slot) + '\')">' +
-          esc(amdaT('admBoard')) + '</button>' +
+          esc(amdaT(amdaLrnOn() ? 'kMap' : 'admBoard')) + '</button>' +
         '<button class="btn g" style="width:100%;margin:0 0 12px" onclick="amdaOpen(\'d\')">' +
           esc(amdaT('admOpenLD')) + '</button>';
     } else {
