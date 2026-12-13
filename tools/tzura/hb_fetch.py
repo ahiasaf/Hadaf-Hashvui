@@ -17,8 +17,12 @@ def fetch(mas, num, amud):
         except Exception as e: print(num, amud, 'נכשל', e); time.sleep(30)
 # קצב עדין — קבוע, לא לעקוף (אחיאסף, 13.12: "אין לנו מה להילחץ"). אחרי 16 עמודים ברצף האתר חסם.
 # לכל היותר MAXP עמודים חדשים בריצה, עם הפסקה ארוכה ביניהם; השאר בריצה הבאה. העמודים שכבר הורדו נשמרים ולא מורדים שוב.
-MAXP = 4
+# אחיאסף (13.12): שבוע בלי לגעת באתר, ואחר כך דף אחד בכל פעם — כשמתחילים לעבוד על דף חדש.
+MAXP = 2
+NOT_BEFORE = '2026-12-20'
 def main(mas, spec=None):
+    if time.strftime('%Y-%m-%d') < NOT_BEFORE:
+        print('לא פונים ל-HebrewBooks לפני %s (הפסקה אחרי החסימה) — בונים ממה שכבר הורד' % NOT_BEFORE); return
     pages = tz.pages(mas, spec); n = 0
     for daf, amud in pages:
         num = tz.gnum(daf); out = hb.ends_path(mas, num, amud)
