@@ -4,20 +4,21 @@
 /* ============================================================
    בדיקת "פעמון עם קוד חד-פעמי" — גיליון בדיקה נפרד, קובץ דמה.
    ============================================================
-   לא מחובר לריפו ולא לגיליון האפליקציה. הרשאות: הגיליון הזה בלבד
-   (spreadsheets.currentonly) וקריאה מהדרייב.
+   לא מחובר לריפו ולא לגיליון האפליקציה, ולא קורא מהדרייב. ההרשאה
+   היחידה: הגיליון הזה (spreadsheets.currentonly). במקום קובץ — נתון
+   דמה קבוע (DUMMY_), כדי לבדוק את רצף ההפעלה בלבד.
 
    הרצף:
    1. ?a=code      ← קוד אקראי חד-פעמי, תקף 2 דקות.
    2. אינסטינקט כותב את הקוד בעמודה C של שורת הבקשה (כתיבה שגוגל מאמתת).
    3. ?a=go&code=X ← מטפל רק בשורה שהקוד שלה X, אם X הונפק כאן, בתוקף
-                     ולא נוצל. קורא את הקובץ שבעמודה B ורושם גודל ו-SHA-256.
+                     ולא נוצל. רושם גודל ו-SHA-256 של נתון הדמה.
    מי שאין לו הרשאת עריכה לגיליון יכול לקבל קוד, אבל לא לכתוב אותו —
    ולכן לא מפעיל כלום. אין שעון. */
 
 var HEAD_ = ['מזהה בקשה', 'מזהה קובץ', 'קוד', 'גודל', 'SHA-256', 'טופל ב', 'שגיאה'];
 var TTL_ = 120;
-var MAX_BYTES_ = 8 * 1024 * 1024;
+var DUMMY_ = 'hadaf-iyur-bell-dummy-v1';
 var MAX_CODES_PER_MIN_ = 30;
 
 function doGet(e) {
@@ -55,7 +56,7 @@ function go_(code) {
       if (String(rows[i][2]).trim() !== code) continue;
       cache.remove('c:' + code);
       if (rows[i][5]) return { ok: false, error: 'already-done', row: i + 2 };
-      var r = probeFile_(String(rows[i][1]).trim());
+      var r = dummy_();
       sh.getRange(i + 2, 4, 1, 4).setValues([[r.size || '', r.sha256 || '',
         new Date().toISOString(), r.error || '']]);
       return r.error ? { ok: false, error: r.error, row: i + 2 }
@@ -73,15 +74,8 @@ function sheet_() {
   return sh;
 }
 
-function probeFile_(fid) {
-  if (!/^[A-Za-z0-9_-]{20,80}$/.test(fid)) return { error: 'bad-id' };
-  try {
-    var f = DriveApp.getFileById(fid);
-    var size = f.getSize();
-    if (size > MAX_BYTES_) return { error: 'too-big' };
-    var dig = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, f.getBlob().getBytes());
-    return { size: size, sha256: dig.map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('') };
-  } catch (err) {
-    return { error: 'not-found' };
-  }
+function dummy_() {
+  var bytes = Utilities.newBlob(DUMMY_).getBytes();
+  var dig = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, bytes);
+  return { size: bytes.length, sha256: dig.map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('') };
 }
