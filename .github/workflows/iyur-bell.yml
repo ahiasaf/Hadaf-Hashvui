@@ -1,0 +1,70 @@
+# ============================================================
+# בדיקת "פעמון עם קוד חד-פעמי" — פריסה חד-פעמית.
+#
+# יוצר בחשבון גיליון בדיקה חדש ופרטי "פעמון איורים - בדיקה" עם
+# סקריפט קשור (tools/iyur-bell), ופורס אותו ככתובת. לא נוגע בגיליון,
+# בסקריפט או בריפו של האפליקציה. הרשאות: הגיליון הזה וקריאה מהדרייב.
+# רץ פעם אחת בדחיפת הקובץ הזה, או ידנית. כל ריצה = גיליון חדש.
+# ============================================================
+name: בדיקת פעמון עם קוד חד-פעמי (אינסטינקט)
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/iyur-bell.yml']
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: יצירה ופריסה
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+        run: |
+          set -euo pipefail
+          [ -n "${CLASPRC_JSON:-}" ] || { echo "::error::חסר CLASPRC_JSON"; exit 1; }
+          npm i -g @google/clasp@2.4.2 >/dev/null
+          printf '%s' "$CLASPRC_JSON" > raw.json
+          # אותה התאמת הזדהות כמו ב-apps-script.yml (צורה v2 או v3).
+          node -e '
+            var fs=require("fs"),raw=JSON.parse(fs.readFileSync("raw.json","utf8"));
+            if(raw.token&&raw.token.access_token){fs.writeFileSync("mode","v2");process.exit(0);}
+            var t=(raw.tokens&&(raw.tokens.default||raw.tokens))||raw;
+            fs.writeFileSync("mode","v3");
+            fs.writeFileSync("v3.json",JSON.stringify({id:t.client_id||(raw.oauth2ClientSettings||{}).clientId,
+              secret:t.client_secret||(raw.oauth2ClientSettings||{}).clientSecret,refresh:t.refresh_token,scope:t.scope||""}));'
+          if [ "$(cat mode)" = "v2" ]; then cp raw.json ~/.clasprc.json; else
+            node -e '
+              var fs=require("fs"),https=require("https"),qs=require("querystring"),v=JSON.parse(fs.readFileSync("v3.json","utf8"));
+              var body=qs.stringify({client_id:v.id,client_secret:v.secret,refresh_token:v.refresh,grant_type:"refresh_token"});
+              var r=https.request({host:"oauth2.googleapis.com",path:"/token",method:"POST",
+                headers:{"Content-Type":"application/x-www-form-urlencoded","Content-Length":Buffer.byteLength(body)}},function(res){
+                var d="";res.on("data",function(c){d+=c});res.on("end",function(){var j=JSON.parse(d);
+                  if(!j.access_token){console.error("גוגל דחתה: "+(j.error||""));process.exit(1);}
+                  fs.writeFileSync(process.env.HOME+"/.clasprc.json",JSON.stringify({token:{access_token:j.access_token,
+                    refresh_token:v.refresh,scope:v.scope||"https://www.googleapis.com/auth/script.projects https://www.googleapis.com/auth/script.deployments",
+                    token_type:"Bearer",expiry_date:Date.now()+3500*1000},
+                    oauth2ClientSettings:{clientId:v.id,clientSecret:v.secret,redirectUri:"http://localhost"},isLocalCreds:false}));});});
+              r.end(body);'
+          fi
+          rm -f raw.json v3.json mode
+
+          mkdir -p build && cd build
+          clasp create --type sheets --title "פעמון איורים - בדיקה" --rootDir . > create.log 2>&1 || { cat create.log; exit 1; }
+          SHEET=$(grep -oE 'https://drive.google.com/open\?id=[A-Za-z0-9_-]+' create.log | head -1 || true)
+          rm -f create.log
+          cp ../tools/iyur-bell/appsscript.json appsscript.json
+          cp ../tools/iyur-bell/Code.gs Code.gs
+          clasp push --force > /dev/null
+          clasp deploy -d "בדיקה" > deploy.log 2>&1 || { cat deploy.log; exit 1; }
+          DEP=$(grep -oE 'AKfyc[A-Za-z0-9_-]+' deploy.log | head -1)
+          rm -f deploy.log
+          [ -n "$DEP" ] || { echo "::error::לא התקבל מזהה פריסה"; exit 1; }
+          echo "::notice::גיליון הבדיקה: ${SHEET:-לא זוהה}"
+          echo "::notice::כתובת הפעמון: https://script.google.com/macros/s/$DEP/exec"
+          rm -f ~/.clasprc.json
