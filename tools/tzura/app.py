@@ -4,6 +4,9 @@
 # כותב: daf-auto/<מסכת>/<דף>.json (בשורש הריפו) ו-seg/<מסכת>_<דף>.gemara.txt (הטקסט לכל קטע — לכותב)
 import json, os, re, sys, hashlib, html, time
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ill  # noqa: E402
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 # גרסה לגופן אחר (TZ_VAR=romm, ראו render.py): מקומות המילים שלה, והקובץ daf-auto/<מסכת>/<דף>.romm.json
 SUF = '.' + os.environ['TZ_VAR'] if os.environ.get('TZ_VAR') else ''
@@ -237,12 +240,15 @@ def main(mas, daf):
                 steps['b'].append({'g': {'from': {'line': 0, 'x': 0.0}, 'to': {'line': to[0], 'x': to[1]}},
                                    'c': c, 'id': id_, 'cont': True})
     rows = []
+    recs = []
     for pg, am in ((1, 'a'), (2, 'b')):
         P = pages[am]
         w, h = P['size']
         mid = P['cols'][1]
-        rec = {'w': w, 'h': h, 'label': 'אוטומטי', 'core': [mid[0] / w, mid[1] / w],
-               'zones': zones(P), 'steps': steps[am], 'auto': 1}
+        recs.append({'w': w, 'h': h, 'label': 'אוטומטי', 'core': [mid[0] / w, mid[1] / w],
+                     'zones': zones(P), 'steps': steps[am], 'auto': 1})
+    ill.mark(recs)   # מצב האיור לכל קטע — כפתור או בתוך הפירוש (ill.py)
+    for pg, rec in ((1, recs[0]), (2, recs[1])):
         rows.append([mas, daf, '0|%d' % pg, json.dumps(rec, ensure_ascii=False)])
     pr = read_peirush(mas, daf)
     own = {'__ids': 1, '__pub': 1}

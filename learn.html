@@ -3641,12 +3641,69 @@ function ownImgHtml_(src) {
    המצגת — לא מכפילים. דף בלי מצגת לתלמיד — כלום. */
 var OWN_RD_PHONE = null;
 function ownLeadImg_() {
-  var b = $('dktog');
-  if (!DECK || !deckN() || !sidePhone() || !b || b.style.display === 'none') return '';
+  if (!DECK || !deckN() || !sidePhone() || !DK_HAS) return '';
+  /* קטע במצב "כפתור" — האיור נפתח מהכפתור, לא בפירוש (ראו illOn_) */
+  if (illOn_() && illMode_(IDX) !== 'in') return '';
   var src = '', n = slideHere_(IDX);
   if (!n) return '';
   try { src = slideSrc(n); } catch (e) { return ''; }
   return src ? ownImgHtml_(src) : '';
+}
+/* ============================================================
+   איור — כפתור או בתוך הפירוש לנוער (אחיאסף, 14.12)
+   ============================================================
+   בטלפון ובטאבלט, במסך התלמיד, לפי השורות המודגשות של הקטע שעל המסך:
+   * ההדגשה כולה בטור הגמרא המרכזי — כפתור "איור", והאיור לא בפירוש.
+   * ההדגשה גולשת לטור רש"י או תוספות (מספיק צד אחד) — האיור בראש
+     הפירוש לנוער, מעל הטקסט, והכפתור מוסתר.
+   * אין לקטע איור (slideHere_ — השיבוץ הקיים, לא נגרר) — לא כפתור ולא איור.
+   בדף מטקסט המצב נקבע מראש בבנייה (`ill` בכל צעד, tools/tzura/ill.py);
+   בדף סרוק — מאותו חשבון כאן (illGeo_). קטע שחוצה עמוד — חלק אחד שגולש מספיק.
+   ניהול (שיבוץ), מחשב והדגמה — כמו קודם. */
+var DK_HAS = false;
+function illOn_() { return !SIDE_ADM && !quiet() && sidePhone(); }
+function illGeo_(d, g) {
+  if (!d || !g) return false;
+  var ls = flatLines(d), core = d.core, f = g.from, t = g.to, i, nz = null;
+  if (!core || core[0] == null || core[1] == null) {
+    (d.zones || []).forEach(function (z) {
+      if (!z || !(z.lines || []).length || z.b <= z.a) return;
+      if (!nz || z.b - z.a < nz.b - nz.a) nz = z;
+    });
+    if (!nz) return false;
+    core = [nz.a, nz.b];
+  }
+  if (f.line > t.line) { var q = f; f = t; t = q; }
+  for (i = f.line; i <= t.line && i < ls.length; i++) {
+    var l = ls[i], w = l.x2 - l.a;
+    var hi = i === f.line ? l.x2 - w * f.x : l.x2;
+    var lo = i === t.line ? l.x2 - w * t.x : l.a;
+    if (hi - lo <= 0.001) continue;          /* שורה בלי הדגשה */
+    if (hi > core[1] + 0.02 || lo < core[0] - 0.02) return true;
+  }
+  return false;
+}
+function illMode_(idx) {
+  var st = FLAT[idx];
+  if (!st) return 'btn';
+  var side = false;
+  FLAT.forEach(function (x) {
+    if (side || !x || x.n !== st.n) return;
+    var m = x.st && x.st.ill;
+    if (m === 'in' || m === 'btn') { side = m === 'in'; return; }
+    side = illGeo_(PAGES[x.p] && PAGES[x.p].d, x.g);
+  });
+  return side ? 'in' : 'btn';
+}
+/* הכפתור לפי הקטע שעל המסך — בכל מעבר, קדימה ואחורה (sideSync) */
+function illSync_() {
+  var b = $('dktog');
+  if (!b || !DK_HAS) return;
+  if (!illOn_()) { b.style.display = ''; return; }
+  var show = illMode_(IDX) === 'btn' && !!slideHere_(IDX);
+  if (show) { try { show = !!slideSrc(slideHere_(IDX)); } catch (e) { show = false; } }
+  b.style.display = show ? '' : 'none';
+  if (!show && document.body.classList.contains('side-on')) sideOpen(false, true);
 }
 /* בפירוש לנוער האיור מופיע רק בקטע שבו שובץ — לא "נגרר" לקטעים
    שאחריו כמו בעמודת המצגת. שובץ = יש לקטע עוגן משלו, או שהשקף
@@ -3688,7 +3745,8 @@ function paintOwnRead_(n) {
   /* איור הקטע: ברירת המחדל — אחרי הביאור (רצף החלקים הראשון בלי
      מסגרת) ולפני ההעשרה. "לפני הביאור" בעורך — בראש, כמו פעם. קטע
      שאין בו ביאור בכלל — בראש. */
-  var first = ownImgFirst_(pieces) || !pieces.some(function (p) {
+  /* במסך התלמיד — תמיד בראש, מעל הטקסט (illOn_) */
+  var first = (!!lead && illOn_()) || ownImgFirst_(pieces) || !pieces.some(function (p) {
     var t = String(p.tag || '').trim(); return !t || t === 'פירוש';
   });
   var html = first ? lead : '', open = null, seen = false, placed = first;
@@ -5201,6 +5259,7 @@ function sideSync(force) {
   /* עברנו קטע — הקלטה של חלק-פירוש קולי ששייכת לקטע הקודם
      מפסיקה, כמו שהשקף הרגיל מפסיק להיות רלוונטי. */
   if (VOICE_PLAY && st && VOICE_PLAY.n !== st.n) sideVoxStop_();
+  illSync_();
   /* גם כשהמצגת סגורה. השקף של הקטע שעל המסך מובא ברקע, כדי
      שלחיצה על "מצגת" תראה שקף ולא תיבה ריקה — וזה נכון בדיוק
      במקרה שבו הלומד דפדף הרבה לפני שפתח אותה. */
@@ -5674,6 +5733,8 @@ function sideInit() {
     var b = $('dktog');
     if (!b || !show) return;
     b.style.display = '';
+    DK_HAS = true;
+    illSync_();
     DK_LAST = 0;
     b.onclick = function () {
       sideOpen(!document.body.classList.contains('side-on'));
@@ -5702,7 +5763,7 @@ function sideInit() {
     if (!quiet() && !ALON_ON) try {
       var pref = localStorage.getItem('df:side');
       var want = sidePhone() ? (pref === '1') : (pref !== '0');
-      if (want) sideOpen(true, true);
+      if (want && b.style.display !== 'none') sideOpen(true, true);
     } catch (e) {}
   });
 }
@@ -6273,6 +6334,7 @@ function unitSwap(u, atEnd) {
   /* המצגת היא של השבוע — נסגרת לפני ההחלפה, ונבנית מחדש אחריה. */
   if (document.body.classList.contains('side-on')) sideOpen(false, true);
   var dk = $('dktog'); if (dk) dk.style.display = 'none';
+  DK_HAS = false;
   DECK = null; SIDE_FR = null;
   S.am = u.am; S.week = u.wk;
   PAGES = cut.pages; FLAT = cut.flat; GROUPS = cut.groups;
@@ -9369,7 +9431,7 @@ function tzdLocSplit_(a, loc) {
     at.s.g.to = W === 0 ? { line: L - 1, x: 1 } : { line: L, x: X };
     stepsAt.splice(at.k + 1, 0, nw);
   }
-  mine.forEach(function (m) { a.rows[m.r][3] = JSON.stringify(recs[m.r]); });
+  mine.forEach(function (m) { delete m.s.ill; a.rows[m.r][3] = JSON.stringify(recs[m.r]); });
   return true;
 }
 /* בונים מחדש מהרשומות ונשארים על הקטע שפוצל */
@@ -9819,7 +9881,7 @@ window.addEventListener('DOMContentLoaded', function () {
   var t = null;
   var refocus = function () {
     clearTimeout(t);
-    t = setTimeout(function () { focus(); if (OWN_RD_PHONE !== null && OWN_RD_PHONE !== sidePhone()) ownReadRefresh_(); }, 120);
+    t = setTimeout(function () { focus(); if (OWN_RD_PHONE !== null && OWN_RD_PHONE !== sidePhone()) { illSync_(); ownReadRefresh_(); } }, 120);
   };
   window.addEventListener('resize', refocus);
   window.addEventListener('orientationchange', refocus);
