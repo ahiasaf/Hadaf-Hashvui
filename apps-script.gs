@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 362;
+var SCRIPT_VERSION = 363;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -13278,7 +13278,9 @@ function sumDraw_(P, A) {
    כך שאיחוד חשבונות אינו מאפס ואינו מכפיל. אין קשר לסף הדפים.
    הרשאה: בדיוק של הרשימה — המוסד, ור"ם רק הכיתה שלו (sumLimF_). סימון
    של תלמיד שאינו ברשימה המותרת — נדחה. הקריאה מחזירה רק תלמידים מותרים.
-   החלוקה — SUM_VD_ID_ (חלוקה חדשה = מזהה חדש). */
+   החלוקה — לכל מוסד (sumVdRound_, במאפייני הסקריפט; ברירת מחדל 'v1').
+   8.99.810: "חלוקה חדשה" (sumVdNew_, בסיסמה בלבד) — מזהה חדש למוסד, והסימונים
+   מתחילים מאפס. השורות של החלוקה הקודמת נשארות בלשונית כתיעוד. */
 var SUM_VD_TAB_ = 'הגרלת סכום - שוברים שנמסרו', SUM_VD_ID_ = 'v1', SUM_VD_ON_ = 'נמסר', SUM_VD_OFF_ = 'בוטל';
 function sumVdRows_() {
   var sh = sheet_(SUM_VD_TAB_), out = [];
@@ -13287,12 +13289,35 @@ function sumVdRows_() {
   for (var h = 0; h < v[0].length; h++) ix[String(v[0][h]).trim()] = h;
   for (var r = 1; r < v.length; r++) {
     var row = v[r], c = function (k) { return ix[k] === undefined ? '' : String(row[ix[k]] || '').trim(); };
-    if (c('חלוקה') !== SUM_VD_ID_) continue;
+    if (c('חלוקה') !== sumVdRound_(c('קוד ישיבה'))) continue;
     var all = {};
     (c('מזהה') + ' ' + c('מזהי התלמיד')).split(/\s+/).forEach(function (x) { if (x) all[x] = 1; });
     out.push({ r: r + 1, inst: c('קוד ישיבה'), on: c('מצב') === SUM_VD_ON_, ids: all });
   }
   return { sh: sh, ix: ix, rows: out };
+}
+var SUM_VD_RC_ = {};
+function sumVdRound_(inst) {
+  if (!SUM_VD_RC_.hasOwnProperty(inst)) {
+    var v = '';
+    try { v = PropertiesService.getScriptProperties().getProperty('sumVdR:' + inst) || ''; } catch (e) { v = ''; }
+    SUM_VD_RC_[inst] = v || SUM_VD_ID_;
+  }
+  return SUM_VD_RC_[inst];
+}
+/* חלוקה חדשה למוסד — בסיסמה בלבד. מחזיר את רשימת המסומנים (ריקה) אחרי קריאה חוזרת. */
+function sumVdNew_(P) {
+  var inst = sumInst_(P);
+  if (!inst) return { status: 'error', message: 'לא נבחר מוסד' };
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(15000)) return { status: 'error', message: 'השרת עסוק - נסו שוב' };
+  try {
+    var id = 'r' + Utilities.getUuid().replace(/-/g, '').slice(0, 10);
+    PropertiesService.getScriptProperties().setProperty('sumVdR:' + inst, id);
+    SUM_VD_RC_ = {};
+    if (sumVdRound_(inst) !== id) return { status: 'error', message: 'לא נשמר' };
+    return { status: 'ok', rd: id, vd: sumVdOf_(inst, sum4Get_(inst, false).L) };
+  } finally { lock.releaseLock(); }
 }
 function sumVdHit_(o, x) {
   if (o.ids[x.id]) return true;
@@ -13327,7 +13352,7 @@ function sumVdSet_(P, A) {
         if (ix['מבצע'] !== undefined) sh.getRange(o.r, ix['מבצע'] + 1).setValue(who);
       });
     } else if (on) {
-      appendCols_(SUM_VD_TAB_, [['חלוקה', SUM_VD_ID_], ['קוד ישיבה', inst], ['מזהה', x.id], ['מזהי התלמיד', x.ids.join(' ')],
+      appendCols_(SUM_VD_TAB_, [['חלוקה', sumVdRound_(inst)], ['קוד ישיבה', inst], ['מזהה', x.id], ['מזהי התלמיד', x.ids.join(' ')],
         ['שם', x.name], ['מצב', SUM_VD_ON_], ['עודכן', new Date()], ['מבצע', who]]);
     }
     SpreadsheetApp.flush();
@@ -16823,6 +16848,7 @@ function raffleRoute_(e) {
     if (op === 'sum4') return reply_(e, sum4List_(P, String(P.f || '') === '1'));
     if (op === 'sumdraw') return reply_(e, sumDraw_(P));
     if (op === 'sumvd') return reply_(e, sumVdSet_(P));
+    if (op === 'sumvdnew') return reply_(e, sumVdNew_(P));
     if (op === 'void') return reply_(e, raffleVoid_(P));
     /* הגרלה אחת בשבוע · ביטול אחרי פרסום (8.99.683). */
     if (op === 'plist') return reply_(e, rafPList_());

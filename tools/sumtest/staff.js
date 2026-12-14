@@ -86,5 +86,16 @@ var seen2 = {};
 for (var q = 0; q < 40; q++) { var D2 = get({ raffle: 'sumdraw', inst: INST, dev: 'DHEAD0001', amt: '5', min: '4', dry: '1' }); seen2[D2.w && D2.w[0]] = 1; }
 ok(Object.keys(seen2).sort().join(',') === 'S1,S2,S3', 'draw pool unchanged by marks', seen2);
 ok(get({ raffle: 'sumvd', inst: INST, key: 'K', id: 'S2', on: '1' }).vd.sort().join() === 'S1,S2,S3', 'mark S2');
+// חלוקה חדשה (8.99.810) — בסיסמה בלבד, מאפסת למוסד, השורות הקודמות נשארות
+var LX = get({ raffle: 'sumvd', inst: 'lapid', dev: 'DLAP00001', id: 'X1', on: '1' });
+ok(LX.status === 'ok' && LX.vd.join() === 'X1', 'lapid marks X1');
+ok(get({ raffle: 'sumvdnew', inst: INST, dev: 'DHEAD0001' }).status === 'denied', 'staff cannot open new round');
+var rows0 = vrows().length;
+var NR = get({ raffle: 'sumvdnew', inst: INST, key: 'K' });
+ok(NR.status === 'ok' && NR.vd.length === 0 && NR.rd, 'new round → empty', NR);
+ok(get({ raffle: 'sum4', inst: INST, key: 'K', f: '1' }).vd.length === 0, 'list after new round → no marks');
+ok(get({ raffle: 'sum4', inst: 'lapid', dev: 'DLAP00001' }).vd.join() === 'X1', 'other yeshiva round untouched');
+ok(vrows().length === rows0, 'old rows kept');
+ok(get({ raffle: 'sumvd', inst: INST, dev: 'DHEAD0001', id: 'S1', on: '1' }).vd.join() === 'S1' && vrows().length === rows0 + 1, 'mark in new round → new row');
 console.log(fails ? fails + ' / ' + n + ' FAILED' : 'OK ' + n);
 process.exit(fails ? 1 : 0);
