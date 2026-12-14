@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 361;
+var SCRIPT_VERSION = 362;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -162,6 +162,8 @@ var PRIVATE_TABS = ['HappyGift — הזמנות', 'HappyGift — קטלוג', '�
                     'הגרלות — חסימות',
                     /* הגרלת סכום חיה (8.99.649) — הזוכה והסכום. ראו sumDraw_. */
                     'הגרלת סכום',
+                    /* "קיבל שובר" בהגרלת הסכום (8.99.809) — מזהי תלמידים, שמות ומי סימן. ראו sumVdSet_. */
+                    'הגרלת סכום - שוברים שנמסרו',
                     /* בחירת הפרס של הזוכה (מזהה + הגרלה + פרס). ראו rafPrz_. */
                     'בחירת פרס',
                     /* שוברי הזכייה — קודים, קישורי מימוש ולמי שויכו. ראו issueVoucher_. */
@@ -13222,8 +13224,9 @@ function sum4List_(P, fresh, A) {
   var inst = sumInst_(P);
   if (!inst) return { status: 'error', message: 'לא נבחר מוסד' };
   var S = sum4Get_(inst, fresh);
-  return { status: 'ok', at: S.at, inst: inst, min: SUM_MIN_,
-           L: S.L.filter(sumLimF_(A)).map(function (x) { return [x.id, x.name, x.c, x.inst, x.n]; }) };
+  var L = S.L.filter(sumLimF_(A));
+  return { status: 'ok', at: S.at, inst: inst, min: SUM_MIN_, vd: sumVdOf_(inst, L),
+           L: L.map(function (x) { return [x.id, x.name, x.c, x.inst, x.n]; }) };
 }
 function sumDraw_(P, A) {
   var inst = sumInst_(P), min = sumMin_(P), amt = parseInt(P.amt, 10);
@@ -13261,6 +13264,76 @@ function sumDraw_(P, A) {
   }
   return { status: 'ok', rid: dry ? '' : rid, dry: dry ? 1 : 0, amt: amt, min: min, n: L.length,
            w: [w.id, w.name, w.c, w.inst, w.n] };
+}
+
+/* ============================================================
+   "קיבל שובר" בהגרלת הסכום (8.99.809 · SCRIPT_VERSION 362) — בריף 14.12.
+   ============================================================
+   רשימת החלוקה (כל מי שהגיע לסף) משמשת גם לחלוקת שוברים בלי הגרלה:
+   המפעיל מסמן ליד שם התלמיד שהשובר נמסר, ויכול לבטל טעות. **מתעד מסירה
+   בלבד** — לא מנפיק שובר, לא שולח, לא נוגע ב"הגרלת סכום", בזכאות או
+   בסיכויים (sumDraw_ אינו קורא את הלשונית הזו).
+   שורה אחת לכל (חלוקה, מוסד, תלמיד) — "מצב" נמסר/בוטל מתעדכן במקום.
+   התלמיד מזוהה לפי המזהה הקנוני ולפי כל המזהים שאוחדו אליו (rafPpl_),
+   כך שאיחוד חשבונות אינו מאפס ואינו מכפיל. אין קשר לסף הדפים.
+   הרשאה: בדיוק של הרשימה — המוסד, ור"ם רק הכיתה שלו (sumLimF_). סימון
+   של תלמיד שאינו ברשימה המותרת — נדחה. הקריאה מחזירה רק תלמידים מותרים.
+   החלוקה — SUM_VD_ID_ (חלוקה חדשה = מזהה חדש). */
+var SUM_VD_TAB_ = 'הגרלת סכום - שוברים שנמסרו', SUM_VD_ID_ = 'v1', SUM_VD_ON_ = 'נמסר', SUM_VD_OFF_ = 'בוטל';
+function sumVdRows_() {
+  var sh = sheet_(SUM_VD_TAB_), out = [];
+  if (sh.getLastRow() < 2) return { sh: sh, ix: null, rows: out };
+  var v = sh.getDataRange().getDisplayValues(), ix = {};
+  for (var h = 0; h < v[0].length; h++) ix[String(v[0][h]).trim()] = h;
+  for (var r = 1; r < v.length; r++) {
+    var row = v[r], c = function (k) { return ix[k] === undefined ? '' : String(row[ix[k]] || '').trim(); };
+    if (c('חלוקה') !== SUM_VD_ID_) continue;
+    var all = {};
+    (c('מזהה') + ' ' + c('מזהי התלמיד')).split(/\s+/).forEach(function (x) { if (x) all[x] = 1; });
+    out.push({ r: r + 1, inst: c('קוד ישיבה'), on: c('מצב') === SUM_VD_ON_, ids: all });
+  }
+  return { sh: sh, ix: ix, rows: out };
+}
+function sumVdHit_(o, x) {
+  if (o.ids[x.id]) return true;
+  for (var i = 0; i < x.ids.length; i++) if (o.ids[x.ids[i]]) return true;
+  return false;
+}
+/* המסומנים מתוך רשימה מותרת (L — שורות sum4Calc_ אחרי sumLimF_). */
+function sumVdOf_(inst, L, T) {
+  T = T || sumVdRows_();
+  var R = T.rows.filter(function (o) { return o.inst === inst; });
+  return L.filter(function (x) { return R.some(function (o) { return o.on && sumVdHit_(o, x); }); })
+          .map(function (x) { return x.id; });
+}
+function sumVdSet_(P, A) {
+  var inst = sumInst_(P), id = String(P.id || '').trim(), on = String(P.on || '') === '1';
+  if (!inst) return { status: 'error', message: 'לא נבחר מוסד' };
+  /* תמיד רשימה טרייה: מי שמותר לסמן נקבע עכשיו, לא לפי מטמון. */
+  var L = sum4Get_(inst, true).L.filter(sumLimF_(A)), x = null;
+  L.forEach(function (y) { if (!x && (y.id === id || y.ids.indexOf(id) >= 0)) x = y; });
+  if (!id || !x) return { status: 'denied', message: 'אין הרשאה' };
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(15000)) return { status: 'error', message: 'השרת עסוק - נסו שוב' };
+  try {
+    var T = sumVdRows_(), hit = T.rows.filter(function (o) { return o.inst === inst && sumVdHit_(o, x); });
+    var who = A ? 'צוות ' + A.dev.slice(0, 30) : 'רכז';
+    if (hit.length) {
+      /* עדכון במקום — כל השורות של התלמיד (אם נוצרו לפני איחוד) לאותו מצב. */
+      var sh = T.sh, ix = T.ix;
+      hit.forEach(function (o) {
+        sh.getRange(o.r, ix['מצב'] + 1).setValue(on ? SUM_VD_ON_ : SUM_VD_OFF_);
+        if (ix['עודכן'] !== undefined) sh.getRange(o.r, ix['עודכן'] + 1).setValue(new Date());
+        if (ix['מבצע'] !== undefined) sh.getRange(o.r, ix['מבצע'] + 1).setValue(who);
+      });
+    } else if (on) {
+      appendCols_(SUM_VD_TAB_, [['חלוקה', SUM_VD_ID_], ['קוד ישיבה', inst], ['מזהה', x.id], ['מזהי התלמיד', x.ids.join(' ')],
+        ['שם', x.name], ['מצב', SUM_VD_ON_], ['עודכן', new Date()], ['מבצע', who]]);
+    }
+    SpreadsheetApp.flush();
+    /* התשובה נקראת מהגיליון אחרי הכתיבה — הלקוח מציג רק מה שבאמת נשמר. */
+    return { status: 'ok', vd: sumVdOf_(inst, L) };
+  } finally { lock.releaseLock(); }
 }
 
 function rafGenDraw_(P) {
@@ -16724,9 +16797,10 @@ function raffleRoute_(e) {
     if (op === 'all') return reply_(e, rafAll_());
     if (op === 'vinfo') return reply_(e, hgVInfo_());
     /* ארגז הכלים של הרכז (8.99.746): הגרלת הסכום בלי סיסמה — מכשיר צוות מאושר. */
-    if ((op === 'sum4' || op === 'sumdraw') && P.dev && !(READ_KEY && String(P.key || '') === READ_KEY)) {
+    if ((op === 'sum4' || op === 'sumdraw' || op === 'sumvd') && P.dev && !(READ_KEY && String(P.key || '') === READ_KEY)) {
       var SA = sumStaff_(P);
       if (SA.deny) return reply_(e, SA.deny);
+      if (op === 'sumvd') return reply_(e, sumVdSet_(P, SA));
       return reply_(e, op === 'sum4' ? sum4List_(P, String(P.f || '') === '1', SA) : sumDraw_(P, SA));
     }
     if (!READ_KEY || String(P.key || '') !== READ_KEY) return reply_(e, { status: 'denied', message: 'אין הרשאה' });
@@ -16748,6 +16822,7 @@ function raffleRoute_(e) {
     if (op === 'gdraw') return reply_(e, rafGenDraw_(P));
     if (op === 'sum4') return reply_(e, sum4List_(P, String(P.f || '') === '1'));
     if (op === 'sumdraw') return reply_(e, sumDraw_(P));
+    if (op === 'sumvd') return reply_(e, sumVdSet_(P));
     if (op === 'void') return reply_(e, raffleVoid_(P));
     /* הגרלה אחת בשבוע · ביטול אחרי פרסום (8.99.683). */
     if (op === 'plist') return reply_(e, rafPList_());

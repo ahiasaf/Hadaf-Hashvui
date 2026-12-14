@@ -57,5 +57,34 @@ ok(get({ raffle: 'sumdraw', inst: INST, dev: 'DHEAD0001', amt: '30', min: '5', s
 ok(ids(get({ raffle: 'sum4', inst: INST, key: 'K', f: '1' })) === 'S1,S2,S3', 'key path unchanged');
 ok(c.sheet_('הגרלות').getLastRow() <= 1, 'weekly raffles tab untouched');
 ok(fired === 0, 'no pushes');
+// "קיבל שובר" (8.99.809) — שמירה, ביטול, בלי כפילויות, והרשאות
+var VT = 'הגרלת סכום - שוברים שנמסרו';
+function vrows() { var sh = c.sheet_(VT); return sh.getLastRow() < 2 ? [] : sh.getDataRange().getValues(); }
+var draws0 = c.sheet_('הגרלת סכום').getLastRow();
+var V1 = get({ raffle: 'sumvd', inst: INST, dev: 'DRAM00001', id: 'S1', on: '1' });
+ok(V1.status === 'ok' && V1.vd.join() === 'S1', 'ram marks S1', V1);
+ok(get({ raffle: 'sumvd', inst: INST, dev: 'DRAM00001', id: 'S1', on: '1' }).vd.join() === 'S1', 'mark twice ok');
+ok(vrows().length === 2, 'no duplicate row', vrows());
+ok(get({ raffle: 'sumvd', inst: INST, dev: 'DRAM00001', id: 'S3', on: '1' }).status === 'denied', 'ram cannot mark other class');
+ok(get({ raffle: 'sumvd', inst: INST, dev: 'DLAP00001', id: 'S1', on: '0' }).status !== 'ok', 'other yeshiva staff cannot unmark');
+ok(get({ raffle: 'sumvd', inst: 'lapid', dev: 'DLAP00001', id: 'S1', on: '1' }).status === 'denied', 'other yeshiva id via own inst → denied');
+ok(get({ raffle: 'sumvd', inst: INST, id: 'S1', on: '0' }).status === 'denied', 'no key no dev → denied');
+ok(get({ raffle: 'sumvd', inst: INST, dev: 'NOPE00001', id: 'S1', on: '0' }).status !== 'ok', 'unknown device → denied');
+var HV = get({ raffle: 'sumvd', inst: INST, dev: 'DHEAD0001', id: 'S3', on: '1' });
+ok(HV.status === 'ok' && HV.vd.slice().sort().join() === 'S1,S3', 'head marks S3, sees S1 too', HV);
+var RL = get({ raffle: 'sum4', inst: INST, dev: 'DRAM00001', f: '1' });
+ok(RL.vd.join() === 'S1', 'ram reads only his class marks', RL.vd);
+ok(get({ raffle: 'sum4', inst: 'lapid', dev: 'DLAP00001' }).vd.length === 0, 'lapid sees no nertamid marks');
+ok(get({ raffle: 'sum4', inst: INST, key: 'K', f: '1' }).vd.sort().join() === 'S1,S3', 'key path reads marks after refresh');
+var U = get({ raffle: 'sumvd', inst: INST, key: 'K', id: 'S1', on: '0' });
+ok(U.status === 'ok' && U.vd.join() === 'S3', 'undo S1', U);
+ok(vrows().length === 3 && vrows()[1][vrows()[0].indexOf('מצב')] === 'בוטל', 'undo updates in place', vrows());
+ok(get({ raffle: 'sumvd', inst: INST, key: 'K', id: 'S1', on: '1' }).vd.sort().join() === 'S1,S3' && vrows().length === 3, 're-mark, still no dup');
+// המסירה לא נוגעת בהגרלה
+ok(c.sheet_('הגרלת סכום').getLastRow() === draws0, 'marking writes no draw rows');
+var seen2 = {};
+for (var q = 0; q < 40; q++) { var D2 = get({ raffle: 'sumdraw', inst: INST, dev: 'DHEAD0001', amt: '5', min: '4', dry: '1' }); seen2[D2.w && D2.w[0]] = 1; }
+ok(Object.keys(seen2).sort().join(',') === 'S1,S2,S3', 'draw pool unchanged by marks', seen2);
+ok(get({ raffle: 'sumvd', inst: INST, key: 'K', id: 'S2', on: '1' }).vd.sort().join() === 'S1,S2,S3', 'mark S2');
 console.log(fails ? fails + ' / ' + n + ' FAILED' : 'OK ' + n);
 process.exit(fails ? 1 : 0);
