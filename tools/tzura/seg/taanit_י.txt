@@ -14,6 +14,7 @@ a 20 =13 @zumag
 a 24 =0 @zsdfb
 a 25 =10 @zmmeg
 a 26 =3 @zvbwt
+a 27 =7 @zejvfw
 a 29 =6 @zgzcb
 a 32 =10 @zsuzt
 a 35 =2 @zapcr
