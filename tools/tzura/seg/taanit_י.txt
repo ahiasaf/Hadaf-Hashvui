@@ -24,6 +24,7 @@ a 40 =8 @zyyeun
 a 41 =7 @zadruf
 b 0 =5 @zwmkm
 b 6 =3 @zmfeh
+b 10 =2 @ztuedq
 b 15 =7 @zqjrk
 b 17 =5 @zsune
 b 20 =6 @zsyxy
