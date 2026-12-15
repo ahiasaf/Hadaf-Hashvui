@@ -20,6 +20,7 @@ jobs:
           API=$(grep -oE "https://script.google.com/macros/s/[A-Za-z0-9_-]+/exec" data.js | head -1)
           curl -sS -L --max-time 120 "$API?hq=res&key=$READ_KEY" -o r.json
           curl -sS -L --max-time 120 "$API?hq=adm&key=$READ_KEY" -o a.json
+          curl -sS -L --max-time 180 --get --data-urlencode "read=לומדים" --data-urlencode "key=$READ_KEY" "$API" -o l.json
           python3 - <<'PY'
           import json, collections
           r = json.load(open('r.json')); a = json.load(open('a.json'))
@@ -50,4 +51,24 @@ jobs:
                 '· עם טלפון תלמיד', sum(1 for x in jn if x[5]), '· עם טלפון הורה', sum(1 for x in jn if x[6]))
           print('ימים:', dict(collections.Counter(str(x[0])[:10] for x in jn)))
           print('שורות בגיליון התשובות', a.get('rows'), '· כפולות', (a.get('snap') or {}).get('dup'))
+          # הרשמות חדשות לפי יום וישיבה (20.11–15.12) — מספרים בלבד.
+          try:
+            L = json.load(open('l.json')); rows = L.get('rows') or L.get('data') or []
+            h = rows[0]; print('--- לומדים: עמודות', h)
+            ix = lambda n: h.index(n) if n in h else -1
+            iT, iI, iB = ix('תאריך'), ix('ישיבה'), ix('בדיקה')
+            iS = ix('מקור הגעה'); iR = next((i for i, x in enumerate(h) if 'תפקיד' in x or x == 'סוג'), -1)
+            import re
+            D = collections.defaultdict(collections.Counter)
+            for r in rows[1:]:
+              if iB >= 0 and r[iB] == 'כן': continue
+              t = str(r[iT]) if iT >= 0 else ''
+              m = re.match(r'(\d{1,2})/(\d{1,2})/(\d{4})', t) or None
+              if m: d = '%s-%02d-%02d' % (m.group(3), int(m.group(2)), int(m.group(1)))
+              else: d = t[:10]
+              if not ('2026-11-20' <= d <= '2026-12-15'): continue
+              inst = str(r[iI]) if iI >= 0 else '?'
+              D[d]['לפיד' if 'לפיד' in inst or 'lapid' in inst.lower() else 'אחר'] += 1
+            for d in sorted(D): print(d, dict(D[d]))
+          except Exception as ex: print('לומדים: לא נקרא', ex, open('l.json').read()[:200].replace(chr(10),' ') if 'denied' in open('l.json').read()[:200] else '')
           PY
