@@ -1,0 +1,53 @@
+# ============================================================
+# חידון חנוכה — סיכום במספרים בלבד (קריאה, בלי שמות ובלי טלפונים):
+# כמה ענו מתוך הרשימות, לפי שכבה וכיתה; אחוז נכונות לכל שאלה (מספר בלבד);
+# לחיצות "אני מצטרף" מסוף החידון.
+# ============================================================
+name: חידון חנוכה — סיכום
+
+on:
+  workflow_dispatch:
+
+jobs:
+  sum:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: סיכום
+        env:
+          READ_KEY: ${{ secrets.READ_KEY }}
+        run: |
+          API=$(grep -oE "https://script.google.com/macros/s/[A-Za-z0-9_-]+/exec" data.js | head -1)
+          curl -sS -L --max-time 120 "$API?hq=res&key=$READ_KEY" -o r.json
+          curl -sS -L --max-time 120 "$API?hq=adm&key=$READ_KEY" -o a.json
+          python3 - <<'PY'
+          import json, collections
+          r = json.load(open('r.json')); a = json.load(open('a.json'))
+          print('מצב:', r.get('status'), a.get('status'), '· עודכן', r.get('at'), '· שאלות', r.get('nq'))
+          G = collections.OrderedDict(); T = [0, 0]; Q = collections.defaultdict(lambda: [0, 0, 0]); sc = []
+          zero = 0
+          for c in r.get('cls', []):
+            g = G.setdefault(c['g'], [0, 0, 0, 0]); g[0] += 1; g[1] += c['tot']; g[2] += c['n']; g[3] += 1 if c['n'] else 0
+            T[0] += c['tot']; T[1] += c['n']
+            if not c['n']: zero += 1
+            print('כיתה', c['g'], c['c'], ':', c['n'], 'מתוך', c['tot'])
+            for s in c['st']:
+              m = s.get('m')
+              if m is None: continue
+              sc.append(m.count('1') / max(1, len(m)))
+              for i, ch in enumerate(m):
+                Q[i][0 if ch == '1' else (1 if ch == '0' else 2)] += 1
+          print('--- לפי שכבה: כיתות · ברשימות · ענו · כיתות שענו')
+          for k, v in G.items(): print(k, v, '%d%%' % (100 * v[2] / max(1, v[1])))
+          print('סה"כ ברשימות', T[0], 'ענו', T[1], '%d%%' % (100 * T[1] / max(1, T[0])), '· כיתות בלי אף עונה', zero)
+          if sc:
+            sc.sort(); print('נכונות ממוצעת %d%% · חציון %d%%' % (100 * sum(sc) / len(sc), 100 * sc[len(sc) // 2]))
+            b = collections.Counter(min(9, int(x * 10)) for x in sc); print('התפלגות (עשירונים):', [b[i] for i in range(10)])
+          print('--- לפי שאלה (מקום): נכון · שגוי · דילג')
+          for i in sorted(Q): v = Q[i]; print(i + 1, v, '%d%%' % (100 * v[0] / max(1, sum(v))))
+          jn = a.get('jn', [])
+          print('--- "אני מצטרף" מסוף החידון: שורות', len(jn), '· מחשב', sum(1 for x in jn if x[4]), '· טלפון', sum(1 for x in jn if not x[4]),
+                '· עם טלפון תלמיד', sum(1 for x in jn if x[5]), '· עם טלפון הורה', sum(1 for x in jn if x[6]))
+          print('ימים:', dict(collections.Counter(str(x[0])[:10] for x in jn)))
+          print('שורות בגיליון התשובות', a.get('rows'), '· כפולות', (a.get('snap') or {}).get('dup'))
+          PY
