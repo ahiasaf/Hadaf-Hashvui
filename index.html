@@ -3312,7 +3312,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.813';
+var APP_VERSION = '8.99.814';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -4644,6 +4644,9 @@ function demoUrl(mode) {
          '?mas=' + encodeURIComponent(U.mas) + '&daf=' + encodeURIComponent(U.daf) +
          '&amud=' + U.am + '&' + (mode || 'demo') + '=1';
 }
+
+/* ההדגמה כקישור לשליחה (אחיאסף, 15.12) — אותו קישור שבחידון חנוכה, נקי מסיומת כמו בייצור. */
+function demoShareUrl() { return demoUrl().replace('/learn.html?', '/learn?'); }
 
 /* הקוד שמופץ. 'other' הוא ישיבה שאינה ברשימה ואין לה קוד —
    ואז אין קישור, כי אין למי לספור. */
@@ -16474,6 +16477,7 @@ function admShowCard() {
     esc(tripUrl()) + '">פתיחת המסע</a></div>' +
     '<div class="wa-more">' +
     '<button class="wa-ed" onclick="copyAny(this, tripUrl())">העתקת הקישור למסע</button>' +
+    '<button class="wa-ed" onclick="copyAny(this, demoShareUrl())">' + esc(UI.showDemoCopy || '') + '</button>' +
     '<a class="wa-ed" target="_blank" rel="noopener" href="' + esc(demoUrl('rec')) + '">הקלטת הדגמה</a>' +
     '<a class="wa-ed" target="_blank" rel="noopener" href="' + esc(tourUrl()) + '">סיור בכל השלבים</a>' +
     '</div>' +
