@@ -496,7 +496,7 @@ var SHEET_TAB = 'מוסדות';
    במטמון, ולכן היא נמשכת מהרשת מיד — גם תחת ה-Worker הישן.
 
    חייבת להיות זהה ל-APP_VERSION. `tools/preflight.py` בודק. */
-var DAF_REV = '8.99.811';
+var DAF_REV = '8.99.812';
 /* חידון חנוכה — נקודות לשאלה (אחיאסף, 30.11). */
 var HQ_PTS = 5;
 /* חידון חנוכה — הספירה לאחור אחרי השליחה, בשניות. בבדיקת העומס: 100 שליחות באותה שנייה — האחרונה נקלטה תוך 20. */
@@ -2920,8 +2920,8 @@ var UI = {
   hgNew: 'משחק חדש',
   hgEndGame: 'סיום המשחק',
   hgPts: '{p} נקודות',
-  hgSong: 'https://youtu.be/SfxNQPhEnM8',
-  hgSong2: 'https://youtu.be/oThFXPEgxPk',
+  hgSong: '',
+  hgSong2: '',
   hgMusicOn: '🔊 שיר',
   hgMusicOff: '🔇 שיר',
   hgNet: 'החיבור מתעכב…',
@@ -7211,10 +7211,10 @@ var TEXT_RETIRED = {
   'ui.chaLowSeg': ['עבר מהר על הדף — הלימוד לא נספר, לא נכנס להגרלה'],
   'ui.ltSgH': ['נספר / לא נספר — לפי שבוע'],
   'ui.ltSgRow': ['נספרו {y} דפים · לא נספרו {n}'],
-  'ui.hgSong': ['https://youtu.be/YlEAlLIfDRM'],
+  'ui.hgSong': ['https://youtu.be/YlEAlLIfDRM', 'https://youtu.be/SfxNQPhEnM8', 'https://www.youtube.com/watch?v=SfxNQPhEnM8', 'https://youtu.be/oThFXPEgxPk', 'https://www.youtube.com/watch?v=oThFXPEgxPk'],
   'ui.hgBandWaTx': ['הדף השבועי - דף גמרא אינטראקטיבי בטלפון, עם חידון, הגרלות ופרסים. להצטרפות: {link}'],
   'ui.hgAll': ['כל ה-{n}'],
-  'ui.hgSong2': ['https://youtu.be/SfxNQPhEnM8'],
+  'ui.hgSong2': ['https://youtu.be/SfxNQPhEnM8', 'https://www.youtube.com/watch?v=SfxNQPhEnM8', 'https://youtu.be/oThFXPEgxPk', 'https://www.youtube.com/watch?v=oThFXPEgxPk'],
   'ui.hnkAdmP': ['אוטומטית, בכל ערב ב-19:00 (שישי - 15:30, לפני שבת). זוכה מחוץ ללפיד - מתפרסם כרגיל. זוכה מלפיד - רק כאן.', 'אוטומטית, בכל ערב ב-19:00 (שישי — 13:00, לפני שבת). זוכה מחוץ ללפיד — מתפרסם כרגיל. זוכה מלפיד — רק כאן.'],
   'ui.hnkSub': ['כל ערב הגרלה! לומדים דף — ונכנסים.', 'כל ערב הגרלה! לומדים דף - ונכנסים.'],
   'ui.offH': ['שבוע {n} - אין דף חדש'],

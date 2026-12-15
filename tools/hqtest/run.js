@@ -35,6 +35,16 @@ async function ctxOf(b, W, opt) {
 }
 (async function () {
   var W = M.makeWorld(), c = W.ctx;
+  /* השבוע שבו המבחן נפתח שוב (15.12.2026): בלי "פתוח" בניהול — פתוח; "סגור" בניהול — סגור. */
+  c.HQ_AGAIN_TO_ = Date.now() + 864e5; c.HQ_SHUT_TO_ = Date.now() + 864e5;
+  ok(G(W, { hq: 'bdn' }).open === 1, 'again: open without admin');
+  G(W, { hq: 'open', key: 'k', v: '0' });
+  ok(G(W, { hq: 'bdn' }).open === 0, 'again: admin close wins');
+  c.HQ_AGAIN_TO_ = 0;
+  G(W, { hq: 'open', key: 'k', v: '1' });
+  ok(G(W, { hq: 'bdn' }).open === 0, 'shut: closed even when open in admin');
+  G(W, { hq: 'open', key: 'k', v: '0' });
+  c.HQ_SHUT_TO_ = 0; W.cache.m = {};
   var net = c.sheet_('תלמידי הרשת');
   net.getRange(1, 1, 6, 6).setValues([['קוד ישיבה', 'שכבה', 'כיתה', 'משפחה', 'פרטי', 'טלפון'],
     ['lapid', 'ט', '1', 'כהן', 'אבי', ''], ['lapid', 'ט', '1', 'לוי', 'בני', ''], ['lapid', 'ט', '2', 'מזרחי', 'גדי', ''],
