@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 363;
+var SCRIPT_VERSION = 364;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -24750,7 +24750,15 @@ function hqVKeyOf_(make) {
    עד אז — החידון לתלמידים סגור גם אם "פתוח" בניהול, ואי אפשר לפתוח משחק חדש. = HQ_SHUT_TO ב-data.js. */
 var HQ_SHUT_TO_ = 1827612000000;
 function hqShut_() { return Date.now() < HQ_SHUT_TO_; }
-function hqOpen_() { return !hqShut_() && hqProp_('HQ_OPEN') === '1'; }
+/* 15.12.2026 (אחיאסף): המבחן של לפיד (chidon?k=) נפתח שוב לשבוע — עד סוף 22.12.2026 (חצות שעון ישראל).
+   בשבוע הזה הוא פתוח גם בלי "פתוח" בניהול; "סגור" בניהול (HQ_OPEN='0') עדיין סוגר. המשחק נשאר סגור (hqShut_). */
+var HQ_AGAIN_TO_ = 1797976800000;
+function hqAgain_() { return Date.now() < HQ_AGAIN_TO_; }
+function hqOpen_() {
+  var v = hqProp_('HQ_OPEN');
+  if (hqAgain_()) return v !== '0';
+  return !hqShut_() && v === '1';
+}
 function hqNow_() { return Utilities.formatDate(new Date(), 'Asia/Jerusalem', 'yyyy-MM-dd HH:mm:ss'); }
 function hqSid_(g, c, n) { return chnGr_(g) + '|' + clsK_(c) + '|' + tzmNm_(n); }
 function hqH_(s) {
@@ -25149,7 +25157,7 @@ function hqRoute_(P) {
       last: hqProp_('HQ_SNAP_LAST'), jn: hqJoins_() };
   }
   if (op === 'open') {
-    hqProp_('HQ_OPEN', String(P.v) === '1' ? '1' : null); hqBust_();
+    hqProp_('HQ_OPEN', String(P.v) === '1' ? '1' : '0'); hqBust_();
     return { status: 'ok', open: hqOpen_() ? 1 : 0 };
   }
   if (op === 'qdel' || op === 'qord' || op === 'qpub') {
