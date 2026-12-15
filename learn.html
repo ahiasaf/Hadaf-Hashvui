@@ -3656,7 +3656,9 @@ function ownLeadImg_() {
    * ההדגשה כולה בטור הגמרא המרכזי — כפתור "איור", והאיור לא בפירוש.
    * ההדגשה גולשת לטור רש"י או תוספות (מספיק צד אחד) — האיור בראש
      הפירוש לנוער, מעל הטקסט, והכפתור מוסתר.
-   * אין לקטע איור (slideHere_ — השיבוץ הקיים, לא נגרר) — לא כפתור ולא איור.
+   * הכפתור פועל כמו קודם (אחיאסף, 15.12): בקטע מרכזי הוא מוצג ומראה את השקף של
+     הקטע לפי השיבוץ (slideAt, כולל "נגרר"). בפירוש — רק איור ששובץ בקטע עצמו
+     (slideHere_); אין — אין מקום ריק.
    בדף מטקסט המצב נקבע מראש בבנייה (`ill` בכל צעד, tools/tzura/ill.py);
    בדף סרוק — מאותו חשבון כאן (illGeo_). קטע שחוצה עמוד — חלק אחד שגולש מספיק.
    ניהול (שיבוץ), מחשב והדגמה — כמו קודם. */
@@ -3700,8 +3702,8 @@ function illSync_() {
   var b = $('dktog');
   if (!b || !DK_HAS) return;
   if (!illOn_()) { b.style.display = ''; return; }
-  var show = illMode_(IDX) === 'btn' && !!slideHere_(IDX);
-  if (show) { try { show = !!slideSrc(slideHere_(IDX)); } catch (e) { show = false; } }
+  /* קטע מרכזי — הכפתור כמו קודם (השקף לפי slideAt, גם "נגרר"); קטע גולש — בלי כפתור */
+  var show = illMode_(IDX) === 'btn';
   b.style.display = show ? '' : 'none';
   if (!show && document.body.classList.contains('side-on')) sideOpen(false, true);
 }
