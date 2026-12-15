@@ -90,8 +90,10 @@ def classify(mas, daf, amud, G, ocr, streams):
         k = min(cs, key=cs.get); typ.append(k); why.append('התאמה %s' % ' '.join('%s=%.2f' % kv for kv in cs.items()))
     # פירוש אחר בתחתית: אחרי סוף רש"י ותוספות, עם רווח גדול — x
     # פירושים אחרים מתחת לדף: אות קטנה (גובה שורה עד 14) ב-10% התחתונים
+    # וגם: אות קטנה מתחת לשורה הגבוהה האחרונה של הדף (מגילה יא: — תורה אור והגהות מעל ל-90%)
+    low = max([b for a, b, x0, x1 in its if b - a >= 17] or [G['size'][1]])
     for n, (a, b, x0, x1) in enumerate(its):
-        if b - a <= 14 and a > G['size'][1] * 0.9 and typ[n] != 'x': typ[n] = 'x'; why[n] = 'מתחת לדף'
+        if b - a <= 14 and (a > G['size'][1] * 0.9 or a > low) and typ[n] != 'x': typ[n] = 'x'; why[n] = 'מתחת לדף'
     return typ, why
 
 def hb_lines(HBL, kk):
@@ -99,15 +101,31 @@ def hb_lines(HBL, kk):
     if L and len(L[-1]) == 1: L = L[:-1]      # מילת הקשר בסוף — לא שורה
     return L
 
-def rematch(typ, why, ocr, HBL):
+def rematch(typ, why, ocr, HBL, G):
     """רש"י ותוספות לפי הטקסט של HebrewBooks, לא לפי הצד.
     כשהפירוש הקצר תופס רק תיבה, השני ממלא את שני הצדדים (מגילה י:) — ואז "צד ימין = תוספות" שגוי.
     מופעל רק כשמספר השורות לפי הצד אינו תואם ל-HebrewBooks. כל שורת צד מותאמת לשורת דפוס אחת
     (הזולה ביותר קודם); מחזיר את מקום השורה בדפוס, כדי שהסדר יהיה טור אחרי טור."""
     Ls = {kk: hb_lines(HBL, kk) for kk in 'rt'}
-    if not Ls['r'] or not Ls['t']: return {}
+    if not Ls['r'] and not Ls['t']: return {}   # בלי תוספות בכלל (מגילה יא:) — רש"י בשני הצדדים
     side = [n for n, t in enumerate(typ) if t in 'rt']
     if all(typ.count(kk) == len(Ls[kk]) for kk in 'rt'): return {}
+    # שורה שה-OCR קרא כמה פריטים באותו גובה ובאותו טור (מגילה יא. — שלוש מילים מרווחות) — פריט אחד:
+    # הרחב נשאר עם תיבה שמקיפה את כולם, והשאר 'x'
+    its = G['items']
+    for n in list(side):
+        if typ[n] == 'x': continue
+        a, b, x0, x1 = its[n]
+        for m in side:
+            if m == n or typ[m] == 'x': continue
+            a2, b2, y0, y1 = its[m]
+            if min(b, b2) - max(a, a2) < 0.6 * min(b - a, b2 - a2): continue
+            if abs((x0 + x1) / 2.0 - (y0 + y1) / 2.0) > 420: continue      # טור אחר
+            if max(x1, y1) - min(x0, y0) > 420: continue
+            its[n] = [min(a, a2), max(b, b2), min(x0, y0), max(x1, y1)]; a, b, x0, x1 = its[n]
+            ocr[n] = ocr[m] + ' ' + ocr[n] if y0 > x0 else ocr[n] + ' ' + ocr[m]   # מימין לשמאל
+            typ[m] = 'x'; why[m] = 'חלק משורה %d' % (n + 1)
+    side = [n for n in side if typ[n] != 'x']
     lines = [(kk, i, letters(''.join(tz.norm(w) for w, _ in L))) for kk in 'rt' for i, L in enumerate(Ls[kk])]
     C = []
     for n in side:
@@ -194,7 +212,7 @@ def auto(mas, daf, amud):
         e = json.load(open(hp))
         HBE = {kk: e[kk] for kk in ('g', 'r') if e.get(kk)}
         HBL = e.get('L') if os.environ.get('TZ_HBTEXT', '1') == '1' else None
-    hbord = rematch(typ, why, ocr, HBL) if HBL else {}
+    hbord = rematch(typ, why, ocr, HBL, G) if HBL else {}
     ends = [None] * len(typ); starts = {}; flags = []
     res = {'mas': mas, 'daf': daf, 'amud': amud, 'size': G['size'], 'cols': G['cols'], 'auto': True}
     for kk in 'grt':
