@@ -3312,7 +3312,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.815';
+var APP_VERSION = '8.99.816';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -3729,9 +3729,9 @@ function renderHome() {
 
   document.getElementById('rings').innerHTML =
     '<div class="rings">' +
-      '<div class="ring"><div class="in"><div class="n">' + PROGRAM.lastYear.students +
+      '<div class="ring"><div class="in"><div class="n" id="ring-stu-n">' + ringStuTxt() +
         '</div><div class="t">' +
-        UI.ringStudents.replace('{mas}', esc(PROGRAM.lastYear.masechet)) +
+        UI.ringStuNow.replace('{year}', esc(PROGRAM.year)) +
         '</div></div></div>' +
       '<div class="ring b"><div class="in"><div class="n">' + inList.length + '</div>' +
         '<div class="t">' + (showNow ? UI.ringInstNow : UI.ringInstLast) +
@@ -6755,6 +6755,40 @@ function boardBack() {
   });
 }
 
+/* העיגול הימני בעמוד הבית: כמה תלמידים בתוכנית השנה.
+   הסכום של "מצטרפים" על כל שורות "מונים" (כל קוד פעם אחת, כולל
+   "מוסד אחר") — אותו מונה של partCalc_ בשרת, בלי ספירה משלנו.
+   רק קריאה שעברה בדיקה בטעינה הנוכחית נחשבת; עד אז, ובכל כישלון
+   או טבלה פגומה, מוצג מקף. 0 — רק כשהטבלה התקינה אומרת אפס.
+   לא נשמר במטמון: מספר ישן אינו מוצג כאילו הוא עדכני. */
+var RING_STU = null;
+function ringStuSum(rows) {
+  if (!rows || !rows.length) return null;
+  var head = rows[0], ic = -1, inn = -1, i, r, sum = 0, seen = {};
+  for (i = 0; i < head.length; i++) {
+    var h = String(head[i]).trim();
+    if (h === 'קוד ישיבה') { if (ic >= 0) return null; ic = i; }
+    if (h === 'מצטרפים')   { if (inn >= 0) return null; inn = i; }
+  }
+  if (ic < 0 || inn < 0) return null;              /* לא טבלת המונים */
+  for (r = 1; r < rows.length; r++) {
+    var c = String(rows[r][ic] == null ? '' : rows[r][ic]).trim();
+    var v = String(rows[r][inn] == null ? '' : rows[r][inn]).trim().replace(/,/g, '');
+    if (!c && !v) continue;                          /* שורה ריקה */
+    if (!c || !/^\d+$/.test(v) || seen.hasOwnProperty(c)) return null;
+    seen[c] = 1; sum += parseInt(v, 10);
+  }
+  return sum;
+}
+function ringStuTxt() { return RING_STU === null ? '-' : String(RING_STU); }
+function ringStuSet(rows) {
+  var n = ringStuSum(rows);
+  if (n === null) return;                          /* כישלון אינו אפס */
+  RING_STU = n;
+  var el = document.getElementById('ring-stu-n');
+  if (el) el.textContent = ringStuTxt();
+}
+
 /* שתי הלשוניות הציבוריות של המונים — מספרים בלבד. */
 function loadCounts() {
   var id = CFG.sheetId || SHEET_ID;
@@ -6769,6 +6803,7 @@ function loadCounts() {
        להראות שבעה — לא בגלל מטמון תקוע, אלא בגלל שתי שורות
        שאמרו "אל תשמור אפס". */
     fetchSheet(id, 'מונים').then(function (rows) {
+      ringStuSet(rows);
       if (!rows || !rows.length) return;
       var head = rows[0], ix = {}, m = {};
       for (var i = 0; i < head.length; i++) ix[String(head[i]).trim()] = i;
