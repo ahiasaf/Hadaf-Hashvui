@@ -93,7 +93,9 @@ function asStuOn() {
 /* דף מטקסט (tools/tzura/app.py → daf-auto/<מסכת>/<דף>.json) — מ-9.12 במסלול הרגיל, לכל מי שמגיע לדף.
    "חזרה לסריקה" — מתג במסך המצגות בניהול (לשונית TZ_SCAN_TAB, בלי פריסה); learn קורא אותה בפתיחה
    ושומר במכשיר (df:tzScan) למקרה שהקריאה נכשלת. */
-var TZ_AUTO = { megila: ['י'], taanit: ['י'] };
+var TZ_AUTO = { megila: ['י', 'יא'], taanit: ['י'] };
+/* דף מוכן שעוד לא נפתח: הדף החדש רק בתצוגת ניהול (isAdminView), התלמידים רואים את הסריקה. פתיחה = הוצאה מכאן. */
+var TZ_HOLD = { megila: ['יא'] };
 var TZ_SCAN_TAB = 'דף מטקסט';
 /* גופני השוואה לגמרא בדף מטקסט (tools/tzura/render.py VARS) — `tzf=<שם>` בכתובת.
    **הסדר הוא הדירוג** — מהקרוב לוילנא ביותר (צורת האות ורוחבה מול הסריקה, 8.12). */
@@ -112,7 +114,11 @@ function TzScanFrom(rows) {
 function TzScanGet() {
   try { return JSON.parse(localStorage.getItem('df:tzScan') || '{}') || {}; } catch (e) { return {}; }
 }
+function TzHeld(mas, daf) {
+  return (TZ_HOLD[mas] || []).indexOf(tzKey_(mas, daf).split('|')[1]) >= 0 && !isAdminView();
+}
 function TzOn(mas, daf) {
+  if (TzHeld(mas, daf)) return false;
   var sc = TzScanGet();
   return TzListed(mas, daf) && !sc[tzKey_('*', '')] && !sc[tzKey_(mas, daf)];
 }

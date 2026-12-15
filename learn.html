@@ -9133,7 +9133,7 @@ function boot() {
 
   S = pickDaf();
   /* דף מטקסט: קודם המתג "חזרה לסריקה" מהגיליון (עד 2.5 שנ'; נכשל — מה שנשמר במכשיר) */
-  if (TzListed(S.mas, S.daf)) { tzScanRead_().then(boot2_); return; }
+  if (TzListed(S.mas, S.daf) && !TzHeld(S.mas, S.daf)) { tzScanRead_().then(boot2_); return; }
   boot2_();
 }
 /* כפתור הפיסוק (`,"` ליד גודל הטקסט) — רק בדף מטקסט, בגמרא הרגילה או המפוסקת. ברירת מחדל: מפוסק.
