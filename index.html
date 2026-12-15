@@ -3312,7 +3312,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.811';
+var APP_VERSION = '8.99.812';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -11383,6 +11383,7 @@ function admRefreshAll() {
     pullRegs(); conflictLoad(); funLoad(); trLoad(); needsLoad(); accLoad(); stuckLoad(); pushLoad();
     chDueLoad();
     vtLoad();
+    chaHotLoad();
     admRosterLoad();
     /* הודעות להורים — רק כשהמסך פתוח (הרשימה כבדה). */
     if (admTab === 'pmg' && !PMG.busy) pmgLoad();
@@ -15352,7 +15353,8 @@ function accGo() {
    אין פס. כל הישיבות, תמיד: דחוף אינו מסונן לפי ישיבה. */
 function admHotList() {
   var all = (stuckRows || []).filter(function (p) { return !p.done && !stuckFull(p); });
-  return { fail: needsFail || [], help: all, acc: accWait(null), calls: callsDue(), ch: chDueItem(), vt: vtItems() };
+  return { fail: needsFail || [], help: all, acc: accWait(null), calls: callsDue(), ch: chDueItem(), vt: vtItems(),
+           ad: hotAdWk(), tbl: hotTbls() };
 }
 /* ============================================================
    **שוברים לשליחה** (8.99.546, אחיאסף 20.11).
@@ -15380,12 +15382,14 @@ function vtLoad() {
     var send = [], wait = [];
     d.list.forEach(function (r) {
       (r.w || []).forEach(function (x) {
+        /* השבוע ויום הפרסום — לסידור "דחוף" לפי שבוע (בריף 15.12). */
+        x.wk = r.wk; x.day = r.day;
         if (x.vw) wait.push(x);
         var v = x.v;
         if (v && v.st === 'in' && v.c && !v.sn && !v.snt) send.push(x);
       });
     });
-    VT = { send: send, wait: wait, dup: d.dup || [], hg: d.hg && (d.hg.stop || d.hg.nobud) ? d.hg : null };
+    VT = { send: send, wait: wait, dup: d.dup || [], hg: d.hg && (d.hg.stop || d.hg.nobud) ? d.hg : null, list: d.list };
     admBell();
     if (admTab === 'hot') pplSet('hot-body', admHotHtml());
   }, function () {});
@@ -15471,25 +15475,27 @@ function vtHtml(L) {
   }
   if (L.send.length) {
     h += '<div class="adm-card hot-sec" id="hot-vt" style="margin-bottom:11px"><h4>' + esc(fill(UI.hotVch, { n: L.send.length })) + '</h4>' +
-      L.send.map(function (x) {
+      L.send.map(vtSendRow).join('') + '</div>';
+  }
+  if (L.wait.length) {
+    h += '<div class="adm-card hot-sec" id="hot-vtw" style="margin-bottom:11px"><h4>' + esc(fill(UI.hotVchWait, { n: L.wait.length })) + '</h4>' +
+      L.wait.map(vtWaitRow).join('') + '</div>';
+  }
+  return h;
+}
+function vtSendRow(x) {
         var m = vtMsg(x), id = esc(x.v.id);
         return '<div class="need"><div class="need-m"><b>' + esc(x.name) + '</b>' + (x.inst ? ' · ' + esc(x.inst) : '') +
-          ' · ' + esc(UI['przN_' + (x.v.p || x.p)] || x.v.p) + '</div>' +
+          ' · ' + esc(UI['przN_' + (x.v.p || x.p)] || x.v.p) + '</div>' + hotWkLine(x) +
           (m.err ? '<div class="need-w">' + esc(m.err) + '</div>' :
           '<div class="yr-ch" style="margin-top:8px"><a class="yr-c on" target="_blank" rel="noopener" onclick="return vtWa(\'' + id + '\')" href="' +
             esc('https://wa.me/' + waNum(m.ph) + '?text=' + encodeURIComponent(m.tx)) + '">💬 ' + esc(m.lbl) + '</a>' +
           '<button class="yr-c" type="button" onclick="vtCpPh(\'' + id + '\')">' + esc(UI.vchCpPh) + '</button>' +
           '<button class="yr-c" type="button" onclick="vtCpTx(\'' + id + '\')">' + esc(UI.vchCpTx) + '</button></div>') + '</div>';
-      }).join('') + '</div>';
-  }
-  if (L.wait.length) {
-    h += '<div class="adm-card hot-sec" id="hot-vtw" style="margin-bottom:11px"><h4>' + esc(fill(UI.hotVchWait, { n: L.wait.length })) + '</h4>' +
-      L.wait.map(function (x) {
+}
+function vtWaitRow(x) {
         return '<div class="need"><div class="need-m"><b>' + esc(x.name) + '</b>' + (x.inst ? ' · ' + esc(x.inst) : '') +
-          ' · ' + esc(UI['przN_' + x.p] || x.p) + '</div></div>';
-      }).join('') + '</div>';
-  }
-  return h;
+          ' · ' + esc(UI['przN_' + x.p] || x.p) + '</div>' + hotWkLine(x) + '</div>';
 }
 /* **יום ראשון — תזכורת להגרלת חבר מביא חבר** (8.99.443, אחיאסף): בתוך האפליקציה בלבד, בלי התראה
    יוצאת ובלי יומן. ההגרלה עצמה — ידנית לגמרי. `CHDUE` — מ-?challenge=due (קריאה בלבד). */
@@ -15522,7 +15528,8 @@ function chDueLine(x) {
 /* המספר האדום על הפעמון — כמה דברים מחכים ב"דחוף". */
 function admBell() {
   var L = admHotList(), n = L.fail.length + L.help.length + L.acc.length + L.calls.length + (L.ch ? 1 : 0) +
-    (L.vt ? L.vt.send.length + (L.vt.wait.length ? 1 : 0) + (L.vt.dup || []).length + (L.vt.hg ? 1 : 0) : 0);
+    (L.vt ? L.vt.send.length + (L.vt.wait.length ? 1 : 0) + (L.vt.dup || []).length + (L.vt.hg ? 1 : 0) : 0) +
+    (L.ad ? 1 : 0) + L.tbl.length;
   var e = document.getElementById('adm-bell-n');
   if (!e) return;
   var t = n ? String(n) : '';
@@ -15531,11 +15538,8 @@ function admBell() {
 }
 function admHotHtml() {
   var L = admHotList(), h = '<div class="my-top" style="margin:0 0 12px"><b>' + esc(UI.hotH) + '</b></div>';
-  if (L.ch) {
-    h += '<div class="adm-card hot-sec" id="hot-ch" style="margin-bottom:11px"><h4>' + esc(UI.hotCh) + '</h4>' +
-      '<p>' + esc(chDueLine(L.ch)) + '</p><button class="btn p" type="button" onclick="admSubGo(\'chal\')">' + esc(UI.hotChGo) + '</button></div>';
-  }
-  if (L.vt) h += vtHtml(L.vt);
+  /* בריף 15.12: שתי כותרות — הגרלה רגילה והגרלת שולחנות. */
+  h += hotRafHtml(L) + hotTblHtml(L);
   if (L.acc.length) {
     h += '<div class="adm-card hot-sec" id="hot-acc" style="margin-bottom:11px"><h4>' + esc(UI.hotAcc) + '</h4>' +
       accHtml('', 1) + '</div>';
@@ -17707,13 +17711,177 @@ function adCha(k) {
     won: UI.adChWon, prize: UI.adChPrize, pk: 'burger'
   }, 'chaver-' + k);
 }
+/* ============================================================
+   מודעת כל הזוכים · מודעת השולחן במסך ההגרלה · "דחוף" לפי סוג ושבוע (בריף 15.12).
+   ============================================================
+   המודעה המרוכזת — אותו מנוע (ad.js, `all`), מהנתונים שכבר במכשיר; שום דבר לא נשלח.
+   משימה שבוצעה (המודעה נשלחה/נשמרה, או "✓ בוצע") — נזכרת במכשיר (df:hotDone), לא בשרת. */
+function hotDoneGet() { var v = Store.get('hotDone', []); return v && typeof v.indexOf === 'function' ? v : []; }
+function hotIsDone(t) { return hotDoneGet().indexOf(String(t)) >= 0; }
+function hotDoneSet(t) {
+  var v = hotDoneGet();
+  if (v.indexOf(String(t)) < 0) { v.push(String(t)); Store.set('hotDone', v.slice(-60)); }
+  admBell();
+  if (admTab === 'hot') pplSet('hot-body', admHotHtml());
+}
+function adAllMake(W, tag) {
+  if (!W.length) return;
+  adMake({ all: 1, ppl: W, won: W.length > 1 ? UI.adWonN : UI.adWon1, prize: '', pk: '' }, 'zochim-' + tag,
+    function () { hotDoneSet('ad' + tag); });
+}
+/* ממסך ההגרלה — הזוכים של ההגרלה שעל המסך. */
+function adRafAll() {
+  if (!rafD) return;
+  var W = rafD.rows.filter(function (x) { return x.win; });
+  adAllMake(W.map(function (x) { return { name: x.name || '', code: x.code, inst: rafInstName(x.code), app: !x.na }; }), rafD.wk || rafD.rid);
+}
+/* מ"דחוף" — השבוע האחרון שפורסם, מרשימת wadm (הראשון ברשימה — האחרון שפורסם). */
+function hotAdLast() { var l = VT && VT.list; return l && l.length ? l[0] : null; }
+function hotAdWk() { var e = hotAdLast(); return e && (e.w || []).length && !hotIsDone('ad' + e.wk) ? e : null; }
+function adHotAll() {
+  var e = hotAdLast();
+  if (!e) return;
+  adAllMake(e.w.map(function (x) { return { name: x.name || '', code: x.ic, inst: x.inst || '', app: !x.na }; }), e.wk);
+}
+/* השולחנות — מאותה קריאה של מסך חבר מביא חבר (?challenge=adm, קריאה בלבד), בעולם האמיתי בלבד. */
+var CHH_BUSY = false;
+function chaHotLoad() {
+  var key = (CFG.readKey || '').trim();
+  if (!key || CHA.test || CHH_BUSY || (CHA.d && Date.now() - CHA.at < 110000)) return;
+  CHH_BUSY = true;
+  scriptGet({ challenge: 'adm', key: key }).then(function (d) {
+    CHH_BUSY = false;
+    /* כישלון משאיר את מה שהיה. */
+    if (!d || d.status !== 'ok' || CHA.test) return;
+    CHA.d = d; CHA.at = Date.now();
+    admBell();
+    if (admTab === 'hot') pplSet('hot-body', admHotHtml());
+    else if (document.getElementById('raf-ad-all')) admPane();
+  }, function () { CHH_BUSY = false; });
+}
+function chaTbls() {
+  return !CHA.test && CHA.d && CHA.d.ms ? CHA.d.ms.filter(function (m) { return (m.st === 'אושר' || m.st === 'נמסר') && m.sel; }) : [];
+}
+function tbLast() {
+  var b = null;
+  chaTbls().forEach(function (m) { if (!b || (+m.okAt || 0) >= (+b.okAt || 0)) b = m; });
+  return b;
+}
+/* ב"דחוף": השולחן האחרון שאושר — כל עוד המודעה שלו לא הופקה; וכל שולחן שאושר ועוד לא נמסר. */
+function hotTbls() {
+  var last = tbLast();
+  return chaTbls().filter(function (m) { return m.st === 'אושר' || (m === last && !hotIsDone('tb' + m.k)); });
+}
+/* אותו adCha של מסך חבר מביא חבר; ההפקה מסמנת את המשימה. */
+function adTblHot(k) { hotDoneSet('tb' + k); adCha(k); }
+function rafAdAllBtns() {
+  if (!CHA.d && !CHA.test) chaHotLoad();
+  var tb = tbLast(), st = ' style="width:auto;padding:6px 12px;margin:0"';
+  return '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px">' +
+    '<button class="btn g" id="raf-ad-all" type="button"' + st + ' onclick="adRafAll()">' + esc(UI.adAllBtn) + '</button>' +
+    (tb ? '<button class="btn g" type="button"' + st + ' onclick="adTblHot(\'' + esc(String(tb.k)) + '\')">' + esc(UI.adTblBtn) + '</button>' : '') +
+    '</div>';
+}
+/* כמה ימים מחכה — מיום הפרסום ("d.M" מהשרת) או ממועד האישור. */
+function hotDays(t) {
+  var n = new Date(), a = new Date(t.getTime());
+  n.setHours(0, 0, 0, 0); a.setHours(0, 0, 0, 0);
+  return Math.max(0, Math.round((n.getTime() - a.getTime()) / 864e5));
+}
+function hotDayDate(dm) {
+  var m = /^(\d{1,2})\.(\d{1,2})$/.exec(String(dm || ''));
+  if (!m) return null;
+  var n = new Date(), t = new Date(n.getFullYear(), +m[2] - 1, +m[1]);
+  if (t.getTime() - n.getTime() > 2 * 864e5) t.setFullYear(t.getFullYear() - 1);
+  return t;
+}
+function hotWaitTx(t) {
+  if (!t) return '';
+  var n = hotDays(t);
+  return n === 0 ? UI.hotWait0 : n === 1 ? UI.hotWait1 : fill(UI.hotWait, { n: n });
+}
+/* הדף של השבוע — כמו במסך הזוכים (wkRow שם). */
+function hotWkLbl(wk, day) {
+  var i = parseInt(wk, 10) - 2, row = i >= 0 && TRACKS[0] ? TRACKS[0].cal[i] : null;
+  if (row && row[2] && row[2] !== 'סיום') {
+    var d = String(row[2]);
+    if (d.indexOf('"') < 0 && d.indexOf("'") < 0) d += "'";
+    return fill(UI.hotWkH, { d: d, p: row[1], t: day || '' });
+  }
+  return fill(UI.hotWkDay, { t: day || '' });
+}
+function hotWkLine(x) {
+  if (x.wk === undefined) return '';
+  var w = hotWaitTx(hotDayDate(x.day));
+  return '<div class="need-w">' + esc(hotWkLbl(x.wk, x.day) + (w ? ' · ' + w : '')) + '</div>';
+}
+function hotRafHtml(L) {
+  var vt = L.vt, h = '', G = {}, ks = [], cur = -1;
+  if (vt) h += vtHtml({ hg: vt.hg, dup: vt.dup, send: [], wait: [] });
+  var at = function (wk, day) {
+    var k = String(wk);
+    if (!G[k]) { G[k] = { wk: wk, day: day, send: [], wait: [], ad: null }; ks.push(k); }
+    return G[k];
+  };
+  ((VT && VT.list) || []).forEach(function (e) { var n = parseInt(e.wk, 10); if (n > cur) cur = n; });
+  if (vt) {
+    vt.send.forEach(function (x) { at(x.wk, x.day).send.push(x); });
+    vt.wait.forEach(function (x) { at(x.wk, x.day).wait.push(x); });
+  }
+  if (L.ad) at(L.ad.wk, L.ad.day).ad = L.ad;
+  /* שבוע קודם — למעלה, מסומן. */
+  ks.sort(function (a, b) { return (parseInt(a, 10) || 0) - (parseInt(b, 10) || 0); });
+  ks.forEach(function (k) {
+    var g = G[k], old = cur >= 0 && (parseInt(g.wk, 10) || 0) < cur;
+    h += '<div class="adm-card hot-sec" style="margin-bottom:11px"><h4>' + esc(hotWkLbl(g.wk, g.day)) + '</h4>' +
+      (old ? '<p class="h" style="color:var(--stop);font-weight:800;margin:0 0 6px">' + esc(UI.hotWkOld) + '</p>' : '');
+    if (g.ad) {
+      h += '<div class="need"><div class="need-m"><b>' + esc(UI.hotAdTask) + '</b></div>' +
+        '<div class="yr-ch" style="margin-top:8px"><button class="yr-c on" type="button" onclick="adHotAll()">' + esc(UI.adBtn) + '</button>' +
+        '<button class="yr-c" type="button" onclick="hotDoneSet(\'ad' + esc(String(g.wk)) + '\')">' + esc(UI.hotTaskDone) + '</button></div></div>';
+    }
+    if (g.send.length) h += '<div class="label" style="margin-top:8px">' + esc(fill(UI.hotSendSub, { n: g.send.length })) + '</div>' + g.send.map(vtSendRow).join('');
+    if (g.wait.length) h += '<div class="label" style="margin-top:8px">' + esc(fill(UI.hotWaitSub, { n: g.wait.length })) + '</div>' + g.wait.map(vtWaitRow).join('');
+    h += '</div>';
+  });
+  return h ? '<div id="hot-raf"><div class="pp-h">' + esc(UI.hotRafH) + '</div>' + h + '</div>' : '';
+}
+function hotTblHtml(L) {
+  var h = '', last = tbLast();
+  if (L.ch) {
+    h += '<div class="adm-card hot-sec" id="hot-ch" style="margin-bottom:11px"><h4>' + esc(UI.hotCh) + '</h4>' +
+      '<p>' + esc(chDueLine(L.ch)) + '</p><button class="btn p" type="button" onclick="admSubGo(\'chal\')">' + esc(UI.hotChGo) + '</button></div>';
+  }
+  L.tbl.forEach(function (m) {
+    var k = esc(String(m.k)), t = +m.okAt ? new Date(+m.okAt) : null;
+    h += '<div class="adm-card hot-sec" style="margin-bottom:11px"><h4>' +
+      esc(fill(UI.hotTblOf, { g: m.sel.by.f || '', t: t ? t.getDate() + '.' + (t.getMonth() + 1) : '' })) + '</h4>' +
+      (t && m.st === 'אושר' ? '<div class="need-w" style="margin:0 0 6px">' + esc(hotWaitTx(t)) + '</div>' : '');
+    if (m === last && !hotIsDone('tb' + m.k)) {
+      h += '<div class="need"><div class="need-m"><b>' + esc(UI.hotTblAdTask) + '</b></div>' +
+        '<div class="yr-ch" style="margin-top:8px"><button class="yr-c on" type="button" onclick="adTblHot(\'' + k + '\')">' + esc(UI.adBtn) + '</button>' +
+        '<button class="yr-c" type="button" onclick="hotDoneSet(\'tb' + k + '\')">' + esc(UI.hotTaskDone) + '</button></div></div>';
+    }
+    if (m.st === 'אושר') {
+      /* הצעדים שבמסך חבר מביא חבר: שובר לראש השולחן (כמו כפתור hvch שם), וואטסאפ לארבעה, קוד המסירה. */
+      var st = [];
+      if (!m.code || m.vk) st.push(UI.hotTblStVch);
+      st.push(UI.hotTblStWa, UI.hotTblStCode);
+      h += '<div class="need"><div class="need-m"><b>' + esc(UI.hotTblOpen) + '</b></div>' +
+        '<div class="need-t">' + st.map(function (x) { return '• ' + esc(x); }).join('<br>') + '</div>' +
+        '<div class="yr-ch" style="margin-top:8px"><button class="yr-c on" type="button" onclick="admSubGo(\'chal\')">' + esc(UI.hotTblGo) + '</button></div></div>';
+    }
+    h += '</div>';
+  });
+  return h ? '<div id="hot-tbl"><div class="pp-h">' + esc(UI.hotTblH) + '</div>' + h + '</div>' : '';
+}
 function rafWaHtml(dis) {
   var W = rafD.rows.filter(function (x) { return x.win; });
   if (!W.length) return '';
   return '<div class="pp-h">' + esc(UI.rafWaH) + '</div>' +
     '<div class="fld"><div class="label">' + esc(UI.rafWaKid) + '</div><textarea rows="3" oninput="rafWaSet(\'w\',this.value)">' + esc(rafWaTx('w')) + '</textarea></div>' +
     '<div class="fld"><div class="label">' + esc(UI.rafWaDad) + '</div><textarea rows="3" oninput="rafWaSet(\'d\',this.value)">' + esc(rafWaTx('d')) + '</textarea></div>' +
-    '<p class="h">' + esc(UI.rafWaNote) + '</p><div class="plist">' +
+    '<p class="h">' + esc(UI.rafWaNote) + '</p>' + rafAdAllBtns() + '<div class="plist">' +
     W.map(function (x) {
       var z = x.pz, ok = z && z.p;
       return '<div class="prow2 ' + (ok ? 'ok' : 'warn') + '"><span class="pm">' + (ok ? '🎁' : '-') + '</span>' +
