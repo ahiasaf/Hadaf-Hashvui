@@ -315,7 +315,7 @@ function coGroups() {
     var pd = WMM ? [] : R.filter(coPkDue);
     g.pk = ok ? pd : [];
     g.vno = g.vno.concat(ok ? [] : pd);
-    g.wm = g.W.filter(function (x) { var o = wmOf(x); return o && o.to !== 'n' && !o.sent; });
+    g.wm = g.W.filter(function (x) { var o = wmOf(x); return o && o.to !== 'n' && wmOpen(o); });
     /* מקור אחד (8.99.714): הזוכים שבכרטיס (g.S) הם גם הזוכים במודעה (g.A). עד עכשיו המודעה לקחה רק את
        ההגרלה האחרונה, והכרטיס הראה גם זוכים משבועות קודמים שיש להם הודעה — ולכן לא התאימו.
        אותו תלמיד שזכה פעמיים — פעמיים ברשימה (שתי זכיות), פעם אחת במודעה. */
@@ -354,6 +354,7 @@ function wmLoad() {
   coCall({ raffle: 'wmsg' }).then(function (d) {
     if (!d || d.status !== 'ok') return;
     WMM = {};
+    WMVG = d.vg ? 1 : 0;
     d.list.concat(d.none).forEach(function (o) { WMM[o.rid + '|' + o.code] = o; });
     for (var q in WMQ) if (WMM[q] && !WMM[q].sent) WMM[q].sent = new Date().toISOString();
     wmCount(); draw(); wmFlush();
@@ -361,9 +362,11 @@ function wmLoad() {
 }
 function wmCount() {
   var n = { all: 0, p: 0, v: 0, w: 0, r: 0, s: 0, d: 0, c: 0, n: 0 };
-  for (var k in WMM) { var o = WMM[k]; if (o.sent) continue; n.all++; n[o.st]++; n[o.to]++; }
+  for (var k in WMM) { var o = WMM[k]; if (!wmOpen(o)) continue; n.all++; n[o.st]++; n[o.to]++; }
   WMN = n;
 }
+/* פתוח: לא נשלח — או שובר מוכן (vt) שעוד לא נרשמה לו פתיחה בוואטסאפ (המשך 15.12 ב'). */
+function wmOpen(o) { return o.vt ? !o.vwa : !o.sent; }
 function wmOf(x) { return WMM ? WMM[x.rid + '|' + (x.key || x.code)] || null : null; }
 /* הוואטסאפ נפתח מיד בלחיצה (קישור רגיל — בלי חלון ריק שמחכה לשרת, 8.99.717). הסימון יוצא ברקע,
    ועד שהשרת אישר — נשמר במכשיר (df:wmQ) ויוצא שוב בטעינה הבאה. */
@@ -403,10 +406,51 @@ function wmFlush() {
 document.addEventListener('visibilitychange', function () {
   if (document.visibilityState === 'visible' && WMM) { wmFlush(); wmLoad(); }
 });
+/* vg — השרת מאמת לפני וואטסאפ (המשך 15.12). שרת ישן (בזמן המעבר): לשובר מוכן בלי אפליקציה — בלי קישור. */
+var WMVG = 0;
 function wmBtn(o) {
+  if (!o.vt && o.na && o.st === 'v' && !WMVG) return '';
   var k = esc(o.rid + '|' + o.code).replace(/'/g, ''), lbl = UI.wmSend + ' · ' + wmToL(o);
+  /* שובר מוכן — בלי מספר ובלי נוסח ב-href; הוואטסאפ נפתח רק אחרי אימות בשרת (wmVGo). */
+  if (o.vt) return '<a class="wa ic' + (o.vwa ? ' sent' : '') + '" role="button" aria-label="' + esc(lbl) +
+    '" title="' + esc(lbl) + '" onclick="return wmVGo(\'' + k + '\')" href="#">' + WA_SVG + '</a>';
   return '<a class="wa ic' + (o.sent ? ' sent' : '') + '" target="_blank" rel="noopener" aria-label="' + esc(lbl) +
     '" title="' + esc(lbl) + '" onclick="wmGo(\'' + k + '\')" href="' + esc(wmUrl(o)) + '">' + WA_SVG + '</a>';
+}
+/* השובר המוכן בלי אפליקציה (המשך 15.12 ב', במקום "יצאה ✓"): הוואטסאפ נפתח מיד, וברקע ?raffle=vwa רושם את הפתיחה
+   לשובר ולנמען שהוצגו (לא "נשלח", לא wmsgo). רק תשובה עם מועד מסמנת "נפתח בוואטסאפ"; התחלף / לא נרשם — נשאר פתוח. */
+var WMV = {};
+/* המשך 15.12 (אימות לפני וואטסאפ): חלון ריק בלחיצה, אימות בשרת (s=chk), ורק בהתאמה מפורשת — לשיחה; אחריה רישום
+   עם אימות חוזר (s=rec). חסום / נסגר / אין התאמה / כשל — אין ניווט, לא נרשם, המשימה נשארת. */
+function wmVGo(k) {
+  var o = WMM && WMM[k];
+  if (!o || !o.vt || o.to === 'n' || WMV[k]) return false;
+  var win = null;
+  try { win = window.open('', '_blank'); } catch (e) { win = null; }
+  if (!win) { SayMsg(UI.wmVWaBlk); return false; }
+  try { win.opener = null; } catch (e) {}
+  WMV[k] = 1;
+  var vid = o.vid || '', to = o.to || '', h = o.h || '';
+  var q = { raffle: 'vwa', rid: o.rid, code: o.code, vid: vid, to: to, h: h, ct: o.ct || '' };
+  function shut() { try { if (!win.closed) win.close(); } catch (e) {} }
+  function bad(d) {
+    delete WMV[k];
+    if (d && d.status === 'ok' && d.out === 'stale') { SayMsg(UI.wmVStale); wmLoad(); return; }
+    if (d && d.status === 'ok' && d.out) { wmLoad(); return; }
+    SayMsg(UI.wmVWaFail);
+  }
+  q.s = 'chk';
+  coCall(q).then(function (d) {
+    if (!(d && d.status === 'ok' && d.ok === 1 && d.vid === vid && d.to === to && d.h === h)) { shut(); bad(d); return; }
+    if (win.closed) { delete WMV[k]; return; }
+    try { win.location.href = wmUrl(o); } catch (e) { shut(); delete WMV[k]; SayMsg(UI.wmVWaBlk); return; }
+    q.s = 'rec';
+    coCall(q).then(function (r) {
+      if (r && r.status === 'ok' && r.at && r.vid === vid) { delete WMV[k]; o.vwa = r.at; wmCount(); draw(); return; }
+      bad(r);
+    }, function () { bad(null); });
+  }, function () { shut(); bad(null); });
+  return false;
 }
 /* מה המצב של הזוכה ומה ישלח (8.99.720) — שורה אחת מתחת לשם. */
 function wmStL(o) {
@@ -417,6 +461,28 @@ function wmStL(o) {
 function wmToL(o) { return o.to === 's' ? UI.wmToS : o.to === 'd' ? UI.wmToD : o.to === 'c' ? tp(UI.wmToC, { n: (o.co && o.co.n) || '' }) : UI.wmNoneH; }
 /* מה ישלח — שם ההודעה לפי המצב (בלי פרטי התזכורת). */
 function wmStL0(o) { return o.st === 'r' ? tp(UI.wmStR, { d: o.days }).split(':')[0] : wmStL(o); }
+/* זוכה בלי אפליקציה (בריף 15.12): אחרי "שלח" — המנהל מאשר שההודעה באמת יצאה, ורק מכאן נספר השבוע עד
+   התזכורת (ואחריה — עד נקודת הבחירה האוטומטית, שמוצגת בלבד). פתיחת הוואטסאפ לבדה אינה אישור. */
+function wmOkK(o) { return o.vt ? 0 : o.st === 'r' ? 2 : o.st === 'p' ? 1 : 0; }
+function wmOkV(o, n) { return n === 2 ? o.rok : n === 1 ? o.ok : ''; }
+function wmOkBtn(o) {
+  var n = wmOkK(o);
+  if (!o.na || !o.sent || !n || wmOkV(o, n)) return '';
+  return '<button type="button" onclick="wmOk(\'' + esc(o.rid + '|' + o.code).replace(/'/g, '') + '\')">' + esc(UI.wmOkBtn) + '</button>';
+}
+function wmOkL(o) {
+  var t = wmOkV(o, wmOkK(o));
+  return t ? ' · ' + tp(UI.wmOkAt, { t: when(t) }) : '';
+}
+function wmOk(k) {
+  var o = WMM && WMM[k], n = o ? wmOkK(o) : 0;
+  if (!n) return;
+  coCall({ raffle: 'wmok', rid: o.rid, code: o.code, k: n }).then(function (d) {
+    if (!d || d.status !== 'ok' || !d.at) { SayMsg((d && d.message) || UI.zchErr); return; }
+    if (n === 2) o.rok = d.at; else o.ok = d.at;
+    wmCount(); draw();
+  }, function () { SayMsg(UI.zchErr); });
+}
 /* החלפת זוכה (8.99.720): חיפוש תלמיד → בחירה ("ביטול · 4") → השורה מתחלפת ומתנקה. ההתראה לזוכה
    החדש — כפתור נפרד בשורה, רק בלחיצה, עם מספר המכשירים שהיא תגיע אליהם. */
 var RP = {};
@@ -495,14 +561,15 @@ function coXHtml(x, g) {
     b += waBtn(x.ph, fillT(t0 || UI.rafWaTx, vv), UI.rafWaKid, coKidKey(x), '', '');
   }
   var wm = wmOf(x);
-  if (wm && wm.to !== 'n') b += wmBtn(wm);
+  if (wm && wm.to !== 'n') b += wmBtn(wm) + wmOkBtn(wm);
   else {
     if (g.open && g.vch.indexOf(x) >= 0) b += coVchBtn(x, g.co, coVchDue(x));
     if (g.open && g.pk.indexOf(x) >= 0) b += coPkBtn(x, g.co);
   }
   var ln2 = '';
-  if (wm) ln2 = '<span class="co">' + esc(wmStL(wm)) + '<br>' + esc(wm.sent ? tp(UI.vchStSent, { t: when(wm.sent) }) + ' · ' + wmToL(wm) :
-    tp(UI.wmWill, { s: wmStL0(wm), to: wmToL(wm) })) + '</span>';
+  if (wm) ln2 = '<span class="co">' + esc(wmStL(wm)) + '<br>' + esc(wm.vt ? (wm.vwa ? tp(UI.wmVWaAt, { t: when(wm.vwa) }) + ' · ' + wmToL(wm) :
+    tp(UI.wmWill, { s: wmStL0(wm), to: wmToL(wm) })) : wm.sent ? tp(UI.vchStSent, { t: when(wm.sent) }) + ' · ' + wmToL(wm) +
+    wmOkL(wm) : tp(UI.wmWill, { s: wmStL0(wm), to: wmToL(wm) })) + (wm.ap ? '<br>' + esc(tp(UI.wmApDue, { d: wm.ap })) : '') + '</span>';
   /* על איזה דף זכה (אחיאסף) — הדף שבכותרת ההגרלה ברשימה הציבורית. תלמיד שזכה פעמיים — שתי שורות, שני דפים. */
   var wr = LIST[x._wi] ? wkRow(LIST[x._wi].wk) : null, dn = wr && wr[2] && wr[2] !== 'סיום' ? String(wr[2]) : '';
   if (dn && dn.indexOf('"') < 0 && dn.indexOf("'") < 0) dn += "'";
@@ -530,7 +597,8 @@ function coMoreHtml(x) {
     PRZK.filter(function (k) { return k !== (v.p || x.p); }).map(function (k) { return '<option value="' + k + '">' + esc(przNm(k)) + '</option>'; }).join('') + '</select>';
   var wm = wmOf(x);
   if (!v && !lk.length && x.st !== 'arr') b += '<button type="button" onclick="rpOpen(\'' + esc(x.rid + '|' + x.code).replace(/'/g, '') + '\')">' + esc(UI.wrepBtn) + '</button>';
-  if (wm && (wm.to === 's' || wm.to === 'd') && wm.co) b += '<a target="_blank" rel="noopener" onclick="wmGo(\'' + esc(wm.rid + '|' + wm.code).replace(/'/g, '') +
+  /* שובר מוכן בלי אפליקציה — רק הכפתור המאומת (wmVGo, המשך 15.12): בלי "לרכז" עם קישור אישי ב-href. */
+  if (wm && !(wm.vt || (wm.na && wm.st === 'v')) && (wm.to === 's' || wm.to === 'd') && wm.co) b += '<a target="_blank" rel="noopener" onclick="wmGo(\'' + esc(wm.rid + '|' + wm.code).replace(/'/g, '') +
     '\',\'c\')" href="' + esc(wmUrl(wm, 'c')) + '">' + esc(tp(UI.wmSendCo, { n: wm.co.n || '' })) + '</a>';
   return '<details class="cm"><summary>' + esc(UI.zchMore) + '</summary><span class="co">' + esc(vs) + '</span>' +
     (b ? '<span class="cob">' + b + '</span>' : '') + '</details>';
@@ -577,7 +645,7 @@ function coDraw() {
   if (WMN && WMN.all) h += '<p class="cgs">' + esc(tp(UI.wmTot, { n: WMN.all })) + '<br>' + esc(tp(UI.wmBySt, WMN)) + '<br>' + esc(tp(UI.wmByTo, WMN)) + '</p>';
   h += open.map(coGHtml).join('');
   var nw = [];
-  for (var k in WMM || {}) if (WMM[k].to === 'n' && !WMM[k].sent) nw.push(WMM[k]);
+  for (var k in WMM || {}) if (WMM[k].to === 'n' && wmOpen(WMM[k])) nw.push(WMM[k]);
   if (nw.length) h += '<div class="cg"><div class="cgh"><b>' + esc(UI.wmNoneH) + ' (' + nw.length + ')</b></div><ul class="cgw">' +
     nw.map(function (o) { return '<li><span class="nm">' + esc(o.name) + '</span> <span>· ' + esc(o.inst) + '</span></li>'; }).join('') + '</ul></div>';
   if (done.length) h += '<details class="cdone"><summary>' + esc(tp(UI.zchDoneH, { n: done.length })) + '</summary>' + done.map(coGHtml).join('') + '</details>';

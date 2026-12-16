@@ -1146,6 +1146,18 @@ body.wz #dad{border:1px solid var(--rule);
 /* "צפו בתהליך ההתקנה" — קישור (הוא פותח את כרום), אבל נראה
    כמו כל כפתור כחול של המסע. ראו `watchFrame` ב-getapp.js. */
 a.wznext{text-align:center;text-decoration:none}
+/* ההזמנה לקבוצה בשלב ההתראות (8.99.814) */
+a.wznext.wzwa{background:#167B42}
+a.wznext.wzwa .wa-i{width:20px;height:20px;vertical-align:-4px;margin-left:6px;fill:#fff}
+@media(max-height:640px){
+  #wz[data-wa-invite] .wzbar{margin-bottom:9px}
+  #wz[data-wa-invite] .wzdone{padding:4px 14px;margin-bottom:5px}
+  #wz[data-wa-invite] .wzcard{padding:14px 16px 11px}
+  #wz[data-wa-invite] .wzkick{margin-bottom:4px}
+  #wz[data-wa-invite] .wzcard > p{margin-top:6px;line-height:1.55}
+  #wz[data-wa-invite] .wzwa{margin-top:10px;padding:10px 12px;min-height:44px}
+  #wz[data-wa-invite] #wz-wa-no{margin-top:4px;padding:8px 6px;min-height:44px}
+}
 .wznext,body.wz #go{display:block;width:100%;margin-top:20px;padding:16px;
   border:0;border-radius:12px;background:var(--blue);color:#fff;
   font-family:inherit;font-weight:800;font-size:1.02rem;cursor:pointer}
@@ -5487,6 +5499,7 @@ function drawWa() {
   box.innerHTML = '';
   /* לתלמיד ולהורה — הצעה שקטה, לא חובה ולא חסימה (1.10). */
   if (!JOIN.waTitle) return;
+  if (wzWaUp()) return;
   var url = waGroupUrl();
   if (!url) return;
 
@@ -5659,6 +5672,8 @@ function wzDraw() {
   var b = document.body.className.replace(/ ?wz-\w+/g, '');
   document.body.className = b;
   var e = $('wz'); if (!e) return;
+  var invite = wzStep === 4 && wzWaOn();
+  if (invite) e.setAttribute('data-wa-invite', ''); else e.removeAttribute('data-wa-invite');
 
   /* בקשת עזרה אינה שלב במסע, ולכן אין לה מד ואין לה מספר.
      מי שהגיע לכאן יצא מהמסלול לרגע — ומד שממשיך לרוץ מאחוריו
@@ -5726,6 +5741,8 @@ function wzDraw() {
   }
 
   e.innerHTML = h;
+  /* ההזמנה לקבוצה עלתה או ירדה — הכרטיס שבתחתית בהתאם (8.99.814). */
+  if (wzStep === 4) drawWa();
   if ($('h-det'))  $('h-det').innerHTML = det;
   if ($('h-ways')) $('h-ways').innerHTML = ways;
   /* אותו כפתור, שני כיתובים: "מצטרף ללימוד" בהרשמה, ו"שמירת
@@ -6308,6 +6325,17 @@ function wzNote() {
       '<button class="wznext" id="wz-learn">' + esc(jt('wzLearn')) + '</button>' +
       '<button class="thin" id="wz-t-go">' + esc(jt('wzTestGo')) + '</button>';
   }
+  /* בלי התראות — הזמנה לקבוצת הוואטסאפ, באותו מסך (בריף 14.12 · 8.99.814).
+     דילוג, דחייה, אין תמיכה או הפעלה שנכשלה. אין מעבר לשלב הבא מעצמו. */
+  if (wzWaOn()) {
+    var ic = '<svg class="wa-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C6.5 2 2 6.5 2 12c0 1.8.5 3.4 1.3 4.9L2 22l5.3-1.3c1.4.8 3 1.2 4.7 1.2 5.5 0 10-4.5 10-10S17.5 2 12 2z"/></svg>';
+    return '<div class="wzkick">שלב 4 מתוך 4</div>' +
+      '<h2>' + esc(jt('waTitle')) + '</h2>' +
+      '<p>' + esc(jt('wzWaB')) + '</p>' +
+      '<a class="wznext wzwa" id="wz-wa" target="_blank" rel="noopener" href="' + esc(waGroupUrl()) + '">' +
+      ic + esc(jt('waBtn')) + '</a>' +
+      '<button class="thin" id="wz-wa-no">' + esc(jt('wzWaNo')) + '</button>';
+  }
   /* **"אין התראות בדפדפן הזה" אינו "חסמת".** לראשון אין מה לפתוח
      בהגדרות — הדרך היא לפתוח מהאייקון (האפליקציה המותקנת). */
   if (!canNote()) {
@@ -6343,6 +6371,22 @@ function wzNote() {
     '<button class="thin" id="wz-nonote">' + esc(jt('wzNoteNo')) + '</button>';
 }
 
+
+/* ההזמנה לקבוצה בשלב ההתראות (8.99.814). WZ_WA — לחצו "לא עכשיו". */
+var WZ_WA = false;
+function wzWaOn() {
+  if (demoOn() || !jt('waTitle') || !jt('wzWaB') || !waGroupUrl() || get('wa-joined', 0)) return false;
+  if (appBusy || (noteDone() && notePerm() === 'granted')) return false;
+  return WZ_WA || !canNote() || notePerm() === 'denied' || !!appErr;
+}
+/* ההזמנה על המסך — הכרטיס של אותו קישור בתחתית לא מוצג. */
+function wzWaUp() { return WZ_ON && wzIn() && wzStep === 4 && wzWaOn(); }
+function wzBye() {
+  wzFinSet();
+  $('wz').innerHTML = '';
+  document.body.className = document.body.className.replace(/ ?wz\b/g, '');
+  drawWa();
+}
 
 function wzWire() {
   var b;
@@ -6401,10 +6445,14 @@ function wzWire() {
     var w = $('wk'); if (w && w.scrollIntoView) w.scrollIntoView({ block: 'start' });
   };
   if ((b = $('wz-nonote'))) b.onclick = function () {
-    wzFinSet();
-    $('wz').innerHTML = '';
-    document.body.className = document.body.className.replace(/ ?wz\b/g, '');
+    /* "לא עכשיו" — קודם ההזמנה לקבוצה, אם יש קישור. בלעדיו — כמו קודם. */
+    WZ_WA = true;
+    if (wzWaOn()) { wzDraw(); drawWa(); return; }
+    wzBye();
   };
+  /* הקישור נפתח — נשארים במסך. ההמשך רק בלחיצה. */
+  if ((b = $('wz-wa'))) b.onclick = function () { set('wa-went', 1); };
+  if ((b = $('wz-wa-no'))) b.onclick = wzBye;
 }
 
 /* אותם תנאים בדיוק של השליחה, ולא העתק שלהם: תנאי שמתפצל

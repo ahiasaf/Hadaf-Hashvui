@@ -33,19 +33,15 @@ ok(raf({ raffle: 'vpick', id: 'DRV5', rid: 'R1', p: 'book' }).v, 'V got voucher'
 /* תזכורת */
 var L = raf({ raffle: 'wmsg', key: 'k' }), by = {};
 L.list.concat(L.none).forEach(function (o) { by[o.rid + o.code] = o; });
-ok(by.R1g1 && by.R1g1.st === 'r' && by.R1g1.days >= 14 && by.R1g1.seen && by.R1g1.msg && !by.R1g1.sent, 'A: reminder, saw and got first message', by.R1g1);
+// בריף 15.12: לזוכה עם אפליקציה אין תזכורת. A ראה שזכה → לא ברשימה גם אחרי 16 יום. התזכורת לזוכה בלי אפליקציה — wmtrack.js.
+ok(!by.R1g1, 'A (app, saw, 16 days) → no reminder', by.R1g1);
 ok(!by.R2g1, 'B (5 days, saw) not listed', by.R2g1);
 ok(!by.R1g2 || by.R1g2.st !== 'r', 'C picked → no reminder', by.R1g2);
 ok(!by.R1g3 || by.R1g3.st !== 'r', 'V voucher → no reminder', by.R1g3);
-ok(L.n.r === 1, 'count r', L.n);
-var tx = dc.T(by.R1g1, 'https://x/');
-ok(tx.indexOf('תזכורת') >= 0 && tx.indexOf('hagrala?ct=' + by.R1g1.ct) > 0, 'reminder text with link', tx);
+ok(L.n.r === 0, 'count r', L.n);
 var G = raf({ raffle: 'wmsgo', key: 'k', rid: 'R1', code: 'g1' });
 var T = c.rafRead_(), ln = c.rafLn_(T, c.rafById_(T, 'R1'), 'g1');
-ok(G.w && G.w.st === 'r' && /תלמיד · r$/.test(T.c(ln, 'תזכורת זכייה')) && T.c(ln, 'הודעת זכייה') === old + ' · תלמיד · p', 'reminder marked in its own column', G);
-var L2 = raf({ raffle: 'wmsg', key: 'k' }), a2 = null;
-L2.list.forEach(function (o) { if (o.rid === 'R1' && o.code === 'g1') a2 = o; });
-ok(a2 && a2.st === 'r' && a2.sent, 'reminder stays listed with ✓ sent', a2);
+ok(G.out === 'seen' && !T.c(ln, 'תזכורת זכייה') && T.c(ln, 'הודעת זכייה') === old + ' · תלמיד · p', 'app winner: nothing marked', G);
 
 /* חיפוש */
 ok(raf({ raffle: 'wfind', q: 'נתן' }).status === 'denied', 'wfind needs key');

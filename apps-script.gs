@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 364;
+var SCRIPT_VERSION = 368;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -14582,7 +14582,7 @@ function rafWadm_(P) {
   }
   try { vchFill_(); } catch (ef) {}
   var T = rafRead_(), seen = {}, out = [], nm = rafInstNm_(), picks = rafPrzPicks_();
-  var t = joinTable_(), V = vchTbl_(false), co = null, subd = rafSubIds_();
+  var t = joinTable_(), V = vchTbl_(false), co = null, subd = rafSubIds_(), wmC = null, wmFrom = Date.parse(WM_FROM_);
   for (var r = T.rows.length - 1; r >= 1; r--) {
     var rid = T.c(r, 'מזהה הגרלה');
     if (!rid || seen[rid]) continue;
@@ -14612,6 +14612,17 @@ function rafWadm_(P) {
       /* שובר שנמסר ועוד לא קושר (8.99.486) — הרכז מקשר אותו לפי המזהה. */
       else if (V) { var hl = vchHeld_(V, rid, ws); if (hl.length) o.lk = hl.map(function (q) { return { id: V.c(q, 'מזהה'), p: V.c(q, 'פרס'), c: V.c(q, 'קוד') }; }); }
       o.rid = rid;
+      /* השובר המוכן לזוכה בלי אפליקציה ב"דחוף" (המשך 15.12) — אותו כלל של מסך הזוכים (wmOne_), באותו טווח (WM_FROM_):
+         vq=1 — פתוח עד אישור "יצאה ✓" לשובר הזה (vok) או מימוש/מסירה. "נצפה" מקישור משותף, וואטסאפ או העתקה — לא סוגרים.
+         vq=0 — נסגר. בלי vq — הכלל הקודם (עם אפליקציה, או הגרלה מלפני WM_FROM_). */
+      if (o.v && rafPubMs_(T, r) >= wmFrom && wmNa_(t, row, x)) {
+        if (!wmC) { if (!co) co = rafCoords_(); wmC = { nm: nm, picks: picks, t: t, V: V, co: co }; }
+        var wo = wmOne_(wmC, T, d, i);
+        o.vq = wo && !wo.out && wo.vt ? 1 : 0;
+        /* נמען, טלפון, קישור הבחירה וחותם — אותו שובר ואותה פנייה של מסך הזוכים (מסך מנהל בלבד). */
+        var wv = wo && (wo.out === 'vwa' ? wo.o : wo.out ? null : wo);
+        if (wv && wv.vt) o.vw2 = { to: wv.to, ph: wv.ph || '', h: wv.h, ct: wv.ct, first: wv.first, co: wv.co || null, vwa: wv.vwa || '' };
+      }
       /* הרכז לכל זוכה (8.99.556) — המודעה והוואטסאפ עם השובר; מתי נשלחו. */
       if (!o.co) { if (!co) co = rafCoords_(); o.co = co.err ? { err: 1 } : (co.m[x.code] || {}); }
       o.cad = T.c(ln, 'מודעה לרכז'); o.cwa = T.c(ln, 'וואטסאפ לרכז'); o.cpu = T.c(ln, 'הודעה לרכז');
@@ -14641,7 +14652,8 @@ function rafWadm_(P) {
     else out.push(e0);
   }
   /* הרצות כפולות שנחסמו ואחיאסף עוד לא ראה — הפריט ב"דחוף" (8.99.683). */
-  return { status: 'ok', list: out, von: vchOn_() ? 1 : 0, vs: V ? vchStock_(V).a : {}, dup: rafDupOpen_(),
+  /* vg=1 — השרת מאמת לפני וואטסאפ (?raffle=vwa&s=chk). פרונט חדש מול שרת בלי vg לא מציג קישור לשובר בלי אפליקציה. */
+  return { status: 'ok', vg: 1, list: out, von: vchOn_() ? 1 : 0, vs: V ? vchStock_(V).a : {}, dup: rafDupOpen_(),
            hg: { stop: hgProp_('HG_STOP'), nobud: hgNoBud_() } };
 }
 /* הודעת זכייה אחת (8.99.707, אחיאסף 7.12): כל הזוכים מ-22.11 שעוד לא קיבלו פנייה על הזכייה —
@@ -14650,10 +14662,48 @@ function rafWadm_(P) {
    לא נוגע בבחירה, בשוברים או במלאי; שום דבר לא נשלח מכאן — אחיאסף לוחץ. */
 var WM_FROM_ = '2026-11-21T22:00:00Z', WM_COL_ = 'הודעת זכייה', WM_OPEN_COL_ = 'נפתח קישור הזכייה';
 /* תזכורת (8.99.720, אחיאסף 7.12): עברו שבועיים מהפרסום ועוד לא בחר פרס — חוזר לרשימה במצב `r`, גם אם ראה
-   או כבר קיבל הודעה. הסימון שלה בעמודה נפרדת, פעם אחת. */
-var WM_REM_COL_ = 'תזכורת זכייה', WM_REM_MS_ = 14 * 24 * 3600 * 1000;
+   או כבר קיבל הודעה. הסימון שלה בעמודה נפרדת, פעם אחת.
+   **מעקב זכייה עם ובלי אפליקציה (בריף 15.12) — מחליף את השבועיים מהפרסום:**
+     · זוכה עם אפליקציה — אין תזכורת, אין מועד ואין בחירה עבורו. "ראה שזכה" (רק הזוכה עצמו באפליקציה,
+       rafWSeen_) מוריד אותו מהרשימה; פתיחת קישור הזכייה (WM_OPEN_COL_) או צפייה בשובר — לא.
+     · זוכה בלי אפליקציה — השעון מתחיל רק כשהמנהל **אישר** שההודעה הראשונה יצאה (WM_OK_COL_, ?raffle=wmok).
+       לא מהפרסום, לא מפתיחת הקישור ולא מלחיצה על וואטסאפ. שבעה ימים בלי בחירה → תזכורת אחת (מצב `r`).
+       אישר שגם התזכורת יצאה (WM_ROK_COL_) ועברו עוד שבעה ימים בלי בחירה → `ap`: "הגיע לנקודת בחירה
+       אוטומטית" — **תצוגה בלבד**: לא בוחרים, לא כותבים פרס, לא נוגעים במלאי ולא ב-HappyGift.
+     · שובר מוכן לזוכה בלי אפליקציה (`vt`) — משימה נפרדת, גם אם כבר נפתח הקישור או נשלחה הודעת זכייה.
+       נסגרת כשהשובר עצמו נשלח (`נשלח` בשוברים), נצפה, מומש או נמסר. */
+var WM_REM_COL_ = 'תזכורת זכייה', WM_REM_MS_ = 7 * 24 * 3600 * 1000;
+/* אישור שהשובר המוכן יצא לזוכה בלי אפליקציה (המשך 15.12): "מתי · מזהה השובר" — רק לשובר הזה. */
+var WM_VOK_COL_ = 'אישור שליחת שובר';
+/* פתיחת השובר המוכן בוואטסאפ (המשך 15.12 ב', במקום "יצאה ✓"): "מתי · מזהה השובר · למי · חותם הטלפון".
+   נרשם רק ב-?raffle=vwa, תחת נעילה, לשובר ולנמען שהוצגו. סוגר את המשימה רק כשהוא תואם לשובר ולנמען של עכשיו.
+   אינו "נשלח", אינו מסירה ואינו מזיז את שעוני שבעת הימים. */
+var WM_VWA_COL_ = 'פתיחת שובר בוואטסאפ';
+/* חותם קצר לטלפון — כדי לקשור את הרישום לנמען בלי לשמור את המספר עצמו פעם נוספת. */
+function wmPhH_(p) {
+  var d = String(p || '').replace(/\D/g, ''), h = 5381;
+  for (var i = 0; i < d.length; i++) h = ((h * 33) ^ d.charCodeAt(i)) >>> 0;
+  return d ? h.toString(36) : '';
+}
+/* נמען השובר המוכן: תלמיד עם טלפון תקין, אחרת אבא, אחרת הרכז. טלפון התלמיד שזהה לטלפון ההורה בבן שההורה
+   רשם — של האבא. הודעת זכייה קודמת לרכז אינה מחליפה נמען. */
+function wmVTo_(t, row, co) {
+  var ph = row ? t.c(row, 'טלפון') : '', dph = row ? t.c(row, 'טלפון ההורה') : '', pk = row ? t.c(row, PKID_COL_) : '';
+  var dd = String(dph || '').replace(/\D/g, ''), sd = String(ph || '').replace(/\D/g, '');
+  if (wmPh_(ph) && !(pk && sd === dd)) return { to: 's', ph: ph };
+  if (wmPh_(dph)) return { to: 'd', ph: dph };
+  if (co) return { to: 'c', ph: co.ph };
+  return { to: 'n', ph: '' };
+}
+var WM_OK_COL_ = 'אישור הודעת זכייה', WM_ROK_COL_ = 'אישור תזכורת זכייה', WM_AP_MS_ = 7 * 24 * 3600 * 1000;
+function wmAt_(s) { return Date.parse(String(s || '').split(' · ')[0]) || 0; }
 function wmCtx_() {
   return { nm: rafInstNm_(), picks: rafPrzPicks_(), t: joinTable_(), V: vchTbl_(false), co: rafCoords_() };
+}
+/* בלי אפליקציה — אין לבן מזהה מכשיר (אחיאסף 7.12). אותו כלל ל-wmOne_ ולשוברים ב"דחוף" (rafWadm_). */
+function wmNa_(t, row, x) {
+  var dev = row ? rowIds_(t, row).filter(function (k) { return !/^(Am|KP)/.test(k); }) : (/^(Am|KP)/.test(x.win) ? [] : [x.win]);
+  return !dev.length;
 }
 function wmPh_(p) { var n = String(p || '').replace(/\D/g, '').length; return n >= 9 && n <= 12; }
 /* זוכה אחד (שורה ln בהגרלה d, x = d.rows[i]) → רשומה, או { out: סיבה }. */
@@ -14665,33 +14715,46 @@ function wmOne_(C, T, d, i) {
   var o = { rid: rid, code: x.key, name: String(x.name || '').trim(), inst: x.inst || C.nm[x.code] || '', wk: d.wk,
             day: rafDay_(d.pubAt), p: z.p };
   var vr = C.V ? vchOf_(C.V, rid, ws) : -1, v = vr > 0 ? vchPub_(C.V, vr, true) : null;
+  /* מה שקובע — אם לבן יש אפליקציה (מזהה מכשיר), לא מי רשם אותו (אחיאסף 7.12).
+     בן שההורה רשם ואין לו אפליקציה — להורה, בנוסח להורה; ההורה בוחר איתו בקישור. */
+  var na = wmNa_(t, row, x), now = Date.now();
   /* ראה/צפה/מומש — אין צורך בהודעה, גם אם כבר נשלחה. נשלחה ועדיין צריך — נשאר ברשימה עם sent (8.99.710). */
-  var mk = T.c(ln, WM_COL_), pm = rafPubMs_(T, ln);
-  /* זוכה שהוחלף (8.99.720) — השבועיים נספרים מההחלפה, לא מהפרסום. */
-  var rpt = Date.parse(T.c(ln, WREP_COL_) || '');
-  if (rpt > pm) pm = rpt;
-  var rem = !v && !z.p && z.st === 'pick' && pm && Date.now() - pm >= WM_REM_MS_ && !(C.V && vchHeld_(C.V, rid, ws).length);
+  var mk = T.c(ln, WM_COL_), ok1 = wmAt_(T.c(ln, WM_OK_COL_)), ok2 = wmAt_(T.c(ln, WM_ROK_COL_));
+  if (ok1) o.ok = new Date(ok1).toISOString();
+  /* התזכורת — רק בלי אפליקציה, ורק שבעה ימים אחרי שליחה **שאושרה** (בריף 15.12). זוכה שהוחלף — העמודות
+     מתנקות (WREP_CLR_), כך שהשעון מתחיל מחדש רק מאישור של הזוכה החדש. */
+  var rem = na && !v && !z.p && z.st === 'pick' && ok1 && now - ok1 >= WM_REM_MS_ && !(C.V && vchHeld_(C.V, rid, ws).length);
   if (rem) {
-    o.st = 'r'; o.days = Math.floor((Date.now() - pm) / 864e5);
+    o.st = 'r'; o.days = Math.floor((now - ok1) / 864e5);
     o.seen = String(T.c(ln, 'ראה שזכה') || T.c(ln, WM_OPEN_COL_)).split(' · ')[0];
     o.msg = String(mk || '').split(' · ')[0];
     mk = T.c(ln, WM_REM_COL_);
     if (mk) o.sent = String(mk).split(' · ')[0];
-  } else if (T.c(ln, 'ראה שזכה') || T.c(ln, WM_OPEN_COL_) || (v && v.sn)) return { out: 'seen', o: o };
+    if (ok2) {
+      o.rok = new Date(ok2).toISOString();
+      /* נקודת בחירה אוטומטית — חישוב ותצוגה בלבד. שום כתיבה. */
+      if (now - ok2 >= WM_AP_MS_) o.ap = Math.floor((now - ok2) / 864e5);
+    }
+  } else if (na && v && v.st === 'in' && !(z.st === 'arr' || z.st === 'dlv')) {
+    /* השובר מוכן (בריף 15.12) — משימה משלו, גם אחרי פתיחת הקישור או הודעת זכייה. "נשלח" — של השובר עצמו.
+       המשך 15.12: "נצפה" מקישור משותף ופתיחת וואטסאפ אינם אישור. נסגרת רק באישור "יצאה ✓" לשובר הזה
+       (WM_VOK_COL_), או במימוש/מסירה (למטה, 'used'). */
+    o.st = 'v'; o.vt = 1;
+    if (v.snt) o.sent = String(v.snt).split(' · ')[0];
+  /* "ראה" — עם אפליקציה: רק "ראה שזכה". בלי אפליקציה: גם צפייה בשובר, ופתיחת הקישור רק לפני שנשלחה הודעה —
+     אחרי הודעה הזוכה נשאר ברשימה (עם ✓), כדי שאפשר יהיה לאשר שיצאה ולספור את השבוע. */
+  } else if (na ? (T.c(ln, 'ראה שזכה') || (v && v.sn) || (T.c(ln, WM_OPEN_COL_) && !mk)) : T.c(ln, 'ראה שזכה')) return { out: 'seen', o: o };
   if ((v && v.st === 'used') || z.st === 'arr' || z.st === 'dlv') return { out: 'used', o: o };
-  if (!rem && !mk && ((v && v.snt) || T.c(ln, 'וואטסאפ לרכז') || T.c(ln, 'קישור בחירה לרכז'))) return { out: 'msg', o: o };
+  if (!rem && !o.vt && !mk && ((v && v.snt) || T.c(ln, 'וואטסאפ לרכז') || T.c(ln, 'קישור בחירה לרכז'))) return { out: 'msg', o: o };
   if (!mk && C.V && !v && vchHeld_(C.V, rid, ws).length) return { out: 'msg', o: o };
   if (v && v.st !== 'in') return { out: 'used', o: o };
-  if (!rem) {
+  if (!rem && !o.vt) {
     if (mk) o.sent = String(mk).split(' · ')[0];
     o.st = v ? 'v' : z.p ? 'w' : 'p';
   }
   if (v) o.vid = v.id;
   o.first = row ? t.c(row, 'שם') : o.name.split(/\s+/)[0];
-  /* מה שקובע — אם לבן יש אפליקציה (מזהה מכשיר), לא מי רשם אותו (אחיאסף 7.12).
-     בן שההורה רשם ואין לו אפליקציה — להורה, בנוסח להורה; ההורה בוחר איתו בקישור. */
-  var dev = row ? rowIds_(t, row).filter(function (k) { return !/^(Am|KP)/.test(k); }) : (/^(Am|KP)/.test(x.win) ? [] : [x.win]);
-  if (!dev.length) o.na = 1;
+  if (na) o.na = 1;
   var ph = row ? t.c(row, 'טלפון') : '', dph = row && t.c(row, PKID_COL_) ? t.c(row, 'טלפון ההורה') : '';
   var cm = C.co.err ? null : (C.co.m[x.code] || null);
   if (cm && wmPh_(cm.ph)) o.co = { n: cm.n || '', ph: cm.ph };
@@ -14700,6 +14763,15 @@ function wmOne_(C, T, d, i) {
   else if (wmPh_(ph)) { o.to = 's'; o.ph = ph; } else if (o.co) o.to = 'c'; else o.to = 'n';
   if (mk && String(mk).indexOf('רכז') >= 0 && o.co) o.to = 'c';
   o.ct = rafCoTok_(rid, T.c(ln, 'זוכה'));
+  /* השובר המוכן (המשך 15.12 ב') — נמען לפי wmVTo_, וסגירה רק בפתיחת וואטסאפ שנרשמה לשובר ולנמען האלה. */
+  if (o.vt) {
+    var vn = wmVTo_(t, row, o.co);
+    o.to = vn.to;
+    if (vn.to === 'n') delete o.ph; else o.ph = vn.ph;
+    o.h = wmPhH_(vn.ph);
+    var wa = String(T.c(ln, WM_VWA_COL_) || '').split(' · ');
+    if (wa[0] && wa[1] === o.vid && wa[2] === o.to && wa[3] === o.h) { o.vwa = wa[0]; return { out: 'vwa', o: o }; }
+  }
   return o;
 }
 /* כל ההגרלות שפורסמו מ-WM_FROM_ (בוטלו — לא "פורסם", לא נכנסות). */
@@ -14720,12 +14792,14 @@ function rafWmsg_() {
   var n = { all: 0, p: 0, v: 0, w: 0, r: 0, s: 0, d: 0, c: 0, n: 0, sent: 0 };
   if (T.rows.length) wmEach_(T, function (d, i) {
     var o = wmOne_(C, T, d, i);
+    /* שובר מוכן שנפתח בוואטסאפ (המשך 15.12 ב') — נשאר ברשימה עם החיווי והפתיחה החוזרת, לא במונה. */
+    if (o && o.out === 'vwa') { n.sent++; list.push(o.o); return; }
     if (!o || o.out) return;
-    if (o.sent) { n.sent++; list.push(o); return; }
+    if (o.sent && !o.vt) { n.sent++; list.push(o); return; }
     n.all++; n[o.st]++; n[o.to]++;
     (o.to === 'n' ? none : list).push(o);
   });
-  return { status: 'ok', n: n, list: list, none: none, coErr: C.co.err ? 1 : 0 };
+  return { status: 'ok', vg: 1, n: n, list: list, none: none, coErr: C.co.err ? 1 : 0 };
 }
 /* ?raffle=wmsgo&key=&rid=&code=[&to=c] — "שלח": המצב מחושב שוב תחת הנעילה. כבר נשלח/ראה/מומש — out.
    מסמן "הודעת זכייה" (מתי · למי · מצב) ונקרא שוב; בשובר מוכן — גם "נשלח" של השובר. */
@@ -14746,6 +14820,19 @@ function rafWmsgGo_(P) {
     /* נשלח כבר — פותחים שוב את הוואטסאפ, בלי לסמן שוב. */
     if (o.sent) return { status: 'ok', w: o, again: 1 };
     var mark = new Date().toISOString() + ' · ' + ({ s: 'תלמיד', d: 'הורה', c: 'רכז' }[to]) + ' · ' + o.st;
+    /* השובר מוכן לזוכה בלי אפליקציה (בריף 15.12) — הסימון הוא "נשלח" של השובר; הודעת הזכייה לא נדרסת. */
+    if (o.vt) {
+      var Vt = vchTbl_(true), vt = -1;
+      for (var q = 1; q < Vt.rows.length; q++) if (Vt.c(q, 'מזהה') === o.vid) vt = q;
+      if (vt < 0) return { status: 'error', message: 'השובר לא נמצא' };
+      if (!Vt.c(vt, 'נשלח')) { vchPut_(Vt, vt, 'נשלח', mark.split(' · ')[0]); SpreadsheetApp.flush(); }
+      var V2 = vchTbl_(false), ok = '';
+      for (var q2 = 1; q2 < V2.rows.length; q2++) if (V2.c(q2, 'מזהה') === o.vid) ok = V2.c(q2, 'נשלח');
+      if (!ok) return { status: 'error', message: 'הסימון לא נשמר' };
+      if (!T.c(ln, WM_COL_)) { rafSet_(T, { lines: [ln] }, [[WM_COL_, mark]]); SpreadsheetApp.flush(); }
+      o.sent = String(ok).split(' · ')[0];
+      return { status: 'ok', w: o };
+    }
     var mc = o.st === 'r' ? WM_REM_COL_ : WM_COL_;
     rafSet_(T, { lines: [ln] }, [[mc, mark]]);
     SpreadsheetApp.flush();
@@ -14758,11 +14845,71 @@ function rafWmsgGo_(P) {
     return { status: 'ok', w: o };
   } finally { lock.releaseLock(); }
 }
+/* ?raffle=wmok&key=&rid=&code=&k=1|2 (k=3&vid= — השובר המוכן) — המנהל מאשר שההודעה הראשונה (1) / התזכורת (2) באמת יצאה (בריף 15.12).
+   רק לזוכה בלי אפליקציה, רק אחרי "שלח" של אותה הודעה, ופעם אחת (אישור קיים — מוחזר כמו שהוא).
+   מכאן נספרים שבעת הימים. לא שולח דבר ולא נוגע בפרס, בשוברים או במלאי. */
+function rafWmOk_(P) {
+  var k = String(P.k || '') === '2' ? 2 : String(P.k || '') === '3' ? 3 : 1;
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(15000)) return { status: 'busy' };
+  try {
+    var T = rafRead_(), d = rafById_(T, String(P.rid || ''));
+    if (!d || d.st !== 'פורסם') return { status: 'error', message: 'ההגרלה לא נמצאה' };
+    var ln = rafLn_(T, d, P.code), i = d.lines.indexOf(ln);
+    if (i < 0) return { status: 'error', message: 'אין זוכה' };
+    var o = wmOne_(wmCtx_(), T, d, i);
+    /* k=3 — "יצאה ✓" לשובר המוכן בוטל (המשך 15.12 ב'): לא מאשרים כך שום שובר. הפתיחה בוואטסאפ — ?raffle=vwa. */
+    if (k === 3) return { status: 'error', message: 'אין אישור נפרד לשובר' };
+    if (!o || o.out || !o.na) return { status: 'ok', out: o && o.out || 'app' };
+    var col = k === 2 ? WM_ROK_COL_ : WM_OK_COL_, src = k === 2 ? WM_REM_COL_ : WM_COL_;
+    if (!T.c(ln, src)) return { status: 'error', message: 'ההודעה עוד לא נשלחה' };
+    if (k === 2 && o.st !== 'r') return { status: 'error', message: 'אין תזכורת' };
+    var have = T.c(ln, col);
+    if (!have) {
+      rafSet_(T, { lines: [ln] }, [[col, new Date().toISOString()]]);
+      SpreadsheetApp.flush();
+      have = rafRead_().c(ln, col);
+      if (!have) return { status: 'error', message: 'הסימון לא נשמר' };
+    }
+    return { status: 'ok', k: k, at: have };
+  } finally { lock.releaseLock(); }
+}
+/* ?raffle=vwa&key=&rid=&code=&vid=&to=&h= — המנהל פתח בוואטסאפ את השובר המוכן לזוכה בלי אפליקציה (המשך 15.12 ב').
+   תחת הנעילה: רק אם השובר (vid), הנמען (to) וחותם הטלפון (h) שהוצגו הם עדיין של הזכייה הזו — אחרת stale, בלי
+   לכתוב. כותב רק את WM_VWA_COL_ ומאמת בקריאה חוזרת. פתיחה חוזרת של אותה התאמה — מחזירה את הקיים.
+   לא "נשלח", לא מסירה/מימוש, לא הודעה ראשונה/תזכורת ולא מלאי. */
+/* המשך 15.12 (אימות לפני וואטסאפ): שני שלבים. s=chk — קריאה בלבד: האם השובר, הנמען, חותם הטלפון וקישור הבחירה
+   שהוצגו הם עדיין של הזכייה; רק ok:1 מתיר לפתוח. s=rec — אחרי שהניווט נמסר: אותו אימות שוב תחת הנעילה, ואז הרישום.
+   בלי s (קריאה מגרסה שלא שוחררה) — נדחה, כדי ששום כפתור ישן לא ירשום פתיחה. */
+function rafVWa_(P) {
+  var vid = String(P.vid || '').trim(), to = String(P.to || ''), h = String(P.h || ''), s = String(P.s || '');
+  if (s !== 'chk' && s !== 'rec') return { status: 'error', message: 'גרסה ישנה' };
+  if (!vid || !to || !h) return { status: 'ok', out: 'stale' };
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(15000)) return { status: 'busy' };
+  try {
+    var T = rafRead_(), d = rafById_(T, String(P.rid || ''));
+    if (!d || d.st !== 'פורסם') return { status: 'error', message: 'ההגרלה לא נמצאה' };
+    var ln = rafLn_(T, d, P.code), i = d.lines.indexOf(ln);
+    if (i < 0) return { status: 'error', message: 'אין זוכה' };
+    var w = wmOne_(wmCtx_(), T, d, i), o = w && w.out === 'vwa' ? w.o : w;
+    if (!w || (w.out && w.out !== 'vwa') || !o.vt) return { status: 'ok', out: w && w.out || 'app' };
+    if (o.vid !== vid || o.to !== to || o.h !== h || o.to === 'n') return { status: 'ok', out: 'stale' };
+    if (String(P.ct || '') !== String(o.ct || '')) return { status: 'ok', out: 'stale' };
+    if (s === 'chk') return { status: 'ok', ok: 1, vid: vid, to: to, h: h };
+    if (w.out === 'vwa') return { status: 'ok', at: o.vwa, vid: vid, again: 1 };
+    var mk = new Date().toISOString() + ' · ' + vid + ' · ' + to + ' · ' + h;
+    rafSet_(T, { lines: [ln] }, [[WM_VWA_COL_, mk]]);
+    SpreadsheetApp.flush();
+    if (rafRead_().c(ln, WM_VWA_COL_) !== mk) return { status: 'error', message: 'הסימון לא נשמר' };
+    return { status: 'ok', at: mk.split(' · ')[0], vid: vid };
+  } finally { lock.releaseLock(); }
+}
 /* ============================================================
    החלפת זוכה · תזכורת אחרי שבועיים · בדיקת שורות (8.99.720, אחיאסף 7.12).
    ============================================================ */
 /* עמודות של הזוכה הקודם — מתנקות בהחלפה (הזוכה החדש מתחיל מאפס). */
-var WREP_CLR_ = ['ראה שזכה', 'נפתח קישור הזכייה', 'הודעת זכייה', 'תזכורת זכייה', 'פרס', 'פרס — איך', 'פרס — מתי', 'מצב פרס',
+var WREP_CLR_ = ['ראה שזכה', 'נפתח קישור הזכייה', 'הודעת זכייה', 'תזכורת זכייה', 'אישור הודעת זכייה', 'אישור תזכורת זכייה', 'אישור שליחת שובר', 'פתיחת שובר בוואטסאפ', 'פרס', 'פרס — איך', 'פרס — מתי', 'מצב פרס',
                  'פרס — עד', 'מודעה לרכז', 'וואטסאפ לרכז', 'קישור בחירה לרכז', 'הודעה לרכז'];
 var WREP_COL_ = 'הוחלף זוכה', WREP_PU_COL_ = 'התראה לזוכה המחליף';
 /* ?raffle=wfind&key=&q= — חיפוש תלמיד רשום לפי השם (כל המילים). עד 15. */
@@ -15146,6 +15293,49 @@ function hgBud_(T) {
 function hgNoBud_() {
   var nb = hgProp_('HG_NOBUD');
   return nb && Date.now() - Date.parse(nb.at) < 6 * 3600000 ? nb : null;
+}
+/* נקודת בחירה אוטומטית (בריף 15.12, השלמה) — מאיפה **היה** מגיע שובר לפרס p. **קריאה בלבד, ולא מחובר לשום
+   מסלול חי:** לא בוחר פרס, לא כותב, לא משייך, לא מזמין ולא קורא ל-HappyGift. X = { V: vchTbl_, H: hgTbl_,
+   cat: { cid: { price } } (הקטלוג), stop: HG_STOP, nobud: hgNoBud_() }.
+   הסדר: (1) מלאי — שובר זמין, מאותו פרס, עם קוד, בתוקף ובלי שיוך לתלמיד (התפוגה הקרובה קודם, כמו issueVoucher_).
+   (2) אין — מועמד ל-HappyGift **רק** דרך המנגנון הקיים (hgNeed_/hgAuto_), וכשהכול מאומת: מיפוי מאושר
+   (HG_MAP_), מחיר מדויק בקטלוג, יתרה שהוטענה (לא ברירת המחדל שבקוד) שמכסה אותו, בלי עצירה, בלי "אין תקציב",
+   בלי עסקה שתוצאתה לא ידועה. הזמנה שכבר בדרך לאותו פרס — `pending` (לא מזמינים שוב).
+   כל ספק → `review` עם הסיבה — לא נתיב רכש חלופי. ארוחה לארבעה — רק לשולחנות (מחוץ לבריכה הרגילה). */
+function apSrc_(p, X) {
+  if (RAF_PRIZES.indexOf(p) < 0) return { src: 'no', why: p === 'meal4' ? 'meal4' : 'pool' };
+  var V = X.V, best = -1;
+  if (V) for (var r = 1; r < V.rows.length; r++) {
+    if (V.c(r, 'פרס') !== p || V.c(r, 'סטטוס') !== 'זמין' || !V.c(r, 'קוד') || V.c(r, 'שויך לתלמיד') || vchExp_(V, r)) continue;
+    if (best < 0 || V.c(r, 'תפוגה') < V.c(best, 'תפוגה')) best = r;
+  }
+  if (best > 0) return { src: 'stock', vid: V.c(best, 'מזהה') };
+  var rv = function (why) { return { src: 'review', why: why }; };
+  var m = HG_MAP_[p];
+  if (!m) return rv('nomap');
+  if (X.stop) return rv('stop');
+  if (X.nobud) return rv('nobud');
+  var H = X.H, D = hgPend_(H);
+  if (D.stop) return rv('stop');
+  for (var h = 1; h < H.rows.length; h++) {
+    var st = H.c(h, 'סטטוס');
+    if (st === 'לא ידוע' || (st === 'נשלח' && H.c(h, 'אופן') !== HG_AUTO_)) return rv('unk');
+  }
+  if (D.P[p]) return { src: 'pending' };
+  var c = X.cat && X.cat[String(m.cid)], pr = c ? parseFloat(c.price) : NaN;
+  if (!c) return rv('nocat');
+  if (!(pr > 0)) return rv('noprice');
+  if (!hgProp_('HG_BUDGET')) return rv('budconst');
+  var B = hgBud_(H);
+  if (B.unk) return rv('budunk');
+  if (B.left < pr) return rv('nobud');
+  return { src: 'hg', cid: m.cid, price: pr };
+}
+/* כל הפרסים הרגילים — לדוח. **אין מדיניות מאושרת לבחירה ביניהם**: לא מוחזרת ברירת מחדל. */
+function apCands_(X) {
+  var out = {};
+  RAF_PRIZES.forEach(function (p) { out[p] = apSrc_(p, X); });
+  return out;
 }
 /* המצב לניהול ולדחוף. */
 function hgAutoSt_(T) {
@@ -16866,6 +17056,8 @@ function raffleRoute_(e) {
     if (op === 'cosent') return reply_(e, rafCoSent_(P));
     if (op === 'wmsg') return reply_(e, rafWmsg_(P));
     if (op === 'wmsgo') return reply_(e, rafWmsgGo_(P));
+    if (op === 'wmok') return reply_(e, rafWmOk_(P));
+    if (op === 'vwa') return reply_(e, rafVWa_(P));
     if (op === 'wfind') return reply_(e, rafWFind_(P));
     if (op === 'wrep') return reply_(e, rafWRep_(P));
     if (op === 'wpush') return reply_(e, rafWPush_(P));
@@ -19181,7 +19373,13 @@ function chAdm_(M, U) {
   o.ms = M.ms.map(function (m) {
     return { k: m.k, th: m.th, man: m.man, st: m.st, open: m.open, close: m.close, frz: m.frz, n: m.el.length,
              cands: chCands_(M, m).length, date: m.date, sel: m.sel ? gfull(m.sel) : null, selAt: m.selAt,
-             okAt: m.okAt, dlvAt: m.dlvAt, dq: m.dq, note: m.note, noneAt: m.noneAt, code: '' };
+             okAt: m.okAt, dlvAt: m.dlvAt, dq: m.dq, note: m.note, noneAt: m.noneAt, code: '',
+             /* שבוע ההגרלה ויומה ל"דחוף" (המשך 15.12 ב') — **מרגע הבחירה בפועל** (`נבחרה ב`, נכתב רק ב-op=draw,
+                ומתאפס בפסילה — כך שזה תמיד רגע הבחירה של השולחן הנוכחי). `מועד הגרלה` אינו ראיה לביצוע: נקבע בהקפאה
+                וניתן לעריכה ידנית (op=date) עד הבחירה — תכנון. גם עמודת יום ראשון — שיוך, לא ביצוע. **לא** מהאישור.
+                אין רגע בחירה — בלי wk (התצוגה הקודמת, עם "אושר {t}"). */
+             wk: m.selAt ? chWkOf_(m.selAt) : '',
+             day: m.selAt ? rafDay_(new Date(m.selAt)) : '' };
   });
   /* הטלפון של חברי הקבוצה שנבחרה/זכתה — להודעת הזכייה שהבעלים שולח
      בעצמו. בניהול בלבד, ורק לקבוצות האלה. */

@@ -56,8 +56,11 @@ function adStar(ctx, cx, cy, r) {
 function adDraw(o, im) {
   var cv = document.createElement('canvas'), ctx = cv.getContext('2d');
   var W = AD_W, cx = W / 2, CW = 860, P0 = o.ppl[0];
-  var logo = im.logo[P0.code] || null;
-  var app = o.ppl.every(function (p) { return p.app; }) && im.app;
+  /* מודעת כל הזוכים (בריף 15.12): זוכים מכמה מוסדות — בלי לוגו מוסדי ובלי הסצנה;
+     לכל זוכה שם, ומתחתיו המוסד שלו. */
+  var multi = !!o.all;
+  var logo = multi ? null : im.logo[P0.code] || null;
+  var app = !multi && o.ppl.every(function (p) { return p.app; }) && im.app;
   var many = o.ppl.length > 1;
   /* שני מעברים: מדידה (בלי ציור) ואז ציור בגובה שנמדד. */
   var run = function (draw) {
@@ -105,11 +108,18 @@ function adDraw(o, im) {
     }
     t(UI.adHi, 52, false, '#1B2A45', 64);
     y += 6;
-    o.ppl.forEach(function (p) { t(p.name, o.ppl.length > 2 ? 66 : 80, true, '#B07A12', o.ppl.length > 2 ? 80 : 96); });
+    if (multi) {
+      var sm = o.ppl.length > 6;
+      o.ppl.forEach(function (p) {
+        t(p.name, sm ? 54 : 66, true, '#B07A12', sm ? 66 : 80);
+        if (p.inst) t(p.inst, sm ? 32 : 38, false, '#5A6780', sm ? 42 : 50);
+        y += sm ? 10 : 16;
+      });
+    } else o.ppl.forEach(function (p) { t(p.name, o.ppl.length > 2 ? 66 : 80, true, '#B07A12', o.ppl.length > 2 ? 80 : 96); });
     y += 34;
     if (draw) { ctx.fillStyle = '#D9A63A'; ctx.fillRect(cx - 70, y - 4, 140, 6); }
     y += 18;
-    t(adFillT(many ? UI.adStuN : UI.adStu, { inst: P0.inst }), 42, false, '#5A6780', 56);
+    if (!multi) t(adFillT(many ? UI.adStuN : UI.adStu, { inst: P0.inst }), 42, false, '#5A6780', 56);
     t(o.won, 42, false, '#1B2A45', 58);
     /* הסצנה: הטלפון (ימין) והפרס (שמאל), במסגרת אחת. */
     var hasP = !!(o.prize || im.prz);
@@ -165,7 +175,7 @@ function adDraw(o, im) {
 /* wa (8.99.571) — { n, ph }: הרכז. כפתור ראשי שמעתיק את המודעה ופותח את הצ'אט שלו בוואטסאפ;
    שם רק מדביקים. וואטסאפ אינו מקבל תמונה לנמען מסוים מדפדפן — ולכן ההעתקה. */
 function adMake(o, file, done, wa) {
-  var c0 = o.ppl[0].code || '';
+  var c0 = o.all ? '' : o.ppl[0].code || '';
   var load = [adImg(LOGO_MARK), adImg('weekpics/phone.webp'),
               o.pk ? adImg('promo/prz-' + o.pk + '.jpg') : Promise.resolve(null),
               c0 ? adImg('inst-logos/' + encodeURIComponent(c0) + '.png') : Promise.resolve(null)];
