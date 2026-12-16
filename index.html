@@ -2038,6 +2038,21 @@ select:focus,input:focus,textarea:focus{border-color:var(--blue)}
 .imgbox button{margin-inline-start:auto;border:none;background:none;font-family:inherit;
   font-size:.8rem;font-weight:800;color:var(--stop,#A5382D);cursor:pointer}
 .adm-card{background:var(--surface);border-radius:var(--r-m);padding:15px;box-shadow:var(--sh-1)}
+/* ניהול ← ההגרלה (8.99.822): כרטיס לכל נושא, והלשונית המיוחדת בצבע משלה. */
+.rx-card + .rx-card{margin-top:12px}
+.rx-pend{border:2px solid var(--gold)}
+.rx-x{border-top:4px solid var(--gold)}
+.tabs.sub button.rx-tab{background:var(--gold-l);color:var(--gold-t)}
+.tabs.sub button.rx-tab.on{background:var(--gold);color:#fff}
+.rx-dafs .chip{min-width:44px;text-align:center}
+.rx-row{display:flex;gap:10px}
+.rx-row .fld{flex:1;min-width:0}
+.rx-ck{display:flex;align-items:center;gap:8px;font-size:.82rem;font-weight:700;color:var(--ink-2);margin-top:8px;cursor:pointer}
+.rx-more{margin-top:16px}
+.rx-cnt{margin:12px 0 0;font-size:.9rem}
+.rx-card input[type=number],.rx-card input[type=date]{width:100%;box-sizing:border-box;background:var(--surface);
+  border:1.5px solid var(--rule);border-radius:var(--r-s);padding:11px;font-size:.96rem;color:inherit;
+  outline:none;font-weight:600;font-family:inherit}
 /* מקום ההודעה של ההעלאה. אין לה עיצוב משלה — הפסקה שבתוכה
    מעצבת את עצמה — אבל ריקה היא לא צריכה לתפוס שורה. */
 .dk-msg:empty{display:none}
@@ -3312,7 +3327,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.821';
+var APP_VERSION = '8.99.822';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -18949,10 +18964,10 @@ function mg9Html() {
 var RAF_TAB = '';
 try { RAF_TAB = sessionStorage.getItem('df:rafTab') || ''; } catch (e) {}
 function rafTabList() {
-  var L = [['raf', 'rafTabRaf']];
-  if (Date.now() < HNK_TO && UI.hnkAdmH) L.unshift(['hnk', 'rafTabHnk']);
-  if (Date.now() < MG9_SHOW_TO && UI.mg9H) L.unshift(['mg9', 'rafTabMg9']);
-  return L.concat([['vch', 'rafTabVch'], ['hg', 'rafTabHg'], ['pair', 'rafTabPair']]);
+  /* 8.99.822 (אחיאסף): הרגיל קודם; מה שמיוחד — לשונית אחרונה בצבע בולט. */
+  var L = [['raf', 'rafTabRaf'], ['vch', 'rafTabVch'], ['hg', 'rafTabHg'], ['pair', 'rafTabPair']];
+  if (Date.now() < HNK_TO && UI.hnkAdmH) L.push(['hnk', 'rafTabHnk']);
+  return L.concat([['x', 'rafTabX']]);
 }
 function rafTabNow() {
   var L = rafTabList();
@@ -18971,10 +18986,10 @@ function rafTabsHtml() {
   if (k && now === 'vch' && !VCH.d && !VCH.busy && !VCH.msg) setTimeout(vchLoad, 0);
   if (k && now === 'pair' && !pairRows && !pairMsg) setTimeout(pairLoad, 0);
   var bar = '<div class="tabs sub adm-tb" style="margin-bottom:12px">' + rafTabList().map(function (t) {
-    return '<button class="' + (now === t[0] ? 'on' : '') + '" onclick="rafTabGo(\'' + t[0] + '\')">' + esc(UI[t[1]]) + '</button>';
+    return '<button class="' + (now === t[0] ? 'on' : '') + (t[0] === 'x' ? ' rx-tab' : '') + '" onclick="rafTabGo(\'' + t[0] + '\')">' + esc(UI[t[1]]) + '</button>';
   }).join('') + '</div>';
   var body = now === 'hnk' ? '<div class="adm-card">' + hnkAdmHtml() + '</div>'
-           : now === 'mg9' ? '<div class="adm-card">' + mg9Html() + '</div>'
+           : now === 'x' ? rafXTab()
            : now === 'vch' ? vchCard()
            : now === 'hg' ? hgCard()
            : now === 'pair' ? admPairs()
@@ -18982,55 +18997,55 @@ function rafTabsHtml() {
   return bar + body;
 }
 function admRaffle() {
-  var h = '<div class="adm-card"><h4>' + esc(UI.rafH) + '</h4>';
+  /* 8.99.822 (אחיאסף: "בלאגן בעיניים"): כרטיס לכל נושא, מלמעלה למטה — מה קורה השבוע · הגרלה
+     שממתינה (כשיש) · הזוכים · כלים מתקדמים (מקופל). הגרלת הבונוס — בלשונית "הגרלה מיוחדת".
+     הגרלת הסכום החיה ירדה מכאן — היא בכלים של האזור האישי. */
   var msg = rafMsg && rafMsg !== 'nokey' ? '<div class="cond" style="margin-top:10px">' + esc(rafMsg) + '</div>' : '';
   if (rafMsg === 'nokey') msg = '<div class="cond" style="margin-top:10px">' + esc(UI.rafNoKey) + '</div>';
   var dis = rafBusy ? ' disabled' : '';
-  /* הגרלות השבוע בלחיצה (8.99.565): הכללית + השולחנות, ובלי האוטומטית של יום ראשון הקרוב. */
-  /* מבצע חנוכה (8.99.673) — ראשון, כל עוד המבצע לא נגמר. */
-  /* (8.99.711: מבצע חנוכה — בלשונית משלו, rafTabsHtml.) */
-  /* 8.99.569 (אחיאסף: "כפתור מפחיד, לחצתי בטעות"): בראש — שורת מצב בלבד. ההפעלה הידנית — ב"כלים מתקדמים". */
-  h += '<div class="pp-h">' + esc(UI.rafAutoH) + '</div>' + (rafLoaded || RAFAU ? '<p class="h"><b>' + esc(rafAuLine()) + '</b></p>' : '');
+  var card = function (title, body) { return '<div class="adm-card rx-card">' + (title ? '<h4>' + esc(title) + '</h4>' : '') + body + '</div>'; };
   var auBtn = '<p class="h" style="margin-top:8px">' + esc(fill(UI.rafAutoP, { n: 10 })) + '</p>' +
     (RAFAU ? '<p class="h"><b>' + esc(fill(UI.rafAutoRaf, { s: RAFAU.raf || fill(UI.rafAutoNo, { s: RAFAU.rafWhy || '-' }) })) + '</b><br><b>' +
       esc(fill(UI.rafAutoCh, { s: RAFAU.ch || fill(UI.rafAutoNo, { s: RAFAU.chErr || '-' }) })) + '</b></p>' : '') +
     (RAFAU && RAFAU.raf && RAFAU.ch ? '' : '<button class="btn g" style="margin-top:6px"' + dis + ' onclick="rafAutoGo()">' +
       esc(rafBusy ? UI.rafBusy : UI.rafAutoBtn) + '</button>');
-  /* הגרלת סכום חיה (8.99.649) — מסך מלא משלה, נפתח גם לפני שמסך ההגרלה נטען. */
-  if (rafMode !== 'i') h += '<div class="pp-h">' + esc(UI.sumH) + '</div><button class="btn p" style="margin-top:8px" onclick="sumOpen()">' + esc(UI.sumOpen) + '</button>';
+  var top = '<p class="h" style="margin-bottom:0"><b>' + esc(rafLoaded || RAFAU ? rafAuLine() : UI.rafBusy) + '</b></p>';
   if (!rafLoaded) {
     if (!rafBusy && !rafMsg) setTimeout(rafLoad, 0);
-    return h + '<p class="h">' + esc(UI.rafBusy) + '</p>' + msg + '</div>';
+    return card(UI.rafH, top + msg);
   }
   /* ---- כלים מתקדמים: ההגרלה הישנה לפי מוסדות (זוכה בכל מוסד, מועד חיתוך) ---- */
   if (rafMode === 'i') {
-    h += '<button class="btn g" style="margin-top:12px"' + dis + ' onclick="rafModeGo(\'g\')">' + esc(UI.rafAdvBack) + '</button>' +
-      '<div class="pp-h">' + esc(UI.rafAdvOld) + '</div><p class="h">' + esc(UI.rafRule) + '</p>';
-    if (rafD) return h + rafResHtml(dis) + msg + '</div>';
-    h += '<button class="btn g" style="margin-top:10px"' + dis + ' onclick="rafPicLoad()">' +
-         esc(rafBusy ? UI.rafBusy : rafP ? UI.rafPicAgain : UI.rafElig) + '</button>';
-    if (rafP) h += rafPicHtml(dis);
-    return h + msg + '</div>';
+    var hi = '<button class="btn g"' + dis + ' onclick="rafModeGo(\'g\')">' + esc(UI.rafAdvBack) + '</button>' +
+      '<p class="h" style="margin-top:10px">' + esc(UI.rafRule) + '</p>';
+    if (rafD) return card(UI.rafAdvOld, hi + rafResHtml(dis) + msg);
+    hi += '<button class="btn g" style="margin-top:10px"' + dis + ' onclick="rafPicLoad()">' +
+          esc(rafBusy ? UI.rafBusy : rafP ? UI.rafPicAgain : UI.rafElig) + '</button>';
+    if (rafP) hi += rafPicHtml(dis);
+    return card(UI.rafAdvOld, hi + msg);
   }
-  /* ---- הגרלה שממתינה להחלטה — זה הדבר הבא, ולכן היא ראשונה ---- */
-  if (rafD && rafD.st === 'הוגרל') {
-    return h + '<div class="pp-h">' + esc(UI.rafPendH) + '</div>' + rafResHtml(dis) + msg + '</div>';
-  }
-  h += rafBnHtml(dis);
-  if (rafD) h += '<details class="hx" style="margin-top:14px"><summary>' + esc(UI.rafLastH) + '</summary>' + rafResHtml(dis) + '</details>';
-  /* הקישור הציבורי לזוכים — קבוע, ולכן גלוי תמיד, גם לפני הטעינה. */
+  /* הגרלה שמחכה לפעולה: ממתינה לפרסום, או מיוחדת שפורסמה וההתראה למשתתפים עוד לא יצאה — פתוחה ובולטת. */
+  var pend = rafD && rafD.st === 'הוגרל', xp = rafD && rafD.by === 'מיוחדת' && rafD.st === 'פורסם' && !(rafD.pn && rafD.pn.st === 'sent');
+  var h = card(UI.rafH, top + (rafD && !pend && !xp ? '<details class="hx" style="margin-top:12px"><summary>' + esc(UI.rafLastH) + '</summary>' + rafResHtml(dis) + '</details>' : ''));
+  /* ---- הגרלה שממתינה להחלטה — זה הדבר הבא, ולכן היא בולטת ---- */
+  if (pend || xp) h += '<div class="adm-card rx-card rx-pend"><h4>' + esc(pend ? UI.rafPendH : UI.rafLastH) + '</h4>' + rafResHtml(dis) + msg + '</div>';
+  else if (msg) h += card('', msg);
+  /* הקישור הציבורי לזוכים — קבוע, ולכן גלוי תמיד. */
   var zu = zochimUrl();
-  h += '<div class="pp-h">' + esc(UI.rafWinH) + '</div>' + '<button class="btn g" style="margin-top:10px" onclick="copyAny(this, zochimUrl())">' + esc(UI.rafZchBtn) + '</button>' +
-       '<p class="h" style="direction:ltr;text-align:right;word-break:break-all">' + esc(zu) + '</p>' +
-       '<p class="h">' + esc(UI.rafZchNote) + '</p>' +
+  h += card(UI.rafWinH, '<p class="h">' + esc(UI.rafZchNote) + '</p>' +
+       '<button class="btn g" onclick="copyAny(this, zochimUrl())">' + esc(UI.rafZchBtn) + '</button>' +
+       '<p class="h" style="direction:ltr;text-align:right;word-break:break-all;margin:6px 0 0">' + esc(zu) + '</p>' +
        /* תצוגת הרכז (8.99.485) — אותו עמוד, עם פרס, מצב שובר ווואטסאפ לכל זוכה. */
-       '<a class="btn g" style="margin-top:6px" href="' + esc(zu + (zu.indexOf('?') < 0 ? '?' : '&') + 'r=1') + '">' + esc(UI.zchCoBtn) + '</a>';
-  h += '<details class="hx" style="margin-top:14px"' + (RPL.open ? ' open' : '') + '><summary>' + esc(UI.rafAdvH) + '</summary>' + auBtn + rplHtml(dis) +
-    '<button class="btn g" style="margin-top:8px"' + dis + ' onclick="rafModeGo(\'i\')">' + esc(UI.rafAdvOld) + '</button></details>';
-  return h + msg + '</div>';
+       '<a class="btn g" style="margin-top:8px" href="' + esc(zu + (zu.indexOf('?') < 0 ? '?' : '&') + 'r=1') + '">' + esc(UI.zchCoBtn) + '</a>');
+  h += '<div class="adm-card rx-card"><details class="hx"' + (RPL.open ? ' open' : '') + '><summary>' + esc(UI.rafAdvH) + '</summary>' + auBtn + rplHtml(dis) +
+    '<button class="btn g" style="margin-top:8px"' + dis + ' onclick="rafModeGo(\'i\')">' + esc(UI.rafAdvOld) + '</button></details></div>';
+  return h;
 }
 /* התוצאה של הגרלה (rafD): הזוכים, ומשם ביטול / אישור ופרסום / מצב ההודעות. */
 function rafResHtml(dis) {
+  return rafResHtml0(dis) + (rafD.by === 'מיוחדת' && rafD.st === 'פורסם' ? rafXPartHtml(dis) : '');
+}
+function rafResHtml0(dis) {
   var h = '';
   var nW = rafD.rows.filter(function (x) { return x.win; }).length;
   h += '<div class="pp-h">' + esc(UI.rafRes) + '</div>' +
@@ -19102,18 +19117,19 @@ function rafResHtml(dis) {
   return h;
 }
 /* ---- הגרלת בונוס (8.99.566): על מי · כמה · הגרלה ---- */
-var RAFB = { k: 'all', per: 1, n: '', tb: null, tbOk: '' };
+var RAFB = { k: 'x', per: 1, n: '', tb: null, tbOk: '' };
 function rafBnK(k) {
   RAFB.k = k;
   if (k === 'inst' && !rafP && !rafBusy) rafPicLoad(); else admPane();
 }
 function rafBnHtml(dis) {
-  var k = RAFB.k, h = '<div class="pp-h">' + esc(UI.rafBnH) + '</div><p class="h">' + esc(UI.rafBnP) + '</p>' +
-    '<div class="label">' + esc(UI.rafBnWho) + '</div><div class="tabs sub">' +
-    ['all', 'inst', 'tbl'].map(function (x) {
+  /* 8.99.822: "לפי מה שלמדו" (rafXHtml) ראשון; כרטיסי השבוע (כולם / מוסדות) ושולחנות — כמו קודם. */
+  var k = RAFB.k, h = '<div class="label">' + esc(UI.rafBnWho) + '</div><div class="tabs sub">' +
+    ['x', 'all', 'inst', 'tbl'].map(function (x) {
       return '<button class="' + (k === x ? 'on' : '') + '"' + dis + ' onclick="rafBnK(\'' + x + '\')">' +
-        esc(UI[x === 'all' ? 'rafBnAll' : x === 'inst' ? 'rafBnInst' : 'rafBnTbl']) + '</button>';
+        esc(UI[x === 'x' ? 'rafXByL' : x === 'all' ? 'rafBnAll' : x === 'inst' ? 'rafBnInst' : 'rafBnTbl']) + '</button>';
     }).join('') + '</div>';
+  if (k === 'x') return h + rafXHtml(dis);
   var nIn = function (lbl) {
     return '<div class="fld" style="margin-top:10px"><div class="label">' + esc(lbl) + '</div>' +
       '<input type="number" inputmode="numeric" min="1" max="200" value="' + esc(RAFB.n) + '" oninput="RAFB.n=this.value;rafBnOk()"></div>';
@@ -19144,6 +19160,148 @@ function rafBnHtml(dis) {
   }
   return h;
 }
+/* ============================================================
+   הגרלה מיוחדת (8.99.822) — "מערכת גמישה" (אחיאסף 16.12).
+   ============================================================
+   הלשונית האחרונה, בצבע משלה (rx-tab). "לפי מה שלמדו": מסכת · דפים · מתי · כמה זוכים;
+   ובלחיצה על "עוד אפשרויות" — מוסדות, שכבות, מינימום דפים, סיכויים, כרטיס אבא, מי בחוץ.
+   "כמה בהגרלה?" — ספירה בשרת בלי לכתוב (xdraw&dry=1). "הגרלה" (ביטול · 4) — הגרלה
+   שממתינה לפרסום, ועוברים ללשונית "הגרלות" שבה מפרסמים כרגיל. אחרי הפרסום — שם גם
+   ההתראה למשתתפים (rafXPartHtml). */
+function rafXDay(ms) {
+  var d = new Date(ms), p = function (x) { return (x < 10 ? '0' : '') + x; };
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+}
+var RAFX = { mas: '', some: 0, dafs: [], from: rafXDay(Date.now() - 7 * 864e5), to: rafXDay(Date.now()), n: '1', more: 0,
+             insts: [], per: 0, grades: [], min: '1', w: 'eq', dad: 1, xd: 1, xw: 1, xa: 0, cnt: null, busy: 0 };
+var RAFX_GR = ['ז', 'ח', 'ט', 'י', 'יא', 'יב'];
+/* הדפים ב׳–ל״ב: הערך בלי גרשיים (כמו בשרת), התצוגה — ט׳ / י״א. */
+function rafXDafList() {
+  var U = ['', 'א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ז', 'ח', 'ט'], T = ['', 'י', 'כ', 'ל'], out = [];
+  for (var i = 2; i <= 32; i++) {
+    var t = Math.floor(i / 10), u = i % 10, v = T[t] + U[u];
+    if (i === 15) v = 'טו'; if (i === 16) v = 'טז';
+    out.push(v);
+  }
+  return out;
+}
+function rafXShow(v) { return v.length === 1 ? v + '׳' : v.slice(0, -1) + '״' + v.slice(-1); }
+function rafXSet(k, v) { RAFX[k] = v; RAFX.cnt = null; admPane(); }
+function rafXTog(k, v) {
+  var a = RAFX[k], i = a.indexOf(v);
+  if (i < 0) a.push(v); else a.splice(i, 1);
+  RAFX.cnt = null; admPane();
+}
+function rafXIn(k, el) { RAFX[k] = el.value; RAFX.cnt = null; var c = document.getElementById('rafx-cnt'); if (c) c.innerHTML = ''; }
+function rafXSpec() {
+  var dt = function (v, end) {
+    var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(String(v || ''));
+    return m ? new Date(+m[1], +m[2] - 1, +m[3] + (end ? 1 : 0)).getTime() : 0;
+  };
+  return JSON.stringify({ mas: RAFX.mas, dafs: RAFX.some ? RAFX.dafs : [], from: dt(RAFX.from), to: dt(RAFX.to, 1),
+    insts: RAFX.insts, per: RAFX.insts.length ? RAFX.per : 0, grades: RAFX.grades, min: parseInt(RAFX.min, 10) || 1,
+    w: RAFX.w, dad: RAFX.dad, xd: RAFX.xd, xw: RAFX.xw, xa: RAFX.xa, n: parseInt(RAFX.n, 10) || 1 });
+}
+function rafXCount() {
+  var key = (CFG.readKey || '').trim();
+  if (!key) { rafMsg = 'nokey'; admPane(); return; }
+  if (RAFX.busy) return;
+  RAFX.busy = 1; RAFX.cnt = null; rafMsg = ''; admPane();
+  scriptGet({ raffle: 'xdraw', dry: '1', key: key, spec: rafXSpec() }).then(function (d) {
+    RAFX.busy = 0;
+    if (d && d.status === 'ok') RAFX.cnt = d; else rafMsg = (d && d.message) || UI.rafNoAns;
+    admPane();
+  })['catch'](function () { RAFX.busy = 0; rafMsg = UI.rafNoAns; admPane(); });
+}
+function rafXGo() {
+  if (!SureLater(rafXGo, this, arguments)) return;
+  rafCall({ raffle: 'xdraw', spec: rafXSpec() }, function (d) { rafD = d; rafA = null; rafPs = null; rafTx = null; RAFX.cnt = null; rafXToPend(); });
+}
+/* אחרי הגרלה — ללשונית "הגרלות", שבה ההגרלה ממתינה לפרסום. */
+function rafXToPend() {
+  RAF_TAB = 'raf';
+  try { sessionStorage.setItem('df:rafTab', 'raf'); } catch (e) {}
+  try { window.scrollTo(0, 0); } catch (e2) {}
+}
+function rafXHtml(dis) {
+  var X = RAFX, bz = X.busy || rafBusy ? ' disabled' : '';
+  var chip = function (on, js, lbl) { return '<button class="chip' + (on ? ' on' : '') + '"' + bz + ' onclick="' + js + '">' + esc(lbl) + '</button>'; };
+  var box = function (on, js, lbl) {
+    return '<label class="rx-ck"><input type="checkbox"' + (on ? ' checked' : '') + bz + ' onchange="' + js + '"> ' + esc(lbl) + '</label>';
+  };
+  var lab = function (t) { return '<div class="label" style="margin-top:14px">' + esc(t) + '</div>'; };
+  var h = lab(UI.rafXMas) + '<div class="chips" style="margin-top:6px">' +
+    chip(!X.mas, "rafXSet('mas','')", UI.rafXMasAll) + chip(X.mas === 'taanit', "rafXSet('mas','taanit')", UI.rafXMasT) +
+    chip(X.mas === 'megila', "rafXSet('mas','megila')", UI.rafXMasM) + '</div>';
+  h += lab(UI.rafXDafs) + '<div class="chips" style="margin-top:6px">' +
+    chip(!X.some, "rafXSet('some',0)", UI.rafXDafAny) + chip(!!X.some, "rafXSet('some',1)", UI.rafXDafSome) + '</div>';
+  if (X.some) h += '<div class="chips rx-dafs">' + rafXDafList().map(function (v) {
+    return chip(X.dafs.indexOf(v) >= 0, "rafXTog('dafs','" + v + "')", rafXShow(v));
+  }).join('') + '</div>';
+  h += lab(UI.rafXWhen) + '<div class="rx-row"><div class="fld"><div class="label">' + esc(UI.rafXFrom) + '</div>' +
+    '<input id="rafx-from" type="date" value="' + esc(X.from) + '"' + bz + ' onchange="rafXIn(\'from\',this)"></div>' +
+    '<div class="fld"><div class="label">' + esc(UI.rafXTo) + '</div>' +
+    '<input id="rafx-to" type="date" value="' + esc(X.to) + '"' + bz + ' onchange="rafXIn(\'to\',this)"></div></div>';
+  if (!(X.insts.length && X.per)) h += '<div class="fld" style="margin-top:6px"><div class="label">' + esc(UI.rafGenN) + '</div>' +
+    '<input id="rafx-n" type="number" inputmode="numeric" min="1" max="200" value="' + esc(X.n) + '"' + bz + ' oninput="rafXIn(\'n\',this)"></div>';
+  /* ---- עוד אפשרויות ---- */
+  h += '<details class="hx rx-more"' + (X.more ? ' open' : '') + ' ontoggle="RAFX.more=this.open?1:0"><summary>' + esc(UI.rafXMore) + '</summary>';
+  var by = X.cnt && X.cnt.by ? X.cnt.by : null;
+  h += lab(UI.rafXInst) + '<div class="chips" style="margin-top:6px">' + INSTITUTIONS.filter(function (o) {
+    return o.code !== 'lapid' && o.code !== 'other';
+  }).sort(function (a, b) { return a.name < b.name ? -1 : 1; }).map(function (o) {
+    return chip(X.insts.indexOf(o.code) >= 0, "rafXTog('insts','" + o.code + "')", o.name.replace(/^ישיבת /, '') + (by && by[o.code] ? ' · ' + by[o.code] : ''));
+  }).join('') + '</div>';
+  if (X.insts.length) h += box(X.per, "rafXSet('per',this.checked?1:0)", UI.rafXPer);
+  h += lab(UI.rafXGr) + '<div class="chips" style="margin-top:6px">' + RAFX_GR.map(function (g) {
+    return chip(X.grades.indexOf(g) >= 0, "rafXTog('grades','" + g + "')", rafXShow(g));
+  }).join('') + '</div>';
+  h += '<div class="fld" style="margin-top:14px"><div class="label">' + esc(UI.rafXMin) + '</div>' +
+    '<input id="rafx-min" type="number" inputmode="numeric" min="1" max="60" value="' + esc(X.min) + '"' + bz + ' oninput="rafXIn(\'min\',this)"></div>';
+  h += lab(UI.rafXW) + '<div class="chips" style="margin-top:6px">' +
+    chip(X.w === 'eq', "rafXSet('w','eq')", UI.rafXWEq) + chip(X.w === 'daf', "rafXSet('w','daf')", UI.rafXWDaf) + '</div>';
+  h += '<div style="margin-top:12px">' + box(X.dad, "rafXSet('dad',this.checked?1:0)", UI.rafXDad) + '</div>';
+  h += lab(UI.rafXOut) + (X.some && X.dafs.length ? box(X.xd, "rafXSet('xd',this.checked?1:0)", UI.rafXXd) : '') +
+    box(X.xw, "rafXSet('xw',this.checked?1:0)", UI.rafXXw) + box(X.xa, "rafXSet('xa',this.checked?1:0)", UI.rafXXa);
+  h += '</details>';
+  /* ---- ספירה והגרלה ---- */
+  h += '<div id="rafx-cnt">' + (X.cnt ? '<p class="h rx-cnt"><b>' + esc(fill(UI.rafXCntR, { n: X.cnt.n, x: X.cnt.nx || 0 })) + '</b></p>' : '') + '</div>';
+  h += '<button class="btn g" style="margin-top:10px"' + bz + ' onclick="rafXCount()">' + esc(X.busy ? UI.rafBusy : UI.rafXCnt) + '</button>' +
+       '<button class="btn p" style="margin-top:8px"' + bz + dis + ' onclick="rafXGo()">' + esc(rafBusy ? UI.rafBusy : UI.rafXGo) + '</button>';
+  return h;
+}
+/* הלשונית עצמה. יש הגרלה שממתינה — קודם מסיימים אותה (השרת גם חוסם). */
+function rafXTab() {
+  if (!rafLoaded && !rafBusy && !rafMsg) setTimeout(rafLoad, 0);
+  var dis = rafBusy ? ' disabled' : '';
+  var msg = rafMsg ? '<div class="cond" style="margin-top:10px">' + esc(rafMsg === 'nokey' ? UI.rafNoKey : rafMsg) + '</div>' : '';
+  var h = '<div class="adm-card rx-card rx-x"><h4>' + esc(UI.rafXH) + '</h4><p class="h">' + esc(UI.rafXP) + '</p>';
+  if (rafD && rafD.st === 'הוגרל' && rafMode !== 'i') {
+    h += '<p class="h"><b>' + esc(UI.rafXPendP) + '</b></p><button class="btn p" onclick="rafTabGo(\'raf\')">' + esc(UI.rafXPendGo) + '</button>';
+  } else h += rafBnHtml(dis);
+  h += msg + '</div>';
+  /* הגרלת מגילה ט׳ (8.99.821) — רק אם התחילה ולא הסתיימה. */
+  if (!MG9 && !MG9_BUSY && !MG9_MSG && (CFG.readKey || '').trim()) setTimeout(function () { mg9Call('mg9st'); }, 0);
+  if (MG9 && MG9.st && MG9.st.w && MG9.st.all !== 'sent') h += '<div class="adm-card rx-card" style="margin-top:12px">' + mg9Html() + '</div>';
+  return h;
+}
+/* אחרי פרסום הגרלה מיוחדת — התראה למשתתפים שלא זכו (xpart), פעם אחת. */
+function rafXPartHtml(dis) {
+  var pn = rafD.pn || {};
+  var h = '<div class="pp-h" style="margin-top:14px">' + esc(UI.rafXPH) + '</div>';
+  if (pn.st === 'sent') return h + '<p class="h"><b>' + esc(fill(UI.rafXPDone, { n: pn.n || 0 })) + '</b></p>';
+  h += '<p class="h">' + esc(UI.rafXPP) + '</p>' +
+    '<div class="fld"><input id="rafx-pt" type="text" value="' + esc(RAFX.pt != null ? RAFX.pt : UI.rafXPT) + '" oninput="RAFX.pt=this.value"></div>' +
+    '<div class="fld"><textarea id="rafx-pb" rows="3" oninput="RAFX.pb=this.value">' + esc(RAFX.pb != null ? RAFX.pb : UI.rafXPB) + '</textarea></div>';
+  if (pn.st === 'fail') h += '<p class="h" style="color:var(--stop)">' + esc(pn.why || UI.rafNoAns) + '</p>';
+  return h + '<button class="btn p"' + dis + ' onclick="rafXPart()">' + esc(UI.rafXPSend) + '</button>';
+}
+function rafXPart() {
+  if (!SureLater(rafXPart, this, arguments)) return;
+  var t = RAFX.pt != null ? RAFX.pt : UI.rafXPT, b = RAFX.pb != null ? RAFX.pb : UI.rafXPB;
+  var sig = ActSig();
+  rafCall({ raffle: 'xpart', rid: rafD.rid, t: t, b: b }, function (d) { if (d.pn) rafD.pn = d.pn; ActDone(sig); });
+}
 function rafBnCodes() { return rafSel.filter(function (c) { return rafP && rafP.by[c] && rafP.by[c].e; }); }
 function rafBnCan() {
   var n = parseInt(RAFB.n, 10) >= 1;
@@ -19157,7 +19315,7 @@ function rafBnGo() {
   var p = { raffle: 'gdraw', who: 'בונוס' };
   if (RAFB.k === 'inst') { p.insts = rafBnCodes().join(','); if (RAFB.per) { p.per = '1'; p.n = '1'; } else p.n = RAFB.n; }
   else p.n = RAFB.n;
-  rafCall(p, function (d) { rafD = d; rafA = null; rafPs = null; rafTx = null; });
+  rafCall(p, function (d) { rafD = d; rafA = null; rafPs = null; rafTx = null; rafXToPend(); });
 }
 function rafTbCall(p, then) {
   var key = (CFG.readKey || '').trim();

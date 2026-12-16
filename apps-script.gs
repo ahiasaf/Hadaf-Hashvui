@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 369;
+var SCRIPT_VERSION = 370;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -13449,6 +13449,158 @@ function rafGenDraw_(P) {
 }
 
 /* ============================================================
+   הגרלה מיוחדת (8.99.822 · SCRIPT_VERSION 370, אחיאסף 16.12) — "מערכת גמישה".
+   ============================================================
+   ניהול ← ההגרלה ← "הגרלה מיוחדת". מי בהגרלה — לפי מה שלמדו: מסכת, דפים (בלי סימון = כל
+   דף), תקופה, ובלחיצה על "עוד אפשרויות" — מוסדות, שכבות, מינימום דפים, משקל, כרטיס אבא
+   ומי בחוץ. "למד" = הכלל של מבצע חנוכה (hnkCalc_ עם O): דף שלם בתקופה ועשר דקות בתוך
+   התקופה, או נוכחות; כרטיס אבא על הדף — נספר כדף (אם לא כובה). בחוץ תמיד: לפיד, הורים,
+   בדיקה, "אחר".
+   `xdraw&dry=1` — רק כמה בהגרלה. `xdraw` — הגרלה: שורות ב"הגרלות" (כללית, `מבצע` = מיוחדת,
+   rafLast_ מדלג) ומשם המסלול הרגיל — "הגרלה שממתינה לפרסום" ← פרסום לזוכים ולהוריהם.
+   `xpart` — אחרי הפרסום, התראה למשתתפי ההגרלה בלבד (בלי הזוכים), פעם אחת.
+   ההגדרות נשמרות בשורה (`הגדרות`), והמשתתפים מחושבים מהן מחדש בשליחה — התקופה כבר נסגרה. */
+var RAF_X_WHO_ = 'מיוחדת';
+function rafXSpec_(P) {
+  var o = {};
+  try { o = JSON.parse(String(P.spec || '{}')) || {}; } catch (e) { return { err: 'הגדרות לא תקינות' }; }
+  var clean = function (x) { return String(x || '').replace(/["'׳״\s]/g, '').replace(/[.:]$/, ''); };
+  var arr = function (a, re, max) {
+    return (Array.isArray(a) ? a : []).map(function (x) { return String(x).trim(); }).filter(function (x) { return re.test(x); }).slice(0, max);
+  };
+  var S = {
+    mas: o.mas === 'taanit' || o.mas === 'megila' ? o.mas : '',
+    dafs: (Array.isArray(o.dafs) ? o.dafs : []).map(clean).filter(function (x) { return /^[א-ת]{1,3}$/.test(x); }).slice(0, 60),
+    from: +o.from || 0, to: +o.to || 0,
+    insts: arr(o.insts, /^[a-z]{2,20}$/, 60),
+    grades: arr(o.grades, /^[א-ת]{1,2}$/, 12),
+    min: Math.max(1, Math.min(60, parseInt(o.min, 10) || 1)),
+    w: o.w === 'daf' ? 'daf' : 'eq', dad: o.dad === 0 ? 0 : 1,
+    xd: o.xd === 0 ? 0 : 1, xw: o.xw === 0 ? 0 : 1, xa: o.xa ? 1 : 0,
+    per: o.per && (Array.isArray(o.insts) && o.insts.length) ? 1 : 0,
+    n: Math.max(1, Math.min(RAF_GEN_MAX_, parseInt(o.n, 10) || 1))
+  };
+  S.to = Math.min(S.to || Date.now(), Date.now());
+  if (!(S.from > 0) || S.from >= S.to) return { err: 'תאריך ההתחלה חייב להיות לפני תאריך הסיום' };
+  return S;
+}
+/* תיאור קצר — לשורה ב"הגרלות" (חריגים) ולמסך. */
+function rafXDesc_(S) {
+  var d = function (ms) { return Utilities.formatDate(new Date(ms), 'Asia/Jerusalem', 'd.M'); };
+  var mas = S.mas === 'taanit' ? 'תענית' : S.mas === 'megila' ? 'מגילה' : 'כל מסכת';
+  var out = [mas + ' · ' + (S.dafs.length ? 'דף ' + S.dafs.join(', ') : 'כל דף'), d(S.from) + '-' + d(S.to)];
+  if (S.insts.length) out.push('מוסדות: ' + S.insts.join(','));
+  if (S.grades.length) out.push('שכבות: ' + S.grades.join(','));
+  if (S.min > 1) out.push('לפחות ' + S.min + ' דפים');
+  if (S.w === 'daf') out.push('כרטיס לכל דף');
+  if (!S.dad) out.push('בלי כרטיס אבא');
+  out.push('בחוץ: ' + ([S.xd && S.dafs.length ? 'זכו על הדפים' : '', S.xw ? 'זכו השבוע' : '', S.xa ? 'זכו אי פעם' : ''].filter(Boolean).join(', ') || 'אף אחד'));
+  return out.join(' · ');
+}
+/* הזכאים: { L: [{ id, p, t }], nx — בחוץ כי זכו, nt — כרטיסים, by — כמה בכל מוסד }. */
+function rafXElig_(S, skipRid) {
+  var C = hnkCalc_(true, { W: [{ a: S.from, b: S.to }], to: S.to, nodad: !S.dad,
+    ok: function (mas, base) { return (!S.mas || mas === S.mas) && (!S.dafs.length || S.dafs.indexOf(base) >= 0); } });
+  var m = C.w[0], T = rafRead_(), wk = String(progWeek_()), won = {};
+  for (var r = 1; r < T.rows.length; r++) {
+    if (T.c(r, 'סטטוס') === 'בוטל' || (skipRid && T.c(r, 'מזהה הגרלה') === skipRid)) continue;
+    var hit = !!S.xa || (S.xw && T.c(r, 'שבוע') === wk);
+    if (!hit && S.xd && S.dafs.length) {
+      hit = T.c(r, 'דף').replace(/["'׳״]/g, '').split(/[\s,]+/).some(function (x) { return x && S.dafs.indexOf(x.replace(/[.:]$/, '')) >= 0; });
+    }
+    if (hit) (T.c(r, 'מזהי הזוכה') + ' ' + T.c(r, 'זוכה')).split(/\s+/).forEach(function (x) { if (x) won[x] = 1; });
+  }
+  var L = [], nx = 0, nt = 0, by = {};
+  Object.keys(m).forEach(function (id) {
+    var p = C.P.ppl[id];
+    if (!p || p.code === 'lapid') return;
+    if (S.insts.length && S.insts.indexOf(p.code) < 0) return;
+    if (S.grades.length && S.grades.indexOf(String(p.grade || '').replace(/["'׳״\s]/g, '')) < 0) return;
+    var nd = Object.keys(m[id].ds || {}).length;
+    if (nd < S.min) return;
+    if (won[id] || (p.ids || []).some(function (x) { return won[x]; })) { nx++; return; }
+    var t = S.w === 'daf' ? nd : 1;
+    L.push({ id: id, p: p, t: t }); nt += t; by[p.code] = (by[p.code] || 0) + 1;
+  });
+  return { L: L, nx: nx, nt: nt, by: by };
+}
+function rafXDraw_(P) {
+  var S = rafXSpec_(P);
+  if (S.err) return { status: 'error', message: S.err };
+  if (String(P.dry || '') === '1') {
+    var E0 = rafXElig_(S);
+    return { status: 'ok', n: E0.L.length, nt: E0.nt, nx: E0.nx, by: E0.by, desc: rafXDesc_(S) };
+  }
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return { status: 'error', message: 'הגרלה אחרת רצה כרגע - נסו שוב בעוד דקה' };
+  try {
+    var T = rafRead_(), wk = progWeek_(), had = rafLastG_(T, wk);
+    if (had && had.st === 'הוגרל') return { status: 'error', message: 'יש הגרלה שממתינה לפרסום - קודם לפרסם או לבטל אותה (בלשונית "הגרלות")' };
+    var E = rafXElig_(S);
+    if (!E.L.length) return { status: 'error', message: E.nx ? 'כל מי שעומד בתנאים כבר זכה' : 'אין אף אחד שעומד בתנאים' };
+    var L = E.L.slice(), Wn = [];
+    if (S.per) {
+      S.insts.forEach(function (cd) {
+        var Li = L.filter(function (o) { return o.p.code === cd; });
+        if (Li.length) Wn.push(rafPickW_(Li, function (o) { return o.t; }));
+      });
+    } else while (Wn.length < S.n && L.length) {
+      var w = rafPickW_(L, function (o) { return o.t; });
+      Wn.push(w); L.splice(L.indexOf(w), 1);
+    }
+    var nm = rafInstNm_(), rid = 'X' + wk + '-' + Utilities.getUuid().slice(0, 8), desc = rafXDesc_(S);
+    Wn.forEach(function (w, i) {
+      var p = w.p;
+      appendCols_(RAF_TAB, [
+        ['מזהה הגרלה', rid], ['שבוע', wk], ['מועד חיתוך', new Date(S.to).toISOString()], ['מבצע', RAF_X_WHO_],
+        ['סוג', RAF_GEN_], ['מוסדות', S.insts.join(',')], ['קוד ישיבה', p.code], ['ישיבה', p.inst || nm[p.code] || ''],
+        ['מקום', 'g' + (i + 1)], ['מבוקש', S.per ? Wn.length : S.n], ['זכאים', E.L.length], ['כרטיסים', E.nt], ['דף', S.dafs.join(',')],
+        ['זוכה', w.id], ['מזהי הזוכה', (p.ids || [w.id]).join(' ')], ['שם הזוכה', ((p.name || '') + ' ' + (p.last || '')).trim()],
+        ['חריגים', (desc + (E.nx ? ' | ' + E.nx + ' כבר זכו - בחוץ' : '')).slice(0, 4000)], ['סטטוס', 'הוגרל'],
+        ['הגדרות', JSON.stringify(S)]
+      ]);
+    });
+    SpreadsheetApp.flush();
+    var d = rafById_(rafRead_(), rid);
+    d.ex = desc; d.status = 'ok';
+    return d;
+  } finally { lock.releaseLock(); }
+}
+/* ?raffle=xpart&rid=&t=&b= — התראה למשתתפים (בלי הזוכים). {win} — שמות הזוכים, {inst} — המוסד (זוכה אחד). */
+function rafXPart_(P) {
+  var T = rafRead_(), d = rafById_(T, String(P.rid || ''));
+  if (!d || d.by !== RAF_X_WHO_) return { status: 'error', message: 'ההגרלה לא נמצאה' };
+  if (d.st !== 'פורסם') return { status: 'error', message: 'קודם מפרסמים את ההגרלה' };
+  var was = rafPartGet_(T.c(d.lines[0], 'התראה למשתתפים'));
+  if (was && was.st === 'sent') return { status: 'ok', again: 1, pn: was };
+  var t = String(P.t || '').trim().slice(0, 120), b = String(P.b || '').trim().slice(0, 400);
+  if (!b) return { status: 'error', message: 'חסר נוסח' };
+  var S = null;
+  try { S = JSON.parse(T.c(d.lines[0], 'הגדרות') || 'null'); } catch (e) {}
+  if (!S || !S.from) return { status: 'error', message: 'אין הגדרות שמורות להגרלה הזו' };
+  var E = rafXElig_(S, d.rid), xs = testIds_(testSess_()), ids = [];
+  d.rows.forEach(function (x) { String(x.wins || x.win).split(/\s+/).forEach(function (z) { if (z) xs.push(z); }); });
+  E.L.forEach(function (o) {
+    [o.id].concat(o.p.ids || []).forEach(function (x) { if (x && ids.indexOf(x) < 0 && xs.indexOf(x) < 0) ids.push(x); });
+  });
+  var W = d.rows.filter(function (x) { return x.win; });
+  var fx = function (q) {
+    return String(q || '').replace(/\{win\}/g, W.map(function (x) { return x.name; }).join(', '))
+      .replace(/\{inst\}/g, W.length === 1 ? W[0].inst || '' : '').trim();
+  };
+  var st = 'sent', why = '';
+  /* עד 600 מזהים בכל שליחה — המטען ל-GitHub מוגבל. אותו מזהה הודעה: push-send.js לא שולח פעמיים. */
+  for (var i = 0; i < ids.length; i += 600) {
+    var res = ghFire_(fx(t) || 'הגרלה', fx(b), '', '', '', 'הגרלה מיוחדת', 'zochim', '', '',
+                      JSON.stringify({ ids: ids.slice(i, i + 600), xids: xs }), false, 'rx-' + d.rid, 'משתתפי הגרלה מיוחדת');
+    if (!res || res.status !== 'ok') { st = 'fail'; why = String((res || {}).message || ''); break; }
+  }
+  var pn = { st: st, at: new Date().toISOString(), n: E.L.length, why: why.slice(0, 200) };
+  rafSet_(T, d, [['התראה למשתתפים', JSON.stringify(pn)]]);
+  return { status: st === 'sent' ? 'ok' : 'error', message: why, pn: pn };
+}
+
+/* ============================================================
    הגרלה מחדש במוסד אחד (8.99.296) — כשהזוכה אינו תלמיד אמיתי.
    ============================================================
    מתוך **אותה תמונת זכאות** של ההגרלה ("תמונת זכאות" — מי שהיה זכאי
@@ -17030,11 +17182,16 @@ function raffleRoute_(e) {
     if (op === 'state') {
       /* gen=1 — ההגרלה הכללית של השבוע (8.99.492), באותו מבנה. */
       var T = rafRead_(), d = String(P.gen || '') === '1' ? rafLastG_(T, progWeek_()) : rafLast_(T, progWeek_(), true);
-      if (d) { d.ex = T.c(d.lines[0], 'חריגים'); rafPrzAdm_(T, d); }
+      if (d) {
+        d.ex = T.c(d.lines[0], 'חריגים'); rafPrzAdm_(T, d);
+        if (d.by === RAF_X_WHO_) d.pn = rafPartGet_(T.c(d.lines[0], 'התראה למשתתפים')) || { st: 'none' };
+      }
       return reply_(e, { status: 'ok', wk: progWeek_(), d: d, au: rafAuSt_() });
     }
     if (op === 'draw') return reply_(e, raffleDraw_(P));
     if (op === 'gdraw') return reply_(e, rafGenDraw_(P));
+    if (op === 'xdraw') return reply_(e, rafXDraw_(P));
+    if (op === 'xpart') return reply_(e, rafXPart_(P));
     if (op === 'sum4') return reply_(e, sum4List_(P, String(P.f || '') === '1'));
     if (op === 'sumdraw') return reply_(e, sumDraw_(P));
     if (op === 'sumvd') return reply_(e, sumVdSet_(P));
@@ -26094,8 +26251,9 @@ function hnkWin_(i) {
 function hnkShab_(ms) { return ms >= HNK_SHAB_[0] && ms < HNK_SHAB_[1]; }
 
 /* הכרטיסים לכל חלון: { at, w: [ { <מזהה>: { l, f, t } } ], P (רק כשביקשו) }. */
-/* `O` (8.99.821, הגרלת מגילה ט׳): חלונות משלו ודף אחד — { W: [{ a, b }], to, mas, base }.
-   בלעדיו — מבצע חנוכה כמו קודם. */
+/* `O` (8.99.821, הגרלת מגילה ט׳; 8.99.822 — הגרלה מיוחדת): חלונות משלו ומסנן דפים —
+   { W: [{ a, b }], to, ok(mas, base) }. עם O — לכל אדם גם `ds`: { 'מסכת דף': 1 } (הדפים שנספרו,
+   מלימוד או מאבא). בלעדיו — מבצע חנוכה כמו קודם. */
 function hnkCalc_(keepP, O) {
   var P = rafPpl_();
   var canon = function (x) { var a = P.alias[x] || x; return a ? P.target[a] || a : ''; };
@@ -26117,7 +26275,7 @@ function hnkCalc_(keepP, O) {
       var d = c(rw, 'דף').replace(/["'׳״\s]/g, ''), base = d.replace(/[.:]$/, '');
       var ms = +c(rw, RAF_MS_COL) || 0;
       if (!id || !mas || !base || !(ms > 0) || ms >= TO) continue;
-      if (O && (mas !== O.mas || base !== O.base)) continue;
+      if (O && !O.ok(mas, base)) continue;
       var k = id + '|' + mas + '|' + base, o = K[k];
       if (!o) o = K[k] = { id: id, mas: mas, base: base, A: {}, B: {}, att: {}, unk: {}, tm: [], sv: {} };
       var dev = c(rw, 'מכשיר'), n = parseFloat(c(rw, 'זמן בדף (דקות)').replace(',', '.'));
@@ -26151,7 +26309,10 @@ function hnkCalc_(keepP, O) {
         Object.keys(inw).forEach(function (dv) { if (!svw || svw[dv] === undefined) s += Math.max(0, inw[dv] - (pre[dv] || 0)); });
         ok = s >= RAF_MIN;
       }
-      if (ok) get(i, o.id).l = 1;
+      if (ok) {
+        get(i, o.id).l = 1;
+        if (O) (get(i, o.id).ds = get(i, o.id).ds || {})[o.mas + ' ' + o.base] = 1;
+      }
     }
   });
   /* כרטיס אבא שנכתב בחלון. */
@@ -26165,7 +26326,8 @@ function hnkCalc_(keepP, O) {
       var wi = wOf(zms[z]);
       if (wi < 0 || !zc(v[z], 'מזהה') || zc(v[z], 'אוטומטי') === 'כן' || zc(v[z], 'בדיקה') === 'כן') continue;
       if (zc(v[z], 'דיווח') !== 'ההורה' && zc(v[z], 'אושר') !== 'כן') continue;
-      if (O && (rafTrack_(zc(v[z], 'מסלול')) !== O.mas || zc(v[z], 'דף').replace(/["'׳״\s]/g, '').replace(/[.:]$/, '') !== O.base)) continue;
+      var zm = rafTrack_(zc(v[z], 'מסלול')), zb = zc(v[z], 'דף').replace(/["'׳״\s]/g, '').replace(/[.:]$/, '');
+      if (O && (O.nodad || !O.ok(zm, zb))) continue;
       var Wh = pairWho_(P, kids, zc, v[z]), kid = Wh ? canon(Wh.kid) : '';
       if (!kid) continue;
       /* אותו כלל של סימון אבא (dadQzOk_, 8.99.718). */
@@ -26174,6 +26336,7 @@ function hnkCalc_(keepP, O) {
         if (!dadQzOk_(zQ, Wh, rafKey_(zc(v[z], 'מסלול')), zc(v[z], 'דף'), zms[z], false, zL, canon)) continue;
       }
       get(wi, kid).f = 1;
+      if (O) (get(wi, kid).ds = get(wi, kid).ds || {})[zm + ' ' + zb] = 1;
     }
   }
   /* רק תלמידים אמיתיים במוסד: בלי הורים, בדיקה ו"אחר". לפיד — בפנים (קבוצה משלו). */
@@ -26405,7 +26568,8 @@ function mg9St_() {
 function mg9StPut_(st) { PropertiesService.getScriptProperties().setProperty('MG9_ST', JSON.stringify(st)); }
 /* הזכאים: { L: [{ id, p, t }], nx — שכבר זכו על ט׳, nt — כרטיסים }. */
 function mg9Elig_() {
-  var C = hnkCalc_(true, { W: [{ a: MG9_FROM_, b: MG9_TO_ }], to: MG9_TO_, mas: MG9_MAS_, base: MG9_DAF_ });
+  var C = hnkCalc_(true, { W: [{ a: MG9_FROM_, b: MG9_TO_ }], to: MG9_TO_,
+                           ok: function (mas, base) { return mas === MG9_MAS_ && base === MG9_DAF_; } });
   var m = C.w[0], T = rafRead_(), won = {};
   for (var r = 1; r < T.rows.length; r++) {
     if (T.c(r, 'סטטוס') === 'בוטל') continue;
@@ -26533,6 +26697,7 @@ function hnkRoute_(P) {
     return { status: L.st === 'sent' ? 'ok' : 'error', message: L.why, lp: L };
   }
   if (op === 'mg9') return mg9Adm_();
+  if (op === 'mg9st') return mg9Out_(mg9St_());
   if (op === 'mg9draw') return mg9Draw_();
   if (op === 'mg9pub') return mg9Pub_(P);
   if (op === 'go') { hnkDue_(); }
