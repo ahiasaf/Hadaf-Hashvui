@@ -9042,17 +9042,28 @@ function tzPrevAt_(recs, id) {
   });
   return at;
 }
-/* השורות מהגיליון לדף מטקסט — עם זמן קצוב; נכשלה → מה שנשמר במכשיר */
+/* השורות מהגיליון לדף מטקסט; נכשלה → מה שנשמר במכשיר.
+   **מחכים לגיליון כמו בדף סרוק** (8.99.819, אחיאסף 16.12): הזמן הקצוב היה 3 שנ', והשליפה
+   הזו היא האיטית ביותר בפתיחה — הדף נבנה בלי הגיליון, והיתרה של דף סרוק שנגמר מוקדם
+   (`upto`) נעלמה: "לאף תלמיד גם לא לי גישה לקטע האחרון". הזמן הקצוב — רק לרשת חסומה.
+   ומה שהובא מראש בסוף הדף הקודם (markPreTake) — במקום לחכות. */
+var TZ_SHEET_MS = 15000;
 function tzSheet_(q) {
   var ck = 'df:tzMk:' + S.mas + '|' + dafKey(S.daf);
   if (TZ_SH) return Promise.resolve(TZ_SH);
+  var pre = markPreTake(q);
+  if (pre) {
+    var pk = pre.filter(function (r) { return r && r[0] === S.mas; });
+    try { localStorage.setItem(ck, JSON.stringify(pk)); } catch (e) {}
+    return Promise.resolve(pk);
+  }
   return new Promise(function (ok) {
     var done = false;
     var fin = function (rows) { if (!done) { done = true; ok(rows); } };
     var cached = function () {
       try { return JSON.parse(localStorage.getItem(ck) || 'null'); } catch (e) { return null; }
     };
-    setTimeout(function () { fin(cached()); }, 3000);
+    setTimeout(function () { fin(cached()); }, TZ_SHEET_MS);
     sheetCsv(MARK_TAB, q).then(function (rows) {
       if (q && rows && !hasMine(rows)) return sheetCsv(MARK_TAB);
       return rows;
