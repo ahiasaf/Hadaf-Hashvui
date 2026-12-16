@@ -3312,7 +3312,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.820';
+var APP_VERSION = '8.99.821';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -18891,6 +18891,55 @@ function hnkAdmHtml() {
   return h + '</div>';
 }
 /* ============================================================
+   הגרלת מגילה ט׳ בחנוכה (8.99.821) — לשונית בניהול ← ההגרלה.
+   ============================================================
+   כמה בהגרלה ← "הגרלה" (רק המאפיין בשרת, עוד לא שורה) ← הזוכה ← "פרסום ושליחה"
+   (ביטול · 4): שורה ב"הגרלות", פרסום רגיל לזוכה ולהוריו, והתראה למשתתפים. */
+var MG9 = null, MG9_BUSY = false, MG9_MSG = '';
+function mg9Call(op, extra, cb) {
+  var key = (CFG.readKey || '').trim();
+  if (!key) { MG9_MSG = UI.rafNoKey; admPane(); return null; }
+  if (MG9_BUSY) return null;
+  MG9_BUSY = true; MG9_MSG = '';
+  var q = { hnk: op, key: key };
+  for (var k in (extra || {})) q[k] = extra[k];
+  var pr = scriptGet(q);
+  pr.then(function (d) {
+    MG9_BUSY = false;
+    if (d && d.status === 'ok') { MG9 = MG9 || {}; for (var x in d) MG9[x] = d[x]; }
+    else if (MG9) SayMsg((d && d.message) || UI.rafNoAns);
+    else MG9_MSG = (d && d.message) || UI.rafNoAns;
+    if (cb) cb(d);
+    admPane();
+  })['catch'](function () { MG9_BUSY = false; if (MG9) SayMsg(UI.rafNoAns); else MG9_MSG = UI.rafNoAns; admPane(); });
+  return pr;
+}
+function mg9Draw() { mg9Call('mg9draw'); }
+function mg9Pub() {
+  if (!SureLater(mg9Pub, this, arguments)) return;
+  var pr = mg9Call('mg9pub', { t: UI.mg9T || '', b: UI.mg9B || '' });
+  if (pr) ActAfter(ActSig(), pr);
+}
+function mg9Html() {
+  if (!MG9 && !MG9_BUSY && !MG9_MSG) setTimeout(function () { mg9Call('mg9'); }, 0);
+  var h = '<div class="pp-h">' + esc(UI.mg9H) + '</div><p class="h">' + esc(UI.mg9P) + '</p>';
+  if (!MG9) return h + '<p class="h">' + esc(MG9_MSG || UI.rafBusy) + '</p>';
+  var st = MG9.st || {}, w = st.w, dis = MG9_BUSY ? ' disabled' : '';
+  var n = w ? st.n : MG9.n, nx = w ? st.nx : MG9.nx;
+  if (n != null) h += '<p class="h"><b>' + esc(fill(UI.mg9N, { n: n, nx: nx || 0 })) + '</b></p>';
+  if (!w) return h + '<button class="btn p" style="margin-top:8px"' + dis + ' onclick="mg9Draw()">' + esc(MG9_BUSY ? UI.rafBusy : UI.mg9Draw) + '</button>';
+  h += '<p class="h" style="font-size:1.1em"><b>' + esc(fill(UI.mg9Win, { name: w.name, inst: w.inst })) + '</b></p>';
+  var nt = function (q) { return String(q || '').replace(/\{win\}/g, w.name).replace(/\{inst\}/g, w.inst); };
+  if (!st.pub) {
+    return h + '<p class="h">' + esc(UI.mg9PubP) + '</p><p class="h"><b>' + esc(nt(UI.mg9T)) + '</b><br>' + esc(nt(UI.mg9B)) + '</p>' +
+      '<button class="btn p" style="margin-top:8px"' + dis + ' onclick="mg9Pub()">' + esc(MG9_BUSY ? UI.rafBusy : UI.mg9Pub) + '</button>';
+  }
+  h += '<p class="h"><b>' + esc(UI.mg9Done) + '</b></p>';
+  if (st.all) h += '<p class="h">' + esc(fill(UI.mg9All, { n: st.alln || 0, s: st.all === 'sent' ? '✓' : st.all })) + '</p>';
+  if (st.all !== 'sent') h += '<button class="btn g" style="margin-top:8px"' + dis + ' onclick="mg9Pub()">' + esc(MG9_BUSY ? UI.rafBusy : UI.mg9Again) + '</button>';
+  return h;
+}
+/* ============================================================
    ניהול ← הגרלה — לשוניות (8.99.711).
    ============================================================
    אחיאסף: "אני גולל וגולל וגולל". ארבעה כרטיסים ארוכים זה מתחת
@@ -18902,6 +18951,7 @@ try { RAF_TAB = sessionStorage.getItem('df:rafTab') || ''; } catch (e) {}
 function rafTabList() {
   var L = [['raf', 'rafTabRaf']];
   if (Date.now() < HNK_TO && UI.hnkAdmH) L.unshift(['hnk', 'rafTabHnk']);
+  if (Date.now() < MG9_SHOW_TO && UI.mg9H) L.unshift(['mg9', 'rafTabMg9']);
   return L.concat([['vch', 'rafTabVch'], ['hg', 'rafTabHg'], ['pair', 'rafTabPair']]);
 }
 function rafTabNow() {
@@ -18924,6 +18974,7 @@ function rafTabsHtml() {
     return '<button class="' + (now === t[0] ? 'on' : '') + '" onclick="rafTabGo(\'' + t[0] + '\')">' + esc(UI[t[1]]) + '</button>';
   }).join('') + '</div>';
   var body = now === 'hnk' ? '<div class="adm-card">' + hnkAdmHtml() + '</div>'
+           : now === 'mg9' ? '<div class="adm-card">' + mg9Html() + '</div>'
            : now === 'vch' ? vchCard()
            : now === 'hg' ? hgCard()
            : now === 'pair' ? admPairs()

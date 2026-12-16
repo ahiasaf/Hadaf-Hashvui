@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 368;
+var SCRIPT_VERSION = 369;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -26094,10 +26094,12 @@ function hnkWin_(i) {
 function hnkShab_(ms) { return ms >= HNK_SHAB_[0] && ms < HNK_SHAB_[1]; }
 
 /* הכרטיסים לכל חלון: { at, w: [ { <מזהה>: { l, f, t } } ], P (רק כשביקשו) }. */
-function hnkCalc_(keepP) {
+/* `O` (8.99.821, הגרלת מגילה ט׳): חלונות משלו ודף אחד — { W: [{ a, b }], to, mas, base }.
+   בלעדיו — מבצע חנוכה כמו קודם. */
+function hnkCalc_(keepP, O) {
   var P = rafPpl_();
   var canon = function (x) { var a = P.alias[x] || x; return a ? P.target[a] || a : ''; };
-  var W = HNK_DAYS_.map(function (x, i) { return hnkWin_(i); }), nW = W.length;
+  var W = O ? O.W : HNK_DAYS_.map(function (x, i) { return hnkWin_(i); }), nW = W.length, TO = O ? O.to : HNK_TO_;
   var wOf = function (ms) { for (var i = 0; i < nW; i++) if (ms >= W[i].a && ms < W[i].b) return i; return -1; };
   var out = W.map(function () { return {}; });
   var get = function (i, id) { return out[i][id] = out[i][id] || { l: 0, f: 0, t: 0 }; };
@@ -26114,7 +26116,8 @@ function hnkCalc_(keepP) {
       var id = canon(c(rw, 'מזהה')), mas = rafTrack_(c(rw, 'מסלול'));
       var d = c(rw, 'דף').replace(/["'׳״\s]/g, ''), base = d.replace(/[.:]$/, '');
       var ms = +c(rw, RAF_MS_COL) || 0;
-      if (!id || !mas || !base || !(ms > 0) || ms >= HNK_TO_) continue;
+      if (!id || !mas || !base || !(ms > 0) || ms >= TO) continue;
+      if (O && (mas !== O.mas || base !== O.base)) continue;
       var k = id + '|' + mas + '|' + base, o = K[k];
       if (!o) o = K[k] = { id: id, mas: mas, base: base, A: {}, B: {}, att: {}, unk: {}, tm: [], sv: {} };
       var dev = c(rw, 'מכשיר'), n = parseFloat(c(rw, 'זמן בדף (דקות)').replace(',', '.'));
@@ -26162,6 +26165,7 @@ function hnkCalc_(keepP) {
       var wi = wOf(zms[z]);
       if (wi < 0 || !zc(v[z], 'מזהה') || zc(v[z], 'אוטומטי') === 'כן' || zc(v[z], 'בדיקה') === 'כן') continue;
       if (zc(v[z], 'דיווח') !== 'ההורה' && zc(v[z], 'אושר') !== 'כן') continue;
+      if (O && (rafTrack_(zc(v[z], 'מסלול')) !== O.mas || zc(v[z], 'דף').replace(/["'׳״\s]/g, '').replace(/[.:]$/, '') !== O.base)) continue;
       var Wh = pairWho_(P, kids, zc, v[z]), kid = Wh ? canon(Wh.kid) : '';
       if (!kid) continue;
       /* אותו כלל של סימון אבא (dadQzOk_, 8.99.718). */
@@ -26380,6 +26384,130 @@ function hnkSetup_() {
   pr.setProperty('HNK_TRG', '3');
   return n;
 }
+/* ============================================================
+   הגרלה על מגילה דף ט׳ בחנוכה (8.99.821 · SCRIPT_VERSION 369, אחיאסף 16.12).
+   ============================================================
+   חד-פעמית, בלחיצה בניהול ← ההגרלה ← "מגילה ט׳". בהגרלה: מי שסיים את מגילה ט׳ מחמישי
+   3.12 00:00 עד ראשון 13.12 07:00 — הכלל של מבצע חנוכה (hnkCalc_ עם O): דף שלם בחלון
+   ועשר דקות בתוך החלון, או נוכחות; ועוד כרטיס — אבא שנתן על ט׳ במגילה בחלון. משקל =
+   הכרטיסים. **בחוץ: מי שכבר זכה על דף ט׳** (שורה ב"הגרלות" עם דף ט׳ שלא בוטלה — ההגרלה
+   של 6.12), וכמו בכל הגרלה ציבורית — לפיד, הורים, בדיקה, "אחר". זוכה אחד.
+   draw — מגריל ושומר רק במאפיין MG9_ST: אין שורה ב"הגרלות" עד הפרסום (הגרלה כללית שלא
+   פורסמה עוצרת את הבונוס, rafLastG_). pub — שורה ב"הגרלות" (כללית, `מבצע` = MG9_WHO_,
+   rafLast_ מדלג) ← פרסום רגיל (זוכה והוריו בנוסח RAF_AUTO_TX, שובר ובחירת פרס) ← התראה
+   **למשתתפי ההגרלה בלבד** (בלי הזוכה ובלי מכשירי בדיקה; הורים — לא). כל שלב פעם אחת. */
+var MG9_FROM_ = 1796248800000;   /* חמישי 3.12 00:00 שעון ישראל */
+var MG9_TO_ = 1797138000000;     /* ראשון 13.12 07:00 — ההגרלה האחרונה של חנוכה */
+var MG9_DAF_ = 'ט', MG9_MAS_ = 'megila', MG9_WHO_ = 'מגילה ט חנוכה';
+function mg9St_() {
+  try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('MG9_ST') || '{}') || {}; } catch (e) { return {}; }
+}
+function mg9StPut_(st) { PropertiesService.getScriptProperties().setProperty('MG9_ST', JSON.stringify(st)); }
+/* הזכאים: { L: [{ id, p, t }], nx — שכבר זכו על ט׳, nt — כרטיסים }. */
+function mg9Elig_() {
+  var C = hnkCalc_(true, { W: [{ a: MG9_FROM_, b: MG9_TO_ }], to: MG9_TO_, mas: MG9_MAS_, base: MG9_DAF_ });
+  var m = C.w[0], T = rafRead_(), won = {};
+  for (var r = 1; r < T.rows.length; r++) {
+    if (T.c(r, 'סטטוס') === 'בוטל') continue;
+    if (T.c(r, 'דף').replace(/["'׳״\s]/g, '').replace(/[.:]$/, '') !== MG9_DAF_) continue;
+    (T.c(r, 'מזהי הזוכה') + ' ' + T.c(r, 'זוכה')).split(/\s+/).forEach(function (x) { if (x) won[x] = 1; });
+  }
+  var L = [], nx = 0, nt = 0;
+  Object.keys(m).forEach(function (id) {
+    var p = C.P.ppl[id];
+    if (!p || p.code === 'lapid') return;
+    if (won[id] || (p.ids || []).some(function (x) { return won[x]; })) { nx++; return; }
+    L.push({ id: id, p: p, t: m[id].t }); nt += m[id].t;
+  });
+  return { L: L, nx: nx, nt: nt };
+}
+function mg9Out_(st, E) {
+  var o = { status: 'ok', st: { w: st.w ? { name: st.w.name, inst: st.w.inst, t: st.w.t } : null, n: st.n, nx: st.nx,
+                                rid: st.rid || '', pub: st.pub || '', all: st.all || '', alln: st.alln || 0 } };
+  if (E) { o.n = E.L.length; o.nx = E.nx; o.nt = E.nt; }
+  return o;
+}
+function mg9Draw_() {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return { status: 'error', message: 'פעולה אחרת רצה כרגע - נסו שוב בעוד דקה' };
+  try {
+    var st = mg9St_();
+    if (st.w) { var o0 = mg9Out_(st); o0.again = 1; return o0; }
+    var E = mg9Elig_();
+    if (!E.L.length) return { status: 'error', message: 'אין זכאים' };
+    var w = rafPickW_(E.L, function (o) { return o.t; }), p = w.p, nm = rafInstNm_();
+    st.w = { id: w.id, ids: p.ids || [w.id], name: ((p.name || '') + ' ' + (p.last || '')).trim(),
+             inst: p.inst || nm[p.code] || '', code: p.code, t: w.t };
+    st.n = E.L.length; st.nt = E.nt; st.nx = E.nx; st.at = new Date().toISOString();
+    mg9StPut_(st);
+    return mg9Out_(st);
+  } finally { lock.releaseLock(); }
+}
+function mg9Pub_(P) {
+  var st = mg9St_();
+  if (!st.w) return { status: 'error', message: 'עוד לא הוגרל' };
+  var t = String(P.t || '').trim().slice(0, 120), b = String(P.b || '').trim().slice(0, 400);
+  if (!b) return { status: 'error', message: 'חסר נוסח להתראה למשתתפים' };
+  var tx = null;
+  try { tx = JSON.parse(PropertiesService.getScriptProperties().getProperty('RAF_AUTO_TX') || 'null'); } catch (e1) {}
+  if (!tx || !tx.wb) return { status: 'error', message: 'אין נוסח להודעה לזוכה (של ההגרלה השבועית)' };
+  if (!st.rid) {
+    var lock = LockService.getScriptLock();
+    if (!lock.tryLock(20000)) return { status: 'error', message: 'פעולה אחרת רצה כרגע - נסו שוב בעוד דקה' };
+    try {
+      st = mg9St_();
+      if (!st.rid) {
+        var w = st.w, rid = 'M9-' + Utilities.getUuid().slice(0, 8);
+        appendCols_(RAF_TAB, [
+          ['מזהה הגרלה', rid], ['שבוע', progWeek_()], ['מועד חיתוך', new Date(MG9_TO_).toISOString()], ['מבצע', MG9_WHO_],
+          ['סוג', RAF_GEN_], ['מוסדות', ''], ['קוד ישיבה', w.code], ['ישיבה', w.inst],
+          ['מקום', 'g1'], ['מבוקש', 1], ['זכאים', st.n], ['כרטיסים', st.nt], ['דף', MG9_DAF_],
+          ['זוכה', w.id], ['מזהי הזוכה', w.ids.join(' ')], ['שם הזוכה', w.name],
+          ['חריגים', 'מגילה ט׳ בחנוכה · 3.12-13.12 · ' + (st.nx || 0) + ' שכבר זכו על ט׳ - בחוץ'], ['סטטוס', 'הוגרל']
+        ]);
+        SpreadsheetApp.flush();
+        st.rid = rid; mg9StPut_(st);
+      }
+    } finally { lock.releaseLock(); }
+  }
+  if (!st.pub) {
+    var d2 = rafById_(rafRead_(), st.rid);
+    if (!d2) return { status: 'error', message: 'שורת ההגרלה לא נמצאה' };
+    if (d2.st !== 'פורסם') {
+      var pr = rafflePub_({ rid: st.rid, exp: rafExp_(rafAud_(d2)), who: MG9_WHO_,
+                            wt: tx.wt || '', wb: tx.wb, at: '', ab: '', dt: tx.dt || '', db: tx.db || '' });
+      if (pr.status !== 'ok') return pr;
+    }
+    st = mg9St_(); st.pub = new Date().toISOString(); mg9StPut_(st);
+  }
+  /* ההתראה למשתתפים — פעם אחת; נכשלה — אפשר שוב, באותו מזהה הודעה (push-send.js לא שולח פעמיים). */
+  if (st.all !== 'sent') {
+    var E = mg9Elig_(), ids = [], xs = testIds_(testSess_()).concat(st.w.ids);
+    E.L.forEach(function (o) {
+      [o.id].concat(o.p.ids || []).forEach(function (x) { if (x && ids.indexOf(x) < 0 && xs.indexOf(x) < 0) ids.push(x); });
+    });
+    var fx = function (q) { return String(q || '').replace(/\{win\}/g, st.w.name).replace(/\{inst\}/g, st.w.inst).trim(); };
+    var res = ids.length ? ghFire_(fx(t) || 'הגרלה', fx(b), '', '', '', 'הגרלת מגילה ט', 'zochim', '', '',
+                                   JSON.stringify({ ids: ids, xids: xs }), false, 'mg9-' + st.rid, 'משתתפי הגרלת מגילה ט בחנוכה')
+                        : { status: 'ok' };
+    st = mg9St_();
+    st.all = res && res.status === 'ok' ? 'sent' : 'fail · ' + String((res || {}).message || '').slice(0, 120);
+    st.alln = E.L.length; mg9StPut_(st);
+  }
+  try { CacheService.getScriptCache().remove('mg9:e'); } catch (ec) {}
+  return mg9Out_(st);
+}
+function mg9Adm_() {
+  var rc = CacheService.getScriptCache(), E = null;
+  try { E = JSON.parse(rc.get('mg9:e') || 'null'); } catch (e) {}
+  if (!E) {
+    var F = mg9Elig_();
+    E = { L: { length: F.L.length }, nx: F.nx, nt: F.nt };
+    try { rc.put('mg9:e', JSON.stringify({ L: { length: F.L.length }, nx: F.nx, nt: F.nt }), 180); } catch (e2) {}
+  }
+  return mg9Out_(mg9St_(), E);
+}
+
 /* ?hnk=me (ציבורי) · adm / tx / push / go (סיסמה). */
 function hnkRoute_(P) {
   var op = String(P.hnk || '');
@@ -26404,6 +26532,9 @@ function hnkRoute_(P) {
     pr.setProperty('HNK_LP', JSON.stringify(L));
     return { status: L.st === 'sent' ? 'ok' : 'error', message: L.why, lp: L };
   }
+  if (op === 'mg9') return mg9Adm_();
+  if (op === 'mg9draw') return mg9Draw_();
+  if (op === 'mg9pub') return mg9Pub_(P);
   if (op === 'go') { hnkDue_(); }
   if (op === 'adm' || op === 'go') {
     var trg = '';
