@@ -375,6 +375,13 @@ body.chav-on main{grid-template-columns:minmax(0,1fr) minmax(0,380px)}
 .own-tools button.icon{border:1px solid rgba(192,143,43,.45);background:#fff;border-radius:7px;
   width:24px;height:24px;font-weight:800;font-size:.76rem;color:var(--ink-2);cursor:pointer;
   flex:0 0 auto;padding:0}
+.own-idea{margin:0 0 12px;padding:10px 12px 8px;border-radius:12px;
+  border:1.5px dashed var(--gold);background:#FFFBF2}
+.own-idea-act{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.own-idea-act button{border:1px solid rgba(192,143,43,.45);background:#fff;border-radius:8px;
+  padding:5px 13px;font-weight:800;font-size:.78rem;color:var(--ink-2);cursor:pointer}
+.own-idea-act button.idea-n{background:#fff}
+.own-idea-act button.idea-y{background:var(--gold,#C08F2B);border-color:var(--gold,#C08F2B);color:#fff}
 .own-slide-txt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .own-tools button:not(.icon){border:1px solid rgba(192,143,43,.45);background:#fff;border-radius:8px;
   padding:3px 9px;font-weight:700;font-size:.7rem;color:var(--ink-2);cursor:pointer;flex:0 0 auto}
@@ -3370,6 +3377,148 @@ function paintOwnPick_() {
    הקטע שפתוח כרגע לעריכה נלקח מ-`OWN_EDIT` (מה שעל המסך, גם
    אם עוד לא נשמר) — לא מ-`OWN` (מה שכבר נשמר בגיליון) — אחרת
    ייצוא באמצע כתיבה היה מפספס בדיוק את מה שרואים הרגע. */
+/* ============================================================
+   העתקה והצעות בעורך הפירוש לנוער (8.99.818, אחיאסף 16.12)
+   ============================================================
+   "גם לפירוש הרגיל תן לי כפתור העתקה" — מעתיק חלק אחד כטקסט, פסקה
+   בשורה (מה שעל המסך עכשיו, גם לפני שמירה).
+
+   "חלונית של הצעות שאתה מציע לי... אפשרות לסמן וי או X" — לשונית
+   "הצעות": מסכת · דף · הצעות, והתא — JSON: { מזהה קטע: [הצעה, ...] }.
+   הצעה: { id, m, tag, t, st }. m: 'replace' — נוסח חלופי לחלק הפירוש
+   הראשי · 'add' — חלק חדש בתיוג tag · 'note' — רעיון, ✓ פירושו "שבץ
+   אתה". st: '' ממתינה · 'v' · 'x'. ההצעות נכתבות מהריפו
+   (tools/peirush_to_app.py, "sug"); ההכרעה — מכאן, בכתיבה עם סיסמה.
+   ✓ על replace/add מכניס את הנוסח לעורך — נשמר כמו כל עריכה.
+   ============================================================ */
+var IDEA_TAB = 'הצעות', IDEA = null;
+/* קריאה שנכשלה (null) — משאירים את מה שהיה. gviz מגישה לשונית אחרת
+   כשאין "הצעות" — כותרת אחרת היא לשונית ריקה. */
+function ideaMap_(rows) {
+  if (!rows) return null;
+  var h = rows[0] || [];
+  if (String(h[0] || '').trim() !== 'מסכת' || String(h[2] || '').trim() !== IDEA_TAB) return {};
+  return dmapFromRows(rows) || {};
+}
+function ideaLoad_() {
+  return sheetCsv(IDEA_TAB).then(function (rows) {
+    var m = ideaMap_(rows);
+    if (m) IDEA = m;
+    return m;
+  }, function () { return null; });
+}
+function ideaRec_(n) { return IDEA ? IDEA[dmKey(S.mas, segDaf_(n))] : null; }
+/* ההצעות הממתינות של הקטע — לפי מזהה הקטע ומה שאוחד לתוכו */
+function ideasOf_(n) {
+  var rec = ideaRec_(n), v = vOfN_(n), out = [];
+  if (!rec || rec.__bad || !v || !v.id) return out;
+  [v.id].concat(v.also || []).forEach(function (sid) {
+    var arr = rec[sid];
+    if (!arr || arr.length === undefined) return;
+    arr.forEach(function (x) { if (x && x.id && !x.st && x.t) out.push({ sid:sid, x:x }); });
+  });
+  return out;
+}
+function ideaHtml_(n) {
+  return ideasOf_(n).map(function (o) {
+    var a = "'" + o.sid + "','" + String(o.x.id).replace(/[^\w-]/g, '') + "'";
+    var lbl = UI.ownIdeaLbl || '';
+    if (o.x.m === 'add' && o.x.tag) lbl += ' · ' + o.x.tag;
+    return '<div class="own-idea"><div class="own-plbl">' + esc(lbl) + '</div>' +
+      '<div class="own-read">' + ownSan(o.x.t) + '</div>' +
+      '<div class="own-idea-act">' +
+      '<button class="idea-y" onclick="ownIdeaSet_(' + a + ',\'v\')">' + esc(UI.ownIdeaYes || '') + '</button>' +
+      '<button class="idea-n" onclick="ownIdeaSet_(' + a + ',\'x\')">' + esc(UI.ownIdeaNo || '') + '</button>' +
+      '<button class="idea-n" onclick="ownIdeaCopy_(this,' + a + ')">' + esc(UI.ownCopyIdea || '') + '</button>' +
+      '</div></div>';
+  }).join('');
+}
+function ideaFind_(sid, id) {
+  var n = nOfId_(sid), rec = n == null ? null : ideaRec_(n), arr = rec && rec[sid];
+  if (!arr || arr.length === undefined) return null;
+  for (var i = 0; i < arr.length; i++) if (arr[i] && arr[i].id === id) return arr[i];
+  return null;
+}
+/* טקסט רגיל מתוך HTML של העורך — פסקה בשורה */
+function ownPlain_(html) {
+  var d = document.createElement('div');
+  d.innerHTML = String(html || '').replace(/<br\s*\/?>/gi, '\n').replace(/<\/(div|p)>/gi, '\n');
+  return (d.textContent || '').replace(/[ \t ]+/g, ' ').replace(/ *\n */g, '\n')
+    .replace(/\n{3,}/g, '\n\n').trim();
+}
+function copyText_(txt, done) {
+  var fb = function () {
+    var ta = document.createElement('textarea');
+    ta.value = txt; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+    done(ok);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(function () { done(true); }, fb);
+  } else fb();
+}
+function copyFlash_(btn, ok) {
+  if (!btn) return;
+  var was = btn.textContent;
+  btn.textContent = ok ? (UI.ownCopied || '') : (UI.ownCopyBad || '');
+  setTimeout(function () { btn.textContent = was; }, 1600);
+}
+function ownCopyPiece_(btn, i) {
+  var e = $('own-txt-' + i);
+  copyText_(ownPlain_(e ? e.innerHTML : (OWN_EDIT && OWN_EDIT[i] ? OWN_EDIT[i].text : '')),
+    function (ok) { copyFlash_(btn, ok); });
+}
+function ownIdeaCopy_(btn, sid, id) {
+  var x = ideaFind_(sid, id);
+  if (x) copyText_(ownPlain_(x.t), function (ok) { copyFlash_(btn, ok); });
+}
+/* ✓ / ✗ — ההצעה יורדת מהמסך מיד; ההכרעה נכתבת ללשונית ומאומתת בקריאה
+   חוזרת (no-cors תמיד "מצליח"). ✓ על נוסח — נכנס לעורך, כמו הקלדה. */
+function ownIdeaSet_(sid, id, st) {
+  var x = ideaFind_(sid, id), n = nOfId_(sid);
+  if (!x || n == null) return;
+  if (!writeKey_(false)) { ownMsg('bad', NOKEY_MSG); return; }
+  x.st = st;
+  if (st === 'v' && (x.m === 'replace' || x.m === 'add') && OWN_EDIT && OWN_EDIT_N === n) {
+    ownEditSync_();
+    var main = -1;
+    for (var i = 0; i < OWN_EDIT.length; i++) {
+      var tg = String(OWN_EDIT[i].tag || '').trim();
+      if (!tg || tg === 'פירוש') { main = i; break; }
+    }
+    if (x.m === 'replace' && main >= 0) OWN_EDIT[main].text = x.t;
+    else OWN_EDIT.push({ tag:x.m === 'add' ? (x.tag || 'העשרה') : 'פירוש', text:x.t, slide:'', audio:'', _id:ownPid_() });
+    paintOwn();
+    ownTyped_();
+  } else paintOwn();
+  ideaSave_(n, sid, id, st, 0);
+}
+function ideaSave_(n, sid, id, st, tries) {
+  var fail = function () { ownMsg('bad', UI.ownIdeaFail || ''); };
+  sheetCsv(IDEA_TAB).then(function (rows) {
+    var m = ideaMap_(rows);
+    if (!m) { if (tries < 4) setTimeout(function () { ideaSave_(n, sid, id, st, tries + 1); }, 2500); else fail(); return; }
+    var k = dmKey(S.mas, segDaf_(n)), rec = m[k], arr = rec && rec[sid], hit = null;
+    if (arr && arr.length !== undefined) arr.forEach(function (x) { if (x && x.id === id) hit = x; });
+    if (!hit) { fail(); return; }
+    if (hit.st === st) return;                     /* אומת */
+    if (tries >= 4) { fail(); return; }
+    hit.st = st;
+    var out = [], q;
+    for (q in m) if (m.hasOwnProperty(q) && m[q]) {
+      var p = q.split('|');
+      out.push([p[0], p[1], m[q].__bad ? m[q].__bad : JSON.stringify(m[q])]);
+    }
+    fetch(API, { method:'POST', mode:'no-cors', body:JSON.stringify({
+      action:'table', tab:IDEA_TAB, key:cfgReadKey_(),
+      cols:JSON.stringify(['מסכת', 'דף', IDEA_TAB]), rows:JSON.stringify(out)
+    }) }).catch(function () {});
+    setTimeout(function () { ideaSave_(n, sid, id, st, tries + 1); }, 2500);
+  }, fail);
+}
 function ownStripHtml_(html) {
   var d = document.createElement('div');
   d.innerHTML = html || '';
@@ -3796,6 +3945,7 @@ function paintOwnEdit_(n) {
   var html = '<div class="own-bar" id="own-bar"></div>';
   if (segAway_(n)) html += '<div class="own-away">' +
     esc(fillT(segPub ? UI.ownAway || '' : UI.ownAwayDraft || '', { daf: segDaf_(n) })) + '</div>';
+  html += ideaHtml_(n);
   if (ownHasLead_()) {
     var imgFirst = ownImgFirst_(OWN_EDIT);
     html += '<div class="own-imgpos"><span>' + esc(UI.ownImgPos || '') + '</span>' +
@@ -3855,6 +4005,8 @@ function paintOwnEdit_(n) {
       'title="ביטול">↶</button>' +
       '<button type="button" class="icon" onmousedown="event.preventDefault();document.execCommand(\'redo\')" ' +
       'title="חזרה">↷</button>' +
+      '<button type="button" class="icon" onmousedown="event.preventDefault()" onclick="ownCopyPiece_(this,' + i + ')" ' +
+      'title="' + esc(UI.ownCopyTip || '') + '">' + esc(UI.ownCopy || '') + '</button>' +
       slideStatus + '</div>';
 
     var moveBtns = OWN_EDIT.length > 1 ?
@@ -9561,6 +9713,11 @@ function boot2_() {
   /* לא חוסם שום דבר — רק כשהיא מוכנה, אם הדף כבר מצויר, מציירים
      שוב כדי שהלשונית השנייה תופיע למי שצריך לראות אותה. */
   loadOwnMap().then(function () { if (FLAT.length) paintChavArea(); });
+  /* הצעות לפירוש — רק במכשיר ניהול (העורך) */
+  if (isAdminView()) ideaLoad_().then(function (m) {
+    if (!m || !FLAT[IDX] || !ideasOf_(FLAT[IDX].n).length) return;
+    if (!QUIZ_OPEN && CHAV_TAB === 'own') { ownEditSync_(); paintOwn(); }
+  });
   /* אותו דבר לחידות — אחרי ש-SIDE_ADM כבר ידוע, כי paintChavArea
      מחליט לפיו מה להראות (ואם בכלל להראות את הלשונית). */
   loadQuizMap().then(function () {

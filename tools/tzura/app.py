@@ -187,11 +187,13 @@ def read_peirush(mas, daf):
 
 
 def to_html(t):
-    # פסקה לכל שורה; **מודגש**
+    # פסקה לכל שורה; **מודגש**; שורה ריקה בתוך הקטע — רווח בין פסקאות (אחיאסף, 16.12: "עומס של אותיות")
     ps = []
     for ln in t.split('\n'):
         ln = ln.strip()
         if not ln:
+            if ps and ps[-1] != '<p><br></p>':
+                ps.append('<p><br></p>')
             continue
         e = html.escape(ln, quote=False)
         e = re.sub(r'\*\*(.+?)\*\*', r'<b>\1</b>', e)
