@@ -1884,6 +1884,7 @@ html.erev #back{visibility:hidden}
 <script src="deck.js"></script>
 <script src="qbank.js"></script>
 <script src="learned.js"></script>
+<script src="three-min.js"></script>
 <script src="trail.js"></script>
 <script src="stepid.js"></script>
 <script src="pair.js"></script>
@@ -10272,6 +10273,14 @@ window.addEventListener('DOMContentLoaded', function () {
     window.visualViewport.addEventListener('scroll', refocus);
   }
   boot();
+  /* שלוש דקות לפחות - מדידה בלבד, בלי רכיב על המסך (three-min.js). */
+  if (window.TM3) TM3.study(function () {
+    return !quiet() && !EMB && !InterOn() && !stuDad() && !staffDev() && !/[?&]show=1\b/.test(location.search);
+  }, function () {
+    return READY_AT > 0 && !LEAVING && !TURNING && !ALON_ON && !SIDE_ADM && !QUIZ_OPEN &&
+      FLAT[IDX] && !FLAT[IDX].peek && posWeek() >= 0 &&
+      $('veil').classList.contains('off') && !document.querySelector('.sheet.on, #pick.on, #gate.on');
+  });
 });
 </script>
 </body>

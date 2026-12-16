@@ -1,0 +1,41 @@
+/* שלוש דקות לפחות - 5 מתוך 7. צבעי הדף השבועי (כחול, ירוק, זהב, נייר). */
+.tm3-card{box-sizing:border-box;color:var(--ink,#1B2A45);background:var(--surface,#FFFDF8);border:1px solid var(--rule,#E5DAC3);border-radius:var(--r,16px);padding:16px 14px 14px;margin:12px 0 16px;box-shadow:0 2px 10px #17468f14;text-align:start;overflow:hidden}
+.tm3-card h2{color:var(--blue,#17468F);font-size:1.32rem;line-height:1.2;margin:0 0 4px;font-weight:800}
+.tm3-card p{font-size:.9rem;line-height:1.45;color:var(--ink-2,#5A6780);margin:0 0 12px}
+.tm3-glance{display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:6px;margin:0 0 12px}
+.tm3-g{position:relative;min-width:0;background:var(--paper,#F6F1E6);border-radius:var(--r-s,12px);padding:8px 6px 9px;display:grid;justify-items:center;gap:2px;text-align:center;overflow:hidden}
+.tm3-g span{font-size:.74rem;font-weight:700;color:var(--ink-3,#5C687E);white-space:nowrap}
+.tm3-g b{font-size:1.08rem;font-weight:800;color:var(--blue,#17468F);white-space:nowrap;font-variant-numeric:tabular-nums}
+.tm3-g.tm3-g-ok b{color:var(--green-d,#467B1A)}
+.tm3-g.tm3-g-off b{color:var(--ink-3,#5C687E)}
+.tm3-bar{position:absolute;inset-inline:0;bottom:0;height:4px;background:#17468f1f}
+.tm3-bar i{display:block;height:100%;background:var(--blue,#17468F);transition:width .25s ease}
+.tm3-g-ok .tm3-bar i{background:var(--green,#6FA83B)}
+.tm3-days{margin:0 0 12px;padding:0;list-style:none;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.tm3-d{position:relative;min-width:0;min-height:50px;box-sizing:border-box;display:grid;place-items:center;border-radius:10px;border:1.5px solid var(--rule,#E5DAC3);background:#fff;color:var(--ink-2,#5A6780);line-height:1}
+.tm3-d span{font-size:.76rem;font-weight:800;letter-spacing:-.01em;white-space:nowrap}
+.tm3-d svg{width:24px;height:24px;color:var(--gold,#C08F2B)}
+.tm3-d i{position:absolute;bottom:3px;font-style:normal;font-weight:900;font-size:.8rem;color:var(--green-d,#467B1A);line-height:1}
+.tm3-d.tm3-done{background:#EEF6E4;border-color:var(--green,#6FA83B);color:var(--green-2,#3A6615)}
+.tm3-d.tm3-done span,.tm3-d.tm3-done svg{transform:translateY(-6px)}
+.tm3-d.tm3-now{border-color:var(--blue,#17468F);box-shadow:inset 0 0 0 1px var(--blue,#17468F);color:var(--blue,#17468F)}
+.tm3-d.tm3-wait{background:var(--paper,#F6F1E6);opacity:.72}
+.tm3-d.tm3-sat.tm3-wait svg .tm3-fl{opacity:.25}
+.tm3-marks{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:0 0 12px}
+.tm3-mk{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:5px 11px;background:#EEF6E4;color:var(--green-2,#3A6615);font-size:.82rem;font-weight:800;border:1px solid #6FA83B66}
+.tm3-allok{flex-basis:100%;text-align:center;border-radius:var(--r-s,12px);padding:9px 10px;background:linear-gradient(135deg,#FFF6DD,#F7E7B8);color:var(--gold-t,#8C681F);font-size:1rem;font-weight:800;border:1px solid var(--gold-l,#E5B854)}
+.tm3-card.tm3-all{border-color:var(--gold-l,#E5B854)}
+.tm3-go{display:flex;width:100%;min-height:46px;justify-content:center;align-items:center;border-radius:var(--r-s,12px);background:var(--blue,#17468F);color:#fff;border:0;font:inherit;font-size:.98rem;font-weight:800;cursor:pointer}
+.tm3-go:focus-visible{outline:3px solid var(--cyan,#29ABE2);outline-offset:2px}
+.tm3-state{display:inline-block;border-radius:999px;padding:4px 12px;font-size:.86rem;font-weight:800;margin:0 0 10px}
+.tm3-st-off{background:var(--sunk,#EFE6D3);color:var(--ink-2,#5A6780)}
+.tm3-st-on{background:#EEF6E4;color:var(--green-2,#3A6615)}
+.tm3-totals{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 12px}
+.tm3-totals div{background:var(--paper,#F6F1E6);border-radius:var(--r-s,12px);text-align:center;display:grid;gap:3px;padding:9px 4px}
+.tm3-totals b{font-size:1.35rem;color:var(--blue,#17468F)}
+.tm3-totals span{font-size:.74rem;color:var(--ink-2,#5A6780);line-height:1.25}
+.tm3-sub{font-size:.8rem;font-weight:800;color:var(--ink-3,#5C687E);margin:0 0 6px}
+.tm3-adays .tm3-d{min-height:56px;align-content:center;gap:4px}
+.tm3-adays .tm3-d b{font-size:.95rem;color:var(--blue,#17468F)}
+@media (max-width:359px){.tm3-card{padding:13px 10px 11px}.tm3-days{gap:3px}.tm3-d span{font-size:.68rem;letter-spacing:-.03em}.tm3-g b{font-size:.96rem}.tm3-g span{font-size:.68rem}}
+@media (prefers-reduced-motion:reduce){.tm3-bar i{transition:none}}

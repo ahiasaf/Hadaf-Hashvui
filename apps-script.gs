@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 378;
+var SCRIPT_VERSION = 379;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -146,7 +146,7 @@ var PRIVATE_ID_FALLBACK = '';
 /* `נשלחו` — מה שכבר יצא: מפתח אחד לכל שליחה מתוזמנת שהצליחה.
    הוא מה שמונע שליחה כפולה כשהרצה משלימה משבצות שנפספסו, והוא
    נושא מזהי מכשירים — ולכן פרטי כמו השאר. ראו tools/sched.js. */
-var PRIVATE_TABS = ['HappyGift — הזמנות', 'HappyGift — קטלוג', 'הגרלת חנוכה', 'מאגר — לטיפול ידני', 'שיעור חי', 'תמונת בית א', 'תמונת בית ב', 'עלונים להורדה', 'סקירה — אנשי קשר', 'סקירה — קשר', 'סבבים', 'זמני שרת', 'לומדים', 'לימוד', 'זמן יומי', 'הרשמות', 'חידות', 'קודים', 'התראות',
+var PRIVATE_TABS = ['HappyGift — הזמנות', 'HappyGift — קטלוג', 'הגרלת חנוכה', 'מאגר — לטיפול ידני', 'שיעור חי', 'תמונת בית א', 'תמונת בית ב', 'עלונים להורדה', 'סקירה — אנשי קשר', 'סקירה — קשר', 'סבבים', 'זמני שרת', 'לומדים', 'לימוד', 'זמן יומי', 'שלוש דקות לפחות', 'הרשמות', 'חידות', 'קודים', 'התראות',
                     'הודעות', 'תקועים', 'תזכורות', 'נשלחו',
                     /* חידון חנוכה — שורה לכל משחק (8.99.739). מספרים בלבד, אבל לצד "זמני שרת". ראו hqgSum_. */
                     'חידון חנוכה — משחקים',
@@ -395,7 +395,7 @@ var TM_KEYS_ = ['file', 'help', 'setup', 'fire', 'helpdone', 'conflictdone', 'sa
   'parstat', 'ltime', 'amdaneed', 'test', 'sayCount', 'inbox', 'mark', 'funnel', 'trails', 'arrived', 'push',
   'pairHist', 'pair', 'pairok', 'pairSeen', 'pairFor', 'idFor', 'amdaFor', 'whoIs', 'wid', 'acc', 'accset',
   'netbaks', 'netrun', 'netuni', 'netmarks', 'board', 'ov', 'team', 'recount', 'delrow', 'contactSave', 'archived',
-  'dedupe', 'studioInv', 'sidStep', 'tm', 'read', 'dtime', 'alon', 'amdaok', 'lapid', 'hasaa', 'hlpq', 'acclim', 'chn', 'tzm', 'bus', 'prs', 'mechika', 'limme', 'live', 'hq', 'hqg', 'tavla', 'ghls', 'hnk', 'tzp', 'tzd', 'bmn', 'erev'];
+  'dedupe', 'studioInv', 'sidStep', 'tm', 'read', 'dtime', 'threemin', 'alon', 'amdaok', 'lapid', 'hasaa', 'hlpq', 'acclim', 'chn', 'tzm', 'bus', 'prs', 'mechika', 'limme', 'live', 'hq', 'hqg', 'tavla', 'ghls', 'hnk', 'tzp', 'tzd', 'bmn', 'erev'];
 /* שם הבקשה — המפתח הראשון ברשימה שקיים, ועם ערכו רק כשהוא מילה קצרה
    באנגלית (op של האתגר/ההגרלה). מזהה או מספר לעולם אינו נכנס. */
 function tmName_(e, post) {
@@ -555,6 +555,9 @@ function doPostMain_(e) {
     if (hd && hd.action === 'hit') return json_(hit_(hd));
     if (hd && hd.action === 'trail') return json_(trail_(hd));
   } catch (he) {}
+  if (hd && hd.action === 'threemin') {
+    try { return json_(tm3Put_(hd)); } catch (e3m) { return json_({ status: 'error' }); }
+  }
   /* **העלאת שקף ומחיקתו — גם הן לפני הנעילה.** הן לא נוגעות בגיליון,
      ו-GitHub מסדר את הקומיטים בעצמו. בתוך הנעילה כל שקף חיכה בתור של
      שורות הלימוד של התלמידים, ובעומס (30.10.2026) waitLock פקע בשקט —
@@ -1167,6 +1170,9 @@ function pubFetch_(fid) {
 }
 
 function doGetMain_(e) {
+  var tm3 = e && e.parameter && e.parameter.threemin;
+  if (tm3 === 'status') return reply_(e, tm3Status_());
+  if (tm3 === 'admin') return reply_(e, tm3Admin_(e.parameter.key));
   /* פעם אחת — ראו moveOutOfPublic_. כאן ולא רק ב-doPost, כי
      המוקד קורא ב-GET, ואחרי הפריסה הקריאה הראשונה שלו כבר
      הולכת לגיליון הפרטי. */
@@ -4309,6 +4315,172 @@ function dtAppend_(cols) {
   sh.appendRow(row);
   return { status: 'ok' };
 }
+/* ============================================================
+   שלוש דקות לפחות (בריף 16.12): 5 מתוך 7 בשבוע.
+   ============================================================
+   שבע משבצות בשבוע: ראשון עד שישי (חצות עד חצות, שעון ישראל;
+   שישי נסגר בשקיעה - בלי ספירה בשבת עצמה), ומשבצת שביעית למוצאי
+   שבת: מצאת השבת (rafTzeit_) ועד חצות. מחצות - ראשון של השבוע הבא.
+   יעד הימים: 5 משבצות שונות שבכל אחת לפחות שלוש דקות בדף האינטראקטיבי.
+   כבוי כברירת מחדל. המאפיין TM3_CAMPAIGN ({on, id, insts}) נקבע ידנית
+   בשרת, עם רשימת מוסדות מפורשת. רק השלמה של משבצת נכתבת, פעם אחת
+   לתלמיד, בגיליון הפרטי; בלי דקות חלקיות, שמות, הודעות או פרסים.
+   דיווח הרגל מהלקוח - לא ראיה לזכאות. נפרד מההגרלות ומנר תמיד.
+   ראו docs/three-min-campaign.md.
+   ============================================================ */
+var TM3_TAB_ = 'שלוש דקות לפחות';
+var TM3_COLS_ = ['מבצע', 'יום', 'מזהה תלמיד', 'קוד ישיבה'];
+var TM3_GRACE_ = 48 * 3600000, TM3_GOAL_MS_ = 180000, TM3_DAYS_ = 5;
+/* חצות (ms) בתחילת התאריך המקומי d בישראל. */
+function tm3Mid_(d) {
+  if (!/^20\d\d-\d\d-\d\d$/.test(String(d))) return NaN;
+  var utc = Date.parse(d + 'T00:00:00Z');
+  if (!isFinite(utc) || new Date(utc).toISOString().slice(0, 10) !== d) return NaN;
+  var at = utc;
+  for (var i = 0; i < 2; i++) at = utc - rafIlOff_(at) * 60000;
+  return Utilities.formatDate(new Date(at), 'Asia/Jerusalem', 'yyyy-MM-dd HH:mm') === d + ' 00:00' ? at : NaN;
+}
+function tm3Add_(d, n) { return new Date(Date.parse(d + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10); }
+function tm3Dow_(d) { return new Date(d + 'T12:00:00Z').getUTCDay(); }
+/* השקיעה בירושלים בתאריך המקומי (אותה משוואה כמו rafTzeit_, בגובה -0.833°). */
+function tm3Shkia_(y, mo, d) {
+  var rad = Math.PI / 180, noon = Date.UTC(y, mo - 1, d, 12, 0, 0);
+  noon -= rafIlOff_(noon) * 60000;
+  var n = Math.ceil(noon / 86400000 + 2440587.5 - 2451545.0 + 0.0008);
+  var js = n - RAF_SAT_LON / 360;
+  var M = (357.5291 + 0.98560028 * js) % 360;
+  var C = 1.9148 * Math.sin(M * rad) + 0.02 * Math.sin(2 * M * rad) + 0.0003 * Math.sin(3 * M * rad);
+  var lam = (M + C + 180 + 102.9372) % 360;
+  var jt = 2451545.0 + js + 0.0053 * Math.sin(M * rad) - 0.0069 * Math.sin(2 * lam * rad);
+  var dec = Math.asin(Math.sin(lam * rad) * Math.sin(23.4397 * rad));
+  var cw = (Math.sin(-0.833 * rad) - Math.sin(RAF_SAT_LAT * rad) * Math.sin(dec)) /
+           (Math.cos(RAF_SAT_LAT * rad) * Math.cos(dec));
+  var w0 = Math.acos(Math.max(-1, Math.min(1, cw))) / rad;
+  return Math.round((jt + w0 / 360 - 2440587.5) * 86400000);
+}
+/* המשבצת של התאריך d: {d, a, b, i (0-6), w (ראשון של השבוע)}. */
+function tm3Slot_(d) {
+  var a = tm3Mid_(d);
+  if (!isFinite(a)) return null;
+  var dow = tm3Dow_(d), y = +d.slice(0, 4), mo = +d.slice(5, 7), dd = +d.slice(8, 10);
+  var b = tm3Mid_(tm3Add_(d, 1));
+  if (!isFinite(b)) return null;
+  if (dow === 5) b = Math.min(b, tm3Shkia_(y, mo, dd));
+  if (dow === 6) a = rafTzeit_(y, mo, dd);
+  return { d: d, a: a, b: b, i: dow, w: tm3Add_(d, -dow) };
+}
+/* שבע המשבצות של השבוע שבו נמצא הרגע ms. */
+function tm3Week_(ms) {
+  var today = Utilities.formatDate(new Date(ms), 'Asia/Jerusalem', 'yyyy-MM-dd');
+  var sun = tm3Add_(today, -tm3Dow_(today)), out = [];
+  for (var i = 0; i < 7; i++) out.push(tm3Slot_(tm3Add_(sun, i)));
+  return out;
+}
+function tm3Cfg_() {
+  var raw;
+  try { raw = parse_(prop_('TM3_CAMPAIGN', '')); } catch (e) { return null; }
+  if (!raw || !/^[a-z0-9][a-z0-9-]{2,39}$/.test(String(raw.id || '')) ||
+      !Array.isArray(raw.insts) || raw.insts.length > 100 || !raw.insts.length) return null;
+  if (!raw.insts.every(function (c) { return typeof c === 'string' && /^[a-z0-9][a-z0-9_-]{0,39}$/.test(c); })) return null;
+  /* חלון התאריכים - חובה, בשבועות שלמים: from ראשון, to שבת (כולל מוצ"ש).
+     בלי חלון תקין - כבוי. */
+  var from = String(raw.from || ''), to = String(raw.to || ''), a = tm3Mid_(from), last = tm3Slot_(to);
+  if (!isFinite(a) || !last || tm3Dow_(from) !== 0 || tm3Dow_(to) !== 6 || to < from) return null;
+  return { id: raw.id, insts: raw.insts, from: from, to: to, a: a, b: last.b, on: raw.on === true && !!PRIVATE_ID };
+}
+/* דולק עכשיו: מוגדר "on" וגם בתוך חלון התאריכים. */
+function tm3Live_(c, ms) { return !!(c && c.on && ms >= c.a && ms < c.b); }
+function tm3Status_() {
+  var c = tm3Cfg_();
+  if (!tm3Live_(c, Date.now())) return { status: 'ok', off: true };
+  var wk = tm3Week_(Date.now());
+  return { status: 'ok', id: c.id, insts: c.insts, goal: TM3_DAYS_, w: wk[0].d,
+    days: wk.map(function (s) { return { d: s.d, a: s.a, b: s.b }; }) };
+}
+function tm3Rows_() {
+  /* קריאת ניהול אינה יוצרת לשונית. */
+  if (!PRIVATE_ID) throw new Error('private');
+  var sh = SpreadsheetApp.openById(PRIVATE_ID).getSheetByName(TM3_TAB_);
+  if (!sh || !sh.getLastRow()) return [];
+  var h = sh.getRange(1, 1, 1, TM3_COLS_.length).getDisplayValues()[0];
+  if (h.join('|') !== TM3_COLS_.join('|')) throw new Error('campaign header');
+  return sh.getLastRow() === 1 ? [] : sh.getRange(2, 1, sh.getLastRow() - 1, TM3_COLS_.length).getDisplayValues();
+}
+function tm3Pupil_(id, dev, insts) {
+  var t = joinTable_();
+  /* המאוחר מנצח, גם אם עבר ישיבה/תפקיד/ערוץ. לא מבקשים פרטים אישיים מהלקוח. */
+  for (var i = t.rows.length - 1; i > 0; i--) {
+    var r = t.rows[i], ids = rowIds_(t, r);
+    if (ids.indexOf(id) < 0) continue;
+    var inst = t.c(r, 'קוד ישיבה'), who = ids[0];
+    if (ids.indexOf(dev) < 0 || rowWorld_(t, r) !== 'R' || t.c(r, 'תפקיד') !== 'תלמיד' || t.c(r, 'ערוץ') ||
+        !/^[A-Za-z0-9][A-Za-z0-9_-]{2,79}$/.test(who) || insts.indexOf(inst) < 0) return null;
+    return { id: who, inst: inst, ids: ids };
+  }
+  return null;
+}
+function tm3Put_(p) {
+  var c = tm3Cfg_(), now = Date.now();
+  if (!c || !c.on || p.camp !== c.id) return { status: 'off' };
+  if (typeof p.id !== 'string' || typeof p.dev !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_-]{2,79}$/.test(p.id) ||
+      !/^[A-Za-z0-9][A-Za-z0-9_-]{2,79}$/.test(p.dev)) return { status: 'denied' };
+  var day = tm3Slot_(String(p.day || ''));
+  /* שלוש דקות לפחות מתחילת המשבצת, ועד 48 שעות אחרי סופה (השלמה בלי קליטה). */
+  if (!day || now < day.a + TM3_GOAL_MS_ || now > day.b + TM3_GRACE_) return { status: 'closed' };
+  /* רק ימים בתוך החלון; היום האחרון עדיין נקלט 48 שעות אחריו. */
+  if (day.d < c.from || day.d > c.to) return { status: 'closed' };
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(3000)) return { status: 'busy' };
+  try {
+    var fresh = tm3Cfg_();
+    if (!fresh || !fresh.on || fresh.id !== c.id) return { status: 'off' };
+    var kid = tm3Pupil_(p.id, p.dev, fresh.insts);
+    if (!kid) return { status: 'denied' };
+    var rows = tm3Rows_();
+    if (rows.some(function (r) { return r[0] === c.id && r[1] === day.d && kid.ids.indexOf(r[2]) >= 0; })) return { status: 'ok' };
+    var sh = sheet_(TM3_TAB_);
+    if (!sh.getLastRow()) tm3Head_(sh);
+    sh.appendRow([c.id, "'" + day.d, kid.id, kid.inst]);
+    SpreadsheetApp.flush();
+    return { status: 'ok' };
+  } catch (e) { return { status: 'error' }; }
+  finally { lock.releaseLock(); }
+}
+function tm3Head_(sh) {
+  sh.setRightToLeft(true);
+  sh.getRange(1, 1, 1, TM3_COLS_.length).setValues([TM3_COLS_]);
+  sh.setFrozenRows(1);
+}
+/* סיכום לניהול - מספרים בלבד, בלי מזהים או שמות: תלמידים שהשלימו
+   לפחות משבצת, משבצות שהושלמו, ותלמיד-שבוע שהגיעו ל-5; והשבוע הנוכחי
+   לפי משבצת. */
+function tm3Admin_(key) {
+  if (!READ_KEY || String(key || '') !== READ_KEY) return { status: 'denied' };
+  var c = tm3Cfg_(), wk = tm3Week_(Date.now());
+  var out = { status: 'ok', state: tm3Live_(c, Date.now()) ? 'active' : 'off', goal: TM3_DAYS_,
+    days: wk.map(function (s) { return { d: s.d, n: 0 }; }), unique: 0, total: 0, weeks: 0, insts: c ? c.insts.length : 0 };
+  if (!c) return out;
+  try {
+    var rows = tm3Rows_(), seen = Object.create(null), who = Object.create(null), per = Object.create(null), idx = Object.create(null);
+    var aliases = rows.length ? aliasMap_(joinTable_().rows) : {};
+    out.days.forEach(function (d) { idx[d.d] = d; });
+    rows.forEach(function (r) {
+      if (r[0] !== c.id || !r[2] || c.insts.indexOf(r[3]) < 0) return;
+      var s = tm3Slot_(r[1]);
+      if (!s) return;
+      var id = Object.prototype.hasOwnProperty.call(aliases, r[2]) ? aliases[r[2]] : r[2], k = r[1] + '|' + id;
+      if (seen[k]) return;
+      seen[k] = 1; who[id] = 1; out.total++;
+      if (idx[r[1]]) idx[r[1]].n++;
+      var wkey = s.w + '|' + id;
+      per[wkey] = (per[wkey] || 0) + 1;
+      if (per[wkey] === TM3_DAYS_) out.weeks++;
+    });
+    out.unique = Object.keys(who).length;
+    return out;
+  } catch (e) { return { status: 'error' }; }
+}
+
 /* השורות האחרונות בלבד. לשונית ריקה — []; כישלון קריאה — זורק. */
 function dtRows_() {
   var sh = sheet_(DT_TAB_);

@@ -589,6 +589,26 @@ function LAdopt(id, learned) {
       });
       LSet(k, q);
     });
+    /* שלוש דקות לפחות: הזמן וההשלמות שממתינות של המזהה הישן עוברים
+       למזהה שהשרת אישר - רק כאן, ורק מהישן לחדש של אותו פרופיל. */
+    try {
+      var tp = LGet('tm3-pend', []);
+      if (Array.isArray(tp)) {
+        tp.forEach(function (it) { if (it && it.o === old) it.o = id; });
+        LSet('tm3-pend', tp);
+      }
+      var mv = [];
+      for (var i = 0; i < localStorage.length; i++) {
+        var lk = localStorage.key(i), pt = lk ? lk.split(':') : [];
+        if (pt.length === 5 && pt[0] === 'df' && pt[1] === 'tm3' && pt[3] === old) mv.push(pt);
+      }
+      mv.forEach(function (pt) {
+        var from = pt.slice(1).join(':'), to = 'tm3:' + pt[2] + ':' + id + ':' + pt[4];
+        var a = LGet(from, null), b = LGet(to, null);
+        if (a && (!b || (+b.ms || 0) < (+a.ms || 0))) LSet(to, a);
+        localStorage.removeItem('df:' + from);
+      });
+    } catch (e) {}
   }
   LMergeLearned(learned);
   LSet('id-ok', { id: id, at: Date.now() });
@@ -665,7 +685,9 @@ function LSyncId(force, after) {
   LJsonp(url + '?idFor=' + encodeURIComponent(me.id)).then(function (r) {
     /* לא נמצא — אולי השורה עוד בדרך. שואלים בפתיחה הבאה. */
     if (!r || r.status !== 'ok' || !r.id) return;
-    var was = me.id;
+    var was = me.id, cur = LMe();
+    /* בזמן שהתשובה הייתה בדרך עבר חשבון - היא שייכת למזהה ששאל, לא לחשבון הנוכחי. */
+    if (!cur || cur.id !== was) return;
     LAdopt(r.id, r.learned);
     if (after && (was !== r.id || (r.learned && r.learned.length))) after();
   }).catch(function () {});

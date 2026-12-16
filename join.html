@@ -1712,6 +1712,7 @@ body.prjon.prjhg{zoom:1}
      הקובץ מוגש מהאתר עצמו, לא מ-CDN. עד שמפעילים בלוח הבקרה של
      Vercel הוא מחזיר 404, וזה אינו מזיק לכלום. -->
 <script defer src="/_vercel/insights/script.js"></script>
+<link rel="stylesheet" href="three-min.css">
 </head>
 <body>
 
@@ -1972,6 +1973,7 @@ body.prjon.prjhg{zoom:1}
     <div id="wk"></div>
     <!-- הכניסה העצמאית בלבד — ההנצחה מתחת לבאנר (interMem). -->
     <div id="imem"></div>
+    <div id="tm3-home" hidden></div>
     <div id="rail"></div>
     <!-- הזמנה לצמאה לבעלי התווית "הדף השבועי" ולהוריהם (tzmInvDraw, 8.99.578). -->
     <div id="tzinv" class="przno" hidden></div>
@@ -2050,6 +2052,7 @@ body.prjon.prjhg{zoom:1}
 <script src="trail.js"></script>
 <script src="qr.js"></script>
 <script src="learned.js"></script>
+<script src="three-min.js"></script>
 <script src="alonim.js"></script>
 <script src="chal.js"></script>
 <script src="quad.js"></script>
@@ -6702,6 +6705,16 @@ function showDone(me, how) {
   hnkDraw();
   if (HNK_GO) { HNK_GO = false; hnkFocus(); }
   drawWeek();
+  if (window.TM3) TM3.home($('tm3-home'), function () {
+    return !INTER && !demoOn() && !PRJ && role !== 'dad';
+  }, function () {
+    var wk = LWeek();
+    if (wk >= 0 && LDaf(myTrack(), wk)) stOffGo(wk); else stTrail();
+  }, function () {
+    /* "הדף השבועי הושלם" - הסיום הרגיל של השבוע במסלול (גם כשהדף מפוצל לעמודים). */
+    var wk = LWeek(), tr = myTrack();
+    return { has: wk >= 0 && !!LDaf(tr, wk), done: wk >= 0 && !!LDaf(tr, wk) && LDone(tr, wk) };
+  });
   drawApp();
   drawPhNag();
   /* בזמן מבצע חנוכה — בלי השולחן (hnkHome, 8.99.673). */

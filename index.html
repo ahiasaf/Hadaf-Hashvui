@@ -3077,6 +3077,7 @@ textarea.pmg-q{resize:vertical;line-height:1.5}
      הקובץ מוגש מהאתר עצמו, לא מ-CDN. עד שמפעילים בלוח הבקרה של
      Vercel הוא מחזיר 404, וזה אינו מזיק לכלום. -->
 <script defer src="/_vercel/insights/script.js"></script>
+<link rel="stylesheet" href="three-min.css">
 </head>
 <body>
 
@@ -3356,6 +3357,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="textedit.js"></script>
 <script src="stage.js"></script>
 <script src="learned.js"></script>
+<script src="three-min.js"></script>
 <script src="alonim.js"></script>
 <script src="sum.js"></script>
 <script src="ad.js"></script>
@@ -3373,7 +3375,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.846';
+var APP_VERSION = '8.99.847';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -11487,6 +11489,7 @@ function admRefreshAll() {
     /* הודעות להורים — רק כשהמסך פתוח (הרשימה כבדה). */
     if (admTab === 'pmg' && !PMG.busy) pmgLoad();
     if (admTab === 'pmg' && PMG.all && !PMG.pvBusy) pmgPvLoad();
+    if (admTab === 'more' && admSubNow() === 'threemin') admPane();
     try { pullCalls().then(function () { if (admTab === 'inst') admPane(); })['catch'](function () {}); } catch (e) {}
     /* גם סקירת הישיבות — ספירה וסנכרון עכשיו, בלי ההמתנה. */
     ovLoad(true, 'force');
@@ -13541,7 +13544,7 @@ var MORE = [
   { g:'moreGStu', items:[['net','moreNet','📇'], ['links','moreLinks','🔗'], ['ltime','moreLtime','⏱'], ['amdaneed','moreAmdaNeed','📅'],
                          ['hash','moreHash','🛤'], ['live','moreLive','📡']] },
   { g:'moreGLap', items:[['amdawa','moreAmdaWa','💬']] },
-  { g:'moreGSea', fold:1, items:[['hq','moreHq','🕎'], ['chn','moreChn','📚'], ['tzm','moreTzm','🚌'], ['prs','morePrs','🏆'], ['erev','moreErev','👨‍👦']] },
+  { g:'moreGSea', fold:1, items:[['hq','moreHq','🕎'], ['chn','moreChn','📚'], ['tzm','moreTzm','🚌'], ['prs','morePrs','🏆'], ['erev','moreErev','👨‍👦'], ['threemin','tm3Title','⏱']] },
   /* מה שנסגר לשנה הזו — במגירה, ולא נמחק: בלי המלל והמערכת אין
      עריכת נוסח, סיסמאות וגיבוי, והמחירים יחזרו בשנה הבאה. */
   { g:'moreGAdv', adv:1, items:[['test','moreTest'], ['amda','admTabAmda'], ['open','moreOpen'], ['orders','moreOrders'],
@@ -14240,6 +14243,9 @@ function admPane() {
   }
 
   if (admTab === 'more' && !sub) { body.innerHTML = admMoreMenu(); return; }
+  if (admTab === 'more' && sub === 'threemin' && window.TM3) {
+    return TM3.admin(body, function () { return scriptGet({ threemin:'admin', key:(CFG.readKey || '').trim() }); });
+  }
   if (admTab === 'hot') {
     if (Date.now() - (admAutoAt.vt || 0) > 120000) { admAutoAt.vt = Date.now(); setTimeout(vtLoad, 0); }
     body.innerHTML = '<div id="hot-body"></div>'; pplLast['hot-body'] = ''; admLive(); return;
