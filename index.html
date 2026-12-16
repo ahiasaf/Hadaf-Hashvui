@@ -3312,7 +3312,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.820';
+var APP_VERSION = '8.99.821';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -13477,7 +13477,7 @@ var MORE = [
   { g:'moreGPrz', items:[['lottery','moreLottery','🎟'], ['prz','morePrz','🎁'], ['chal','moreChal','🍔'], ['quad','moreQuad','🎲']] },
   { g:'moreGStu', items:[['net','moreNet','📇'], ['links','moreLinks','🔗'], ['ltime','moreLtime','⏱'], ['amdaneed','moreAmdaNeed','📅'],
                          ['hash','moreHash','🛤'], ['live','moreLive','📡']] },
-  { g:'moreGLap', items:[['amdawa','moreAmdaWa','💬']] },
+  { g:'moreGLap', items:[['amdawa','moreAmdaWa','💬'], ['caf','moreCaf','☕']] },
   { g:'moreGSea', fold:1, items:[['hq','moreHq','🕎'], ['chn','moreChn','📚'], ['tzm','moreTzm','🚌'], ['prs','morePrs','🏆']] },
   /* מה שנסגר לשנה הזו — במגירה, ולא נמחק: בלי המלל והמערכת אין
      עריכת נוסח, סיסמאות וגיבוי, והמחירים יחזרו בשנה הבאה. */
@@ -14209,6 +14209,7 @@ function admPane() {
   if (sub === 'hash')    return admHash(body);
   if (sub === 'ltime')   return admLtime(body);
   if (sub === 'tzm')     return admTzm(body);
+  if (sub === 'caf')     return admCaf(body);
   if (sub === 'prs')     return admPrs(body);
   if (sub === 'hq')      return admHq(body);
   if (sub === 'live')    return admLvSess(body);
@@ -19893,6 +19894,85 @@ function lvaPaint() {
   });
   h += '<button class="btn g" type="button"' + (LVA.busy ? ' disabled' : '') + ' onclick="lvaLoad()">' +
     esc(LVA.busy ? UI.chaLoading : UI.chaReload) + '</button></div>';
+  el.innerHTML = h;
+}
+/* שוברי קפיטריה בלפיד (8.99.821) — המתג, קוד הכניסה לקופה, הקישור לבעל הקפיטריה,
+   ולצפייה בלבד: טבלה לתלמיד, שורת סיכום, יומן הרכישות וסיכום חודשי. ראו cafRoute_. */
+var CAFA = { d: null, busy: false, msg: '' };
+function admCaf(body) {
+  body.innerHTML = '<div id="cafa"></div>';
+  cafaPaint();
+  cafaLoad();
+}
+function cafaLoad() {
+  var k = (CFG.readKey || '').trim();
+  if (!k) { CAFA.msg = UI.przNoKey; cafaPaint(); return; }
+  CAFA.busy = true; CAFA.msg = ''; cafaPaint();
+  scriptGet({ caf: 'adm', key: k }).then(function (d) {
+    CAFA.busy = false;
+    if (d && d.status === 'ok') CAFA.d = d; else CAFA.msg = UI.tzmAdmFail;
+    cafaPaint();
+  }, function () { CAFA.busy = false; CAFA.msg = UI.tzmAdmFail; cafaPaint(); });
+}
+function cafaSet(on) {
+  if (!SureLater(cafaSet, this, arguments)) return;
+  var k = (CFG.readKey || '').trim();
+  if (!k) return;
+  scriptGet({ caf: 'set', key: k, on: on ? 1 : 0 }).then(function (d) {
+    if (d && d.status === 'ok') cafaLoad(); else { CAFA.msg = UI.tzmAdmFail; cafaPaint(); }
+  }, function () { CAFA.msg = UI.tzmAdmFail; cafaPaint(); });
+}
+function cafaPin() {
+  var k = (CFG.readKey || '').trim(), el = document.getElementById('cafa-pin'), v = el ? el.value.trim() : '';
+  if (!k) return;
+  if (!/^\d{4,8}$/.test(v)) { SayMsg(UI.cafAdmPinBad); return; }
+  scriptGet({ caf: 'pin', key: k, v: v }).then(function (d) {
+    if (d && d.status === 'ok') { if (CAFA.d) CAFA.d.pin = true; cafaPaint(); }
+    else SayMsg(d && d.status === 'bad' ? UI.cafAdmPinBad : UI.tzmAdmFail);
+  }, function () { SayMsg(UI.tzmAdmFail); });
+}
+function cafaPaint() {
+  var el = document.getElementById('cafa');
+  if (!el) return;
+  var d = CAFA.d, h = '<div class="adm-card"><h4>' + esc(UI.moreCaf) + '</h4>' +
+    (CAFA.msg ? '<div class="cond" style="margin-bottom:10px">' + esc(CAFA.msg) + '</div>' : '');
+  if (!d) { el.innerHTML = h + (CAFA.busy ? '<p class="h">' + esc(UI.tzmLoad) + '</p>' : '') + '</div>'; return; }
+  var box = 'margin-bottom:14px;padding:12px;border-radius:14px;background:#F4F6FA';
+  h += '<div style="' + box + ';display:flex;align-items:center;gap:10px;justify-content:space-between">' +
+    '<b style="color:' + (d.on ? '#2F5C12' : '#777') + '">' + esc(d.on ? UI.cafAdmOn : UI.cafAdmOff) + '</b>' +
+    '<button class="btn ' + (d.on ? 'g' : 'p') + '" type="button" onclick="cafaSet(' + (d.on ? 0 : 1) + ')">' +
+    esc(d.on ? UI.cafAdmTurnOff : UI.cafAdmTurnOn) + '</button></div>';
+  h += '<div style="' + box + '"><p class="h" style="margin:0 0 6px"><b>' + esc(UI.cafAdmPin) + '</b> · ' +
+    esc(d.pin ? UI.cafAdmPinSet : UI.cafAdmPinNone) + '</p><div style="display:flex;gap:8px">' +
+    '<input id="cafa-pin" type="text" inputmode="numeric" maxlength="8" dir="ltr" autocomplete="off" style="flex:1;min-width:0;padding:8px;border:1px solid #ddd;border-radius:8px">' +
+    '<button class="btn p" type="button" style="flex:none;width:auto" onclick="cafaPin()">' + esc(UI.cafAdmPinSave) + '</button></div></div>';
+  var url = location.origin + '/kupa';
+  h += '<p class="h"><b>' + esc(UI.cafAdmLink) + '</b></p><div style="margin-bottom:14px">' +
+    '<input readonly dir="ltr" style="display:block;width:100%;box-sizing:border-box;padding:8px;margin-bottom:6px;border:1px solid #ddd;border-radius:8px" value="' + esc(url) + '" onfocus="this.select()">' +
+    '<button class="btn g" type="button" onclick="copyText(\'' + esc(url) + '\', UI.tzmAdmCopied)">' + esc(UI.tzmAdmCopy) + '</button></div>';
+  var R = d.rows || [], t = d.tot || {}, td = 'padding:5px 4px;border-top:1px solid #eee', num = td + ';text-align:center';
+  if (!R.length) h += '<p class="h">' + esc(UI.cafAdmNone) + '</p>';
+  else {
+    h += '<div style="overflow-x:auto;margin-bottom:14px"><table style="width:100%;border-collapse:collapse;font-size:.85rem">' +
+      '<tr style="font-weight:800;background:#F4F6FA"><td style="' + td + '">' + esc(UI.cafAdmStu) + '</td><td style="' + num + '">' + esc(UI.cafAdmLs) +
+      '</td><td style="' + num + '">' + esc(UI.cafAdmEr) + '</td><td style="' + num + '">' + esc(UI.cafAdmUs) + '</td><td style="' + num + '">' + esc(UI.cafAdmBal) + '</td></tr>' +
+      '<tr style="font-weight:900;background:#EEF6E6"><td style="' + td + '">' + esc(UI.cafAdmTot) + '</td><td style="' + num + '">' + (t.n || 0) +
+      '</td><td style="' + num + '">₪' + (t.er || 0) + '</td><td style="' + num + '">₪' + (t.us || 0) + '</td><td style="' + num + '">₪' + (t.bal || 0) + '</td></tr>' +
+      R.map(function (r) {
+        return '<tr><td style="' + td + '">' + esc(r.n) + ' <small style="color:#777">' + esc(r.g + ' ' + r.c) + '</small></td><td style="' + num + '">' + r.l +
+          '</td><td style="' + num + '">₪' + r.er + '</td><td style="' + num + '">₪' + r.us + '</td><td style="' + num + ';font-weight:800">₪' + r.bal + '</td></tr>';
+      }).join('') + '</table></div>';
+  }
+  var M = d.mon || [], L = d.log || [];
+  if (M.length) h += '<p class="h" style="margin-bottom:4px"><b>' + esc(UI.cafAdmMon) + '</b></p>' +
+    M.map(function (m) { return '<div class="h" style="padding:3px 0">' + esc(fill(UI.cafAdmMonRow, { m: m.m, s: m.sum, n: m.cnt })) + '</div>'; }).join('');
+  if (L.length) h += '<details style="margin-top:12px"><summary><b>' + esc(UI.cafAdmLog) + '</b> (' + L.length + ')</summary>' +
+    L.map(function (b) {
+      return '<div class="h" style="display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-top:1px solid #eee"><span>' +
+        esc(b.d) + ' · ' + esc(b.n) + ' ' + esc(b.g + ' ' + b.c) + '</span><b>₪' + b.amt + '</b></div>';
+    }).join('') + '</details>';
+  h += '<button class="btn g" type="button" style="margin-top:12px"' + (CAFA.busy ? ' disabled' : '') + ' onclick="cafaLoad()">' +
+    esc(CAFA.busy ? UI.chaLoading : UI.chaReload) + '</button></div>';
   el.innerHTML = h;
 }
 /* רישום לאירוע צמאה (8.99.575) — הקישור לרכזי השכבה (עם המפתח) והרשומים. ראו tzmRoute_. */

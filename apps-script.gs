@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 368;
+var SCRIPT_VERSION = 369;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -185,6 +185,8 @@ var PRIVATE_TABS = ['HappyGift — הזמנות', 'HappyGift — קטלוג', '�
                     'צמאה — רישום',
                     /* צמאה — הר"מים (שם · כיתה), אחיאסף ממלא. ראו tzmRams_. */
                     'צמאה — ר"מים', 'צמאה — אוטובוסים', 'צמאה — שיבוץ', 'צמאה — איפוס',
+                    /* שוברי קפיטריה בלפיד — שמות, קודים אישיים ורכישות. ראו cafRoute_. */
+                    'קפיטריה — יתרות', 'קפיטריה — רכישות',
                     /* חלוקת פרסים — מי מגיע ומי הגיע (prasim.html). ראו prsRoute_. */
                     'חלוקת פרסים',
                     /* חידון חנוכה — שמות, כיתות ותשובות. ראו hqRoute_. */
@@ -389,7 +391,7 @@ var TM_KEYS_ = ['file', 'help', 'setup', 'fire', 'helpdone', 'conflictdone', 'sa
   'parstat', 'ltime', 'amdaneed', 'test', 'sayCount', 'inbox', 'mark', 'funnel', 'trails', 'arrived', 'push',
   'pairHist', 'pair', 'pairok', 'pairSeen', 'pairFor', 'idFor', 'amdaFor', 'whoIs', 'wid', 'acc', 'accset',
   'netbaks', 'netrun', 'netuni', 'netmarks', 'board', 'ov', 'team', 'recount', 'delrow', 'contactSave', 'archived',
-  'dedupe', 'studioInv', 'sidStep', 'tm', 'read', 'dtime', 'alon', 'amdaok', 'lapid', 'hasaa', 'hlpq', 'acclim', 'chn', 'tzm', 'bus', 'prs', 'mechika', 'limme', 'live', 'hq', 'hqg', 'tavla', 'ghls', 'hnk', 'tzp', 'tzd'];
+  'dedupe', 'studioInv', 'sidStep', 'tm', 'read', 'dtime', 'alon', 'amdaok', 'lapid', 'hasaa', 'hlpq', 'acclim', 'chn', 'tzm', 'bus', 'prs', 'mechika', 'limme', 'live', 'hq', 'hqg', 'tavla', 'ghls', 'hnk', 'tzp', 'tzd', 'caf'];
 /* שם הבקשה — המפתח הראשון ברשימה שקיים, ועם ערכו רק כשהוא מילה קצרה
    באנגלית (op של האתגר/ההגרלה). מזהה או מספר לעולם אינו נכנס. */
 function tmName_(e, post) {
@@ -1226,6 +1228,11 @@ function doGetMain_(e) {
   if (e && e.parameter && e.parameter.bus) {
     try { return reply_(e, busRoute_(e.parameter)); }
     catch (eBu) { return reply_(e, { status: 'error' }); }
+  }
+  /* שוברי קפיטריה בלפיד — ראו cafRoute_. */
+  if (e && e.parameter && e.parameter.caf) {
+    try { return reply_(e, cafRoute_(e.parameter)); }
+    catch (eCf) { return reply_(e, { status: 'error' }); }
   }
   /* רישום לאירוע צמאה — ראו tzmRoute_. */
   if (e && e.parameter && e.parameter.tzm) {
@@ -26503,4 +26510,289 @@ function hqTop_(P) {
   var back = sh.getLastRow();
   return { status: 'ok', id: ss.getId(), rows: rows.length, crows: crow.length, back: back, na: S.na, at: S.at,
     cls: (S.cls || []).filter(function (c) { return c.n; }).length };
+}
+
+/* ============================================================
+   שוברי קפיטריה — שיעורי ההפסקה בלפיד (8.99.821 · SCRIPT_VERSION 369, אחיאסף 16.12).
+   ============================================================
+   "שיעור הפסקה" — שורה ב"עמדת לימוד": סוג = שיעור, קוד ישיבה = lapid,
+   קוד עמדה שמתחיל ב-B (B10, B1230, B1430). בחוץ: L… (שיעורי כיתה), Noded,
+   Pray, והכותרות התפעוליות (CAF_SKIP_T_). שיעור אחד לכל תלמיד לכל יום+קוד עמדה.
+   הספירה רטרואקטיבית — כל מה שכבר רשום.
+   המדרגות (CAF_TIERS_): 10 → ₪10, 30 → עוד ₪25, 50 → עוד ₪40; אחרי 50 — מחזור חדש.
+   הלשוניות (פרטיות): CAF_BAL_ — שורה לתלמיד (קוד אישי, שיעורים, נצבר, מומש, יתרה);
+   CAF_BUY_ — שורה לכל רכישה בקופה. היתרה = נצבר פחות סכום הרכישות.
+   הקופה (kupa.html) — בקוד כניסה קבוע (CAF_PIN, אחיאסף קובע בניהול), שם + קוד אישי,
+   ושלושה סכומים קבועים. רכישה כפולה — לפי `op` (מזהה פעולה מהקופה).
+   המתג CAF_ON ('1' = דולק; חסר = כבוי). כבוי — אין כרטיס, אין קופה, ואין כתיבה
+   לשום לשונית; הניהול רואה את החישוב בלבד.
+   מערכת נפרדת לגמרי משוברי ההגרלות (שוברים/פרסים/זכאויות/HappyGift/הגרלת סכום).
+   ============================================================ */
+var CAF_BAL_ = 'קפיטריה — יתרות';
+var CAF_BUY_ = 'קפיטריה — רכישות';
+var CAF_BAL_COLS_ = ['מפתח', 'שכבה', 'כיתה', 'שם', 'קוד', 'קוד מתאריך', 'שיעורים', 'שוברים', 'נצבר', 'מומש', 'יתרה', 'עודכן'];
+var CAF_BUY_COLS_ = ['תאריך', 'מפתח', 'שכבה', 'כיתה', 'שם', 'סכום', 'מזהה פעולה', 'קוד'];
+var CAF_TIERS_ = [[10, 10], [30, 25], [50, 40]];
+var CAF_CYCLE_ = 50;
+var CAF_AMTS_ = [10, 25, 40];
+var CAF_SKIP_T_ = ['תורנות ז4', 'לקחו גמרות'];
+function cafOn_() { return PropertiesService.getScriptProperties().getProperty('CAF_ON') === '1'; }
+function cafPin_() { return String(PropertiesService.getScriptProperties().getProperty('CAF_PIN') || ''); }
+function cafToday_() { return Utilities.formatDate(new Date(), 'Asia/Jerusalem', 'yyyy-MM-dd'); }
+/* { 'שכבה|כיתה|שם': { g, c, n, s: { 'יום|קוד עמדה': 1 } } } — לפיד בלבד. */
+function cafMarks_() {
+  var at = amdaTable_(AMDA_TAB_), m = {};
+  for (var r = 1; r < at.rows.length; r++) {
+    var x = at.rows[r];
+    if (at.c(x, 'קוד ישיבה') !== TZM_INST_ || at.c(x, 'סוג') !== 'שיעור') continue;
+    var slot = at.c(x, 'קוד עמדה'), n = at.c(x, 'שם');
+    if (!n || slot.charAt(0) !== 'B') continue;
+    var tt = amdaNorm_(at.c(x, 'כותרת'));
+    if (tt && CAF_SKIP_T_.some(function (s) { return tt.indexOf(s) >= 0; })) continue;
+    var bk = tzmBdKey_(at.c(x, 'שכבה'), at.c(x, 'כיתה'), n);
+    var o = m[bk] = m[bk] || { g: chnGr_(at.c(x, 'שכבה')), c: clsK_(at.c(x, 'כיתה')), n: amdaNorm_(n), s: {} };
+    var dy = tzmLsDay_(at.c(x, 'יום')) || ('#' + (at.c(x, 'מזהה') || r));
+    o.s[dy + '|' + slot] = 1;
+  }
+  return m;
+}
+function cafCnt_(o) { return o ? Object.keys(o.s).length : 0; }
+/* השוברים שנצברו — רשימת סכומים לפי סדר ההנפקה. */
+function cafEarn_(n) {
+  var v = [], full = Math.floor(n / CAF_CYCLE_), r = n % CAF_CYCLE_;
+  for (var i = 0; i < full; i++) CAF_TIERS_.forEach(function (t) { v.push(t[1]); });
+  CAF_TIERS_.forEach(function (t) { if (t[0] < CAF_CYCLE_ && r >= t[0]) v.push(t[1]); });
+  return v;
+}
+function cafSum_(a) { var s = 0; a.forEach(function (x) { s += +x || 0; }); return s; }
+/* המדרגה הבאה: { need: כמה שיעורים, amt: הסכום }. */
+function cafNext_(n) {
+  var r = n % CAF_CYCLE_;
+  for (var i = 0; i < CAF_TIERS_.length; i++) if (r < CAF_TIERS_[i][0]) return { need: CAF_TIERS_[i][0] - r, amt: CAF_TIERS_[i][1] };
+  return { need: CAF_CYCLE_ - r + CAF_TIERS_[0][0], amt: CAF_TIERS_[0][1] };
+}
+function cafTab_(tab, cols, w) {
+  var sh = sheet_(tab);
+  if (w && !sh.getLastRow()) headRow_(sh, cols);
+  return amdaTable_(tab);
+}
+/* הרכישות: [{ d, bk, amt, op, code }] — לפי הסדר בלשונית. */
+function cafBuys_(w) {
+  var t = cafTab_(CAF_BUY_, CAF_BUY_COLS_, w), out = [];
+  for (var r = 1; r < t.rows.length; r++) {
+    var x = t.rows[r], bk = t.c(x, 'מפתח');
+    if (!bk) continue;
+    out.push({ d: t.c(x, 'תאריך'), bk: bk, g: t.c(x, 'שכבה'), c: t.c(x, 'כיתה'), n: t.c(x, 'שם'),
+               amt: +t.c(x, 'סכום') || 0, op: t.c(x, 'מזהה פעולה'), code: t.c(x, 'קוד') });
+  }
+  return out;
+}
+/* היתרות השמורות: { bk: { r (שורה בגיליון), o: {עמודה: ערך} } }. */
+function cafBal_(w) {
+  var t = cafTab_(CAF_BAL_, CAF_BAL_COLS_, w), out = {};
+  for (var r = 1; r < t.rows.length; r++) {
+    var x = t.rows[r], bk = t.c(x, 'מפתח');
+    if (!bk) continue;
+    var o = {};
+    CAF_BAL_COLS_.forEach(function (h) { o[h] = t.c(x, h); });
+    out[bk] = { r: r + 1, o: o };
+  }
+  return out;
+}
+function cafNewCode_(B, old) {
+  var used = {};
+  Object.keys(B).forEach(function (k) { used[B[k].o['קוד']] = 1; });
+  for (var i = 0; i < 200; i++) {
+    var c = String(1000 + Math.floor(Math.random() * 9000));
+    if (!used[c] && c !== old) return c;
+  }
+  return String(1000 + Math.floor(Math.random() * 9000));
+}
+/* כל התמונה: { M, B, buys, rows: { bk: שורה מחושבת } }. write — כותב ללשונית
+   היתרות (הנפקה), כולל קוד אישי למי שאין לו. רק כשהמתג דלוק. */
+function cafState_(write, only) {
+  var M = cafMarks_(), B = cafBal_(write), buys = cafBuys_(write), used = {}, rows = {}, now = chnNow_();
+  buys.forEach(function (b) { used[b.bk] = (used[b.bk] || 0) + b.amt; });
+  var keys = {};
+  Object.keys(M).forEach(function (k) { keys[k] = 1; });
+  Object.keys(B).forEach(function (k) { keys[k] = 1; });
+  if (only) keys[only] = 1;
+  var sh = write ? sheet_(CAF_BAL_) : null, add = [];
+  Object.keys(keys).forEach(function (bk) {
+    var m = M[bk], b = B[bk], p = bk.split('|');
+    var n = cafCnt_(m), v = cafEarn_(n), er = cafSum_(v), us = used[bk] || 0;
+    var o = { 'מפתח': bk, 'שכבה': m ? m.g : (b ? b.o['שכבה'] : p[0]), 'כיתה': m ? m.c : (b ? b.o['כיתה'] : p[1]),
+              'שם': m ? m.n : (b ? b.o['שם'] : p.slice(2).join('|')), 'קוד': b ? b.o['קוד'] : '',
+              'קוד מתאריך': b ? b.o['קוד מתאריך'] : '', 'שיעורים': n, 'שוברים': v.join(','),
+              'נצבר': er, 'מומש': us, 'יתרה': er - us, 'עודכן': b ? b.o['עודכן'] : '' };
+    rows[bk] = o;
+    if (!write || (only && bk !== only)) return;
+    if (!n && !b && bk !== only) return;
+    if (!o['קוד']) { o['קוד'] = cafNewCode_(B); o['קוד מתאריך'] = now; B[bk] = { r: 0, o: o }; }
+    var same = b && CAF_BAL_COLS_.every(function (h) { return h === 'עודכן' || String(b.o[h]) === String(o[h]); });
+    if (same) return;
+    o['עודכן'] = now;
+    var vals = [CAF_BAL_COLS_.map(function (h) { return o[h]; })];
+    if (b && b.r) {
+      var rg = sh.getRange(b.r, 1, 1, CAF_BAL_COLS_.length); rg.setNumberFormat('@'); rg.setValues(vals);
+    } else add.push(vals[0]);
+  });
+  if (add.length) {
+    var rg2 = sh.getRange(Math.max(sh.getLastRow(), 1) + 1, 1, add.length, CAF_BAL_COLS_.length);
+    rg2.setNumberFormat('@'); rg2.setValues(add);
+  }
+  if (write) SpreadsheetApp.flush();
+  return { M: M, buys: buys, rows: rows };
+}
+/* מכשיר → מפתח התלמיד בעמדה ('שכבה|כיתה|שם'), או '' — לא תלמיד לפיד. */
+function cafKeyOf_(id, M) {
+  id = String(id || '').trim();
+  if (!id || id.length > 80) return '';
+  var P = rafPpl_(), cn = parCanon_(P), pid = cn(id), p = pid && P.ppl[pid];
+  if (!p || p.code !== TZM_INST_ || p.role === 'הורה' || p.test) return '';
+  var ids = p.ids || [pid], lt = amdaTable_(AMDA_LINK_), lk = '';
+  for (var l = 1; l < lt.rows.length; l++) {
+    var lid = lt.c(lt.rows[l], 'מזהה');
+    if (!lid || (ids.indexOf(lid) < 0 && cn(lid) !== pid)) continue;
+    var q = lt.c(lt.rows[l], 'מפתח').split('|');
+    if (q.length < 4 || q[0] !== TZM_INST_) continue;
+    var k = tzmBdKey_(q[1], q[2], q[3]);
+    if (M[k]) return k;
+    lk = lk || k;
+  }
+  var a = tzmBdKey_(p.grade, p.klass, p.last + ' ' + p.name), b = tzmBdKey_(p.grade, p.klass, p.name + ' ' + p.last);
+  if (M[a]) return a;
+  if (M[b]) return b;
+  return lk || a;
+}
+/* הצעת קוד חדש: היה מימוש עם הקוד הנוכחי, והמימוש האחרון לא היום. */
+function cafNcDue_(o, buys) {
+  var since = String(o['קוד מתאריך'] || ''), last = '';
+  buys.forEach(function (b) { if (b.bk === o['מפתח'] && b.d >= since && b.d > last) last = b.d; });
+  return !!last && last.slice(0, 10) < cafToday_();
+}
+function cafCard_(o, buys) {
+  var n = +o['שיעורים'] || 0, v = String(o['שוברים'] || '').split(',').filter(String).map(Number);
+  return { status: 'ok', on: true, n: n, nx: cafNext_(n), v: v, er: +o['נצבר'] || 0, us: +o['מומש'] || 0,
+           bal: +o['יתרה'] || 0, code: o['קוד'], nc: cafNcDue_(o, buys) ? 1 : 0 };
+}
+function cafLock_(fn) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(15000)) return { status: 'busy' };
+  try { return fn(); }
+  catch (err) { return { status: 'error' }; }
+  finally { lock.releaseLock(); }
+}
+/* ?caf=me&id= — הכרטיס של התלמיד. */
+function cafMe_(P) {
+  if (!cafOn_()) return { status: 'ok', on: false };
+  return cafLock_(function () {
+    var bk = cafKeyOf_(P.id, cafMarks_());
+    if (!bk) return { status: 'ok', on: true, none: 1 };
+    var S = cafState_(true, bk);
+    return cafCard_(S.rows[bk], S.buys);
+  });
+}
+/* ?caf=nc&id= — קוד חדש, לבקשת התלמיד, רק כשההצעה עומדת. */
+function cafNc_(P) {
+  if (!cafOn_()) return { status: 'off' };
+  return cafLock_(function () {
+    var bk = cafKeyOf_(P.id, cafMarks_());
+    if (!bk) return { status: 'denied' };
+    var S = cafState_(true, bk), o = S.rows[bk];
+    if (!cafNcDue_(o, S.buys)) return cafCard_(o, S.buys);
+    var B = cafBal_(true), b = B[bk];
+    if (!b) return { status: 'error' };
+    var code = cafNewCode_(B, o['קוד']), sh = sheet_(CAF_BAL_), now = chnNow_();
+    var ci = CAF_BAL_COLS_.indexOf('קוד') + 1;
+    var rg = sh.getRange(b.r, ci, 1, 2); rg.setNumberFormat('@'); rg.setValues([[code, now]]);
+    SpreadsheetApp.flush();
+    o['קוד'] = code; o['קוד מתאריך'] = now;
+    return cafCard_(o, S.buys);
+  });
+}
+function cafPinOk_(P) { var p = cafPin_(); return !!p && String(P.pin || '').trim() === p; }
+function cafNm_(s) { return amdaNorm_(s).replace(/-/g, ' '); }
+/* ?caf=find&pin=&q=&code= — שם + קוד אישי → התלמיד והיתרה. */
+function cafFind_(P) {
+  var q = cafNm_(P.q).split(' ').filter(String), code = String(P.code || '').trim();
+  if (!q.length || !/^\d{4}$/.test(code)) return { status: 'none' };
+  return cafLock_(function () {
+    var S = cafState_(true), hit = null;
+    Object.keys(S.rows).forEach(function (bk) {
+      var o = S.rows[bk];
+      if (hit || o['קוד'] !== code) return;
+      var nm = ' ' + cafNm_(o['שם']) + ' ';
+      if (q.every(function (w) { return nm.indexOf(' ' + w + ' ') >= 0; })) hit = o;
+    });
+    if (!hit) return { status: 'none' };
+    return { status: 'ok', k: hit['מפתח'], n: hit['שם'], g: hit['שכבה'], c: hit['כיתה'], bal: +hit['יתרה'] || 0 };
+  });
+}
+/* ?caf=buy&pin=&k=&code=&amt=&op= — רכישה. op חוזר (לחיצה כפולה, רשת איטית) — אותה רכישה. */
+function cafBuy_(P) {
+  var amt = +P.amt, op = String(P.op || '').trim(), bk = String(P.k || ''), code = String(P.code || '').trim();
+  if (CAF_AMTS_.indexOf(amt) < 0 || !/^[\w-]{6,40}$/.test(op) || !bk) return { status: 'bad' };
+  return cafLock_(function () {
+    var S = cafState_(true, bk), o = S.rows[bk];
+    if (!o || o['קוד'] !== code) return { status: 'denied' };
+    if (S.buys.some(function (b) { return b.op === op; })) return { status: 'ok', dup: 1, bal: +o['יתרה'] || 0 };
+    if ((+o['יתרה'] || 0) < amt) return { status: 'over', bal: +o['יתרה'] || 0 };
+    var sh = sheet_(CAF_BUY_), rg = sh.getRange(Math.max(sh.getLastRow(), 1) + 1, 1, 1, CAF_BUY_COLS_.length);
+    rg.setNumberFormat('@');
+    rg.setValues([[chnNow_(), bk, o['שכבה'], o['כיתה'], o['שם'], String(amt), op, code]]);
+    SpreadsheetApp.flush();
+    /* קריאה חוזרת — הרכישה בלשונית, והיתרה מחושבת ממנה. */
+    var S2 = cafState_(true, bk), ok = S2.buys.some(function (b) { return b.op === op; });
+    return ok ? { status: 'ok', bal: +S2.rows[bk]['יתרה'] || 0 } : { status: 'error' };
+  });
+}
+/* הנהלת החשבונות (ניהול): שורה לתלמיד, סיכום, יומן הרכישות וסיכום חודשי. */
+function cafAdm_() {
+  var on = cafOn_(), S = on ? cafLock_(function () { return cafState_(true); }) : cafState_(false);
+  if (!S || !S.rows) return { status: 'error' };
+  var rows = [], tot = { n: 0, er: 0, us: 0, bal: 0 }, marks = 0, stu = 0, ten = 0;
+  Object.keys(S.M).forEach(function (bk) { var c = cafCnt_(S.M[bk]); marks += c; if (c) stu++; if (c >= 10) ten++; });
+  Object.keys(S.rows).forEach(function (bk) {
+    var o = S.rows[bk], r = { g: o['שכבה'], c: o['כיתה'], n: o['שם'], l: +o['שיעורים'] || 0,
+                              er: +o['נצבר'] || 0, us: +o['מומש'] || 0, bal: +o['יתרה'] || 0 };
+    if (!r.l && !r.us) return;
+    rows.push(r);
+    tot.n += r.l; tot.er += r.er; tot.us += r.us; tot.bal += r.bal;
+  });
+  rows.sort(function (a, b) { return (b.l - a.l) || (a.n < b.n ? -1 : a.n > b.n ? 1 : 0); });
+  var mon = {}, log = S.buys.map(function (b) {
+    var m = String(b.d).slice(0, 7);
+    mon[m] = mon[m] || { m: m, sum: 0, cnt: 0 };
+    mon[m].sum += b.amt; mon[m].cnt++;
+    return { d: b.d, g: b.g, c: b.c, n: b.n, amt: b.amt };
+  }).reverse();
+  return { status: 'ok', on: on, pin: !!cafPin_(), rows: rows, tot: tot, log: log,
+           mon: Object.keys(mon).sort().reverse().map(function (k) { return mon[k]; }),
+           ctl: { marks: marks, stu: stu, ten: ten } };
+}
+function cafRoute_(P) {
+  var op = String(P.caf || '');
+  if (op === 'me') return cafMe_(P);
+  if (op === 'nc') return cafNc_(P);
+  if (op === 'pos' || op === 'find' || op === 'buy') {
+    if (!cafOn_()) return { status: 'off' };
+    if (!cafPinOk_(P)) return { status: 'denied' };
+    if (op === 'pos') return { status: 'ok' };
+    return op === 'find' ? cafFind_(P) : cafBuy_(P);
+  }
+  if (!READ_KEY || String(P.key || '') !== READ_KEY) return { status: 'denied' };
+  var sp = PropertiesService.getScriptProperties();
+  if (op === 'set') {
+    if (String(P.on) === '1') sp.setProperty('CAF_ON', '1'); else sp.deleteProperty('CAF_ON');
+    return { status: 'ok', on: cafOn_() };
+  }
+  if (op === 'pin') {
+    var v = String(P.v || '').trim();
+    if (!/^\d{4,8}$/.test(v)) return { status: 'bad' };
+    sp.setProperty('CAF_PIN', v);
+    return { status: 'ok', pin: true };
+  }
+  if (op === 'adm') return cafAdm_();
+  return { status: 'bad' };
 }

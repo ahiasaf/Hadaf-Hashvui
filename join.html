@@ -811,6 +811,20 @@ body.prj #cards{display:grid;gap:10px;margin-top:14px}
 .myvch{display:flex;align-items:center;gap:12px;margin-top:12px;padding:13px 15px;border-radius:var(--r);
   background:var(--surface);box-shadow:var(--sh-1);border:2px solid #C9962E;color:var(--ink);text-decoration:none;text-align:right}
 .myvch[hidden]{display:none}
+/* ---------- שוברי קפיטריה (8.99.821) — תלמיד לפיד: שיעורי ההפסקה, המדרגה הבאה, השוברים והקוד ---------- */
+.cafc{margin-top:12px;padding:14px 15px;border-radius:var(--r);background:var(--surface);box-shadow:var(--sh-1);border:2px solid var(--green-d)}
+.cafc[hidden]{display:none}
+.cafc h3{font-size:1.05rem;font-weight:800;color:var(--blue-d)}
+.cafc p{margin-top:4px;font-size:.92rem;font-weight:700;color:var(--ink-2)}
+.cafc .cf-n{font-size:1.25rem;font-weight:900;color:var(--green-2)}
+.cafc .cf-b{color:var(--ink)}
+.cf-code{margin-top:10px;padding:8px;border-radius:var(--r-s);background:var(--sunk);text-align:center}
+.cf-code small{display:block;font-size:.8rem;font-weight:800;color:var(--ink-3)}
+.cf-code b{display:block;font-size:2rem;font-weight:900;letter-spacing:.25em;color:var(--blue-d)}
+.cf-nc{margin-top:10px;text-align:center}
+.cf-nc button{margin-top:6px;border:0;border-radius:var(--r-s);background:var(--blue);color:#fff;font:inherit;font-weight:800;padding:9px 16px;cursor:pointer}
+.cf-nc button[disabled]{opacity:.6}
+.cf-nc small{display:block;margin-top:6px;font-size:.78rem;font-weight:600;color:var(--ink-3)}
 /* ---------- מבצע חנוכה (8.99.673) — באנר במקום כרטיסי ההגרלה והשולחן ----------
    חנוכייה: הנרות עד הערב דולקים, הנר של היום מודגש, מתחת לכל נר הדף שלו,
    ומעל נר שבו התלמיד נכנס להגרלה — כרטיס. */
@@ -1935,6 +1949,8 @@ body.prjon.prjhg{zoom:1}
     <div id="rail"></div>
     <!-- הזמנה לצמאה לבעלי התווית "הדף השבועי" ולהוריהם (tzmInvDraw, 8.99.578). -->
     <div id="tzinv" class="przno" hidden></div>
+    <!-- שוברי קפיטריה — תלמיד לפיד, כשהמתג דלוק (cafDraw, 8.99.821). -->
+    <div id="cafc" class="cafc" hidden></div>
     <!-- חזרה בחנוכה — הזמנה לחזור על הדפים, בישיבה שהחזרה פעילה בה ובתוך החלון (tvRevDraw, 8.99.668). -->
     <div id="tvrev" class="przno" hidden></div>
     <!-- מבצע חנוכה — במקום כרטיסי ההגרלה והשולחן, לתלמיד, בזמן המבצע (hnkDraw, 8.99.673). -->
@@ -4807,6 +4823,53 @@ function tvRevDraw() {
       tvRevPaint();
     }, function () {});
 }
+/* שוברי קפיטריה (8.99.821) — תלמיד לפיד בלבד. המתג, הספירה, היתרה והקוד — מהשרת (cafMe_);
+   השרת עונה `on:false` כשהמתג כבוי, ו-`none` למי שאינו תלמיד לפיד. רענון כל שתי דקות. */
+var CAF_BUSY = false;
+function cafPaint() {
+  var el = $('cafc');
+  if (!el) return;
+  var me = get('me', null), c = get('cafMe', null), d = c && me && c.id === me.id ? c.d : null;
+  if (!d || !d.on || d.none || me.role === 'dad' || String(me.inst || '') !== 'lapid') { el.hidden = true; el.innerHTML = ''; return; }
+  var nx = d.nx || {}, v = (d.v || []).map(function (x) { return '₪' + x; }).join(' · ');
+  el.innerHTML = '<h3>' + esc(UI.cafH) + '</h3>' +
+    '<p class="cf-n">' + esc(tpl(UI.cafN, { n: d.n })) + '</p>' +
+    '<p>' + esc(nx.need === 1 ? tpl(UI.cafNext1, { a: nx.amt }) : tpl(UI.cafNext, { n: nx.need, a: nx.amt })) + '</p>' +
+    (v ? '<p>' + esc(tpl(UI.cafV, { v: v })) + '</p><p class="cf-b">' + esc(tpl(UI.cafBal, { b: d.bal })) + '</p>' : '') +
+    '<div class="cf-code"><small>' + esc(UI.cafCode) + '</small><b dir="ltr">' + esc(d.code || '') + '</b></div>' +
+    (d.nc ? '<div class="cf-nc"><p>' + esc(UI.cafNcT) + '</p><button type="button" id="caf-nc"' + (CAF_BUSY ? ' disabled' : '') + '>' +
+      esc(UI.cafNcBtn) + '</button><small>' + esc(UI.cafNcNote) + '</small></div>' : '');
+  el.hidden = false;
+  var b = $('caf-nc');
+  if (b) b.onclick = cafNcGo;
+}
+function cafUrl(op, me) {
+  return API + (API.indexOf('?') < 0 ? '?' : '&') + 'caf=' + op + '&id=' + encodeURIComponent(me.id) + '&t=' + Date.now();
+}
+function cafDraw() {
+  var me = get('me', null);
+  cafPaint();
+  if (!me || !me.id || me.role === 'dad' || String(me.inst || '') !== 'lapid' || INTER || demoOn() || (window.TM && TM.on()) || !API) return;
+  var c = get('cafMe', null);
+  if (c && c.id === me.id && Date.now() - c.at < 2 * 60000) return;
+  LJsonp(cafUrl('me', me), 25000).then(function (d) {
+    if (!d || d.status !== 'ok') return;
+    set('cafMe', { id: me.id, at: Date.now(), d: d });
+    cafPaint();
+  }, function () {});
+}
+/* קוד חדש — רק כשהשרת הציע (`nc`); ההחלפה אופציונלית. */
+function cafNcGo() {
+  var me = get('me', null);
+  if (!me || !me.id || CAF_BUSY || !API) return;
+  CAF_BUSY = true; cafPaint();
+  LJsonp(cafUrl('nc', me), 25000).then(function (d) {
+    CAF_BUSY = false;
+    if (d && d.status === 'ok' && d.code) set('cafMe', { id: me.id, at: Date.now(), d: d });
+    else SayMsg(UI.cafNcErr);
+    cafPaint();
+  }, function () { CAF_BUSY = false; SayMsg(UI.cafNcErr); cafPaint(); });
+}
 function tzmInvDraw() {
   var me = get('me', null);
   tzmInvPaint();
@@ -6541,6 +6604,7 @@ function showDone(me, how) {
   drawWa();
   drawTell();
   tzmInvDraw();
+  cafDraw();
   tvRevDraw();
   hnkDraw();
   if (HNK_GO) { HNK_GO = false; hnkFocus(); }

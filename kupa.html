@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#F6F1E6">
+<link rel="icon" href="icon-192.png">
+<title>הדף השבועי</title>
+<!-- ============================================================
+     קופת הקפיטריה — שוברי שיעורי ההפסקה בלפיד (8.99.821, אחיאסף 16.12).
+     ============================================================
+     לבעל הקפיטריה בלבד, בקוד כניסה קבוע שאחיאסף קובע בניהול
+     (נשמר במכשיר אחרי כניסה ראשונה). התלמיד אומר שם וקוד אישי
+     בן 4 ספרות → היתרה → אחד משלושה סכומים קבועים → אישור.
+     אין הקלדת סכום, ואין חריגה מהיתרה — השרת בודק (cafBuy_).
+     כל ניסיון רישום נושא מזהה פעולה (`op`) שנוצר פעם אחת לכל
+     רכישה: לחיצה כפולה או ניסיון חוזר ברשת איטית — רישום אחד.
+     המתג כבוי — "הקופה סגורה". השרת: cafRoute_ ב-apps-script.gs.
+     ============================================================ -->
+<style>
+html,body{touch-action:manipulation;overflow-x:clip;overscroll-behavior-x:none}
+:root{
+  --blue:#17468F; --blue-d:#0B2550; --gold:#C08F2B; --gold-t:#8C681F;
+  --green-d:#467B1A; --stop:#A5392B;
+  --paper:#F6F1E6; --surface:#FFFDF8; --sunk:#EFE6D3;
+  --ink:#1B2A45; --ink-2:#5A6780; --ink-3:#5C687E; --rule:#E5DAC3;
+}
+*{box-sizing:border-box;margin:0;padding:0;
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+img:not([src]){visibility:hidden}
+body{background:var(--paper);color:var(--ink);line-height:1.6;
+  padding-bottom:calc(env(safe-area-inset-bottom) + 34px)}
+header{padding:calc(env(safe-area-inset-top) + 4px) 0 0}
+.masthead{display:flex;align-items:center;gap:13px;padding:18px 14px 12px;
+  max-width:32rem;margin:0 auto}
+.masthead .m{width:58px;height:58px;border-radius:50%;background:#fff;flex:none;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 2px 5px rgba(37,29,12,.07),0 8px 22px rgba(37,29,12,.09)}
+.masthead .m img{width:38px;height:38px;display:block;object-fit:contain}
+.masthead h1{font-size:1.24rem;font-weight:800;letter-spacing:-.035em;
+  line-height:1.2;color:var(--blue-d)}
+.masthead .yr{font-size:.76rem;font-weight:800;color:var(--gold-t);
+  letter-spacing:.05em;margin-top:3px}
+.wrap{max-width:32rem;margin:0 auto;padding:0 16px}
+.card{background:var(--surface);border:1px solid var(--rule);border-radius:16px;
+  padding:18px;margin-top:12px}
+.card[hidden]{display:none}
+.card h2{font-size:1.2rem;font-weight:800;color:var(--blue-d);margin-bottom:10px}
+.fld{display:block;margin-top:10px;font-size:.9rem;font-weight:800;color:var(--ink-2)}
+.fld input{display:block;width:100%;margin-top:4px;padding:12px;border:1.5px solid var(--rule);
+  border-radius:12px;background:#fff;font:inherit;font-size:1.15rem;color:var(--ink)}
+.fld input.cd{letter-spacing:.3em;text-align:center;direction:ltr}
+.go{display:block;width:100%;margin-top:14px;padding:14px;border:0;border-radius:14px;
+  background:var(--blue);color:#fff;font-size:1.05rem;font-weight:800;cursor:pointer}
+.go[disabled]{opacity:.55}
+.go.ok{background:var(--green-d)}
+.go.lt{background:var(--sunk);color:var(--ink)}
+.who{font-size:1.15rem;font-weight:900}
+.who small{display:block;font-size:.85rem;font-weight:700;color:var(--ink-3)}
+.bal{margin-top:8px;padding:10px;border-radius:12px;background:var(--sunk);text-align:center;
+  font-size:1.6rem;font-weight:900;color:var(--green-d)}
+.amts{display:flex;gap:10px;margin-top:14px}
+.amts button{flex:1;padding:22px 0;border:2px solid var(--blue);border-radius:16px;background:#fff;
+  color:var(--blue);font:inherit;font-size:1.6rem;font-weight:900;cursor:pointer}
+.amts button.on{background:var(--blue);color:#fff}
+.amts button[disabled]{opacity:.35;border-color:var(--rule);color:var(--ink-3)}
+.msg{margin-top:12px;font-size:1rem;font-weight:800;text-align:center}
+.msg:empty{display:none}
+.msg.ok{color:var(--green-d)}
+.msg.no{color:var(--stop)}
+</style>
+</head>
+<body>
+<header>
+  <div class="masthead">
+    <span class="m"><img id="hdr-mark" alt=""></span>
+    <div><h1 id="brand"></h1><div class="yr" id="yr"></div></div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="card" id="k-pin" hidden>
+    <h2 id="k-t1"></h2>
+    <label class="fld"><span id="k-pl"></span><input id="k-pv" type="password" inputmode="numeric" autocomplete="off" maxlength="8"></label>
+    <button class="go" id="k-pg" type="button"></button>
+    <div class="msg no" id="k-pm"></div>
+  </div>
+  <div class="card" id="k-find" hidden>
+    <h2 id="k-t2"></h2>
+    <label class="fld"><span id="k-nl"></span><input id="k-nv" type="text" autocomplete="off"></label>
+    <label class="fld"><span id="k-cl"></span><input id="k-cv" class="cd" type="text" inputmode="numeric" autocomplete="off" maxlength="4"></label>
+    <button class="go" id="k-fg" type="button"></button>
+    <div class="msg no" id="k-fm"></div>
+  </div>
+  <div class="card" id="k-buy" hidden>
+    <div class="who" id="k-who"></div>
+    <div class="bal" id="k-bal"></div>
+    <div class="amts" id="k-amts"></div>
+    <button class="go ok" id="k-ok" type="button"></button>
+    <div class="msg" id="k-bm"></div>
+    <button class="go lt" id="k-nx" type="button"></button>
+  </div>
+  <div class="card" id="k-off" hidden><h2 id="k-ot"></h2></div>
+</main>
+<script src="data.js"></script>
+<script src="logo.js"></script>
+<script>
+function $(id) { return document.getElementById(id); }
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c];
+  });
+}
+function tp(t, v) {
+  return String(t || '').replace(/\{(\w+)\}/g, function (m, k) { return v[k] != null ? v[k] : m; });
+}
+function ls(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function lsSet(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
+/* המלל שנערך בניהול — אותן שתי שכבות של שאר העמודים. */
+(function () {
+  var take = function (map) {
+    for (var k in (map || {})) {
+      var p = k.split('.');
+      if (p.length === 2 && p[0] === 'ui' && typeof map[k] === 'string' && map[k]) UI[p[1]] = map[k];
+    }
+  };
+  try {
+    take(JSON.parse(ls('df:textCache') || 'null'));
+    take((JSON.parse(ls('df:cfg') || '{}')).texts);
+  } catch (e) {}
+})();
+(function () { var l = $('hdr-mark'); if (l) l.src = LOGO_MARK; })();
+$('brand').innerHTML = esc(PROGRAM.short) + '<br>' +
+  esc(PROGRAM.name.slice(PROGRAM.short.length).trim());
+$('yr').textContent = tp(UI.rstYear, { y: PROGRAM.year });
+$('k-t1').textContent = $('k-t2').textContent = UI.kupaTitle;
+$('k-pl').textContent = UI.kupaPin; $('k-pg').textContent = UI.kupaPinGo;
+$('k-nl').textContent = UI.kupaName; $('k-cl').textContent = UI.kupaCode; $('k-fg').textContent = UI.kupaFind;
+$('k-ok').textContent = UI.kupaOk; $('k-nx').textContent = UI.kupaNext; $('k-ot').textContent = UI.kupaOff;
+
+var API = APPS_SCRIPT_URL, PIN_K = 'df:kupaPin', AMTS = [10, 25, 40];
+var K = { pin: ls(PIN_K) || '', st: null, amt: 0, op: '', busy: false, done: false };
+function call(p) {
+  return new Promise(function (ok, no) {
+    var cb = 'kcb' + Date.now() + Math.floor(Math.random() * 1e6), sc = document.createElement('script'), t;
+    var end = function () { clearTimeout(t); try { delete window[cb]; } catch (e) { window[cb] = undefined; } if (sc.parentNode) sc.parentNode.removeChild(sc); };
+    window[cb] = function (d) { end(); ok(d); };
+    sc.onerror = function () { end(); no(new Error('net')); };
+    t = setTimeout(function () { end(); no(new Error('timeout')); }, 25000);
+    var q = Object.keys(p).map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(p[k]); }).join('&');
+    sc.src = API + (API.indexOf('?') < 0 ? '?' : '&') + q + '&callback=' + cb + '&t=' + Date.now();
+    document.body.appendChild(sc);
+  });
+}
+function show(id) {
+  ['k-pin', 'k-find', 'k-buy', 'k-off'].forEach(function (x) { $(x).hidden = x !== id; });
+}
+function newOp() { return 'k' + Date.now().toString(36) + Math.floor(Math.random() * 1e9).toString(36); }
+function login(pin) {
+  $('k-pg').disabled = true; $('k-pm').textContent = '';
+  call({ caf: 'pos', pin: pin }).then(function (d) {
+    $('k-pg').disabled = false;
+    if (d && d.status === 'off') { show('k-off'); return; }
+    if (!d || d.status !== 'ok') { lsSet(PIN_K, null); K.pin = ''; show('k-pin'); $('k-pm').textContent = UI.kupaPinBad; return; }
+    K.pin = pin; lsSet(PIN_K, pin); show('k-find'); $('k-nv').focus();
+  }, function () { $('k-pg').disabled = false; show(K.pin ? 'k-find' : 'k-pin'); $(K.pin ? 'k-fm' : 'k-pm').textContent = UI.kupaErr; });
+}
+$('k-pg').onclick = function () { var v = $('k-pv').value.trim(); if (v) login(v); };
+function find() {
+  var q = $('k-nv').value.trim(), code = $('k-cv').value.trim();
+  if (!q || !/^\d{4}$/.test(code) || K.busy) return;
+  K.busy = true; $('k-fg').disabled = true; $('k-fm').textContent = '';
+  call({ caf: 'find', pin: K.pin, q: q, code: code }).then(function (d) {
+    K.busy = false; $('k-fg').disabled = false;
+    if (d && d.status === 'off') { show('k-off'); return; }
+    if (d && d.status === 'denied') { lsSet(PIN_K, null); K.pin = ''; show('k-pin'); return; }
+    if (!d || d.status !== 'ok') { $('k-fm').textContent = d && d.status === 'none' ? UI.kupaNone : UI.kupaErr; return; }
+    K.st = { k: d.k, n: d.n, g: d.g, c: d.c, bal: d.bal, code: code };
+    K.amt = 0; K.op = ''; K.done = false;
+    drawBuy('');
+    show('k-buy');
+  }, function () { K.busy = false; $('k-fg').disabled = false; $('k-fm').textContent = UI.kupaErr; });
+}
+$('k-fg').onclick = find;
+function drawBuy(msg, ok) {
+  var s = K.st;
+  $('k-who').innerHTML = esc(s.n) + '<small>' + esc(s.g + ' ' + s.c) + '</small>';
+  $('k-bal').textContent = tp(UI.kupaBal, { b: s.bal });
+  $('k-amts').innerHTML = AMTS.map(function (a) {
+    return '<button type="button" data-a="' + a + '" class="' + (K.amt === a ? 'on' : '') + '"' +
+      (a > s.bal || K.done ? ' disabled' : '') + '>₪' + a + '</button>';
+  }).join('');
+  var bs = $('k-amts').querySelectorAll('button');
+  for (var i = 0; i < bs.length; i++) bs[i].onclick = function () {
+    var a = +this.getAttribute('data-a');
+    if (K.busy || K.done) return;
+    /* סכום אחר = רכישה אחרת → מזהה פעולה חדש. אותו סכום — אותו מזהה. */
+    if (a !== K.amt) { K.amt = a; K.op = newOp(); }
+    drawBuy('');
+  };
+  $('k-ok').disabled = !K.amt || K.busy || K.done;
+  $('k-ok').hidden = K.done;
+  $('k-nx').hidden = !K.done && !msg;
+  $('k-bm').className = 'msg' + (msg ? (ok ? ' ok' : ' no') : '');
+  $('k-bm').textContent = msg || '';
+}
+$('k-ok').onclick = function () {
+  var s = K.st;
+  if (!s || !K.amt || !K.op || K.busy || K.done) return;
+  K.busy = true; drawBuy('');
+  call({ caf: 'buy', pin: K.pin, k: s.k, code: s.code, amt: K.amt, op: K.op }).then(function (d) {
+    K.busy = false;
+    if (d && d.status === 'off') { show('k-off'); return; }
+    if (d && d.status === 'ok') { var a = K.amt; s.bal = d.bal; K.done = true; drawBuy(tp(UI.kupaDone, { a: a, b: d.bal }), true); return; }
+    if (d && d.status === 'over') { s.bal = d.bal; K.amt = 0; K.op = ''; drawBuy(UI.kupaOver); return; }
+    drawBuy(UI.kupaErr);
+  }, function () { K.busy = false; drawBuy(UI.kupaErr); });
+};
+$('k-nx').onclick = function () {
+  K.st = null; K.amt = 0; K.op = ''; K.done = false;
+  $('k-nv').value = ''; $('k-cv').value = ''; $('k-fm').textContent = '';
+  show('k-find'); $('k-nv').focus();
+};
+if (K.pin) login(K.pin); else show('k-pin');
+</script>
+</body>
+</html>
