@@ -2905,6 +2905,9 @@ textarea.pmg-q{resize:vertical;line-height:1.5}
 .st-w span{display:block;font-size:.74rem;font-weight:700;color:var(--ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .st-b.btn{width:auto;flex:none;margin:0;padding:8px 13px;font-size:.8rem}
 .st-d{flex:none;font-weight:800;color:#1A8F4C;padding:0 8px}
+.st-edb{display:block;margin-top:3px;border:0;background:none;padding:0;font:inherit;font-size:.74rem;font-weight:800;color:var(--ink-3);text-decoration:underline;cursor:pointer}
+.st-ed{padding:0 0 9px}
+.st-ed textarea{display:block;width:100%;box-sizing:border-box;font:inherit;font-size:.86rem;line-height:1.45;padding:8px;border:1px solid var(--rule);border-radius:10px;resize:vertical}
 .st-more{margin-top:8px;border:0;background:none;padding:0;font:inherit;font-size:.76rem;font-weight:800;color:var(--ink-3);text-decoration:underline;cursor:pointer}
 .fn{display:flex;flex-direction:column;align-items:center;gap:7px;margin-top:4px}
 .fn-r{width:100%;display:flex;flex-direction:column;align-items:center;gap:3px}
@@ -3312,7 +3315,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.818';
+var APP_VERSION = '8.99.819';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -12421,8 +12424,11 @@ function admParSend() {
   };
   next(0);
 }
-function admSetupHelp() {
-  var open = stuckRows ? stuckOpen() : [];
+/* `mode` = 'hot' — הכרטיס ב"דחוף": כל הישיבות, הרשימה של stuckHot, ועריכת
+   ההודעה לכל בקשה. בלי — "התקנה", בדיוק כמו קודם. */
+function admSetupHelp(mode) {
+  var hot = mode === 'hot';
+  var open = stuckRows ? (hot ? stuckHot() : stuckOpen()) : [];
   var h = '<div class="adm-card vc st-hp"><h4><span aria-hidden="true">🙋</span> ' + esc(UI.stHelpT) +
     (open.length ? ' <i class="nd-n on">' + open.length + '</i>' : '') + '</h4>';
   var msg = stuckMsg && stuckMsg !== 'nokey' && stuckMsg !== 'טוען…' ? stuckMsg : '';
@@ -12434,16 +12440,26 @@ function admSetupHelp() {
   h += list.map(function (p) {
     var num = waNum(p.phone);
     var tag = !p.done && stuckNo(p) ? '<i class="st-no">' + esc(UI.stAnsNo) + '</i>'
-      : !p.done && p.sa ? '<i class="st-sa">' + esc(UI.stSaOk) + '</i>' : '';
+      : !p.done && p.sa && !hot ? '<i class="st-sa">' + esc(UI.stSaOk) + '</i>' : '';
+    var okn = num.length >= 11 && num.length <= 15;
+    var k = hot && okn && !p.done ? stDraftKey(p) : '', ed = k && stEdIsOpen(k);
     return '<div class="st-r' + (p.done ? ' ok' : '') + '"><div class="st-w"><b>' + esc(p.name || '-') + '</b>' + tag +
-      '<span>' + esc([p.inst, p.dev].filter(Boolean).join(' · ')) + '</span></div>' +
-      (num
+      '<span>' + esc([p.inst, p.dev].filter(Boolean).join(' · ')) + '</span>' +
+      (k && !ed ? '<button class="st-edb" type="button" onclick="stEdOpen(\'' + k + '\')">' + esc(UI.stEdit) + '</button>' : '') +
+      '</div>' +
+      (k
+        ? '<a class="btn gr st-b" target="_blank" rel="noopener" href="https://wa.me/' + num + '?text=' +
+          encodeURIComponent(stWaText(p, k)) + '" onclick="stWaGo(this,\'' + k + '\',\'' + num + '\')">' + esc(UI.stWa) + '</a>'
+        : (hot ? okn : num)
         ? '<a class="btn gr st-b" target="_blank" rel="noopener" href="https://wa.me/' + num + '?text=' +
           encodeURIComponent(stuckText(p)) + '">' + esc(UI.stWa) + '</a>'
         : '<span class="h">' + esc(UI.stNoNum) + '</span>') +
       (p.done ? '<span class="st-d" aria-hidden="true">✓</span>'
         : '<button class="btn g st-b"' + (stuckBusy === p.row ? ' disabled' : '') + ' onclick="stuckDone(' + p.row + ')">' +
-          esc(stuckBusy === p.row ? UI.stBusy : UI.stDone) + '</button>') + '</div>';
+          esc(stuckBusy === p.row ? UI.stBusy : UI.stDone) + '</button>') + '</div>' +
+      (ed ? '<div class="st-ed"><textarea id="st-ed-' + k + '" rows="5" oninput="stEdIn(\'' + k + '\',this.value)">' +
+            esc(stWaText(p, k)) + '</textarea><button class="st-edb" type="button" onclick="stEdCancel(\'' + k + '\')">' +
+            esc(UI.stEdCancel) + '</button></div>' : '');
   }).join('');
   if (stuckRows.length > open.length) {
     h += '<button class="st-more" onclick="stuckShowAll()">' +
@@ -12483,6 +12499,47 @@ function stuckOpen() {
     if (!stuckNo(p) && (p.sa || stuckFull(p))) return false;
     return !ADM_INST || stuckInst(p) === ADM_INST;
   });
+}
+/* בדחוף הכרטיס והמונה (הפעמון) מציגים את אותן בקשות פעילות, מכל הישיבות.
+   הותקן הקיים לא אומר אם השיוך נעשה לפי מזהה או טלפון, ולכן לא
+   מסתירים בקשה על סמך הסימון הזה, גם כשיש לה מזהה ברישום.
+   יורדת רק בקשה שהשרת סימן בה "פתיחה מאומתת" (בריף 16.12): האפליקציה
+   נפתחה מותקנת על אותו מספר של התלמיד, מרישום תלמיד יחיד ב"לומדים".
+   "עדיין צריך עזרה" שנענה אחרי הפתיחה מנקה את הסימון בשרת, והשרת
+   כותב סימון אחרי תשובה כזו רק כשמועד התשובה ודאי וקודם. */
+function stuckHot() {
+  return (stuckRows || []).filter(function (p) { return !p.done && !p.sv; });
+}
+/* טיוטה נשמרת במכשיר רק כשמזהה הפנייה יחיד והיעד זהה.
+   בלי מזהה ודאי הטיוטה שייכת לאובייקט השורה הנוכחי, לא לרענון הבא. */
+var stEdOn = {}, stEdSeq = 0, stEdTemp = {};
+function stDraftKey(p) {
+  var rid = p.rid || '';
+  if (/^[A-Za-z0-9]{1,40}$/.test(rid) && (stuckRows || []).filter(function (r) { return r.rid === rid; }).length === 1) {
+    return 'r' + rid + '-' + waNum(p.phone);
+  }
+  if (!p.stDraftK) p.stDraftK = 'e' + (++stEdSeq);
+  return p.stDraftK;
+}
+function stDrafts() { var d = Store.get('stDraft', null); return d && typeof d === 'object' ? d : {}; }
+function stDraftGet(k) { return (k.charAt(0) === 'r' ? stDrafts() : stEdTemp)[k]; }
+function stWaText(p, k) { var v = stDraftGet(k); return typeof v === 'string' ? v : stuckText(p); }
+function stEdIsOpen(k) { return !!stEdOn[k] || typeof stDraftGet(k) === 'string'; }
+function stEdOpen(k) { stEdOn[k] = 1; admLive(); var t = document.getElementById('st-ed-' + k); if (t) t.focus(); }
+function stEdIn(k, v) {
+  if (k.charAt(0) !== 'r') { stEdTemp[k] = String(v); return; }
+  var d = stDrafts(); d[k] = String(v); Store.set('stDraft', d);
+}
+function stEdCancel(k) {
+  if (k.charAt(0) === 'r') { var d = stDrafts(); delete d[k]; Store.set('stDraft', d); }
+  else delete stEdTemp[k];
+  delete stEdOn[k]; admLive();
+}
+/* הקישור נבנה מחדש ברגע הלחיצה — מהטיוטה כפי שהיא עכשיו. הנמען לא משתנה. */
+function stWaGo(a, k, num) {
+  var t = document.getElementById('st-ed-' + k);
+  var v = t ? t.value : stDraftGet(k);
+  if (typeof v === 'string') a.href = 'https://wa.me/' + num + '?text=' + encodeURIComponent(v);
 }
 /* מה נאסף על מי שלא השלים — דפדפן, מערכת, איפה עצר ולמה. */
 var STEP_K = ['open', 'app', 's1', 's2', 's3', 'join', 's4', 'push', 'help'];
@@ -14409,7 +14466,15 @@ var pplLast = {};
 function pplSet(id, html) {
   var e = document.getElementById(id);
   if (!e || pplLast[id] === html) return;
+  /* שדה טקסט עם id שבתוך האזור, בזמן הקלדה — חוזר לפוקוס ולמקום הסמן
+     אחרי הציור מחדש (טיוטת ההודעה ב"צריכים עזרה", בריף 15.12). */
+  var a = document.activeElement, ai = a && a.id && e.contains(a) && /^(TEXTAREA|INPUT)$/.test(a.tagName) ? a.id : '';
+  var s0 = ai ? a.selectionStart : 0, s1 = ai ? a.selectionEnd : 0;
   pplLast[id] = html; e.innerHTML = html;
+  if (ai) {
+    var b = document.getElementById(ai);
+    if (b && b !== a) { try { b.focus(); b.setSelectionRange(s0, s1); } catch (x) {} }
+  }
 }
 /* קוד הישיבה כפי שהלוח מסווג אותו: קוד שאינו ברשימה = "ללא ישיבה". */
 function pplCode(c) {
@@ -15390,7 +15455,7 @@ function accGo() {
    בנפרד לדברים הדחופים. הנפרדות הזאת עושה לי סדר." אין משהו —
    אין פס. כל הישיבות, תמיד: דחוף אינו מסונן לפי ישיבה. */
 function admHotList() {
-  var all = (stuckRows || []).filter(function (p) { return !p.done && !stuckFull(p); });
+  var all = stuckHot();
   return { fail: needsFail || [], help: all, acc: accWait(null), calls: callsDue(), ch: chDueItem(), vt: vtItems(),
            ads: hotAdWeeks(), tbl: hotTbls() };
 }
@@ -15665,7 +15730,7 @@ function admHotHtml() {
           '<button class="yr-c on" onclick="callDueDone(' + o.i + ')">✓ ' + esc(UI.hotCallDone) + '</button></div></div>';
       }).join('') + '</div>';
   }
-  if (L.help.length) h += '<div class="hot-sec" id="hot-help">' + admSetupHelp() + '</div>';
+  if (L.help.length) h += '<div class="hot-sec" id="hot-help">' + admSetupHelp('hot') + '</div>';
   if (L.fail.length) {
     h += '<div class="adm-card hot-sec" id="hot-fail" style="margin-bottom:11px"><h4>' + esc(UI.hotFail) + '</h4>' +
       L.fail.map(function (m) {
@@ -17288,6 +17353,10 @@ function stuckParse(rows) {
                path:g('מסלול'),
                /* 8.99.515 — הטלפון דיווח שנפתח מהאפליקציה המותקנת; התשובה ל"הסתדרת?" */
                sa:!!g('הותקן'), ans:g('תשובת התלמיד'),
+               /* מזהה הפנייה (מסלול help=2), לטיוטה של אותה שורה בלבד. */
+               rid:g('מזהה פנייה'),
+               /* בריף 16.12 — נפתח מותקן על מספר התלמיד, אומת בשרת (helpAskRoute_, sv). */
+               sv:!!g('פתיחה מאומתת'),
                done:!!g('טופל'), at:g('תאריך') });
   }
   /* מי שממתין קודם, והחדש שבהם ראשון. */
@@ -17308,6 +17377,7 @@ function stuckLoad() {
       admPane(); return false;
     }
     stuckRows = stuckParse(d.rows);
+    stEdOn = {}; stEdTemp = {};
     stuckMsg = ''; admPane(); return true;
   }).catch(function () {
     stuckMsg = 'לא קיבלתי תשובה מהסקריפט.'; admPane(); return false;

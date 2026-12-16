@@ -134,8 +134,11 @@ var APPX = (function () {
     e.preventDefault(); BIP = e; tel('bip');
     ON_BIP.forEach(function (f) { try { f(); } catch (x) {} });
   });
+  /* `appinstalled` שהגיע בעמוד הזה — הדיווח המקורי של הדפדפן. רק לזיכרון
+     העמוד, לא לאחסון: הסימון ההיסטורי (`df:appAdded`) נכתב גם מ-`app=1`. */
+  var NAT = false;
   window.addEventListener('appinstalled', function () {
-    BIP = null; mark();
+    BIP = null; NAT = true; mark();
     ON_BIP.forEach(function (f) { try { f(); } catch (x) {} });
   });
 
@@ -846,6 +849,9 @@ var APPX = (function () {
     isIOS: isIOS, iosVer: iosVer, standalone: standalone, inApp: inApp,
     iosOther: iosOther, samsung: samsung, opera: opera, addPage: addPage, firefox: firefox, otherBrowser: otherBrowser, edge: edge,
     installed: installed, wasAdded: wasAdded, mark: mark,
+    /* ראיה חיובית בלבד (בריף 16.12): נפתח כאפליקציה מותקנת, או שהדפדפן
+       דיווח עכשיו על התקנה. בלי הזיכרון ההיסטורי, בלי פרמטר בכתובת. */
+    appOpen: function () { return standalone() || NAT; },
     bip: function () { return BIP; },
     onBip: function (f) { ON_BIP.push(f); },
     stuck: stuck,

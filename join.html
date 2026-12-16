@@ -3422,6 +3422,8 @@ $('go').onclick = function () {
   set('me', me);
   /* מי שלחץ "לא מצליח להתקין" — הפנייה לרכז יוצאת עכשיו, עם הפרטים. */
   if (role === 'kid') { try { hlpAfterReg(me); } catch (e) {} }
+  /* נרשם בתוך האפליקציה המותקנת — אחרי שהשורה ב"לומדים" הספיקה להיכתב. */
+  if (role === 'kid') setTimeout(function () { hlpSeen(1); }, 20000);
   /* מסלול השלמה (8.99.331): נרשם חדש שהגיע מהקישור של ישיבה שבמסלול
      (`forInsts`), ונשאר בה בבורר — נפתח מדף ב׳, בלי מסך בחירה. רק אחרי
      שהבעלים אישר בניהול (`hashOn`). מי שכבר רשום — לא זז: השרת שומר את
@@ -6632,6 +6634,30 @@ function hlpAsk() {
     else HLP_BUSY = 0;
   }, function () { HLP_BUSY = 0; });
 }
+/* ============================================================
+   "צריכים עזרה" — האפליקציה המותקנת נפתחה על מספר התלמיד (בריף 16.12).
+   ============================================================
+   רק ראיה חיובית: `APPX.appOpen()` — standalone, או `appinstalled` של
+   הדפדפן בעמוד הזה. לא `appInstalled()` (כולל את הסימון ההיסטורי ואת
+   `app=1`), לא "סיימתי", לא התראות ולא רישום בדפדפן. השרת (`hlpq=sv`)
+   מאמת שהמזהה הוא רישום תלמיד יחיד שזה הטלפון שלו, ומסמן רק בקשות
+   פתוחות של אותו מספר. בלי רשת — כלום לא משתנה, ובפתיחה הבאה עוד ניסיון. */
+var HLP_SV_BUSY = 0;
+function hlpSeen(force) {
+  var me = get('me', null);
+  if (HLP_SV_BUSY || !API || !me || !me.id || me.role !== 'kid' || INTER || demoOn() || (window.TM && TM.on())) return;
+  if (!(window.APPX && APPX.appOpen && APPX.appOpen())) return;
+  var ph = String(me.phone || '').replace(/[^0-9]/g, '');
+  if (ph.length < 9) return;
+  try { if (!force && sessionStorage.getItem('df:hlpSv') === me.id) return; } catch (e) {}
+  HLP_SV_BUSY = 1;
+  LJsonp(API + hlpQs(me).replace(/^[?&]/, function (c) { return c + 'hlpq=sv&'; })).then(function (d) {
+    HLP_SV_BUSY = 0;
+    if (d && d.status === 'ok') { try { sessionStorage.setItem('df:hlpSv', me.id); } catch (e) {} }
+  }, function () { HLP_SV_BUSY = 0; });
+}
+/* הדפדפן דיווח עכשיו שהותקן (getapp.js רשם את המאזין שלו קודם). */
+window.addEventListener('appinstalled', function () { setTimeout(function () { hlpSeen(1); }, 1500); });
 function coordWaNum() { var n = waNum(String((pub && pub.coordWa) || '')); return n.length >= 11 ? n : ''; }
 function hlpPop(me) {
   var el = document.createElement('div');
@@ -6848,6 +6874,7 @@ window.addEventListener('load', function () {
   setTimeout(function () { LDtFlush(true); }, 4000);   /* זמן יומי לרכז שלא אומת */
   setTimeout(twAsk, 3500);      /* "זה אתה?" אחרי איחוד — אחרי LSyncId */
   setTimeout(hlpAsk, 6000);     /* "ביקשת עזרה בהתקנה — הסתדרת?" (8.99.515) */
+  setTimeout(hlpSeen, 6500);    /* נפתח כאפליקציה — "צריכים עזרה" לפי מספר התלמיד (16.12) */
   loadPub().then(function () {
     drawTop();
     /* הבורר תלוי במתג מהגיליון, ולכן הוא חייב להיצבע שוב אחרי

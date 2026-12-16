@@ -2689,7 +2689,33 @@ function doGetMain_(e) {
    בקשת עזרה בהתקנה — "הסתדרת?" (helpAskRoute_, 8.99.515).
    ============================================================ */
 var HLP_ANS_ = 'תשובת התלמיד', HLP_AT_ = 'מועד התשובה', HLP_SA_ = 'הותקן';
+/* בריף 16.12 — סימון חדש, נפרד מ"הותקן" ההיסטורי: האפליקציה המותקנת
+   נפתחה (standalone או אירוע ההתקנה של הדפדפן) על אותו מספר של התלמיד.
+   רק הוא מוריד בקשה מ"צריכים עזרה" בדחוף. "התקנה" בניהול אינו קורא אותו. */
+var HLP_SV_ = 'פתיחה מאומתת';
 var HLP_AGE_ = 2 * 3600000;
+/* האם המזהה הוא רישום תלמיד אמיתי ויחיד ב"לומדים", שהטלפון שלו הוא `ph`.
+   לא הורה, לא "בן נוסף", לא בדיקה/הדגמה; ואין שורה אחרת (של אדם אחר)
+   שהמספר הזה הוא הטלפון שלה או טלפון ההורה שלה. ספק — לא. */
+function helpSvOk_(id, ph) {
+  if (!ph) return false;
+  var t = joinTable_(), r0 = rowOfId_(t, id);
+  if (r0 < 1) return false;
+  var me = t.rows[r0];
+  if (rowWorld_(t, me) !== 'R') return false;
+  if (t.c(me, 'תפקיד') === 'הורה' || t.c(me, 'מזהה').indexOf(':k') >= 0) return false;
+  if (phKey_(t.c(me, 'טלפון')) !== ph) return false;
+  if (phKey_(t.c(me, 'טלפון ההורה')) === ph) return false;
+  var key = rowKey_(t, me);
+  if (!key) return false;
+  for (var r = 1; r < t.rows.length; r++) {
+    if (r === r0) continue;
+    var x = t.rows[r];
+    if (phKey_(t.c(x, 'טלפון ההורה')) === ph) return false;
+    if (phKey_(t.c(x, 'טלפון')) === ph && rowKey_(t, x) !== key) return false;
+  }
+  return true;
+}
 function helpAskRoute_(P) {
   var op = String(P.hlpq || ''), id = String(P.id || '').trim().slice(0, 60);
   var ph = phKey_(P.ph);
@@ -2701,6 +2727,30 @@ function helpAskRoute_(P) {
   var I = function (n) { return head.indexOf(n); };
   var iD = I('טופל'), iId = I('מזהה'), iP = I('טלפון'), iA = I(HLP_ANS_), iS = I(HLP_SA_), iT = I('תאריך');
   var g = function (r, i) { return i < 0 ? '' : String(r[i] == null ? '' : r[i]).trim(); };
+  /* `?hlpq=sv&id=&ph=` — האפליקציה המותקנת נפתחה במכשיר הזה (בריף 16.12).
+     רק הבקשות הפתוחות שהטלפון שבהן הוא בדיוק מספר התלמיד, ורק אחרי
+     helpSvOk_. בלי שם, בלי מזהה הפנייה הישן. "עדיין צריך עזרה" — רק כשמועד
+     התשובה ודאי וקודם לרגע הזה. לא נוגע ב"הותקן", ב"טופל" או בתשובה. */
+  if (op === 'sv') {
+    if (!ph) return { status: 'ok', sv: 0 };
+    var cand = [];
+    for (var j = 0; j < rows.length; j++) {
+      if (g(rows[j], iD)) continue;
+      if (phKey_(g(rows[j], iP)) === ph) cand.push(j);
+    }
+    if (!cand.length || !helpSvOk_(id, ph)) return { status: 'ok', sv: 0 };
+    var nowD = new Date(), iW = I(HLP_AT_), n = 0, cV = -1;
+    cand.forEach(function (k) {
+      if (g(rows[k], iA) === 'עדיין צריך עזרה') {
+        var w = iW < 0 ? null : sh.getRange(k + 2, iW + 1).getValue();
+        if (!(w instanceof Date) || !(w.getTime() < nowD.getTime())) return;
+      }
+      if (cV < 0) cV = idx_(sh, head, HLP_SV_);
+      sh.getRange(k + 2, cV + 1).setValue(nowD); n++;
+    });
+    if (n) SpreadsheetApp.flush();
+    return { status: 'ok', sv: n };
+  }
   /* הבקשות הפתוחות של המכשיר הזה */
   var byId = [], byPh = [];
   for (var i = 0; i < rows.length; i++) {
@@ -2737,11 +2787,14 @@ function helpAskRoute_(P) {
     var yes = String(P.a) === '1';
     var cA = idx_(sh, head, HLP_ANS_), cW = idx_(sh, head, HLP_AT_), cD = idx_(sh, head, 'טופל');
     var v = yes ? 'הסתדר' : 'עדיין צריך עזרה';
+    /* "עדיין צריך עזרה" חדש מהפתיחה המאומתת — הסימון שלה יורד, והבקשה חוזרת. */
+    var iV = I(HLP_SV_);
     mine.forEach(function (k) {
       if (g(rows[k], iA)) return;
       sh.getRange(k + 2, cA + 1).setValue(v);
       sh.getRange(k + 2, cW + 1).setValue(new Date());
       if (yes) sh.getRange(k + 2, cD + 1).setValue(new Date());
+      else if (iV >= 0) sh.getRange(k + 2, iV + 1).setValue('');
     });
     SpreadsheetApp.flush();
     /* קריאה חוזרת */
