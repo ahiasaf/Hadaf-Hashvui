@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="color-scheme" content="only light">
+<title>הדף השבועי של בני עקיבא</title>
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#0E2E63">
+<meta name="robots" content="noindex">
+<!-- ============================================================
+     סקר בית המדרש הנודד - לתלמידי לפיד (8.99.823).
+     ============================================================
+     /bmn - שאלה אחת, בוחרים שכונה או יישוב אחד ושולחים. בלי התחברות,
+     ובלי שם, טלפון, כיתה, מיקום או טביעת מכשיר.
+     · מפתח אקראי לסקר נשמר בדפדפן (df:bmnKey) ונשלח עם הבחירה. השרת
+       שומר רק גיבוב שלו, בנפרד מהספירה (bmnVote_ ב-apps-script.gs).
+       אותו מפתח פעם שנייה (רענון, לחיצה כפולה) - "כבר ענית", בלי קול.
+       ההגבלה היא לאותו דפדפן, כל עוד נתוני האתר נשמרים.
+     · המקומות - ui.bmnHoods / ui.bmnTowns, שורה לכל מקום (ניהול ← טקסטים).
+     · /bmn?r=1 - הספירה לפי מקום, רק בסיסמת הניהול (df:cfg.readKey, או
+       שדה סיסמה במכשיר שאין בו). השרת בודק את הסיסמה (?bmn=res&key=).
+       בלי r=1 אין בעמוד שום דרך לתוצאות.
+     ============================================================ -->
+<meta property="og:site_name" content="הדף השבועי של בני עקיבא">
+<meta property="og:locale" content="he_IL">
+<meta property="og:type" content="website">
+<meta property="og:title" content="איפה היית רוצה שיתקיים בית המדרש הנודד?">
+<meta property="og:description" content="הדף השבועי של בני עקיבא">
+<meta property="og:url" content="https://hadaf-hashvui.vercel.app/bmn">
+<meta property="og:image" content="https://hadaf-hashvui.vercel.app/share-card-2.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="הדף השבועי של בני עקיבא">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+html,body{touch-action:manipulation;overflow-x:clip}
+:root{
+  --blue:#17468F; --blue-d:#0B2550; --gold-t:#8C681F; --green-d:#467B1A;
+  --paper:#F6F1E6; --surface:#FFFDF8; --ink:#1B2A45; --ink-2:#5A6780;
+  --rule:#E5DAC3; --stop:#A5382D;
+}
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+img:not([src]){visibility:hidden}
+body{background:var(--paper);color:var(--ink);line-height:1.55;padding-bottom:calc(env(safe-area-inset-bottom) + 28px)}
+header{padding:calc(env(safe-area-inset-top) + 4px) 0 0}
+.masthead{display:flex;align-items:center;gap:13px;padding:14px 16px 10px;max-width:32rem;margin:0 auto}
+.masthead .m{width:58px;height:58px;border-radius:50%;background:#fff;flex:none;display:flex;align-items:center;justify-content:center;
+  box-shadow:0 2px 5px rgba(37,29,12,.07),0 8px 22px rgba(37,29,12,.09)}
+.masthead .m img{width:38px;height:38px;display:block;object-fit:contain}
+.masthead h1{font-size:1.24rem;font-weight:800;letter-spacing:-.035em;line-height:1.2;color:var(--blue-d)}
+.masthead .yr{font-size:.76rem;font-weight:800;color:var(--gold-t);letter-spacing:.05em;margin-top:3px}
+.wrap{max-width:32rem;margin:0 auto;padding:0 16px}
+.ban{margin:8px 0 16px;padding:16px 18px 18px;border-radius:18px;color:#fff;
+  background:linear-gradient(160deg,var(--blue-d),var(--blue));box-shadow:0 8px 22px rgba(11,37,80,.22)}
+.ban h2{font-size:1.4rem;font-weight:800;line-height:1.3}
+.card{background:var(--surface);border:1px solid var(--rule);border-radius:18px;padding:16px;margin-bottom:12px}
+.card h3{font-size:1.08rem;font-weight:800;color:var(--blue-d);margin-bottom:10px}
+.opt{display:flex;align-items:center;gap:12px;border:1.5px solid var(--rule);border-radius:14px;background:#fff;
+  padding:13px 14px;margin-top:8px;font-size:1.1rem;font-weight:700;cursor:pointer}
+.opt:first-of-type{margin-top:0}
+.opt input{width:22px;height:22px;flex:none;accent-color:var(--blue);margin:0}
+.opt.on{border-color:var(--blue);background:#EEF3FB;color:var(--blue-d)}
+.go{display:block;width:100%;border:0;border-radius:14px;background:var(--blue);color:#fff;font:inherit;
+  font-size:1.15rem;font-weight:800;padding:16px;cursor:pointer;margin-top:4px}
+.go[disabled]{opacity:.5;cursor:default}
+.bar{position:sticky;bottom:0;padding:10px 0 calc(env(safe-area-inset-bottom) + 10px);background:var(--paper)}
+.err{margin-top:10px;font-weight:800;color:var(--stop);text-align:center}
+.msg{text-align:center;font-size:1.2rem;font-weight:800;padding:28px 12px;color:var(--blue-d)}
+.msg.ok{color:var(--green-d)}
+.btn{border:0;border-radius:12px;background:var(--blue);color:#fff;font:inherit;font-weight:800;padding:12px 18px;cursor:pointer}
+.res{width:100%;border-collapse:collapse;font-size:1.05rem}
+.res td{padding:9px 4px;border-top:1px solid var(--rule)}
+.res td.n{text-align:left;font-weight:800;white-space:nowrap}
+.tot{font-weight:800;color:var(--ink-2);margin-bottom:8px}
+label.kl{display:block;font-weight:800;margin-bottom:6px}
+input.kin{display:block;width:100%;border:1.5px solid var(--rule);border-radius:12px;background:#fff;
+  padding:12px 13px;font:inherit;font-size:16px;margin-bottom:10px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <div class="masthead">
+    <span class="m"><img id="hdr-mark" alt=""></span>
+    <div><h1 id="brand"></h1><div class="yr" id="yr"></div></div>
+  </div>
+</header>
+<main class="wrap">
+  <div id="vote" hidden>
+    <div class="ban"><h2 id="q"></h2></div>
+    <div id="f">
+      <div id="lists"></div>
+      <div class="bar"><button class="go" id="send" type="button" disabled></button>
+        <p class="err" id="err" hidden></p></div>
+    </div>
+    <p class="msg" id="msg" hidden></p>
+  </div>
+  <div id="adm" hidden>
+    <div class="card">
+      <h3 id="rT"></h3>
+      <div id="rKey" hidden>
+        <label class="kl" for="kin" id="kL"></label>
+        <input class="kin" id="kin" type="password" autocomplete="off">
+        <button class="btn" id="kGo" type="button"></button>
+      </div>
+      <div id="rBody"></div>
+      <p class="err" id="rErr" hidden></p>
+      <p style="margin-top:12px" id="rReW" hidden><button class="btn" id="rRe" type="button"></button></p>
+    </div>
+  </div>
+</main>
+<script src="data.js"></script>
+<script src="logo.js"></script>
+<script>
+function $(id) { return document.getElementById(id); }
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+function tp(t, v) { return String(t || '').replace(/\{(\w+)\}/g, function (m, k) { return v[k] != null ? v[k] : m; }); }
+function ls(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function lset(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+/* המלל שנערך בניהול. נוסח שהוחלף בקוד (TEXT_RETIRED) - אינו גובר. */
+function take(map) {
+  for (var k in (map || {})) {
+    var p = k.split('.'), v = map[k];
+    if (p.length !== 2 || p[0] !== 'ui' || typeof v !== 'string' || !v) continue;
+    var old = (typeof TEXT_RETIRED !== 'undefined' && TEXT_RETIRED[k]) || [];
+    if ([].concat(old).indexOf(v) >= 0) continue;
+    UI[p[1]] = v;
+  }
+}
+try { take(JSON.parse(ls('df:textCache') || 'null')); take((JSON.parse(ls('df:cfg') || '{}')).texts); } catch (e) {}
+
+$('hdr-mark').src = window.LOGO_MARK || '';
+$('brand').innerHTML = esc(PROGRAM.short) + '<br>' + esc(PROGRAM.name.slice(PROGRAM.short.length).trim());
+$('yr').textContent = tp(UI.rstYear, { y: PROGRAM.year });
+
+function api() { return String(ls('dfApi') || (typeof APPS_SCRIPT_URL !== 'undefined' ? APPS_SCRIPT_URL : '') || '').trim(); }
+function viaOk() { return typeof APPS_SCRIPT_URL !== 'undefined' && api() === APPS_SCRIPT_URL; }
+/* ישירות לגוגל, ובכישלון - דרך האתר (api/gs). עם סיסמה - רק ישירות. */
+function get(q, adm) {
+  var u = api();
+  var j = function (r) { if (!r.ok) throw new Error('http'); return r.json(); };
+  return fetch(u + (u.indexOf('?') < 0 ? '?' : '&') + q + '&t=' + Date.now()).then(j)['catch'](function () {
+    if (adm || !viaOk()) throw new Error('net');
+    return fetch('/api/gs?' + q + '&t=' + Date.now()).then(j);
+  });
+}
+
+var ADM = /[?&]r=1(&|$)/.test(location.search);
+
+/* ---------------- ההצבעה ---------------- */
+var PICK = '', BUSY = false, DONE = false, MEMK = '';
+function rnd() {
+  var h = '', i, a = null, c = window.crypto || window.msCrypto;
+  try { if (c && c.getRandomValues) { a = new Uint8Array(16); c.getRandomValues(a); } } catch (e) { a = null; }
+  for (i = 0; i < 16; i++) {
+    var x = a ? a[i] : Math.floor(Math.random() * 256);
+    h += (x < 16 ? '0' : '') + x.toString(16);
+  }
+  return h;
+}
+/* המפתח נוצר פעם אחת ונשמר לפני השליחה הראשונה - רענון ושליחה חוזרת שולחים אותו שוב. */
+function myKey() {
+  var k = ls('df:bmnKey') || MEMK;
+  if (/^[0-9a-f]{32}$/.test(k || '')) return k;
+  MEMK = rnd();
+  lset('df:bmnKey', MEMK);
+  return MEMK;
+}
+function lines(t) {
+  var out = [], seen = {};
+  String(t || '').split(/\r?\n/).forEach(function (l) {
+    l = l.replace(/\s+/g, ' ').trim();
+    if (l && !seen[l]) { seen[l] = 1; out.push(l); }
+  });
+  return out;
+}
+var NID = 0;
+function group(h, list) {
+  if (!list.length) return '';
+  var s = '<div class="card"><h3>' + esc(h) + '</h3>';
+  list.forEach(function (p) {
+    var id = 'o' + (NID++);
+    s += '<label class="opt' + (p === PICK ? ' on' : '') + '" for="' + id + '"><input type="radio" name="pl" id="' + id +
+      '" value="' + esc(p) + '"' + (p === PICK ? ' checked' : '') + '><span>' + esc(p) + '</span></label>';
+  });
+  return s + '</div>';
+}
+function paint() {
+  $('q').textContent = UI.bmnQ;
+  if (UI.bmnQ) document.title = UI.bmnQ;
+  if (DONE) return;
+  var all = lines(UI.bmnHoods).concat(lines(UI.bmnTowns));
+  if (PICK && all.indexOf(PICK) < 0) PICK = '';
+  $('lists').innerHTML = group(UI.bmnHoodsH, lines(UI.bmnHoods)) + group(UI.bmnTownsH, lines(UI.bmnTowns));
+  var ins = $('lists').getElementsByTagName('input');
+  for (var i = 0; i < ins.length; i++) ins[i].onchange = pickIt;
+  $('send').textContent = BUSY ? UI.bmnSending : UI.bmnSend;
+  $('send').disabled = BUSY || !PICK;
+}
+function pickIt() {
+  if (BUSY) { paint(); return; }
+  PICK = this.value;
+  $('err').hidden = true;
+  var ls2 = $('lists').getElementsByTagName('label');
+  for (var i = 0; i < ls2.length; i++) {
+    var inp = ls2[i].getElementsByTagName('input')[0];
+    ls2[i].className = 'opt' + (inp && inp.checked ? ' on' : '');
+  }
+  $('send').disabled = !PICK;
+}
+function finish(t, ok) {
+  DONE = true;
+  $('f').hidden = true;
+  $('msg').textContent = t;
+  $('msg').className = 'msg' + (ok ? ' ok' : '');
+  $('msg').hidden = false;
+  try { window.scrollTo(0, 0); } catch (e) {}
+}
+function send() {
+  if (BUSY || DONE || !PICK) return;
+  BUSY = true;
+  $('err').hidden = true;
+  $('send').disabled = true;
+  $('send').textContent = UI.bmnSending;
+  var fail = function () {
+    BUSY = false;
+    $('err').textContent = UI.bmnErr;
+    $('err').hidden = false;
+    paint();
+  };
+  get('bmn=vote&bk=' + myKey() + '&pl=' + encodeURIComponent(PICK)).then(function (d) {
+    if (d && d.status === 'ok' && d.dup) { BUSY = false; return finish(UI.bmnAlready, false); }
+    if (d && d.status === 'ok' && d.saved) { BUSY = false; return finish(UI.bmnThanks, true); }
+    fail();
+  }, fail);
+}
+$('send').onclick = send;
+
+/* ---------------- הספירה (r=1, רק בסיסמה) ---------------- */
+var KEY = '';
+try { KEY = String((JSON.parse(ls('df:cfg') || '{}')).readKey || '').trim(); } catch (e) {}
+function resLoad() {
+  if (!KEY) { $('rKey').hidden = false; $('rReW').hidden = true; return; }
+  $('rErr').hidden = true;
+  get('bmn=res&key=' + encodeURIComponent(KEY), true).then(function (d) {
+    if (d && d.status === 'denied') {
+      KEY = ''; $('rBody').innerHTML = ''; $('rKey').hidden = false; $('rReW').hidden = true;
+      $('rErr').textContent = UI.bmnResDenied; $('rErr').hidden = false; return;
+    }
+    if (!d || d.status !== 'ok') throw new Error('bad');
+    $('rKey').hidden = true; $('rReW').hidden = false;
+    var L = d.list || [];
+    if (!L.length) { $('rBody').innerHTML = '<p class="tot">' + esc(UI.bmnResNone) + '</p>'; return; }
+    var s = '<p class="tot">' + esc(tp(UI.bmnResTot, { n: d.total || 0 })) + '</p><table class="res">';
+    L.forEach(function (r) { s += '<tr><td>' + esc(r.p) + '</td><td class="n">' + esc(r.n) + '</td></tr>'; });
+    $('rBody').innerHTML = s + '</table>';
+  })['catch'](function () { $('rErr').textContent = UI.bmnResErr; $('rErr').hidden = false; $('rReW').hidden = false; });
+}
+function paintAdm() {
+  $('rT').textContent = UI.bmnResT;
+  $('kL').textContent = UI.bmnResKey;
+  $('kGo').textContent = UI.bmnResGo;
+  $('rRe').textContent = UI.bmnResRe;
+}
+$('kGo').onclick = function () { KEY = String($('kin').value || '').trim(); if (KEY) { $('kin').value = ''; resLoad(); } };
+$('rRe').onclick = resLoad;
+
+function draw() { if (ADM) paintAdm(); else paint(); }
+if (ADM) { $('adm').hidden = false; paintAdm(); resLoad(); }
+else { $('vote').hidden = false; paint(); }
+
+/* הנוסח שפורסם בגיליון - למי שמגיע מהקבוצה ואין לו מטמון. */
+(function () {
+  var id = window.SHEET_ID;
+  try {
+    var c = JSON.parse(ls('df:cfg') || '{}');
+    if (c.sheetId) id = c.sheetId;
+  } catch (e) {}
+  if (!id || !window.fetch) return;
+  fetch('https://docs.google.com/spreadsheets/d/' + id +
+        '/gviz/tq?tqx=out:csv&sheet=' + encodeURIComponent('טקסטים') + '&t=' + Date.now())
+    .then(function (r) { return r.ok ? r.text() : null; })
+    .then(function (t) {
+      if (!t) return;
+      var map = {}, rows = [], row = [], f = '', q = false;
+      for (var i = 0; i < t.length; i++) {
+        var ch = t.charAt(i);
+        if (q) {
+          if (ch === '"' && t.charAt(i + 1) === '"') { f += '"'; i++; }
+          else if (ch === '"') q = false; else f += ch;
+        } else if (ch === '"') q = true;
+        else if (ch === ',') { row.push(f); f = ''; }
+        else if (ch === '\n') { row.push(f); rows.push(row); row = []; f = ''; }
+        else if (ch !== '\r') f += ch;
+      }
+      if (f || row.length) { row.push(f); rows.push(row); }
+      if (!rows.length || rows[0].join('|').indexOf('מפתח') < 0) return;
+      rows.slice(1).forEach(function (r2) {
+        var k = (r2[0] || '').trim(), v = (r2[1] || '').trim();
+        if (k && v) map[k] = v;
+      });
+      try { localStorage.setItem('df:textCache', JSON.stringify(map)); } catch (e) {}
+      take(map);
+      try { take((JSON.parse(ls('df:cfg') || '{}')).texts); } catch (e) {}
+      if (!BUSY) draw();
+    })['catch'](function () {});
+})();
+</script>
+</body>
+</html>

@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 370;
+var SCRIPT_VERSION = 371;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -192,6 +192,8 @@ var PRIVATE_TABS = ['HappyGift — הזמנות', 'HappyGift — קטלוג', '�
                     'חידון חנוכה — תמונה א', 'חידון חנוכה — תמונה ב',
                     /* בקשות למחיקת חשבון (mechika.html) — שם וטלפון. ראו mkPut_. */
                     'בקשות מחיקה',
+                    /* סקר בית המדרש הנודד (bmn.html) — רק מפתחות מגובבים למניעת כפילות, בלי הבחירה. ראו bmnVote_. */
+                    'בית מדרש נודד - מפתחות',
                     /* הגרלת הרביעיות — מי בקבוצה עם מי, והזוכות. ראו quadRoute_. */
                     'רביעיות', 'רביעיות-הגרלות',
                     /* שני אנשי קשר שונים נרשמו לאותו מוסד. ראו `flagRegConflict_`. */
@@ -389,7 +391,7 @@ var TM_KEYS_ = ['file', 'help', 'setup', 'fire', 'helpdone', 'conflictdone', 'sa
   'parstat', 'ltime', 'amdaneed', 'test', 'sayCount', 'inbox', 'mark', 'funnel', 'trails', 'arrived', 'push',
   'pairHist', 'pair', 'pairok', 'pairSeen', 'pairFor', 'idFor', 'amdaFor', 'whoIs', 'wid', 'acc', 'accset',
   'netbaks', 'netrun', 'netuni', 'netmarks', 'board', 'ov', 'team', 'recount', 'delrow', 'contactSave', 'archived',
-  'dedupe', 'studioInv', 'sidStep', 'tm', 'read', 'dtime', 'alon', 'amdaok', 'lapid', 'hasaa', 'hlpq', 'acclim', 'chn', 'tzm', 'bus', 'prs', 'mechika', 'limme', 'live', 'hq', 'hqg', 'tavla', 'ghls', 'hnk', 'tzp', 'tzd'];
+  'dedupe', 'studioInv', 'sidStep', 'tm', 'read', 'dtime', 'alon', 'amdaok', 'lapid', 'hasaa', 'hlpq', 'acclim', 'chn', 'tzm', 'bus', 'prs', 'mechika', 'limme', 'live', 'hq', 'hqg', 'tavla', 'ghls', 'hnk', 'tzp', 'tzd', 'bmn'];
 /* שם הבקשה — המפתח הראשון ברשימה שקיים, ועם ערכו רק כשהוא מילה קצרה
    באנגלית (op של האתגר/ההגרלה). מזהה או מספר לעולם אינו נכנס. */
 function tmName_(e, post) {
@@ -1275,6 +1277,11 @@ function doGetMain_(e) {
   if (e && e.parameter && e.parameter.mechika) {
     try { return reply_(e, mkChk_(e.parameter.op)); }
     catch (eMk) { return reply_(e, { status: 'error' }); }
+  }
+  /* סקר בית המדרש הנודד — הצבעה, ותוצאות רק בסיסמה. ראו bmnRoute_. */
+  if (e && e.parameter && e.parameter.bmn) {
+    try { return reply_(e, bmnRoute_(e.parameter)); }
+    catch (eBm) { return reply_(e, { status: 'error' }); }
   }
   if (e && e.parameter && e.parameter.chn) {
     try { return reply_(e, chnRoute_(e.parameter)); }
@@ -24612,6 +24619,79 @@ function mkChk_(op) {
   if (!op) return { status: 'error', message: 'bad' };
   var sh = sheet_(MK_TAB_);
   return { status: 'ok', saved: sh.getLastRow() >= 2 && mkHas_(sh, op) };
+}
+
+/* ============================================================
+   סקר בית המדרש הנודד (bmn.html · 8.99.823 · SCRIPT_VERSION 371).
+   ============================================================
+   אחיאסף (16.12): שאלה אחת לתלמידי לפיד - "איפה היית רוצה שיתקיים בית
+   המדרש הנודד?". בוחרים שכונה או יישוב אחד. בלי התחברות, בלי שם, טלפון,
+   כיתה, מיקום או טביעת מכשיר.
+   · הדפדפן מגריל מפתח אקראי (df:bmnKey) ושולח אותו עם הבחירה. השרת שומר
+     **רק גיבוב** של המפתח, בלשונית פרטית משלה - בלי הבחירה, בלי זמן.
+   · הספירה לפי מקום - במאפייני הסקריפט (BMN_COUNTS), לא בגיליון: אין
+     שורה ואין היסטוריית גרסאות שמחברת מפתח לבחירה.
+   · אותו מפתח פעם שנייה (רענון, לחיצה כפולה, שליחה חוזרת) - dup, בלי קול.
+   · ?bmn=vote&bk=&pl= - הצבעה. ?bmn=res&key= - הספירה, רק בסיסמה.
+   · הנעילה - של המסמך (כמו חלוקת הפרסים), לא של הסקריפט, שלא תחכה בתור
+     של שמירות הלימוד.
+   ============================================================ */
+var BMN_TAB_ = 'בית מדרש נודד - מפתחות';
+var BMN_PROP_ = 'BMN_COUNTS';
+var BMN_MAXP_ = 80;
+function bmnKey_(v) { v = String(v || '').trim(); return /^[0-9a-f]{24,64}$/.test(v) ? v : ''; }
+function bmnPl_(v) {
+  v = String(v == null ? '' : v).replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim();
+  return v.length >= 2 && v.length <= 40 ? v : '';
+}
+function bmnHash_(k) {
+  var b = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, 'bmn|' + k, Utilities.Charset.UTF_8), h = '';
+  for (var i = 0; i < 16; i++) { var x = (b[i] + 256) % 256; h += (x < 16 ? '0' : '') + x.toString(16); }
+  return h;
+}
+function bmnCounts_() {
+  try { return JSON.parse(PropertiesService.getScriptProperties().getProperty(BMN_PROP_) || '{}') || {}; }
+  catch (x) { return {}; }
+}
+function bmnHas_(sh, h) {
+  var n = sh.getLastRow();
+  if (n < 1) return false;
+  var v = sh.getRange(1, 1, n, 1).getDisplayValues();
+  for (var i = 0; i < v.length; i++) if (String(v[i][0]).trim() === h) return true;
+  return false;
+}
+function bmnVote_(P) {
+  var k = bmnKey_(P.bk), pl = bmnPl_(P.pl);
+  if (!k || !pl) return { status: 'error', message: 'bad' };
+  var lk = LockService.getDocumentLock() || LockService.getUserLock();
+  if (!lk.tryLock(20000)) return { status: 'busy' };
+  try {
+    var sh = sheet_(BMN_TAB_), h = bmnHash_(k);
+    if (sh.getLastRow() < 1) sh.getRange(1, 1).setValue('מפתח מגובב (בלי הבחירה)');
+    if (bmnHas_(sh, h)) return { status: 'ok', dup: true };
+    var C = bmnCounts_();
+    if (!C[pl] && Object.keys(C).length >= BMN_MAXP_) return { status: 'error', message: 'bad' };
+    var r = sh.getLastRow() + 1, rg = sh.getRange(r, 1);
+    rg.setNumberFormat('@');
+    rg.setValue(h);
+    SpreadsheetApp.flush();
+    if (!bmnHas_(sh, h)) return { status: 'error', message: 'nosave' };
+    C[pl] = (+C[pl] || 0) + 1;
+    PropertiesService.getScriptProperties().setProperty(BMN_PROP_, JSON.stringify(C));
+    return { status: 'ok', saved: true };
+  } finally { lk.releaseLock(); }
+}
+function bmnRoute_(P) {
+  var op = String(P.bmn || '');
+  if (op === 'vote') return bmnVote_(P);
+  if (op === 'res') {
+    if (!READ_KEY || String(P.key || '') !== READ_KEY) return { status: 'denied' };
+    var C = bmnCounts_(), L = [], tot = 0;
+    for (var p in C) { var n = +C[p] || 0; if (n > 0) { L.push({ p: p, n: n }); tot += n; } }
+    L.sort(function (a, b) { return b.n - a.n || (a.p < b.p ? -1 : a.p > b.p ? 1 : 0); });
+    return { status: 'ok', list: L, total: tot };
+  }
+  return { status: 'error' };
 }
 
 /* ============================================================
