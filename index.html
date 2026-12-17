@@ -89,6 +89,18 @@ function parLinkGo() {
 <meta property="og:image:alt" content="הדף השבועי של בני עקיבא">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon-192.png">
+<!-- חיפוש בגוגל (17.12). כמו בלוק וואטסאפ שלמעלה — הנוסח כאן ולא
+     ב-data.js, כי הסורק קורא את התגיות לפני שהקוד רץ. אינו מוצג על
+     המסך. העמודים שאינם צריכים להופיע בחיפוש נושאים noindex משלהם;
+     המפה: sitemap.xml, וההפניה אליה: robots.txt. -->
+<meta name="description" content="דף גמרא אחד בשבוע לתלמידי ישיבות ואולפנות בני עקיבא: הדף עם ביאור צעד אחר צעד, חידון, לימוד עם אבא והגרלות. תשפ״ז - מסכת תענית ומסכת מגילה.">
+<link rel="canonical" href="https://hadaf-hashvui.vercel.app/">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[
+{"@type":"WebSite","name":"הדף השבועי של בני עקיבא","alternateName":["הדף השבועי","הדף השבועי בני עקיבא"],"url":"https://hadaf-hashvui.vercel.app/","inLanguage":"he"},
+{"@type":"WebApplication","name":"הדף השבועי של בני עקיבא","url":"https://hadaf-hashvui.vercel.app/","applicationCategory":"EducationalApplication","operatingSystem":"Android, iOS, דפדפן","inLanguage":"he","image":"https://hadaf-hashvui.vercel.app/icon-512.png","description":"דף גמרא אחד בשבוע, עם ביאור צעד אחר צעד, חידון ולימוד עם אבא.","offers":{"@type":"Offer","price":"0","priceCurrency":"ILS"}}
+]}
+</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -3327,7 +3339,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.824';
+var APP_VERSION = '8.99.825';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
