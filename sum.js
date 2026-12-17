@@ -8,7 +8,7 @@
    לאותה ישיבה (sumStaff_ ב-apps-script.gs), ור"ם — רק הכיתה שלו.
    העיצוב (.sx-*) נטען עם הפתיחה הראשונה (sumCss). ES5 בלבד.
    ============================================================ */
-var SUM_CSS = "/* הגרלת סכום חיה (8.99.649) — מסך מלא, למסך גדול ולטלפון */\n.sx{position:fixed;inset:0;z-index:9000;display:flex;flex-direction:column;background:radial-gradient(120% 90% at 50% 0,#1E3F86 0,#0B1A3E 62%,#070F26 100%);color:#fff;overflow:hidden}\n.sx-top{flex:0 0 auto;padding:12px 16px 6px;text-align:center;user-select:none;-webkit-user-select:none}\n.sx-bar{display:flex;align-items:center;justify-content:space-between;gap:8px}\n.sx-bar h2{margin:0;font-size:clamp(1.1rem,2.6vw,2rem);font-weight:900;color:#F4CE6A}\n.sx-x{border:1.5px solid rgba(255,255,255,.35);background:transparent;color:#fff;font:inherit;font-weight:800;border-radius:10px;padding:6px 12px;cursor:pointer}\n.sx-amt{display:flex;align-items:center;justify-content:center;gap:clamp(6px,1.4vw,18px);margin:6px 0 4px;direction:ltr}\n.sx-cur{font-size:clamp(2.6rem,9vw,8rem);font-weight:900;color:#F4CE6A;line-height:1}\n.sx-col{display:flex;flex-direction:column;align-items:center;gap:4px}\n.sx-ar{width:clamp(48px,9vw,110px);height:clamp(34px,5.5vh,56px);border:0;border-radius:12px;background:rgba(255,255,255,.14);color:#fff;font-size:clamp(1.1rem,2.6vw,1.8rem);cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}\n.sx-ar:active{background:rgba(244,206,106,.5)}\n.sx-win{position:relative;width:clamp(64px,13vw,170px);height:clamp(86px,19vh,220px);overflow:hidden;border-radius:16px;background:linear-gradient(#fff,#F2EBDA);box-shadow:inset 0 6px 12px rgba(0,0,0,.25),0 0 0 4px #E5B854;touch-action:none;cursor:ns-resize}\n.sx-win:after{content:'';position:absolute;inset:0;background:linear-gradient(rgba(11,26,62,.35),transparent 28%,transparent 72%,rgba(11,26,62,.35));pointer-events:none}\n.sx-strip{position:absolute;left:0;right:0;top:0;height:3000%;will-change:transform}\n.sx-strip.go{transition:transform .32s cubic-bezier(.2,.9,.25,1.15)}\n.sx-strip i{display:flex;align-items:center;justify-content:center;height:3.3333%;font-style:normal;font-weight:900;color:#0B1A3E;font-size:clamp(3.4rem,11vw,9.5rem);line-height:1;font-variant-numeric:tabular-nums}\n.sx-go{display:block;margin:10px auto 4px;min-width:min(80vw,420px);padding:14px 28px;border:0;border-radius:999px;background:linear-gradient(#FFD86B,#E5A92A);color:#3A2500;font:inherit;font-size:clamp(1.4rem,3.4vw,2.4rem);font-weight:900;cursor:pointer;box-shadow:0 6px 22px rgba(229,169,42,.45)}\n.sx-go[disabled]{background:#5A6584;color:#B7BED0;box-shadow:none;cursor:default}\n.sx-dry{display:inline-flex;align-items:center;gap:6px;font-size:.85rem;font-weight:700;color:#C9D3EC;cursor:pointer;margin-top:2px}\n.sx-cnt{margin:8px 0 2px;font-size:clamp(1rem,2.2vw,1.6rem);font-weight:900}\n.sx-msg{margin:6px 0;color:#FFB4A8;font-weight:800}\n.sx-mr{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:8px}\n.sx-ml{font-size:clamp(1rem,2.2vw,1.5rem);font-weight:900;color:#F4CE6A}\n.sx-amt.sm{margin:0;gap:6px}\n.sx-amt.sm .sx-ar{width:clamp(40px,5vw,64px);height:clamp(26px,3.6vh,36px);font-size:1rem}\n.sx-amt.sm .sx-win{width:clamp(44px,6vw,76px);height:clamp(54px,9vh,96px);border-radius:12px;box-shadow:inset 0 4px 8px rgba(0,0,0,.25),0 0 0 3px #E5B854}\n.sx-amt.sm .sx-strip i{font-size:clamp(2rem,5vw,4.2rem)}\n.sx.run .sx-top{display:none}\n.sx.run .sx-list{padding-top:16px}\n.sx-list{flex:1 1 auto;overflow:auto;padding:8px 14px 24px;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px;align-content:start}\n.sx-c{padding:7px 9px;border-radius:10px;background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.12);transition:transform .12s,background .12s;min-width:0}\n.sx-c b{display:block;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.sx-c span{display:block;font-size:.75rem;color:#B9C4E2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.sx-c.hot{background:#F4CE6A;border-color:#fff;color:#2A1A00;transform:scale(1.08);box-shadow:0 0 22px rgba(244,206,106,.9)}\n.sx-c.hot span{color:#5A3E00}\n.sx-c.won{opacity:.4}\n.sx-c.won b:before{content:'★ ';color:#F4CE6A}\n.sx-c.big{background:#F4CE6A;color:#2A1A00;transform:scale(1.18);box-shadow:0 0 40px #fff;z-index:2;position:relative}\n.sx-cf{position:absolute;inset:0;pointer-events:none;z-index:5}\n.sx-wn{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(6px,2vh,20px);padding:20px;text-align:center;background:rgba(7,15,38,.95);animation:sxIn .5s ease-out}\n.sx-wn h3{margin:0;font-size:clamp(1.2rem,3vw,2.4rem);color:#F4CE6A;font-weight:900}\n.sx-wn .nm{font-size:clamp(2.2rem,8vw,7rem);font-weight:900;line-height:1.1}\n.sx-wn .in{font-size:clamp(1.1rem,3vw,2.4rem);font-weight:800;color:#C9D3EC}\n.sx-wn .am{font-size:clamp(3rem,12vw,10rem);font-weight:900;color:#F4CE6A;line-height:1;direction:ltr}\n.sx-wn .dr{font-weight:800;color:#FFB4A8}\n.sx-wn .bt{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}\n.sx-wn .sx-go{margin:0;min-width:0}\n/* 8.99.654 — במחשב ובמקרן נשמרות הפרופורציות של הטלפון: עמודה במרכז, מידות קבועות */\n@media (min-width:560px){\n.sx{padding:0 max(0px,calc((100vw - min(100vw,max(420px,50vh))) / 2))}\n.sx-bar h2{font-size:1.1rem}\n.sx-amt{gap:6px}\n.sx-cur{font-size:2.6rem}\n.sx-ar{width:48px;font-size:1.1rem}\n.sx-win{width:64px}\n.sx-strip i{font-size:3.4rem}\n.sx-go{min-width:min(80%,330px);font-size:1.4rem}\n.sx-cnt,.sx-ml{font-size:1rem}\n.sx-amt.sm .sx-ar{width:40px}\n.sx-amt.sm .sx-win{width:44px}\n.sx-amt.sm .sx-strip i{font-size:2rem}\n.sx-wn h3{font-size:1.2rem}\n.sx-wn .nm{font-size:2.2rem}\n.sx-wn .in{font-size:1.1rem}\n.sx-wn .am{font-size:3rem}\n}\n/* 8.99.657 (אחיאסף) — מספר הדפים הוא חלק מהאירוע: גדול, מודגש, בזהב בהיר */\n.sx-wn .in{font-size:1.9rem;font-weight:900;color:#FFE7A8}\n/* 8.99.808 (אחיאסף): לפני ההגרלה כל המסך גולל - הגלגלות, הכפתור והרשימה עד השם האחרון. בזמן ההגרלה (.run) - הרשימה לבדה גוללת, כמקודם */\n.sx:not(.run){overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}\n.sx:not(.run) .sx-list{flex:0 0 auto;overflow:visible}\n.sx-wn,.sx-cf{position:fixed}\n/* 8.99.809 - \"קיבל שובר\": לחיצה על שם ברשימה (לא בזמן ההגרלה) מסמנת שהשובר נמסר, ולחיצה נוספת מבטלת */\n.sx:not(.run) .sx-list .sx-c{cursor:pointer;-webkit-tap-highlight-color:transparent}\n.sx-c.sx-vd{background:rgba(70,190,110,.22);border-color:#5FD08A}\n.sx-c .sx-ok{display:inline-block;width:1.25em;height:1.25em;line-height:1.25em;margin-left:5px;border-radius:50%;background:#3FBF6F;color:#fff;font-style:normal;font-size:.85em;text-align:center;vertical-align:1px}\n.sx-c.sx-vd span{color:#BFEFD0}\n.sx-c span .sx-vdl{color:#7FE3A4;font-weight:800;font-style:normal}\n.sx-c.sx-vp{opacity:.5}\n.sx-nr{flex:0 0 auto;text-align:center;padding:4px 14px 28px}\n.sx.run .sx-nr{display:none}\n@keyframes sxIn{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}\n";
+var SUM_CSS = "/* הגרלת סכום חיה (8.99.649) — מסך מלא, למסך גדול ולטלפון */\n.sx{position:fixed;inset:0;z-index:9000;display:flex;flex-direction:column;background:radial-gradient(120% 90% at 50% 0,#1E3F86 0,#0B1A3E 62%,#070F26 100%);color:#fff;overflow:hidden}\n.sx-top{flex:0 0 auto;padding:12px 16px 6px;text-align:center;user-select:none;-webkit-user-select:none}\n.sx-bar{display:flex;align-items:center;justify-content:space-between;gap:8px}\n.sx-bar h2{margin:0;font-size:clamp(1.1rem,2.6vw,2rem);font-weight:900;color:#F4CE6A}\n.sx-x{border:1.5px solid rgba(255,255,255,.35);background:transparent;color:#fff;font:inherit;font-weight:800;border-radius:10px;padding:6px 12px;cursor:pointer}\n.sx-amt{display:flex;align-items:center;justify-content:center;gap:clamp(6px,1.4vw,18px);margin:6px 0 4px;direction:ltr}\n.sx-cur{font-size:clamp(2.6rem,9vw,8rem);font-weight:900;color:#F4CE6A;line-height:1}\n.sx-col{display:flex;flex-direction:column;align-items:center;gap:4px}\n.sx-ar{width:clamp(48px,9vw,110px);height:clamp(34px,5.5vh,56px);border:0;border-radius:12px;background:rgba(255,255,255,.14);color:#fff;font-size:clamp(1.1rem,2.6vw,1.8rem);cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}\n.sx-ar:active{background:rgba(244,206,106,.5)}\n.sx-win{position:relative;width:clamp(64px,13vw,170px);height:clamp(86px,19vh,220px);overflow:hidden;border-radius:16px;background:linear-gradient(#fff,#F2EBDA);box-shadow:inset 0 6px 12px rgba(0,0,0,.25),0 0 0 4px #E5B854;touch-action:none;cursor:ns-resize}\n.sx-win:after{content:'';position:absolute;inset:0;background:linear-gradient(rgba(11,26,62,.35),transparent 28%,transparent 72%,rgba(11,26,62,.35));pointer-events:none}\n.sx-strip{position:absolute;left:0;right:0;top:0;height:3000%;will-change:transform}\n.sx-strip.go{transition:transform .32s cubic-bezier(.2,.9,.25,1.15)}\n.sx-strip i{display:flex;align-items:center;justify-content:center;height:3.3333%;font-style:normal;font-weight:900;color:#0B1A3E;font-size:clamp(3.4rem,11vw,9.5rem);line-height:1;font-variant-numeric:tabular-nums}\n.sx-go{display:block;margin:10px auto 4px;min-width:min(80vw,420px);padding:14px 28px;border:0;border-radius:999px;background:linear-gradient(#FFD86B,#E5A92A);color:#3A2500;font:inherit;font-size:clamp(1.4rem,3.4vw,2.4rem);font-weight:900;cursor:pointer;box-shadow:0 6px 22px rgba(229,169,42,.45)}\n.sx-go[disabled]{background:#5A6584;color:#B7BED0;box-shadow:none;cursor:default}\n.sx-dry{display:inline-flex;align-items:center;gap:6px;font-size:.85rem;font-weight:700;color:#C9D3EC;cursor:pointer;margin-top:2px}\n.sx-cnt{margin:8px 0 2px;font-size:clamp(1rem,2.2vw,1.6rem);font-weight:900}\n.sx-msg{margin:6px 0;color:#FFB4A8;font-weight:800}\n.sx-mr{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:8px}\n.sx-ml{font-size:clamp(1rem,2.2vw,1.5rem);font-weight:900;color:#F4CE6A}\n.sx-amt.sm{margin:0;gap:6px}\n.sx-amt.sm .sx-ar{width:clamp(40px,5vw,64px);height:clamp(26px,3.6vh,36px);font-size:1rem}\n.sx-amt.sm .sx-win{width:clamp(44px,6vw,76px);height:clamp(54px,9vh,96px);border-radius:12px;box-shadow:inset 0 4px 8px rgba(0,0,0,.25),0 0 0 3px #E5B854}\n.sx-amt.sm .sx-strip i{font-size:clamp(2rem,5vw,4.2rem)}\n.sx.run .sx-top{display:none}\n.sx.run .sx-list{padding-top:16px}\n.sx-list{flex:1 1 auto;overflow:auto;padding:8px 14px 24px;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px;align-content:start}\n.sx-c{padding:7px 9px;border-radius:10px;background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.12);transition:transform .12s,background .12s;min-width:0}\n.sx-c b{display:block;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.sx-c span{display:block;font-size:.75rem;color:#B9C4E2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.sx-c.hot{background:#F4CE6A;border-color:#fff;color:#2A1A00;transform:scale(1.08);box-shadow:0 0 22px rgba(244,206,106,.9)}\n.sx-c.hot span{color:#5A3E00}\n.sx-c.won{opacity:.4}\n.sx-c.won b:before{content:'★ ';color:#F4CE6A}\n.sx-c.big{background:#F4CE6A;color:#2A1A00;transform:scale(1.18);box-shadow:0 0 40px #fff;z-index:2;position:relative}\n.sx-cf{position:absolute;inset:0;pointer-events:none;z-index:5}\n.sx-wn{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(6px,2vh,20px);padding:20px;text-align:center;background:rgba(7,15,38,.95);animation:sxIn .5s ease-out}\n.sx-wn h3{margin:0;font-size:clamp(1.2rem,3vw,2.4rem);color:#F4CE6A;font-weight:900}\n.sx-wn .nm{font-size:clamp(2.2rem,8vw,7rem);font-weight:900;line-height:1.1}\n.sx-wn .in{font-size:clamp(1.1rem,3vw,2.4rem);font-weight:800;color:#C9D3EC}\n.sx-wn .am{font-size:clamp(3rem,12vw,10rem);font-weight:900;color:#F4CE6A;line-height:1;direction:ltr}\n.sx-wn .dr{font-weight:800;color:#FFB4A8}\n.sx-wn .bt{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}\n.sx-wn .sx-go{margin:0;min-width:0}\n/* 8.99.654 — במחשב ובמקרן נשמרות הפרופורציות של הטלפון: עמודה במרכז, מידות קבועות */\n@media (min-width:560px){\n.sx{padding:0 max(0px,calc((100vw - min(100vw,max(420px,50vh))) / 2))}\n.sx-bar h2{font-size:1.1rem}\n.sx-amt{gap:6px}\n.sx-cur{font-size:2.6rem}\n.sx-ar{width:48px;font-size:1.1rem}\n.sx-win{width:64px}\n.sx-strip i{font-size:3.4rem}\n.sx-go{min-width:min(80%,330px);font-size:1.4rem}\n.sx-cnt,.sx-ml{font-size:1rem}\n.sx-amt.sm .sx-ar{width:40px}\n.sx-amt.sm .sx-win{width:44px}\n.sx-amt.sm .sx-strip i{font-size:2rem}\n.sx-wn h3{font-size:1.2rem}\n.sx-wn .nm{font-size:2.2rem}\n.sx-wn .in{font-size:1.1rem}\n.sx-wn .am{font-size:3rem}\n}\n/* 8.99.657 (אחיאסף) — מספר הדפים הוא חלק מהאירוע: גדול, מודגש, בזהב בהיר */\n.sx-wn .in{font-size:1.9rem;font-weight:900;color:#FFE7A8}\n/* 8.99.808 (אחיאסף): לפני ההגרלה כל המסך גולל - הגלגלות, הכפתור והרשימה עד השם האחרון. בזמן ההגרלה (.run) - הרשימה לבדה גוללת, כמקודם */\n.sx:not(.run){overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}\n.sx:not(.run) .sx-list{flex:0 0 auto;overflow:visible}\n.sx-wn,.sx-cf{position:fixed}\n/* 8.99.809 - \"קיבל שובר\": לחיצה על שם ברשימה (לא בזמן ההגרלה) מסמנת שהשובר נמסר, ולחיצה נוספת מבטלת */\n.sx:not(.run) .sx-list .sx-c{cursor:pointer;-webkit-tap-highlight-color:transparent}\n.sx-c.sx-vd{background:rgba(70,190,110,.22);border-color:#5FD08A}\n.sx-c .sx-ok{display:inline-block;width:1.25em;height:1.25em;line-height:1.25em;margin-left:5px;border-radius:50%;background:#3FBF6F;color:#fff;font-style:normal;font-size:.85em;text-align:center;vertical-align:1px}\n.sx-c.sx-vd span{color:#BFEFD0}\n.sx-c span .sx-vdl{color:#7FE3A4;font-weight:800;font-style:normal}\n.sx-c.sx-vp{opacity:.5}\n.sx-nr{flex:0 0 auto;text-align:center;padding:4px 14px 28px}\n.sx.run .sx-nr{display:none}\n/* 8.99.824 - מי משתתף: כפתור קטן בפס העליון, ולחיצה פותחת בחירת שכבות (וכיתות בתוכן) */\n.sx-bar h2{white-space:nowrap;flex:0 0 auto}\n.sx-bb{display:flex;align-items:center;gap:6px;min-width:0;flex:0 1 auto}\n.sx-bb .sx-x{flex:0 0 auto}\n.sx-gkb{border:1.5px solid rgba(255,255,255,.2);background:transparent;color:#C9D3EC;font:inherit;font-size:.82rem;font-weight:700;border-radius:10px;padding:6px 10px;cursor:pointer;min-width:0;flex:0 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.sx-gkb.on{border-color:#F4CE6A;color:#F4CE6A}\n.sx-gk{position:fixed;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(4,9,24,.72)}\n.sx-gkc{width:min(100%,380px);max-height:86vh;overflow:auto;background:#12275A;border:1.5px solid rgba(244,206,106,.5);border-radius:16px;padding:14px;box-shadow:0 10px 40px rgba(0,0,0,.5)}\n.sx-gkc h3{margin:0 0 10px;font-size:1.1rem;font-weight:900;color:#F4CE6A;text-align:center}\n.sx-gr{padding:6px 0;border-top:1px solid rgba(255,255,255,.1)}\n.sx-gr:first-of-type{border-top:0}\n.sx-grr{display:flex;align-items:center;gap:8px}\n.sx-ch{border:1.5px solid rgba(255,255,255,.25);background:rgba(255,255,255,.06);color:#fff;font:inherit;font-weight:800;border-radius:10px;padding:7px 12px;cursor:pointer;min-width:56px}\n.sx-ch.on{background:#F4CE6A;border-color:#F4CE6A;color:#2A1A00}\n.sx-ch.pt{border-color:#F4CE6A;color:#F4CE6A}\n.sx-grr .sx-ch{font-size:1.05rem;flex:1 1 auto;text-align:right}\n.sx-cx{border:0;background:transparent;color:#B9C4E2;font:inherit;font-size:.8rem;font-weight:700;cursor:pointer;padding:6px 4px;white-space:nowrap}\n.sx-cls{display:flex;flex-wrap:wrap;gap:6px;padding:8px 0 2px}\n.sx-cls .sx-ch{min-width:0;padding:5px 10px;font-size:.9rem}\n.sx-gkf{display:flex;gap:8px;justify-content:center;margin-top:12px}\n@keyframes sxIn{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}\n";
 function sumCss() {
   if (document.getElementById('sum-css')) return;
   var st = document.createElement('style');
@@ -51,7 +51,7 @@ function sumGet(p) {
    **תשתית:** המוסד הוא פרמטר. היום רק הבעלים, ורק לפיד (SUM_INST); בהמשך —
    sumOpen(קוד) מאזור הרכז, עם הרשאה לפי מוסד בשרת. */
 var SUM_INST = 'lapid';
-var SUMX = { inst: SUM_INST, L: null, V: {}, vp: {}, g: { a: [0, 0, 0], m: [0, 4] }, busy: false, err: '', run: false, dry: false, won: [], dwon: [], w: null };
+var SUMX = { gk: {}, gkI: '', gkOpen: false, gkX: {}, inst: SUM_INST, L: null, V: {}, vp: {}, g: { a: [0, 0, 0], m: [0, 4] }, busy: false, err: '', run: false, dry: false, won: [], dwon: [], w: null };
 function sumSS(k, v) {
   try { if (v === undefined) return JSON.parse(sessionStorage.getItem('df:sum' + k) || 'null'); sessionStorage.setItem('df:sum' + k, JSON.stringify(v)); } catch (e) {}
   return null;
@@ -61,6 +61,9 @@ function sumOpen(inst, dev) {
   sumCss();
   SUMX.inst = inst || SUM_INST;
   SUMX.dev = dev || '';
+  /* הבחירה של מי משתתף נשמרת בין פתיחות באותו עמוד, ומתאפסת במוסד אחר. */
+  if (SUMX.gkI !== SUMX.inst) { SUMX.gk = {}; SUMX.gkX = {}; SUMX.gkI = SUMX.inst; }
+  SUMX.gkOpen = false;
   if (!sumSS('Ses')) sumSS('Ses', 's' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36));
   SUMX.won = sumSS('Won') || []; SUMX.err = ''; SUMX.w = null; SUMX.run = false; SUMX.L = null; SUMX.V = {}; SUMX.vp = {};
   var a = sumSS('Amt'), m = sumSS('Min');
@@ -147,7 +150,84 @@ function sumAmt() { return sumNum('a'); }
 function sumMin() { return sumNum('m'); }
 function sumWonAll() { return SUMX.dry ? SUMX.won.concat(SUMX.dwon) : SUMX.won; }
 /* מי על המסך: סיימו לפחות את המינימום. מי בהגרלה: בלי מי שכבר זכה בסשן. */
-function sumShown() { var m = sumMin(); return (SUMX.L || []).filter(function (x) { return m >= 1 && x[4] >= m; }); }
+function sumShown() { var m = sumMin(); return (SUMX.L || []).filter(function (x) { return m >= 1 && x[4] >= m && sumGkOk(x); }); }
+/* ---- מי משתתף - שכבות וכיתות (8.99.824, אחיאסף 17.12) ----
+   SUMX.gk: "ט" = כל השכבה, "ט|2" = כיתה אחת. ריק - כולם. הערכים מנורמלים
+   בשרת (x[5] שכבה, x[6] כיתה), וההגרלה מסננת שוב בשרת (sumGkF_). */
+var SUM_GO = ['ז', 'ח', 'ט', 'י', 'יא', 'יב'];
+function sumGkOn() { for (var k in SUMX.gk) if (SUMX.gk.hasOwnProperty(k)) return true; return false; }
+function sumGkOk(x) {
+  if (!sumGkOn()) return true;
+  var g = x[5] || '';
+  return !!(g && (SUMX.gk[g] || SUMX.gk[g + '|' + (x[6] || '')]));
+}
+function sumGkList() { var a = []; for (var k in SUMX.gk) if (SUMX.gk.hasOwnProperty(k)) a.push(k); return a; }
+function sumGrades() {
+  var m = {}, a = [];
+  (SUMX.L || []).forEach(function (x) { if (x[5] && !m[x[5]]) { m[x[5]] = 1; a.push(x[5]); } });
+  return a.sort(function (p, q) {
+    var i = SUM_GO.indexOf(p), j = SUM_GO.indexOf(q);
+    if (i < 0) i = 99; if (j < 0) j = 99;
+    return i - j || (p < q ? -1 : p > q ? 1 : 0);
+  });
+}
+function sumClsOf(g) {
+  var m = {}, a = [];
+  (SUMX.L || []).forEach(function (x) { if (x[5] === g && x[6] && !m[x[6]]) { m[x[6]] = 1; a.push(x[6]); } });
+  return a.sort(function (p, q) { return (+p || 0) - (+q || 0) || (p < q ? -1 : p > q ? 1 : 0); });
+}
+function sumGL(g) { return g.length > 1 ? g.charAt(0) + '״' + g.slice(1) : g + '׳'; }
+function sumGkPart(g) { return sumClsOf(g).some(function (k) { return SUMX.gk[g + '|' + k]; }); }
+function sumGkTxt() {
+  if (!sumGkOn()) return UI.sumGkAll;
+  var t = [];
+  sumGrades().forEach(function (g) {
+    if (SUMX.gk[g]) { t.push(sumGL(g)); return; }
+    sumClsOf(g).forEach(function (k) { if (SUMX.gk[g + '|' + k]) t.push(sumGL(g) + k); });
+  });
+  return sxFill(UI.sumGkSome, { g: t.join(', ') });
+}
+function sumGkG(g) {
+  var on = !!SUMX.gk[g];
+  sumClsOf(g).forEach(function (k) { delete SUMX.gk[g + '|' + k]; });
+  if (on) delete SUMX.gk[g]; else SUMX.gk[g] = 1;
+  sumPaint();
+}
+function sumGkC(g, k) {
+  var C = sumClsOf(g);
+  if (SUMX.gk[g]) {
+    delete SUMX.gk[g];
+    C.forEach(function (c) { if (c !== k) SUMX.gk[g + '|' + c] = 1; });
+  } else if (SUMX.gk[g + '|' + k]) delete SUMX.gk[g + '|' + k];
+  else SUMX.gk[g + '|' + k] = 1;
+  /* כל הכיתות סומנו - זו כל השכבה. */
+  if (C.length && C.every(function (c) { return SUMX.gk[g + '|' + c]; })) {
+    C.forEach(function (c) { delete SUMX.gk[g + '|' + c]; });
+    SUMX.gk[g] = 1;
+  }
+  sumPaint();
+}
+function sumGkX(g) { if (SUMX.gkX[g]) delete SUMX.gkX[g]; else SUMX.gkX[g] = 1; sumPaint(); }
+function sumGkClear() { SUMX.gk = {}; sumPaint(); }
+function sumGkShow(on) { if (SUMX.run) return; SUMX.gkOpen = !!on; sumPaint(); }
+function sumGkJs(v) { return sxEsc(JSON.stringify(String(v))); }
+function sumGkHtml() {
+  var G = sumGrades();
+  return '<div class="sx-gk" onclick="if(event.target===this)sumGkShow(0)"><div class="sx-gkc"><h3>' + sxEsc(UI.sumGkH) + '</h3>' +
+    G.map(function (g) {
+      var C = sumClsOf(g), whole = !!SUMX.gk[g], pt = !whole && sumGkPart(g);
+      return '<div class="sx-gr"><div class="sx-grr"><button type="button" class="sx-ch' + (whole ? ' on' : pt ? ' pt' : '') +
+        '" onclick="sumGkG(' + sumGkJs(g) + ')">' + sxEsc(sumGL(g)) + '</button>' +
+        (C.length > 1 ? '<button type="button" class="sx-cx" onclick="sumGkX(' + sumGkJs(g) + ')">' + sxEsc(UI.sumGkCls) + (SUMX.gkX[g] ? ' ▴' : ' ▾') + '</button>' : '') +
+        '</div>' +
+        (C.length > 1 && SUMX.gkX[g] ? '<div class="sx-cls">' + C.map(function (k) {
+          var on = whole || !!SUMX.gk[g + '|' + k];
+          return '<button type="button" class="sx-ch' + (on ? ' on' : '') + '" onclick="sumGkC(' + sumGkJs(g) + ',' + sumGkJs(k) + ')">' + sxEsc(sumGL(g) + k) + '</button>';
+        }).join('') + '</div>' : '') + '</div>';
+    }).join('') +
+    '<div class="sx-gkf"><button type="button" class="sx-x" onclick="sumGkClear()">' + sxEsc(UI.sumGkClear) + '</button>' +
+    '<button type="button" class="sx-x" onclick="sumGkShow(0)">' + sxEsc(UI.sumGkDone) + '</button></div></div></div>';
+}
 function sumPool() { var ex = sumWonAll(); return sumShown().filter(function (x) { return ex.indexOf(x[0]) < 0; }); }
 function sumCanGo() { return !!(sumAmt() && sumMin() && SUMX.L && sumPool().length && !SUMX.run); }
 /* גלגלת ספרות — אותה לסכום ולמינימום. `g` — הקבוצה, `big` — הגודל. */
@@ -183,8 +263,9 @@ function sumPaint() {
   var keep = el.querySelector('.sx-list'), st = keep ? keep.scrollTop : 0;
   var pst = el.scrollTop;
   el.className = 'sx' + (SUMX.run ? ' run' : '');
-  var h = '<div class="sx-top"><div class="sx-bar"><h2>' + sxEsc(UI.sumH) + '</h2>' +
-    '<button class="sx-x" onclick="sumClose()">' + sxEsc(UI.sumClose) + '</button></div>' +
+  var h = '<div class="sx-top"><div class="sx-bar"><h2>' + sxEsc(UI.sumH) + '</h2><span class="sx-bb">' +
+    (sumGrades().length ? '<button type="button" class="sx-gkb' + (sumGkOn() ? ' on' : '') + '" onclick="sumGkShow(1)">' + sxEsc(sumGkTxt()) + ' ▾</button>' : '') +
+    '<button class="sx-x" onclick="sumClose()">' + sxEsc(UI.sumClose) + '</button></span></div>' +
     sumWheel('a', UI.sumCur, true) +
     '<button id="sx-go" class="sx-go" onclick="sumGo()"' + (sumCanGo() ? '' : ' disabled') + '>' + sxEsc(UI.sumDraw) + '</button>' +
     '<label class="sx-dry"><input type="checkbox"' + (SUMX.dry ? ' checked' : '') + (SUMX.run ? ' disabled' : '') +
@@ -193,6 +274,7 @@ function sumPaint() {
     '<div class="sx-mr"><span class="sx-ml">' + sxEsc(UI.sumMinL) + '</span>' + sumWheel('m', '', false) + '</div>' +
     '<div class="sx-cnt">' + sxEsc(sumCntTxt()) + '</div>' +
     '</div><div class="sx-list">' + sumListHtml() + '</div>' + sumVdNewHtml() + '<canvas class="sx-cf"></canvas>';
+  if (SUMX.gkOpen && !SUMX.run && !SUMX.w) h += sumGkHtml();
   if (SUMX.w) {
     var w = SUMX.w;
     h += '<div class="sx-wn"><h3>' + sxEsc(UI.sumWinH) + '</h3><div class="nm">' + sxEsc(w.w[1]) + '</div><div class="in">' + sxEsc(sxFill(UI.sumWinDafs, { n: w.w[4] })) + '</div>' +
@@ -355,11 +437,13 @@ function sumGo() {
   if (!sumCanGo()) return;
   var au = sumAuth();
   if (!au) { SUMX.err = UI.rafNoKey; sumPaint(); return; }
-  SUMX.run = true; SUMX.err = ''; SUMX.w = null; sumPaint();
+  SUMX.run = true; SUMX.err = ''; SUMX.w = null; SUMX.gkOpen = false; sumPaint();
   var bx = document.querySelector('#sumx .sx-list');
   if (bx) bx.scrollTop = 0;
   var p = { raffle: 'sumdraw', inst: SUMX.inst, amt: sumAmt(), min: sumMin(), ses: sumSS('Ses') || '', ex: sumWonAll().join(',') };
   if (SUMX.dry) p.dry = '1';
+  var gkOn = sumGkOn();
+  if (gkOn) p.gk = sumGkList().join(',');
   sumWith(p, au);
   /* קודם כולם מתערבבים (sumShuffle), ורק אז הריצה. הבקשה לשרת יוצאת מיד,
      והתשובה ממתינה לסוף הערבוב. */
@@ -373,7 +457,10 @@ function sumGo() {
   };
   sumShuffle(function () { st.A = sumRunStart(); st.t0 = Date.now(); fin(); });
   sumGet(p).then(function (d) {
-    if (!d || d.status !== 'ok' || !d.w) st.err = (d && d.message) || UI.rafNoAns; else st.d = d;
+    /* בחירת שכבות שהשרת לא הכיר (גרסה ישנה) - לא מגרילים מכולם בטעות. */
+    if (!d || d.status !== 'ok' || !d.w) st.err = (d && d.message) || UI.rafNoAns;
+    else if (gkOn && !d.gk) st.err = UI.rafNoAns;
+    else st.d = d;
     fin();
   })['catch'](function () { st.err = UI.rafNoAns; fin(); });
 }

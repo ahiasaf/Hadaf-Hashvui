@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 371;
+var SCRIPT_VERSION = 372;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -13227,13 +13227,26 @@ function sumStaff_(P) {
 function sumLimF_(A) {
   return function (x) { return !A || !A.lim || limHit_(A.lim, x.g, x.k); };
 }
+/* 8.99.824 (אחיאסף, 17.12): מי משתתף — לפי שכבות או כיתות. `gk`: "ט,יא|2"
+   (שכבה שלמה, או שכבה|כיתה), בערכים המנורמלים שהרשימה מחזירה (5, 6). ריק — כולם. */
+function sumGkF_(P) {
+  var S = {}, any = false;
+  String(P.gk || '').split(',').forEach(function (t) {
+    t = t.split('|');
+    var g = amdaNorm_(t[0]);
+    if (!g) return;
+    S[t.length > 1 ? g + '|' + clsK_(t[1]) : g] = 1; any = true;
+  });
+  if (!any) return null;
+  return function (x) { var g = amdaNorm_(x.g); return !!(g && (S[g] || S[g + '|' + clsK_(x.k)])); };
+}
 function sum4List_(P, fresh, A) {
   var inst = sumInst_(P);
   if (!inst) return { status: 'error', message: 'לא נבחר מוסד' };
   var S = sum4Get_(inst, fresh);
   var L = S.L.filter(sumLimF_(A));
   return { status: 'ok', at: S.at, inst: inst, min: SUM_MIN_, vd: sumVdOf_(inst, L),
-           L: L.map(function (x) { return [x.id, x.name, x.c, x.inst, x.n]; }) };
+           L: L.map(function (x) { return [x.id, x.name, x.c, x.inst, x.n, amdaNorm_(x.g), clsK_(x.k)]; }) };
 }
 function sumDraw_(P, A) {
   var inst = sumInst_(P), min = sumMin_(P), amt = parseInt(P.amt, 10);
@@ -13254,9 +13267,9 @@ function sumDraw_(P, A) {
       }
     }
   }
-  var S = sum4Get_(inst, false), lf = sumLimF_(A);
+  var S = sum4Get_(inst, false), lf = sumLimF_(A), gf = sumGkF_(P);
   var L = S.L.filter(function (x) {
-    if (x.n < min || !lf(x)) return false;
+    if (x.n < min || !lf(x) || (gf && !gf(x))) return false;
     return !(won[x.id] || x.ids.some(function (y) { return won[y]; }));
   });
   if (!L.length) return { status: 'error', message: 'אין מי להגריל' };
@@ -13265,12 +13278,12 @@ function sumDraw_(P, A) {
     appendCols_(SUM_TAB_, [
       ['מזהה הגרלה', rid], ['סכום', amt], ['מינימום דפים', min], ['זוכה', w.id], ['מזהי הזוכה', w.ids.join(' ')],
       ['שם הזוכה', w.name], ['ישיבה', w.inst], ['קוד ישיבה', w.c], ['דפים', w.n],
-      ['משתתפים', L.length], ['מוסדות', inst], ['רשימה מ', S.at], ['סשן', ses],
+      ['משתתפים', L.length], ['מוסדות', inst], ['שכבות', gf ? String(P.gk).slice(0, 200) : 'כולם'], ['רשימה מ', S.at], ['סשן', ses],
       ['מבצע', A ? 'צוות ' + A.dev.slice(0, 30) : String(P.who || 'רכז').slice(0, 40)]
     ]);
   }
-  return { status: 'ok', rid: dry ? '' : rid, dry: dry ? 1 : 0, amt: amt, min: min, n: L.length,
-           w: [w.id, w.name, w.c, w.inst, w.n] };
+  return { status: 'ok', rid: dry ? '' : rid, dry: dry ? 1 : 0, amt: amt, min: min, n: L.length, gk: gf ? 1 : 0,
+           w: [w.id, w.name, w.c, w.inst, w.n, amdaNorm_(w.g), clsK_(w.k)] };
 }
 
 /* ============================================================
