@@ -11,6 +11,8 @@ tmp = tempfile.mkdtemp(); html = os.path.join(tmp, 'p.html')
 # בדיקת עימוד — תמונה עם שורות זו על זו לא נשמרת (הישנה נשארת), וה-workflow נכשל ומודיע
 bad = [k + ': ' + b for k in keys for b in render.layout(k)]
 if bad: sys.exit('העימוד לא תקין — התמונה לא נשמרה:\n' + '\n'.join(bad))
+# שורה צפופה מדי (בתיבה הלא נכונה) — אזהרה בלוג, בלי לעצור (17.12)
+for b in [k + ': ' + b for k in keys for b in render.squeeze(k)]: print('אזהרה — ' + b)
 render.page(keys, html, '')
 # ברזולוציה כפולה (8.99.737, אחיאסף: "תמונה חדה") — הגדלה קטנה בטלפון נשארת חדה. הקטעים שמורים כשברים, אז אין שינוי בדף.
 SS = int(os.environ.get('TZ_SS', '2'))

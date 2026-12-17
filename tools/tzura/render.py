@@ -115,6 +115,26 @@ def layout(key, o=None):
             if abs(a[2] - b[2]) < 0.6 * gap:
                 bad.append('%s, "%s" ו-"%s": באותו מקום, זו על זו' % (name[src[i][0]], txt(src[i][1]), txt(src[j][1])))
     return bad
+def squeeze(key):
+    """בדיקת צפיפות (17.12, אחרי תענית י:): שורה שקיבלה הרבה יותר טקסט ממה שנכנס ברוחב שלה בסריקה — כמעט תמיד
+    שורה ששובצה לתיבה הלא נכונה (מילת קשר שנספרה כשורה, או שורה שנחתכה לשתי תיבות), והיא מצטיירת כאותיות זו על זו.
+    משווה תווים לנקודה מול החציון של אותו סוג בעמוד. מחזיר רשימת בעיות; ריקה = תקין. אזהרה בלבד — אינה עוצרת את img.py."""
+    import statistics
+    f = os.path.join(HERE, 'build', key.split('_')[0], key + '.json')
+    if not os.path.exists(f): f = os.path.join(tz.OUT, key, 'daf.json')
+    d = json.load(open(f))
+    name = {'g': 'גמרא', 'r': 'רש"י', 't': 'תוספות'}
+    bad = []
+    for typ in ('g', 'rt'):
+        L = [(k, ln) for k in typ for ln in d.get(k, [])]
+        dn = lambda ln: len(' '.join(w for w, _ in ln['w'])) / float(max(1, ln['box'][3] - ln['box'][2]))
+        base = [dn(ln) for k, ln in L if ln['box'][3] - ln['box'][2] > 200]
+        if len(base) < 5: continue
+        med = statistics.median(base)
+        for k, ln in L:
+            if dn(ln) > 1.8 * med:
+                bad.append('%s, "%s": צפופה פי %.1f מהרגיל — כנראה בתיבה הלא נכונה' % (name[k], ' '.join(w for w, _ in ln['w'][:4]), dn(ln) / med))
+    return bad
 # רוחב האות של הגמרא ביחס לגופן: במקורות וילנא האותיות ברוחב של הסריקה בדיוק (נמדד על מגילה י, 8.12) — בלי מתיחה
 GX = 1.0
 # הקו שמעבה את אותיות הגמרא (-webkit-text-stroke, ביחס לגודל האות) — הוסף למקורות וילנא כדי שייראה כמו דיו הדפוס

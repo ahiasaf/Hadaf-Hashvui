@@ -64,7 +64,9 @@ def classify(mas, daf, amud, G, ocr, streams):
         inL, inR, inM = x1 <= l1 + 12, x0 >= r0 - 12, x0 >= m0 - 12 and x1 <= m1 + 12
         # מילת קשר: מילה אחת קצרה = המילה הראשונה של העמוד הבא, ואין מתחתיה דבר באותו רוחב
         H = G['size'][1]
-        if x1 - x0 < 170 and a > H * 0.5 and len(ow) == 1 and any(nextfirst[k] and wed(nextfirst[k], ow[0]) <= 1 for k in 'grt'):
+        # ההשוואה גם מול הקריאה עם הספרות: Tesseract קורא א כ-6, ו-norm מוחק את הספרה (תענית י:, "אסור" נקרא "6סוכ")
+        raw = re.sub(r'[^א-ת0-9]', '', ocr[n] or '')
+        if x1 - x0 < 170 and a > H * 0.5 and len(ow) == 1 and any(nextfirst[k] and min(wed(nextfirst[k], ow[0]), wed(nextfirst[k], raw)) <= 1 for k in 'grt'):
             typ.append('x'); why.append('מילת קשר'); continue
         hits = sum(1 for w in ow if len(w) >= 3 and w in gwords) / max(1, len([w for w in ow if len(w) >= 3]))
         if inL and not inM: cand = [sideL, 'g']

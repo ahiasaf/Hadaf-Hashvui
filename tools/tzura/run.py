@@ -19,6 +19,7 @@ def main(mas, spec=None):
             shutil.copy(os.path.join(tz.OUT, k, 'daf.json'), os.path.join(bd, k + '.json'))
             # בדיקת עימוד (render.layout): שורות זו על זו / שורה שזזה מהדפוס — העמוד "לבדיקה"
             flags = list(flags) + [(0, '-', 'עימוד', 'עימוד: ' + b, '') for b in render.layout(k)]
+            flags = flags + [(0, '-', 'צפיפות', 'צפיפות: ' + b, '') for b in render.squeeze(k)]
             keys.append(k); rows.append([k, typ, flags, None])
         except Exception as e:
             rows.append([k, None, [(0, '-', 'קריסה', str(e)[:200], '')], None])
