@@ -66,7 +66,9 @@ var u = c.aldlPut_({ ty: 'שבת', id: 'Atwo222', mas: 'תענית', daf: 'ד', 
 var PL = get({ alon: 'list' }).rows;
 ok(u.status === 'ok' && PL.length === 1 && PL[0].id === 'Atwo222', 'update replaces in public list', PL);
 ok(get({ alon: 'adm', key: 'k' }).rows.some(function (r) { return r.id === 'Aone111' && r.rep; }), 'old row = replaced');
-ok(get({ alon: 'get', id: 'Aone111' }).status === 'none', 'replaced not downloadable');
+// קישור ישן (18.12): המזהה שהוחלף נפתח למהדורה הנוכחית של אותה מסכת, דף וסוג.
+var GO = get({ alon: 'get', id: 'Aone111' });
+ok(GO.status === 'ok' && GO.data === pdf2, 'replaced id opens current edition', GO.status);
 // עדכון שנכשל — הקודם נשאר.
 var u2 = c.aldlPut_({ ty: 'שבת', id: 'Athree3', mas: 'תענית', daf: 'ד', title: 'עלון ד', data: Buffer.from('nope '.repeat(50)).toString('base64'), rep: 'Atwo222' });
 ok(u2.status === 'error' && get({ alon: 'list' }).rows[0].id === 'Atwo222', 'failed update keeps current');

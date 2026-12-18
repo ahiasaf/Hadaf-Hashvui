@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 372;
+var SCRIPT_VERSION = 373;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -7453,6 +7453,64 @@ function aldlFilesSS_() {
   P.setProperty(ALDL_SS_KEY_, ss.getId());
   return ss;
 }
+/* ---- כמה גיליונות אחסון (8.99.832 · SCRIPT_VERSION 373) — בריף 18.12 "תיקון ארכיון העלונים" ----
+   גיליון האחסון הראשון (ALDL_FILES_SS) התמלא (~96MB, 24 לשוניות) וגוגל דחה שמירה חדשה —
+   עלון מגילה י והחוברת שלו לא נקלטו. **הגיליון הישן נשאר כמו שהוא ונקרא כמו קודם**;
+   עותקים חדשים נכתבים לגיליון פרטי נוסף. הרשימה — ALDL_FILES_SS_ALL (JSON, הישן ראשון,
+   האחרון = יעד הכתיבה). זה גם המיפוי לשחזור: כל גיליון שנוסף נשאר ברשימה, ובחזרה
+   לגרסה קודמת של הסקריפט הגיליון הישן ממשיך לעבוד. הקריאה מחפשת f_<מזהה> מהחדש לישן.
+   · מעבר לגיליון חדש: לפני שמירה, כשבגיליון היעד כבר ALDL_SS_CAP_ תווים; או אחרי שמירה
+     שנכשלה בגיליון שכבר מלא למחצה (כשל בגיליון חדש וריק אינו פותח עוד אחד).
+   · בלי הרשאה חדשה — SpreadsheetApp.create כבר בשימוש כאן. */
+var ALDL_SS_ALL_KEY_ = 'ALDL_FILES_SS_ALL';
+var ALDL_SS_CAP_ = 60 * 1000 * 1000;
+function aldlSsIds_() {
+  var P = PropertiesService.getScriptProperties(), ids = [];
+  try { ids = JSON.parse(P.getProperty(ALDL_SS_ALL_KEY_) || '[]') || []; } catch (e) { ids = []; }
+  var first = P.getProperty(ALDL_SS_KEY_);
+  if (first && ids.indexOf(first) < 0) ids.unshift(first);
+  return ids;
+}
+/* כמה תווי base64 כבר שמורים בגיליון (לפי מספר החתיכות בכל לשונית f_). */
+function aldlSsLoad_(ss) {
+  var n = 0;
+  ss.getSheets().forEach(function (s) { if (/^f_/.test(s.getName())) n += s.getLastRow() * ALDL_CHUNK_; });
+  return n;
+}
+/* יעד הכתיבה. force — גיליון חדש בכל מקרה. מחזיר { ss, fresh }. */
+function aldlWriteSS_(force) {
+  var ids = aldlSsIds_(), ss = null;
+  if (!ids.length) return { ss: aldlFilesSS_(), fresh: true };
+  ss = SpreadsheetApp.openById(ids[ids.length - 1]);
+  if (!force && aldlSsLoad_(ss) < ALDL_SS_CAP_) return { ss: ss, fresh: false };
+  var nw = SpreadsheetApp.create('הדף השבועי · קבצי עלונים (פרטי) ' + (ids.length + 1));
+  ids.push(nw.getId());
+  PropertiesService.getScriptProperties().setProperty(ALDL_SS_ALL_KEY_, JSON.stringify(ids));
+  return { ss: nw, fresh: true };
+}
+/* הלשונית של הקובץ — מהגיליון החדש לישן. אין — null. */
+function aldlFileTab_(id) {
+  var ids = aldlSsIds_();
+  for (var i = ids.length - 1; i >= 0; i--) {
+    try {
+      var fs = SpreadsheetApp.openById(ids[i]).getSheetByName('f_' + id);
+      if (fs && fs.getLastRow()) return fs;
+    } catch (e) {}
+  }
+  return null;
+}
+/* מזהה שהוחלף (קישור ישן) → העלון שמוצג עכשיו לאותה מסכת, דף וסוג. רק שורות "פורסם"
+   עם סוג (aldlPub_) — מוסתר, ממתין או "דורש טיפול" לא נפתחים כך. */
+function aldlCur_(id) {
+  var old = null;
+  aldlMeta_().rows.forEach(function (o) { if (o['מזהה'] === id && o['מצב'] === 'הוחלף') old = o; });
+  if (!old || old['טיפול'] || !old['מסכת'] || !old['דף'] || !aldlTy_(old['סוג'])) return null;
+  var key = old['מסכת'] + '|' + aldlDafK_(old['דף']) + '|' + aldlTy_(old['סוג']), hit = null;
+  aldlPub_().forEach(function (r) {
+    if (!hit && r.mas && r.mas + '|' + aldlDafK_(r.daf) + '|' + r.ty === key) hit = r;
+  });
+  return hit;
+}
 function aldlMeta_() {
   var sh = sheet_(ALDL_TAB_);
   if (!sh.getLastRow()) {
@@ -7492,9 +7550,22 @@ function aldlRow_(sh, o) {
 /* שמירת הקובץ בגיליון הקבצים: לשונית f_<מזהה>, קריאה חוזרת והשוואה. מחזיר '' בהצלחה,
    או את הסיבה — ואז הלשונית החלקית נמחקת. משותף להעלאה מהניהול ולמשיכה מהדרייב. */
 function aldlStore_(id, data) {
-  var ss, fs, nm = 'f_' + id;
+  var W, why;
+  try { W = aldlWriteSS_(false); } catch (e0) { return 'השמירה נכשלה: ' + String(e0 && e0.message || e0).slice(0, 160); }
+  why = aldlStoreIn_(W.ss, id, data);
+  /* נכשל בגיליון שכבר מלא למחצה — עוד ניסיון אחד בגיליון חדש. */
+  if (why && !W.fresh) {
+    var big = 0;
+    try { big = aldlSsLoad_(W.ss); } catch (e1) {}
+    if (big >= ALDL_SS_CAP_ / 2) {
+      try { why = aldlStoreIn_(aldlWriteSS_(true).ss, id, data); } catch (e2) {}
+    }
+  }
+  return why;
+}
+function aldlStoreIn_(ss, id, data) {
+  var fs, nm = 'f_' + id;
   try {
-    ss = aldlFilesSS_();
     var old = ss.getSheetByName(nm);
     if (old) ss.deleteSheet(old);
     fs = ss.insertSheet(nm);
@@ -7754,8 +7825,10 @@ function aldlRoute_(e) {
   if (op === 'get') {
     var id = aldlId_(P.id), row = null;
     aldlPub_().forEach(function (o) { if (o.id === id) row = o; });
+    /* קישור ישן לעותק שהוחלף — המהדורה הנוכחית של אותה מסכת, דף וסוג (18.12). */
+    if (!row) { row = aldlCur_(id); if (row) id = row.id; }
     if (!row) return { status: 'none', message: 'העלון לא נמצא' };
-    var fs = aldlFilesSS_().getSheetByName('f_' + id);
+    var fs = aldlFileTab_(id);
     if (!fs || !fs.getLastRow()) return { status: 'error', message: 'הקובץ לא נמצא' };
     /* שם קובץ באנגלית ובספרות — בחלק מהדפדפנים שם בעברית יורד כ"download" בלי סיומת. */
     /* כמה עלונים באותו יום — לכל אחד שם משלו (סוף המזהה). */
