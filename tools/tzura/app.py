@@ -251,13 +251,15 @@ def main(mas, daf):
                      'zones': zones(P), 'steps': steps[am], 'auto': 1})
     ill.mark(recs)   # מצב האיור לכל קטע — כפתור או בתוך הפירוש (ill.py)
     # הקטע הראשון שממשיך קטע מהדף הקודם (פתיחת משנה שמתחילה בסוף הדף הסרוק שלפניו) — נשמר בבנייה מחדש
-    try:
-        old_rows = json.load(open(os.path.join(ROOT, 'daf-auto', mas, daf + SUF + '.json'), encoding='utf-8'))['rows']
-        o0 = (json.loads(old_rows[0][3]).get('steps') or [{}])[0]
-        if o0.get('cont') and recs[0]['steps'] and o0.get('id') == recs[0]['steps'][0].get('id'):
-            recs[0]['steps'][0]['cont'] = True
-    except (OSError, ValueError, KeyError, IndexError):
-        pass
+    # נבדק גם הקובץ בלי הסיומת: הגרסה המפוסקת (ברירת המחדל לתלמידים) וגרסאות הגופן נבנות מאותה חלוקה (18.12)
+    for sf in dict.fromkeys((SUF, '')):
+        try:
+            old_rows = json.load(open(os.path.join(ROOT, 'daf-auto', mas, daf + sf + '.json'), encoding='utf-8'))['rows']
+            o0 = (json.loads(old_rows[0][3]).get('steps') or [{}])[0]
+            if o0.get('cont') and recs[0]['steps'] and o0.get('id') == recs[0]['steps'][0].get('id'):
+                recs[0]['steps'][0]['cont'] = True
+        except (OSError, ValueError, KeyError, IndexError):
+            pass
     for pg, rec in ((1, recs[0]), (2, recs[1])):
         rows.append([mas, daf, '0|%d' % pg, json.dumps(rec, ensure_ascii=False)])
     pr = read_peirush(mas, daf)
