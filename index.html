@@ -3368,7 +3368,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.831';
+var APP_VERSION = '8.99.832';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -17844,6 +17844,27 @@ function rafWaCo(x) {
     esc('https://wa.me/' + waNum(c.ph) + '?text=' + encodeURIComponent(tx)) + '">' + esc(fill(UI.rafWaCo, { name: c.n })) + '</a>';
 }
 /* מודעת זוכה — המנוע ב-ad.js (8.99.556), משותף עם מסך הזוכים. */
+/* כיתוב הזכייה לפי סוג ההגרלה השמור (בריף 18.12) — `מבצע` (by) ו-`gen` מהשרת, לא היום, השבוע או המסך.
+   w — שבועית: האוטומטית, או ההגרלה המוסדית (rafLast_ עם inst) · x — מיוחדת · m — מגילה ט׳ בחנוכה ·
+   '' — כל השאר (בונוס, כללית ידנית, חנוכה) או בלי נתונים: כיתוב כללי, בלי "השבועית". */
+function adWonK(by, gen) {
+  by = String(by || '');
+  if (by === 'מיוחדת') return 'x';
+  if (by === 'מגילה ט חנוכה') return 'm';
+  if (by === 'אוטומטי') return 'w';
+  if (gen === 0 && by && by !== 'חנוכה') return 'w';
+  return '';
+}
+/* כמה זוכים מכמה הגרלות: סוג אחד לכולם — הוא; אחרת כללי. */
+function adWonKs(L) {
+  var k = null;
+  L.forEach(function (x) { var y = adWonK(x.by, x.gen); k = k === null || k === y ? y : ''; });
+  return k || '';
+}
+function adWonTx(k, n) {
+  var m = k === 'w' ? 'adWon' : k === 'x' ? 'adWonX' : k === 'm' ? 'adWonM' : 'adWonG';
+  return UI[m + (n > 1 ? 'N' : '1')];
+}
 /* מהגרלה שבועית — לפי מוסד (זוכים מאותו מוסד — מודעה אחת). */
 function adRaf(code) {
   if (!rafD) return;
@@ -17852,7 +17873,7 @@ function adRaf(code) {
   var z = W[0].pz, p = z && z.p ? (UI['przN_' + z.p] || z.p) + (UI['przS_' + z.p] ? ' · ' + UI['przS_' + z.p] : '') : '';
   adMake({
     ppl: W.map(function (x) { return { name: x.name || '', code: x.code, inst: rafInstName(x.code), app: !x.na }; }),
-    won: W.length > 1 ? UI.adWonN : UI.adWon1, prize: p, pk: z && RAF_PRZ.indexOf(z.p) >= 0 ? z.p : ''
+    won: adWonTx(adWonK(rafD.by, rafD.gen), W.length), prize: p, pk: z && RAF_PRZ.indexOf(z.p) >= 0 ? z.p : ''
   }, 'zocheh-' + code, function () {
     /* נשלחה (8.99.556) — נרשם בשרת, ומוצג גם במסך הזוכים. */
     rafCall({ raffle: 'cosent', rid: rafD.rid, code: code, k: 'ad' }, function (d) {
@@ -17889,16 +17910,17 @@ function hotDoneSet(t) {
   admBell();
   if (admTab === 'hot') pplSet('hot-body', admHotHtml());
 }
-function adAllMake(W, tag, done) {
+function adAllMake(W, tag, done, k) {
   if (!W.length) return;
-  adMake({ all: 1, ppl: W, won: W.length > 1 ? UI.adWonN : UI.adWon1, prize: '', pk: '' }, 'zochim-' + tag, done);
+  adMake({ all: 1, ppl: W, won: adWonTx(k, W.length), prize: '', pk: '' }, 'zochim-' + tag, done);
 }
 /* רק רשימת הזוכים שפורסמה לכל השבוע משלימה את המשימה של אותו שבוע. */
 function adRafAll() {
   if (!rafD) return;
   if (rafD.st === 'פורסם' && hotAdWeek(rafD.wk)) { adHotAll(rafD.wk); return; }
   var W = rafD.rows.filter(function (x) { return x.win; });
-  adAllMake(W.map(function (x) { return { name: x.name || '', code: x.code, inst: rafInstName(x.code), app: !x.na }; }), rafD.wk || rafD.rid);
+  adAllMake(W.map(function (x) { return { name: x.name || '', code: x.code, inst: rafInstName(x.code), app: !x.na }; }), rafD.wk || rafD.rid,
+    null, adWonK(rafD.by, rafD.gen));
 }
 function hotAdWeek(wk) {
   return ((VT && VT.list) || []).filter(function (e) { return String(e.wk) === String(wk); })[0];
@@ -17910,7 +17932,7 @@ function adHotAll(wk) {
   var e = hotAdWeek(wk);
   if (!e || !(e.w || []).length) return;
   adAllMake(e.w.map(function (x) { return { name: x.name || '', code: x.ic, inst: x.inst || '', app: !x.na }; }), e.wk,
-    function () { hotDoneSet('ad' + e.wk); });
+    function () { hotDoneSet('ad' + e.wk); }, adWonKs(e.w));
 }
 /* השולחנות — מאותה קריאה של מסך חבר מביא חבר (?challenge=adm, קריאה בלבד), בעולם האמיתי בלבד. */
 var CHH_BUSY = false;
