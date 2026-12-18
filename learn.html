@@ -211,6 +211,8 @@ body.whole .stage:active{cursor:grabbing}
 .veil{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
   background:var(--paper);z-index:5;padding:24px;text-align:center}
 .veil.off{display:none}
+.veil .veil-retry{margin-top:12px;padding:9px 18px;border:0;border-radius:999px;background:var(--gold-t);
+  color:#fff;font:inherit;font-weight:800;cursor:pointer}
 .veil div{max-width:30ch}
 .veil b{display:block;font-size:1rem;font-weight:800}
 .veil small{display:block;margin-top:8px;font-size:.82rem;color:var(--ink-2);
@@ -1948,6 +1950,11 @@ function veil(title, sub, spin, mem) {
   } else { m.hidden = true; m.innerHTML = ''; }
 }
 function unveil() { $('veil').className = 'veil off'; }
+/* הדף לא הגיע בזמן (8.99.832). spin — הטעינה עוד רצה ברקע. */
+function slowVeil_(spin) {
+  veil(UI.lnSlowT || '', esc(UI.lnSlowS || '') +
+    '<br><button type="button" class="veil-retry" onclick="location.reload()">' + esc(UI.lnRetry || '') + '</button>', spin);
+}
 
 /* ============================================================
    הגיליון.
@@ -1963,10 +1970,15 @@ function sheetCsv(tab, cols) {
           '/gviz/tq?tqx=out:csv&sheet=' + encodeURIComponent(tab) +
           (cols ? '&tq=' + encodeURIComponent('select ' + cols) : '') +
           '&t=' + Date.now();
-  return fetch(u).then(function (r) { return r.ok ? r.text() : null; })
+  /* זמן קצוב (8.99.832): גוגל על חיבור תקוע לא נכשל — הוא תלוי דקות. אחרי 20 שנ' — null, כמו כישלון. */
+  var got = fetch(u).then(function (r) { return r.ok ? r.text() : null; })
     .then(function (t) { return t ? csvRows(t) : null; })
     .catch(function () { return null; });
+  return Promise.race([got, new Promise(function (ok) {
+    setTimeout(function () { SHEET_SLOW = true; ok(null); }, SHEET_MS);
+  })]);
 }
+var SHEET_MS = 20000, SHEET_SLOW = false;
 function csvRows(text) {
   var rows = [], row = [], f = '', q = false;
   for (var i = 0; i < text.length; i++) {
@@ -9703,18 +9715,25 @@ function boot2_() {
 
   /* דף שהרכז עוד לא פתח — ראו "פתיחת דפים" ב-deck.js. הרכז עצמו
      (ומי שמריץ הדגמה) נכנס תמיד: הוא זה שמכין את הדף. */
+  /* 8.99.832 — "לחצתי על דף יא, והוא טוען 3 דקות": עד עכשיו **כל** פתיחה חיכתה לגוגל (לשונית
+     "דפים פתוחים"), בלי זמן קצוב. עכשיו: מה שבמכשיר כבר אומר "פתוח", או רכז/הדגמה — נכנסים מיד,
+     והרשימה מתעדכנת ברקע. רק דף שבמכשיר עוד רשום כנעול מחכה לגיליון — עד 10 שנ', ואם הוא נפתח
+     בכל זאת אחר כך, הדף נטען מעצמו. */
+  if (!OPEN_OK && S.daf && (SIDE_ADM || quiet() || OpenIs(S.mas, S.daf, S.am))) {
+    OPEN_OK = true;
+    OpenLoad().then(function () {
+      if (SIDE_ADM && !OpenIs(S.mas, S.daf, S.am)) toast('הדף נעול לתלמידים - פותחים אותו בניהול ← פתיחת דפים');
+    });
+  }
   if (!OPEN_OK && S.daf) {
     veil('מביא את הדף…', '', true, true);
     buttons(false);
-    OpenLoad().then(function () {
+    OpenLoad(10000).then(function () {
       OPEN_OK = true;
       if (OpenIs(S.mas, S.daf, S.am)) { boot(); return; }
-      if (SIDE_ADM || quiet()) {
-        boot();
-        if (SIDE_ADM) toast('הדף נעול לתלמידים - פותחים אותו בניהול ← פתיחת דפים');
-        return;
-      }
       lockShow();
+      /* הגיליון ענה באיחור, והדף בכל זאת פתוח — טוענים אותו */
+      if (OPEN_NET) OPEN_NET.then(function () { if (OpenIs(S.mas, S.daf, S.am)) location.reload(); });
     });
     return;
   }
@@ -9749,6 +9768,13 @@ function boot2_() {
 
   veil('מביא את הדף…', 'צורת הדף והסימונים', true, true);
   buttons(false);
+  /* שומר (8.99.832): חצי דקה והדף עוד לא עלה — אומרים את זה, עם "לנסות שוב". הטעינה ממשיכה,
+     ואם היא מסתיימת — הדף עולה כרגיל. */
+  setTimeout(function () {
+    if (PAGE_READY || $('veil').className.indexOf('off') >= 0 ||
+        $('veil').querySelector('.spin').style.display === 'none') return;
+    slowVeil_(true);
+  }, 30000);
   /* שלוש המשיכות רצות **במקביל**, ולא בטור.
      קודם `loadLib()` חסם את השאר, ורק כשסיים יצאו הסימונים
      והתמונה לדרך. אבל הסימונים אינם צריכים את המאגר כלל — רק
@@ -9763,6 +9789,7 @@ function boot2_() {
   Promise.all([marks, gem])
     .then(function (res) {
       if (!res[0]) {
+        if (SHEET_SLOW) { slowVeil_(false); return; }
         veil(UI.notOpen || '', '', false);
         return;
       }

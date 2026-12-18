@@ -308,8 +308,19 @@ function OpenIs(mas, daf, am) {
   return !!m[OpenKey(mas, daf)];
 }
 
-/* Promise שנפתר תמיד: true = נקרא מהגיליון, false = נשאר מה שהיה. */
-function OpenLoad() {
+/* Promise שנפתר תמיד: true = נקרא מהגיליון, false = נשאר מה שהיה.
+   `ms` (8.99.832) — זמן קצוב: הגיליון לא ענה בזמן — נפתר ב-false (מה שבמכשיר),
+   והקריאה ממשיכה ברקע ומעדכנת את המטמון. `OPEN_NET` — הקריאה עצמה, למי שרוצה
+   לדעת כשהיא בכל זאת הגיעה. בלי `ms` — כמו קודם (הניהול). קריאה מגוגל על חיבור
+   תקוע אינה נכשלת, היא תלויה דקות — וזה מה שהשאיר את הדף על "מביא את הדף…". */
+var OPEN_NET = null;
+function OpenLoad(ms) {
+  var net = OpenLoadNet_();
+  OPEN_NET = net;
+  if (!ms) return net;
+  return Promise.race([net, new Promise(function (ok) { setTimeout(function () { ok(false); }, ms); })]);
+}
+function OpenLoadNet_() {
   OPENS = OpenCached();
   var id = window.SHEET_ID;
   try {
