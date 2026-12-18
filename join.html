@@ -1667,6 +1667,33 @@ body:not(.land) #gstx{display:none}
 @media (min-width:900px){ body.prjon{zoom:1.3} }
 @media (min-width:1500px){ body.prjon{zoom:1.6} }
 body.prjon.prjhg{zoom:1}
+/* ---------- הצעת התקנה — במחשב בלבד (8.99.831) ----------
+   אותה הצעה כמו בעמוד הראשי (#inst/#desk-fab שם): בכניסה
+   הראשונה באנר, ולמי שחוזר — כפתור מרחף קטן עם ✕. מתחת
+   לפתיח (.intro, 90), כדי שיופיע רק אחריו. */
+#dsk-inst{position:fixed;inset-inline:12px;bottom:12px;z-index:80;
+  background:var(--surface);border-radius:var(--r);padding:15px 16px;
+  box-shadow:0 10px 40px rgba(11,37,80,.28);border:1px solid var(--rule);
+  display:none;max-width:440px;margin-inline:auto}
+#dsk-inst.on{display:block}
+#dsk-inst .hd{display:flex;align-items:center;gap:11px}
+#dsk-inst .hd img{width:38px;height:38px;border-radius:9px;flex:none}
+#dsk-inst .hd b{font-size:.97rem;font-weight:800;letter-spacing:-.02em;line-height:1.35}
+#dsk-inst p{font-size:.84rem;color:var(--ink-2);font-weight:600;line-height:1.6;margin-top:9px}
+#dsk-inst .row{display:flex;gap:9px;margin-top:13px}
+#dsk-inst button{flex:1;border:0;border-radius:var(--r-s);padding:11px 10px;
+  font-family:inherit;font-weight:800;font-size:.89rem;cursor:pointer}
+#dsk-inst .yes{background:linear-gradient(140deg,var(--blue-l),var(--blue));color:#fff}
+#dsk-inst .no{flex:0 0 auto;background:transparent;color:var(--ink-3);padding-inline:14px}
+#dsk-fab{position:fixed;inset-inline-end:16px;bottom:16px;z-index:79;
+  display:none;align-items:center;gap:2px;border-radius:999px;
+  background:linear-gradient(140deg,var(--blue-l),var(--blue));
+  box-shadow:0 8px 26px rgba(11,37,80,.3)}
+#dsk-fab.on{display:flex}
+#dsk-fab button{border:0;background:transparent;color:#fff;cursor:pointer;
+  font-family:inherit;font-weight:800;font-size:.89rem}
+#dsk-fab .go{padding:11px 4px 11px 16px;padding-inline:16px 4px}
+#dsk-fab .x{padding:11px 12px 11px 10px;padding-inline:8px 13px;opacity:.85;font-size:.95rem}
 </style>
 <!-- ספירת כניסות של Vercel (Web Analytics) — מספרים בלבד, בלי עוגיות.
      הקובץ מוגש מהאתר עצמו, לא מ-CDN. עד שמפעילים בלוח הבקרה של
@@ -1982,6 +2009,14 @@ body.prjon.prjhg{zoom:1}
 
 <div class="wrap"><footer><div class="foot-vg" id="foot-vg" hidden></div><span id="foot-t">רשת ישיבות בני עקיבא · הדף השבועי · תשפ״ז</span><br>
   <a href="accessibility.html">הצהרת נגישות</a><span class="foot-info"> · <a href="info.html">פרטים</a></span></footer></div>
+
+<!-- הצעת התקנה במחשב (dskInst*, 8.99.831) -->
+<div id="dsk-inst">
+  <div class="hd"><img src="icon-192.png" alt=""><b id="dsk-q"></b></div>
+  <p id="dsk-txt"></p>
+  <div class="row" id="dsk-row"></div>
+</div>
+<div id="dsk-fab"></div>
 
 <div id="deck">
   <button class="dk-x" onclick="deckClose()" aria-label="סגירה">✕</button>
@@ -6139,6 +6174,92 @@ function isAnd() { return !isIOS() && /Android/i.test(navigator.userAgent || '')
 function deskOn() {
   return !isIOS() && !/Android|Mobi|Tablet|Silk|Kindle|KFAP|PlayBook|BB10/i.test(navigator.userAgent || '');
 }
+/* ============================================================
+   הצעת התקנה במחשב — כמו בעמוד הראשי (8.99.831, אחיאסף 18.12:
+   "גם בעמוד של התלמידים וההורים כמובן").
+   ============================================================
+   שלב ההתקנה של המסע עדיין לא מוצג במחשב (8.99.601). זו הצעה
+   נפרדת, באותם כללים בדיוק כמו deskInst* ב-index.html:
+   * כניסה ראשונה במחשב: באנר עם "התקנה" ו"לא עכשיו".
+   * מי שכבר היה כאן (או בעמוד הראשי) ועוד לא התקין: כפתור מרחף
+     קטן עם ✕.
+   * "לא עכשיו" — עד סוף הביקור (sessionStorage df:deskNo);
+     ✕ — שבועיים בלי הכפתור (df:deskFabOff). אותם מפתחות כמו
+     בעמוד הראשי, כך ששני העמודים מתנהגים כאחד.
+   * רק כשיש דרך אמיתית: הצעת ההתקנה של הדפדפן (APPX.bip), או
+     ספארי במק 17+ (שם — הסבר קצר על "הוספה ל-Dock").
+   * חלון ההתקנה נפתח רק בלחיצה. טלפון וטאבלט — לא עוברים כאן.
+   הנוסח — UI.deskInst* (data.js), נערך בניהול. */
+var DSK_REST = 14 * 24 * 3600 * 1000;
+var dskBack = false, dskShown = false;
+function dskMacSafari() {
+  var ua = navigator.userAgent || '';
+  if (!/Macintosh/.test(ua) || isIOS()) return false;
+  if (/Chrome|Chromium|CriOS|Edg|Firefox|FxiOS|OPR/.test(ua)) return false;
+  var m = /Version\/(\d+)[\d.]* .*Safari/.exec(ua);
+  return !!(m && parseInt(m[1], 10) >= 17);
+}
+function dskNoNow() {
+  try { return sessionStorage.getItem('df:deskNo') === '1'; } catch (e) { return false; }
+}
+function dskOffer() {
+  if (dskShown || !deskOn() || standalone() || appInstalled()) return;
+  if (get('instDone', 0) || dskNoNow()) return;
+  if (!APPX.bip() && !dskMacSafari()) return;
+  dskShown = true;
+  if (!dskBack) { dskBanner(); return; }
+  var off = get('deskFabOff', 0);
+  if (off && Date.now() - off < DSK_REST) return;
+  dskFabShow();
+}
+function dskBanner() {
+  $('dsk-q').textContent = UI.deskInstQ;
+  $('dsk-txt').textContent = UI.deskInstTxt;
+  $('dsk-row').innerHTML =
+    '<button class="yes" onclick="dskGo()">' + esc(UI.deskInstGo) + '</button>' +
+    '<button class="no" onclick="dskNo()">' + esc(UI.deskInstNo) + '</button>';
+  $('dsk-inst').className = 'on';
+}
+function dskHide() { $('dsk-inst').className = ''; }
+function dskNo() {
+  try { sessionStorage.setItem('df:deskNo', '1'); } catch (e) {}
+  dskHide(); dskFabHide();
+}
+function dskFabShow() {
+  $('dsk-fab').innerHTML = '<button class="go" onclick="dskGo()">⤓ ' + esc(UI.deskInstFab) + '</button>' +
+    '<button class="x" onclick="dskFabClose()" aria-label="' + esc(UI.deskInstX) + '">✕</button>';
+  $('dsk-fab').className = 'on';
+}
+function dskFabHide() { $('dsk-fab').className = ''; }
+function dskFabClose() { set('deskFabOff', Date.now()); dskFabHide(); }
+/* לחיצה רצונית בלבד. אין הצעה מהדפדפן — ספארי במק: הסבר קצר. */
+function dskGo() {
+  dskFabHide();
+  if (!APPX.bip()) {
+    $('dsk-q').textContent = UI.deskInstQ;
+    $('dsk-txt').textContent = UI.deskInstMac;
+    $('dsk-row').innerHTML = '<button class="yes" onclick="dskNo()">' + esc(UI.deskInstOk) + '</button>';
+    $('dsk-inst').className = 'on';
+    return;
+  }
+  dskHide();
+  APPX.prompt(function (ok) {
+    if (ok) set('instDone', 1);
+    else { try { sessionStorage.setItem('df:deskNo', '1'); } catch (e) {} }
+  });
+}
+(function dskInit() {
+  if (!deskOn()) return;
+  /* חוזר: ביקור קודם במחשב (כאן או בעמוד הראשי), או שכבר נרשם. */
+  dskBack = !!(get('deskSeen', 0) || get('me', null));
+  set('deskSeen', 1);
+  APPX.onBip(function () {
+    if (appInstalled()) { dskHide(); dskFabHide(); return; }
+    dskOffer();
+  });
+  dskOffer();
+  if (dskMacSafari()) setTimeout(dskOffer, 1500);
+})();
 /* מי שהמסלול שלו: תלמיד אנדרואיד שעוד לא התקין. */
 function hlpAnd() { return role === 'kid' && isAnd() && !appInstalled(); }
 function brwOn() {
