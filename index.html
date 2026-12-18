@@ -3,6 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <script>
+/* הצעת ההתקנה במחשב (deskInstPre): האם המכשיר כבר היה כאן —
+   נבדק לפני שהעמוד עצמו כותב משהו ל-localStorage. */
+var DF_BACK = (function () {
+  try {
+    for (var i = 0; i < localStorage.length; i++) {
+      if (String(localStorage.key(i)).indexOf('df:') === 0) return true;
+    }
+  } catch (e) {}
+  return false;
+})();
 /* ============================================================
    תלמיד או הורה אינם נוחתים כאן.
    ============================================================
@@ -2197,6 +2207,16 @@ select:focus,input:focus,textarea:focus{border-color:var(--blue)}
   font-family:inherit;font-weight:800;font-size:.89rem;cursor:pointer}
 #inst .yes{background:linear-gradient(140deg,var(--blue-l),var(--blue));color:#fff}
 #inst .no{flex:0 0 auto;background:transparent;color:var(--ink-3);padding-inline:14px}
+/* מחשב בלבד: הכפתור המרחף למי שחוזר ועוד לא התקין (deskFab). */
+#desk-fab{position:fixed;inset-inline-end:16px;bottom:16px;z-index:79;
+  display:none;align-items:center;gap:2px;border-radius:999px;
+  background:linear-gradient(140deg,var(--blue-l),var(--blue));
+  box-shadow:0 8px 26px rgba(11,37,80,.3)}
+#desk-fab.on{display:flex}
+#desk-fab button{border:0;background:transparent;color:#fff;cursor:pointer;
+  font-family:inherit;font-weight:800;font-size:.89rem}
+#desk-fab .go{padding:11px 4px 11px 16px;padding-inline:16px 4px}
+#desk-fab .x{padding:11px 12px 11px 10px;padding-inline:8px 13px;opacity:.85;font-size:.95rem}
 
 /* חזרה לניהול מתוך אפליקציית הניהול המותקנת, שאין בה שורת כתובת */
 /* ---------- עלונים להורדה (8.99.449) ---------- */
@@ -3088,10 +3108,12 @@ textarea.pmg-q{resize:vertical;line-height:1.5}
 </script>
 
 <div id="inst">
-  <div class="hd"><img id="inst-icon" src="icon-192.png" alt=""><b>להוסיף את הדף השבועי למסך הבית?</b></div>
+  <div class="hd"><img id="inst-icon" src="icon-192.png" alt=""><b id="inst-q">להוסיף את הדף השבועי למסך הבית?</b></div>
   <p id="inst-txt"></p>
   <div class="row" id="inst-row"></div>
 </div>
+
+<div id="desk-fab"></div>
 
 <button id="adm-chip" onclick="admBack()">ניהול →</button>
 
@@ -3339,7 +3361,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.826';
+var APP_VERSION = '8.99.827';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -30338,13 +30360,101 @@ function initInstall() {
     e.preventDefault();
     deferredInstall = e;
     if (admTab === 'more' && admSub.more === 'sys') admInstallBox();
+    deskInstOffer();
   });
   window.addEventListener('appinstalled', function () {
     Store.set(isAdminRoute() ? 'instDoneAdmin' : 'instDone', 1);
-    instHide();
+    instHide(); deskFabHide();
     if (admTab === 'more' && admSub.more === 'sys') admInstallBox();
   });
+  /* ספארי במק אינו שולח אירוע — ההצעה שם היא הסבר על התפריט. */
+  if (deskMacSafari()) setTimeout(deskInstOffer, 1500);
+}
 
+/* ============================================================
+   הצעת התקנה — במחשב בלבד (בריף 18.12).
+   ============================================================
+   * כניסה ראשונה: הבאנר (#inst) עם "התקנה" ו"לא עכשיו".
+   * מי שכבר השתמש במחשב (או דחה) ועוד לא התקין: כפתור מרחף
+     קטן עם ✕.
+   * "לא עכשיו" — עד סוף הביקור (sessionStorage), כולל רענון;
+     בביקור הבא — רק הכפתור המרחף. ✕ — שבועיים בלי הכפתור.
+   * מוצגים רק כשיש דרך אמיתית: אירוע ההתקנה של הדפדפן, או
+     ספארי במק (17 ומעלה) — שם הסבר קצר על "הוספה ל-Dock".
+     בלי אירוע ובלי ספארי — לא מציגים כלום (אולי כבר מותקן).
+   * הטלפון והטאבלט אינם עוברים כאן בכלל.
+   ============================================================ */
+var DESK_FAB_REST = 14 * 24 * 3600 * 1000;
+var deskBack = false, deskShown = false;
+
+function deskOn() {
+  return !isIOS() &&
+    !/Android|Mobi|Tablet|Silk|Kindle|KFAP|PlayBook|BB10/i.test(navigator.userAgent || '');
+}
+function deskMacSafari() {
+  var ua = navigator.userAgent || '';
+  if (!/Macintosh/.test(ua) || isIOS()) return false;
+  if (/Chrome|Chromium|CriOS|Edg|Firefox|FxiOS|OPR/.test(ua)) return false;
+  var m = /Version\/(\d+)[\d.]* .*Safari/.exec(ua);
+  return !!(m && parseInt(m[1], 10) >= 17);
+}
+/* משתמש שכבר היה כאן: DF_BACK (בראש העמוד) או ביקור קודם. */
+function deskInstPre() {
+  deskBack = !!(window.DF_BACK || Store.get('deskSeen', 0));
+  Store.set('deskSeen', 1);
+}
+function deskNoNow() {
+  try { return sessionStorage.getItem('df:deskNo') === '1'; } catch (e) { return false; }
+}
+function deskInstOffer() {
+  if (deskShown || !deskOn() || isStandalone() || isAdminRoute()) return;
+  if (Store.get('instDone', 0) || deskNoNow()) return;
+  if (!deferredInstall && !deskMacSafari()) return;
+  deskShown = true;
+  if (!deskBack) { deskBanner(); return; }
+  var off = Store.get('deskFabOff', 0);
+  if (off && Date.now() - off < DESK_FAB_REST) return;
+  deskFabShow();
+}
+function deskBanner() {
+  document.getElementById('inst-q').textContent = UI.deskInstQ;
+  document.getElementById('inst-txt').textContent = UI.deskInstTxt;
+  document.getElementById('inst-row').innerHTML =
+    '<button class="yes" onclick="deskInstGo()">' + esc(UI.deskInstGo) + '</button>' +
+    '<button class="no" onclick="deskInstNo()">' + esc(UI.deskInstNo) + '</button>';
+  document.getElementById('inst').className = 'on';
+}
+function deskInstNo() {
+  try { sessionStorage.setItem('df:deskNo', '1'); } catch (e) {}
+  instHide(); deskFabHide();
+}
+function deskFabShow() {
+  var el = document.getElementById('desk-fab');
+  el.innerHTML = '<button class="go" onclick="deskInstGo()">⤓ ' + esc(UI.deskInstFab) + '</button>' +
+    '<button class="x" onclick="deskFabClose()" aria-label="' + esc(UI.deskInstX) + '">✕</button>';
+  el.className = 'on';
+}
+function deskFabHide() { var el = document.getElementById('desk-fab'); if (el) el.className = ''; }
+function deskFabClose() { Store.set('deskFabOff', Date.now()); deskFabHide(); }
+/* לחיצה רצונית בלבד. אין אירוע — ספארי במק: הסבר קצר. */
+function deskInstGo() {
+  deskFabHide();
+  var p = deferredInstall;
+  if (!p) {
+    document.getElementById('inst-q').textContent = UI.deskInstQ;
+    document.getElementById('inst-txt').textContent = UI.deskInstMac;
+    document.getElementById('inst-row').innerHTML =
+      '<button class="yes" onclick="deskInstNo()">' + esc(UI.deskInstOk) + '</button>';
+    document.getElementById('inst').className = 'on';
+    return;
+  }
+  deferredInstall = null;
+  instHide();
+  p.prompt();
+  p.userChoice.then(function (r) {
+    if (r && r.outcome === 'accepted') Store.set('instDone', 1);
+    else { try { sessionStorage.setItem('df:deskNo', '1'); } catch (e) {} }
+  }).catch(function () {});
 }
 /* ============================================================
    **הבאנר הצף ירד מהעמוד הראשי.**
@@ -30368,6 +30478,7 @@ function registerSW() {
 }
 
 (function boot() {
+  deskInstPre();
   /* קוד הגישה שהגיע בקישור — עכשיו, כש-`Store` כבר קיים.
      זה מה שמסדר את השני שמצטרף מאותו מוסד. */
   if (urlInst && urlKey) setInstCode(urlInst, urlKey);
