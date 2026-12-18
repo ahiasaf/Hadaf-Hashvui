@@ -1768,6 +1768,12 @@ select:focus,input:focus,textarea:focus{border-color:var(--blue)}
 .pad button{background:var(--surface);border:none;border-radius:var(--r-s);padding:17px 0;
   font-size:1.3rem;font-weight:800;color:var(--blue);cursor:pointer;box-shadow:var(--sh-1)}
 .pad button:active{transform:scale(.94)}
+.gate-fld{max-width:290px;margin:16px auto 0}
+.gate-fld label{display:block;font-size:.82rem;font-weight:700;color:var(--ink-3);margin-bottom:6px;text-align:center}
+.gate-fld .row{display:flex;gap:8px}
+.gate-fld input{flex:1;min-width:0;font:inherit;font-size:1.05rem;padding:11px 12px;text-align:center;
+  border:1px solid var(--rule);border-radius:var(--r-s);background:var(--surface);color:var(--ink)}
+.gate-fld .btn{width:auto;flex:0 0 auto;padding-inline:18px}
 
 /* ---------- ניהול ---------- */
 /* שש לשוניות לא נכנסות בשורה אחת בטלפון. גלילה אופקית מסתירה
@@ -3248,6 +3254,7 @@ textarea.pmg-q{resize:vertical;line-height:1.5}
         הלימוד השבועי פתוח לכולם גם בלי קוד.</p>
       <div class="pins" id="pins"><i></i><i></i><i></i><i></i></div>
       <div class="pad" id="pad"></div>
+      <form class="gate-fld" id="gate-fld" onsubmit="return gateFld()"></form>
       <div id="gate-msg" style="text-align:center;font-size:.86rem;color:var(--stop);
            font-weight:800;min-height:24px"></div>
     </div>
@@ -3339,7 +3346,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.826';
+var APP_VERSION = '8.99.827';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -29766,7 +29773,7 @@ function adminEntry() {
     if (to === 'hot-acc') accLoad().then(function () { admScrollTo(to); });
     else if (to) stuckLoad();
   }
-  else show('gate');
+  else { gateFldPaint(); show('gate'); }
 }
 window.addEventListener('hashchange', function () { if (isAdminRoute()) adminEntry(); });
 
@@ -29779,7 +29786,27 @@ window.addEventListener('hashchange', function () { if (isAdminRoute()) adminEnt
   h += '<button onclick="pinClear()">C</button><button onclick="pin(0)">0</button>' +
        '<button onclick="pinDel()">⌫</button>';
   document.getElementById('pad').innerHTML = h;
+  gateFldPaint();
 })();
+/* שדה רגיל ליד לוח המקשים — למילוי מאובטח (מנהל סיסמאות) או
+   הקלדה. אותו אימות בדיוק: הערך עובר ל-teamCode ול-tryCode. */
+function gateFldPaint() {
+  var f = document.getElementById('gate-fld');
+  if (!f) return;
+  f.innerHTML = '<label for="gate-code">' + esc(UI.gateFldLbl) + '</label>' +
+    '<div class="row"><input id="gate-code" name="password" type="password" inputmode="numeric" ' +
+    'autocomplete="current-password" dir="ltr">' +
+    '<button type="submit" class="btn p">' + esc(UI.gateFldGo) + '</button></div>';
+}
+function gateFld() {
+  var el = document.getElementById('gate-code');
+  var v = el ? String(el.value || '').trim() : '';
+  if (el) el.value = '';
+  if (!v) return false;
+  teamCode = v;
+  tryCode();
+  return false;
+}
 function pin(n) {
   if (teamCode.length >= 4) return;
   teamCode += n; paintPins();
