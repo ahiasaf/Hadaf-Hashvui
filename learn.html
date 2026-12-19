@@ -2826,10 +2826,45 @@ function ownAwayBad_(n) {
   var v = vOfN_(n);
   return !v || !v.id || !sidMode_(ownRec_(n) || {});
 }
+/* קטע שחוצה דף (חלק ראשון בסוף דף אחד, המשך אמיתי בראש הדף הבא) —
+   הבעלות והשמירה נשארות בדף של החלק הראשון (ownRec_). אבל כשאין שם
+   פירוש לקטע, והפירוש שמור ברשומה של הדף שבו מופיע ההמשך — תחת אותו
+   מזהה יציב, והדף ההוא מפורסם — התלמיד רואה אותו. רק לתצוגה: העורך,
+   השמירה וכל השאר ממשיכים לעבוד מול ownRec_. בלי מספור, בלי יום,
+   ובלי טיוטה (רשומה לא מפורסמת אינה נלקחת). */
+function ownAltRec_(n) {
+  var v0 = vOfN_(n);
+  if (!v0 || !v0.id || ownAwayBad_(n)) return null;
+  var d0 = dafKey(segDaf_(n)), keys = [v0.id].concat(v0.also || []), hit = null;
+  FLAT.forEach(function (v) {
+    if (hit || v.n !== n || !v.cont || v.id !== v0.id) return;
+    var pp = PAGES[v.p], d = pp && pp.daf ? pp.daf : S.daf;
+    if (dafKey(d) === d0) return;
+    var r = dafKey(d) === dafKey(S.daf) ? OWN : OMAP[dmKey(S.mas, d)];
+    if (!r || typeof r !== 'object' || r.__bad || !r.__pub || !sidMode_(r)) return;
+    var has = keys.some(function (k) { return ownPiecesFrom_(r[k]).length > 0; });
+    if (has) hit = { rec: r, keys: keys };
+  });
+  return hit;
+}
+/* הרשומה שממנה התלמיד רואה את הפירוש, והחלקים שלה. */
+function ownViewRec_(n) {
+  if (ownPieces_(n).length) return ownRec_(n);
+  var a = ownAltRec_(n);
+  return a ? a.rec : ownRec_(n);
+}
+function ownViewPieces_(n) {
+  var own = ownPieces_(n);
+  if (own.length) return own;
+  var a = ownAltRec_(n), out = [];
+  if (!a) return own;
+  a.keys.forEach(function (k) { out = out.concat(ownPiecesFrom_(a.rec[k])); });
+  return out;
+}
 /* התלמיד רואה את הפירוש של הקטע: יש בו טקסט, והדף שלו מפורסם. */
 function ownShown_(n) {
-  var r = ownRec_(n);
-  return !!(r && r.__pub && ownPieces_(n).length);
+  var r = ownViewRec_(n);
+  return !!(r && r.__pub && ownViewPieces_(n).length);
 }
 /* הדפים שקטעיהם על המסך — לשמירה של "כל הדף". */
 function ownDafs_() {
@@ -3895,7 +3930,7 @@ function slideHere_(idx) {
   return 0;
 }
 function paintOwnRead_(n) {
-  var box = $('chb'), pieces = ownPieces_(n), lead = ownLeadImg_();
+  var box = $('chb'), pieces = ownViewPieces_(n), lead = ownLeadImg_();
   OWN_RD_PHONE = sidePhone();
   /* האיור לצד הפירוש: אותה תמונה פעמיים — בזרם (לאורך) ובעמודה (לרוחב).
      CSS מציג אחת מהן, וכך סיבוב המסך לא צריך ציור מחדש. */
@@ -5562,7 +5597,7 @@ function sideVoxPaint() {
   var box = $('sd-vox');
   if (!box) return;
   var st = FLAT[IDX];
-  var pieces = (st && ownShown_(st.n)) ? ownPieces_(st.n).filter(function (p) { return p.audio; }) : [];
+  var pieces = (st && ownShown_(st.n)) ? ownViewPieces_(st.n).filter(function (p) { return p.audio; }) : [];
   if (!pieces.length) { box.innerHTML = ''; return; }
   box.innerHTML = pieces.map(function (p, i) {
     var playing = !!(VOICE_PLAY && VOICE_PLAY.n === st.n && VOICE_PLAY.i === i);
@@ -5574,7 +5609,7 @@ function sideVoxToggle(i) {
   var st = FLAT[IDX];
   if (!st) return;
   if (VOICE_PLAY && VOICE_PLAY.n === st.n && VOICE_PLAY.i === i) { sideVoxStop_(); return; }
-  var p = ownPieces_(st.n).filter(function (q) { return q.audio; })[i];
+  var p = ownViewPieces_(st.n).filter(function (q) { return q.audio; })[i];
   if (!p) return;
   sideVoxStop_();
   if (!VOICE_AU) { VOICE_AU = new Audio(); VOICE_AU.addEventListener('ended', sideVoxStop_); }
