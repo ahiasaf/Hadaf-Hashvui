@@ -2604,6 +2604,21 @@ var pre  = { first:qs('f'), last:qs('l'), phone:qs('p') };
   pre = { first: lp.first || '', last: lp.last || '', phone: lp.phone || '', inst: lp.inst || '' };
 })();
 var sndr = { first:qs('sf'), last:qs('sl'), phone:qs('sp') };
+/* **ערב אבות ובנים (8.99.840).** האב מסר במחשב את הפרטים שלו ושל הבן, וסרק את
+   ה-QR (erev.html, phJoin): ההצטרפות להורים כבר ממולאת — הוא, הישיבה, והבן
+   בכרטיס הצירוף. רק בקישור ההורים, רק כשהמכשיר עוד לא רשום, ועד יממה. */
+(function () {
+  var ep = null;
+  try {
+    ep = JSON.parse(localStorage.getItem('df:erevPre') || 'null');
+    if (ep && (localStorage.getItem('df:me') || !(Date.now() - (+ep.at || 0) < 864e5))) {
+      localStorage.removeItem('df:erevPre'); ep = null;
+    }
+  } catch (e) { ep = null; }
+  if (!ep || !ep.fn || pre.first || sndr.first || qs('for') !== 'dad') return;
+  pre = { first: ep.fn || '', last: ep.ln || '', phone: ep.ph || '', inst: ep.inst || '' };
+  sndr = { first: ep.kf || '', last: ep.ln || '', phone: ep.kph || '' };
+})();
 
 /* ============================================================
    ההזמנה — מי, ואיך קוראים לו.

@@ -3373,7 +3373,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.839';
+var APP_VERSION = '8.99.840';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -19891,7 +19891,7 @@ function prsPaint() {
    של הערב) והחידון שלו — השאלות שפורסמו בקטעי עמוד א׳, כפי שהחלון מוסר
    אותן. בלי שאלות — אין שמירה ומוצגת הסיבה. הרשימה לא מגרילה ולא שולחת;
    "לאשר" — רק לרישום שכבר שויך לטלפון, אחרי שראית את האייקון נפתח. */
-var EVA = { d: null, busy: false, msg: '', mas: '', daf: '', pv: null, act: '' };
+var EVA = { d: null, busy: false, msg: '', mas: '', daf: '', inst: '', pv: null, act: '' };
 function evaKey() { return (CFG.readKey || '').trim(); }
 function evaDafs(mas) {
   var t = TrackById(mas), out = [], seen = {};
@@ -19913,13 +19913,14 @@ function evaLoad() {
     EVA.busy = false;
     if (d && d.status === 'ok') {
       EVA.d = d; EVA.msg = '';
-      if (!EVA.mas) { EVA.mas = d.cfg.mas || TRACKS[0].id; EVA.daf = d.cfg.daf || ''; }
+      if (!EVA.mas) { EVA.mas = d.cfg.mas || TRACKS[0].id; EVA.daf = d.cfg.daf || ''; EVA.inst = d.cfg.inst || ''; }
     } else EVA.msg = UI.evAdmFail;
     evaPaint();
   }, function () { EVA.busy = false; EVA.msg = UI.evAdmFail; evaPaint(); });
 }
 function evaMas(v) { EVA.mas = v; EVA.daf = ''; EVA.pv = null; evaPaint(); }
 function evaDaf(v) { EVA.daf = v; EVA.pv = null; evaPaint(); }
+function evaInst(v) { EVA.inst = v; }
 /* התצוגה המקדימה — החלון מוסר `ready` עם השאלות של עמוד א׳. */
 function evaPrev() {
   if (!EVA.mas || !EVA.daf) return;
@@ -19941,9 +19942,10 @@ window.addEventListener('message', function (ev) {
 });
 function evaSave() {
   var p = EVA.pv;
-  if (!p || !p.ok || !p.qs || !p.qs.length || EVA.act) return;
+  /* בלי שאלות — מותר (8.99.840): אז אין חידון בערב. */
+  if (!p || !p.ok || EVA.act) return;
   EVA.act = 'cfg'; evaPaint();
-  scriptGet({ erev: 'cfg', key: evaKey(), mas: p.mas, daf: p.daf, q: JSON.stringify(p.qs) }).then(function (d) {
+  scriptGet({ erev: 'cfg', key: evaKey(), mas: p.mas, daf: p.daf, q: JSON.stringify(p.qs || []), inst: EVA.inst || '' }).then(function (d) {
     EVA.act = '';
     if (d && d.status === 'ok') { EVA.d.cfg = d.cfg; EVA.msg = ''; EVA.pv = null; } else EVA.msg = UI.evAdmFail;
     evaPaint();
@@ -19977,11 +19979,11 @@ function evaPvPaint() {
   if (!el || !p || p.wait) return;
   var h = '';
   if (!p.ok) h = '<div class="cond">' + esc(UI.evAdmNoPage) + '</div>';
-  else if (!p.qs.length) h = '<div class="cond">' + esc(UI.evAdmNoQ) + '</div>';
   else {
-    h = '<h4>' + esc(fill(UI.evAdmQs, { n: p.qs.length })) + '</h4><ol>' + p.qs.map(function (q) {
+    h = (!p.qs.length ? '<div class="cond">' + esc(UI.evAdmNoQ) + '</div>' :
+      '<h4>' + esc(fill(UI.evAdmQs, { n: p.qs.length })) + '</h4><ol>' + p.qs.map(function (q) {
       return '<li><b>' + esc(q.q) + '</b><br>' + q.a.map(function (a, j) { return (j === q.c ? '✓ ' : '') + esc(a); }).join(' · ') + '</li>';
-    }).join('') + '</ol><button class="btn p" type="button"' + (EVA.act ? ' disabled' : '') + ' onclick="evaSave()">' + esc(UI.evAdmSave) + '</button>';
+    }).join('') + '</ol>') + '<button class="btn p" type="button"' + (EVA.act ? ' disabled' : '') + ' onclick="evaSave()">' + esc(UI.evAdmSave) + '</button>';
   }
   el.innerHTML = h;
 }
@@ -19992,10 +19994,15 @@ function evaPaint() {
     (EVA.msg ? '<div class="cond" style="margin-bottom:10px">' + esc(EVA.msg) + '</div>' : '');
   if (!d) { el.innerHTML = h + (EVA.busy ? '<p class="h">' + esc(UI.chaLoading) + '</p>' : '') + '</div>'; return; }
   var c = d.cfg, dis = EVA.act ? ' disabled' : '';
-  h += '<p class="h"><b>' + esc(c.qs && c.qs.length ? fill(UI.evAdmCur, { mas: evaMasName(c.mas), daf: c.daf, n: c.qs.length }) : UI.evAdmNone) + '</b></p>';
+  var nq = (c.qs || []).length, iN = '';
+  INSTITUTIONS.forEach(function (x) { if (x.code === c.inst) iN = x.name; });
+  h += '<p class="h"><b>' + esc(c.mas && c.daf ? fill(UI.evAdmCur, { mas: evaMasName(c.mas), daf: c.daf, n: nq }) +
+    (nq ? ' · ' + fill(UI.evAdmCurQ, { n: nq }) : '') + (iN ? ' · ' + iN : '') : UI.evAdmNone) + '</b></p>';
   h += '<p class="h"><b>' + esc(c.on ? UI.evAdmOn : UI.evAdmOff) + '</b></p>';
+  /* כפתור הפתיחה תמיד גלוי (8.99.840) — כבוי עם הסיבה כשעוד לא נשמר דף. */
   if (c.on) h += '<button class="btn g" type="button"' + dis + ' onclick="evaOn(0)">' + esc(UI.evAdmClose) + '</button>';
-  else if (c.qs && c.qs.length) h += '<button class="btn p" type="button"' + dis + ' onclick="evaOn(1)">' + esc(UI.evAdmOpen) + '</button>';
+  else h += '<button class="btn p" type="button"' + (c.mas && c.daf ? dis : ' disabled') + ' onclick="evaOn(1)">' + esc(UI.evAdmOpen) + '</button>' +
+    (c.mas && c.daf ? '' : '<p class="h">' + esc(UI.evAdmNeedDaf) + '</p>');
   var url = location.origin + '/erev';
   h += '<p class="h" style="margin-top:14px"><b>' + esc(UI.evAdmLink) + '</b></p><div>' +
     '<input readonly dir="ltr" style="display:block;width:100%;box-sizing:border-box;padding:8px;margin-bottom:6px;border:1px solid #ddd;border-radius:8px" value="' + esc(url) + '" onfocus="this.select()">' +
@@ -20007,6 +20014,10 @@ function evaPaint() {
     }).join('') + '</select></label>' +
     '<label>' + esc(UI.evAdmDaf) + ' <select id="eva-daf" onchange="evaDaf(this.value)"><option value=""></option>' + evaDafs(EVA.mas).map(function (x) {
       return '<option value="' + esc(x) + '"' + (x === EVA.daf ? ' selected' : '') + '>' + esc(x) + '</option>';
+    }).join('') + '</select></label>' +
+    '<label>' + esc(UI.evAdmInst) + ' <select id="eva-inst" onchange="evaInst(this.value)"><option value="">' + esc(UI.evAdmInstNone) + '</option>' +
+    INSTITUTIONS.map(function (x) {
+      return '<option value="' + esc(x.code) + '"' + (x.code === EVA.inst ? ' selected' : '') + '>' + esc(x.name) + '</option>';
     }).join('') + '</select></label>' +
     '<button class="btn g" type="button"' + (EVA.daf ? '' : ' disabled') + ' onclick="evaPrev()">' + esc(UI.evAdmPrev) + '</button></div>';
   if (EVA.pv) {
@@ -20023,6 +20034,7 @@ function evaPaint() {
     h += '<div class="ev-row"><b>' + esc(r.n) + '</b><span>' + esc(st) + (r.sig ? ' · ' + esc(r.sig) : '') +
       (r.by ? ' · ' + esc(fill(UI.evAdmBy, { at: r.byAt })) : '') + '</span><span>' + esc(r.qz) + ' · ' + esc(r.at) + '</span>' +
       (r.ph ? '<span dir="ltr" style="text-align:right">' + esc(r.ph) + '</span>' + (r.ok ? '<span>' + esc(UI.evAdmContact) + '</span>' : '') : '') +
+      (r.kf ? '<span>' + esc(fill(UI.evAdmKid, { n: r.kf })) + (r.kph ? ' · <bdi dir="ltr">' + esc(r.kph) + '</bdi>' : '') + '</span>' : '') +
       (r.st === 'link' ? '<button class="btn p" type="button"' + dis + ' onclick="evaOk(' + i + ')">' + esc(UI.evAdmApprove) + '</button>' : '') + '</div>';
   });
   h += '<button class="btn g" type="button" style="margin-top:12px"' + (EVA.busy ? ' disabled' : '') + ' onclick="evaLoad()">' + esc(EVA.busy ? UI.chaLoading : UI.evAdmReload) + '</button></div>';

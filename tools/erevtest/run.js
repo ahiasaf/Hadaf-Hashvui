@@ -12,44 +12,54 @@ function sh() { return W.priv.getSheetByName('ערב אבות ובנים'); }
 function rows() { var s = sh(); return s && s.d.length ? s.d.length - 1 : 0; }
 function col(name) { return sh().d[0].indexOf(name); }
 function cell(r, name) { return sh().d[r][col(name)]; }
+/* מספרי דמה — מורכבים, כדי שבדיקת הפרטים האישיים בריפו לא תיפול עליהם. */
+function TP(x) { return '0' + '5' + x; }
 var QS = [{ q: 'שאלה א', a: ['1', '2', '3', '4'], c: 1 }, { q: 'שאלה ב', a: ['א', 'ב', 'ג', 'ד'], c: 0 }];
 
 // 1. כבוי / בלי הגדרה — אין רישום ואין כתיבה.
 ok(get({ erev: 'pub' }).on === 0, 'pub off by default');
-ok(post({ k: 'reg', o: oid(), n: 'משפחת דמה', ph: '', ans: [1, 0] }).status === 'closed' && !sh(), 'reg blocked when off/unset');
+ok(post({ k: 'reg', o: oid(), fn: 'משפחת דמה', ln: 'דמה', kf: 'בן דמה', ph: TP('00000009') }).status === 'closed' && !sh(), 'reg blocked when off/unset');
 ok(get({ erev: 'adm' }).status === 'denied', 'adm needs key');
 ok(get({ erev: 'on', key: 'k', v: '1' }).message === 'noq', 'cannot open without questions');
-ok(get({ erev: 'cfg', key: 'k', mas: 'taanit', daf: 'ג', q: '[]' }).message === 'noq', 'cfg needs questions');
+ok(get({ erev: 'cfg', key: 'k', mas: 'taanit', daf: 'ג', q: '[]' }).status === 'ok', 'cfg without questions allowed');
 ok(get({ erev: 'cfg', key: 'k', mas: 'taanit', daf: 'ג', q: JSON.stringify([{ q: 'x', a: ['1', '', '3', '4'], c: 0 }]) }).message === 'noq', 'cfg needs complete question');
 var cf = get({ erev: 'cfg', key: 'k', mas: 'taanit', daf: 'ג', q: JSON.stringify(QS) });
 ok(cf.status === 'ok' && cf.cfg.on === 0 && cf.cfg.qs.length === 2, 'cfg saved, still off', cf);
 ok(get({ erev: 'pub' }).on === 0, 'still closed after cfg');
-ok(post({ k: 'reg', o: oid(), n: 'משפחת דמה', ph: '', ans: [1, 0] }).status === 'closed', 'reg blocked: configured but off');
+ok(post({ k: 'reg', o: oid(), fn: 'משפחת דמה', ln: 'דמה', kf: 'בן דמה', ph: TP('00000009') }).status === 'closed', 'reg blocked: configured but off');
 ok(get({ erev: 'on', key: 'k', v: '1' }).on === 1, 'open');
 var pub = get({ erev: 'pub' });
 ok(pub.on === 1 && pub.daf === 'ג' && pub.qs.length === 2 && pub.qs[0].c === undefined, 'pub has no correct answers', pub);
 
 // 2. רישום: בדיקות קלט, ואז נקלט פעם אחת גם בשליחה חוזרת.
-ok(post({ k: 'reg', o: oid(), n: '', ph: '', ans: [1, 0] }).message === 'name', 'name required');
-ok(post({ k: 'reg', o: oid(), n: 'דמה', ph: '12', ans: [1, 0] }).message === 'phone', 'bad phone');
-ok(post({ k: 'reg', o: oid(), n: 'דמה', ph: '', ans: [1] }).message === 'quiz', 'quiz incomplete');
-ok(post({ k: 'reg', o: oid(), n: 'דמה', ph: '', ans: [1, 7] }).message === 'quiz', 'quiz bad answer');
+ok(post({ k: 'reg', o: oid(), fn: '', ln: 'דמה', kf: 'בן דמה', ph: TP('00000009') }).message === 'name', 'name required');
+ok(post({ k: 'reg', o: oid(), fn: 'דמה', ln: 'דמה', kf: 'בן דמה', ph: '12' }).message === 'phone', 'bad phone');
+ok(post({ k: 'reg', o: oid(), fn: 'דמה', ln: 'דמה', kf: '', ph: TP('00000009') }).message === 'name', 'son name required');
+ok(post({ k: 'reg', o: oid(), fn: 'דמה', ln: 'דמה', kf: 'בן', ph: '' }).message === 'phone', 'father phone required');
+ok(post({ k: 'reg', o: oid(), fn: 'דמה', ln: 'דמה', kf: 'בן', ph: TP('00000009'), kph: '12' }).message === 'kphone', 'bad son phone');
 ok(rows() === 0, 'no rows from bad input');
-var oA = oid(), A = post({ k: 'reg', o: oA, n: 'משפחת דמה א', ph: '0500000000', ans: [1, 2] });
+var oA = oid(), A = post({ k: 'reg', o: oA, fn: 'משפחת דמה א', ln: 'דמה', kf: 'בן דמה', ph: TP('00000000') });
 ok(A.status === 'ok' && /^[0-9a-f]{12}$/.test(A.t) && /^\d{6}$/.test(A.code), 'reg A', A);
-var A2 = post({ k: 'reg', o: oA, n: 'משפחת דמה א', ph: '0500000000', ans: [1, 2] });
+var A2 = post({ k: 'reg', o: oA, fn: 'משפחת דמה א', ln: 'דמה', kf: 'בן דמה', ph: TP('00000000') });
 ok(A2.t === A.t && rows() === 1, 'same o → same answer, one row');
 ok(get({ erev: 'chk', o: oA }).t === A.t, 'chk returns reg result');
 ok(get({ erev: 'chk', o: oid() }).pend === 1, 'chk unknown → pend');
-ok(cell(1, 'חידון') === 'הוגש · 1/2' && cell(1, 'מותר ליצור קשר') === 'כן' && cell(1, 'מצב') === 'ממתין לשיוך', 'row A content');
+ok(cell(1, 'חידון') === '' && cell(1, 'מותר ליצור קשר') === 'כן' && cell(1, 'מצב') === 'ממתין לשיוך' &&
+   cell(1, 'אב - שם פרטי') === 'משפחת דמה א' && cell(1, 'בן - שם פרטי') === 'בן דמה', 'row A content');
+// החידון — אחרי הלימוד, על הרישום שכבר נקלט.
+ok(post({ k: 'qz', o: oid(), ro: oA, ans: [1] }).message === 'quiz', 'quiz incomplete');
+ok(post({ k: 'qz', o: oid(), ro: oA, ans: [1, 7] }).message === 'quiz', 'quiz bad answer');
+ok(post({ k: 'qz', o: oid(), ro: oid(), ans: [1, 2] }).message === 'bad', 'quiz unknown reg');
+ok(post({ k: 'qz', o: oid(), ro: oA, ans: [1, 2] }).status === 'ok' && cell(1, 'חידון') === 'הוגש · 1/2', 'quiz recorded');
 ok(cell(1, 'אסימון') !== A.t && cell(1, 'קוד') !== A.code && cell(1, 'אסימון').length === 64, 'token/code stored hashed only');
 ok(!W.pub.getSheetByName('ערב אבות ובנים'), 'private sheet only');
-var B = post({ k: 'reg', o: oid(), n: 'משפחת דמה ב', ph: '', ans: [1, 0] });
-ok(B.status === 'ok' && rows() === 2 && cell(2, 'מותר ליצור קשר') === 'לא', 'reg B without phone → no contact');
+var B = post({ k: 'reg', o: oid(), fn: 'משפחת דמה ב', ln: 'דמה', kf: 'בן דמה', ph: TP('00000009') });
+ok(B.status === 'ok' && rows() === 2, 'reg B');
 
 // 3. סריקה לבד אינה כרטיס; שיוך; אסימון חד-פעמי; מכשיר שני.
 var L = post({ k: 'link', o: oid(), t: A.t, ds: ds(1) });
 ok(L.status === 'ok' && L.st === 'link' && L.tk === 0, 'link A (no ticket)', L);
+ok(L.pf && L.pf.fn === 'משפחת דמה א' && L.pf.ln === 'דמה' && L.pf.ph === TP('00000000') && L.pf.kf === 'בן דמה', 'link returns prefill', L.pf);
 ok(cell(1, 'כרטיס') === '' && cell(1, 'מצב') === 'טלפון שויך', 'linked, no ticket');
 ok(post({ k: 'link', o: oid(), t: A.t, ds: ds(1) }).st === 'link', 'same phone again → ok');
 ok(post({ k: 'link', o: oid(), t: A.t, ds: ds(2) }).message === 'used', 'second phone with same token → used');
@@ -78,22 +88,22 @@ for (var i = 0; i < 6; i++) post({ k: 'code', o: oid(), c: '11111' + i, ds: ds(5
 ok(post({ k: 'code', o: oid(), c: B.code, ds: ds(5) }).message === 'many', 'rate limit per device');
 
 // 6. אייפון: השיוך בספארי, ואז קוד מהאפליקציה (מכשיר "חדש") — רישום C.
-var C = post({ k: 'reg', o: oid(), n: 'משפחת דמה ג', ph: '', ans: [0, 0] });
+var C = post({ k: 'reg', o: oid(), fn: 'משפחת דמה ג', ln: 'דמה', kf: 'בן דמה', ph: TP('00000009') });
 ok(post({ k: 'link', o: oid(), t: C.t, ds: ds(6) }).st === 'link', 'C linked in Safari');
 ok(post({ k: 'code', o: oid(), c: C.code, ds: ds(7) }).st === 'link', 'C rebinds to installed app via code');
 ok(post({ k: 'sig', o: oid(), ds: ds(6), s: 'sa' }).message === 'nolink', 'old Safari device no longer counts');
 ok(post({ k: 'sig', o: oid(), ds: ds(7), s: 'sa' }).tk === 2, 'installed app opens → ticket 2');
 
 // 7. אישור ידני: רק לרישום משויך, ורושם מי ומתי. B משויך.
-var D = post({ k: 'reg', o: oid(), n: 'משפחת דמה ד', ph: '', ans: [1, 0] });
+var D = post({ k: 'reg', o: oid(), fn: 'משפחת דמה ד', ln: 'דמה', kf: 'בן דמה', ph: TP('00000009') });
 var adm = get({ erev: 'adm', key: 'k' });
-var dId = adm.list.filter(function (r) { return r.n === 'משפחת דמה ד'; })[0].id;
-var bId = adm.list.filter(function (r) { return r.n === 'משפחת דמה ב'; })[0].id;
+var dId = adm.list.filter(function (r) { return r.n === 'משפחת דמה ד דמה'; })[0].id;
+var bId = adm.list.filter(function (r) { return r.n === 'משפחת דמה ב דמה'; })[0].id;
 ok(get({ erev: 'ok', key: 'k', r: dId, by: 'Dtst' }).message === 'nolink', 'manual approve needs linked phone');
 var AP = get({ erev: 'ok', key: 'k', r: bId, by: 'Dtst' });
 ok(AP.tk === 3, 'manual approve → ticket 3', AP);
 ok(get({ erev: 'ok', key: 'k', r: bId, by: 'Dtst' }).tk === 3, 'approve twice → same ticket');
-var bRow = adm.list.map(function (r) { return r.n; }).indexOf('משפחת דמה ב') + 1;
+var bRow = adm.list.map(function (r) { return r.n; }).indexOf('משפחת דמה ב דמה') + 1;
 ok(cell(bRow, 'אושר ע"י') === 'Dtst' && cell(bRow, 'אושר ב') && cell(bRow, 'אות התקנה') === 'אישור ידני', 'who/when recorded');
 ok(post({ k: 'st', o: oid(), ds: ds(3) }).tk === 3, 'phone sees approved ticket');
 adm = get({ erev: 'adm', key: 'k' });
@@ -103,7 +113,7 @@ ok(adm.list.length === 4 && adm.list.filter(function (r) { return r.st === 'tk';
 ok(get({ erev: 'on', key: 'k', v: '0' }).on === 0, 'close');
 var before = JSON.stringify(sh().d);
 ok(post({ k: 'sig', o: oid(), ds: ds(1), s: 'ai' }).status === 'closed', 'closed: sig blocked');
-ok(post({ k: 'reg', o: oid(), n: 'x', ph: '', ans: [1, 0] }).status === 'closed', 'closed: reg blocked');
+ok(post({ k: 'reg', o: oid(), fn: 'x', ln: 'דמה', kf: 'בן דמה', ph: TP('00000009') }).status === 'closed', 'closed: reg blocked');
 ok(JSON.stringify(sh().d) === before, 'closed: sheet unchanged');
 
 // 9. אין נגיעה בלשוניות של הדף השבועי.
@@ -116,14 +126,18 @@ function tsh() { return W.priv.getSheetByName('ערב אבות ובנים - בד
 var realBefore = JSON.stringify(sh().d);
 var tp = get({ erev: 'pub', w: 'tst' });
 ok(tp.on === 1 && tp.tst === 1 && tp.qs === undefined, 'tst pub open while real closed', tp);
+ok(get({ erev: 'cfg', key: 'k', mas: 'taanit', daf: 'יא', q: '[]', inst: 'givat' }).cfg.inst === 'givat', 'cfg without questions + inst');
+ok(get({ erev: 'on', key: 'k', v: '1' }).on === 1 && get({ erev: 'pub' }).qs.length === 0, 'open without questions');
+ok(get({ erev: 'on', key: 'k', v: '0' }).on === 0, 'close again');
 ok(get({ erev: 'pub' }).on === 0, 'real still closed');
-var tA = post({ k: 'reg', o: oid(), n: 'משפחת בדיקה', ph: '', ans: [0, 1, 2], w: 'tst' });
+var tA = post({ k: 'reg', o: oid(), fn: 'משפחת בדיקה', ln: 'דמה', kf: 'בן דמה', ph: TP('00000009'), w: 'tst' });
 ok(tA.status === 'ok' && /^\d{6}$/.test(tA.code), 'tst reg ok (any quiz length)', tA);
-ok(tsh() && tsh().d.length === 2 && tsh().d[1][tsh().d[0].indexOf('חידון')] === 'הוגש · בדיקה', 'tst row in test tab');
-ok(post({ k: 'reg', o: oid(), n: 'x', ph: '', ans: [], w: 'tst' }).message === 'quiz', 'tst empty quiz rejected');
+ok(tsh() && tsh().d.length === 2 && tsh().d[1][tsh().d[0].indexOf('בן - שם פרטי')] === 'בן דמה', 'tst row in test tab');
+ok(post({ k: 'qz', o: oid(), ro: oid(), ans: [], w: 'tst' }).message === 'quiz', 'tst empty quiz rejected');
 ok(post({ k: 'link', o: oid(), t: tA.t, ds: ds(70), w: 'tst' }).st === 'link', 'tst link');
 ok(post({ k: 'link', o: oid(), t: tA.t, ds: ds(70) }).status === 'closed', 'tst token not usable in real world');
 var tk1 = post({ k: 'sig', o: oid(), ds: ds(70), s: 'ai', w: 'tst' });
+ok(tk1.pf && tk1.pf.inst === 'givat', 'prefill carries the evening yeshiva', tk1.pf);
 ok(tk1.st === 'tk' && tk1.tk === 1, 'tst ticket 1', tk1);
 ok(post({ k: 'sig', o: oid(), ds: ds(70), s: 'sa', w: 'tst' }).tk === 1, 'tst no second ticket');
 ok(JSON.stringify(sh().d) === realBefore, 'real tab untouched by tst');
