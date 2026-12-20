@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>seltest</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 16px; background: #faf7f0; color: #1F2A44; }
+  .card { background: #fff; border: 1px solid #e5dcc8; border-radius: 16px; padding: 14px; margin-bottom: 14px; }
+  select { width: 100%; font: inherit; font-size: 1.05rem; padding: 12px; border-radius: 12px; border: 1.5px solid #e5dcc8; background: #fff; }
+  .st { font: 13px/1.6 ui-monospace, monospace; direction: ltr; text-align: left; white-space: pre-wrap; }
+  h4 { margin: 0 0 8px; direction: ltr; text-align: left; }
+</style>
+</head>
+<body>
+<!-- בדיקת SelHold (8.99.834): שני תפריטים שמצוירים מחדש כל 700 מ"ש, כמו טעינות ברקע.
+     A — דרך SelHold (כמו admPane): הציור ממתין כשהתפריט פתוח.
+     B — בלי SelHold: רשת הביטחון פותחת שוב תפריט שהוחלף.
+     לא מקושר משום מקום. -->
+<div class="card"><h4>A · SelHold</h4><div id="pa"></div></div>
+<div class="card"><h4>B · reopen</h4><div id="pb"></div></div>
+<div class="card st" id="st"></div>
+<script src="data.js"></script>
+<script>
+var N = { a: 0, b: 0, pick: 0, va: '3', vb: '3' };
+if (window.HTMLSelectElement && HTMLSelectElement.prototype.showPicker) {
+  var SP = HTMLSelectElement.prototype.showPicker;
+  HTMLSelectElement.prototype.showPicker = function () { N.pick++; return SP.apply(this, arguments); };
+}
+function opts(v) {
+  var h = '';
+  for (var i = 1; i <= 14; i++) h += '<option value="' + i + '"' + (String(i) === v ? ' selected' : '') + '>' + i + '</option>';
+  return h;
+}
+function drawA() {
+  var el = document.getElementById('pa');
+  if (SelHold(el, drawA)) return;
+  N.a++;
+  el.innerHTML = '<select id="sa" onchange="N.va=this.value;drawA()">' + opts(N.va) + '</select>';
+}
+function drawB() {
+  N.b++;
+  document.getElementById('pb').innerHTML = '<select onchange="N.vb=this.value;drawB()">' + opts(N.vb) + '</select>';
+}
+function stat() {
+  var a = document.activeElement;
+  document.getElementById('st').textContent =
+    'version ' + DAF_REV + '\nrenders A ' + N.a + ' · B ' + N.b +
+    '\nvalue A ' + N.va + ' · B ' + N.vb + '\nreopen ' + N.pick +
+    '\nfocus ' + (a ? a.tagName + (a.id ? '#' + a.id : '') : '-');
+}
+drawA(); drawB(); stat();
+setInterval(function () { drawA(); drawB(); stat(); }, 700);
+</script>
+</body>
+</html>
