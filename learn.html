@@ -2261,20 +2261,25 @@ function rotWide_(d, g) {
   }
   return L && R;
 }
+function rotHintOff_() {
+  var el = $('rhint');
+  clearTimeout(RHINT_T);
+  if (!el || !el.classList.contains('on')) return;
+  el.classList.remove('in');
+  setTimeout(function () { el.classList.remove('on'); }, 380);
+}
 function rotHint_(wide) {
   var el = $('rhint');
-  if (!el || !wide || quiet() || !UI.rotHint) return;
+  /* מעבר לקטע שאינו רחב — ההמלצה יורדת מיד, ולא נשארת על קטע שאין בו צורך לסובב (8.99.837) */
+  if (el && !wide) { rotHintOff_(); return; }
+  if (!el || quiet() || !UI.rotHint) return;
   if (!window.matchMedia || !window.matchMedia('(orientation:portrait) and (max-width:700px)').matches) return;
   var k = dmKey(S.mas, S.daf);
   try { if (localStorage.getItem('df:rotHint') === k) return; localStorage.setItem('df:rotHint', k); } catch (e) { return; }
   el.textContent = UI.rotHint;
   el.classList.add('on');
   setTimeout(function () { el.classList.add('in'); }, 30);
-  var hide = function () {
-    clearTimeout(RHINT_T);
-    el.classList.remove('in');
-    setTimeout(function () { el.classList.remove('on'); }, 380);
-  };
+  var hide = rotHintOff_;
   el.onclick = hide;
   /* הבועה יושבת על הגמרא — לחיצה עליה אינה בחירת קטע (ה-pointerdown של הבמה). */
   if (!el.__stop) { el.__stop = true; el.addEventListener('pointerdown', function (e) { e.stopPropagation(); }); }
