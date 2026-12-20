@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 376;
+var SCRIPT_VERSION = 377;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -26939,7 +26939,10 @@ var EREV_COLS_ = ['מזהה', 'נוצר', 'שם', 'טלפון', 'מותר ליצ
   'קוד', 'קוד עד', 'מכשיר', 'שויך ב', 'אות התקנה', 'אושר ע"י', 'אושר ב', 'כרטיס', 'כרטיס ב', 'בקשה',
   /* 8.99.840 (אחיאסף, 20.12): הפרטים נמסרים במחשב לפני הדף — של האב ושל הבן —
      והטלפון מקבל אותם מהשרת כדי למלא את ההצטרפות. */
-  'אב - שם פרטי', 'אב - שם משפחה', 'בן - שם פרטי', 'בן - טלפון'];
+  'אב - שם פרטי', 'אב - שם משפחה', 'בן - שם פרטי', 'בן - טלפון',
+  /* 8.99.844 (אחיאסף, 20.12): גם הבן סורק את אותו קוד — הטלפון שלו נרשם כאן, והכרטיס
+     של המשפחה אחד. */
+  'מכשיר בן', 'בן שויך ב', 'קוד נוצל'];
 var EREV_ST_ = { wait: 'ממתין לשיוך', link: 'טלפון שויך', tk: 'כרטיס' };
 /* ה-QR מוצג בסוף הלימוד, לא ברגע הרישום — ולכן תקף כמו הקוד, 3 שעות (8.99.840). */
 var EREV_TOK_MS_ = 3 * 3600000, EREV_CODE_MS_ = 3 * 3600000;
@@ -27023,10 +27026,11 @@ function erevTicket_(sh, rows, r, sig, by) {
   r['כרטיס'] = String(tk); r['מצב'] = EREV_ST_.tk;
   return tk;
 }
-/* `pf` — הפרטים שנמסרו במחשב, למילוי ההצטרפות בטלפון המשויך בלבד (8.99.840). */
-function erevMine_(r) {
+/* `pf` — הפרטים שנמסרו במחשב, למילוי ההצטרפות בטלפון המשויך בלבד (8.99.840).
+   `who` — מי הטלפון הזה: p = ההורה, k = הבן (8.99.844). */
+function erevMine_(r, who) {
   var c = erevCfg_();
-  return { status: 'ok', st: r['כרטיס'] ? 'tk' : 'link', tk: r['כרטיס'] ? +r['כרטיס'] : 0,
+  return { status: 'ok', st: r['כרטיס'] ? 'tk' : 'link', tk: r['כרטיס'] ? +r['כרטיס'] : 0, who: who === 'k' ? 'k' : 'p',
     pf: { fn: r['אב - שם פרטי'] || '', ln: r['אב - שם משפחה'] || '', ph: r['טלפון'] || '',
           kf: r['בן - שם פרטי'] || '', kph: r['בן - טלפון'] || '', inst: c.inst || '' } };
 }
@@ -27110,30 +27114,38 @@ function erevQz_(d, c) {
   return { status: 'ok' };
 }
 /* שיוך — הרישום של האסימון/הקוד מקבל את המכשיר הזה. מכשיר שכבר שויך לרישום אחר — לא. */
-function erevBind_(sh, rows, r, dsh) {
+/* מי הטלפון ברישום: p — ההורה (העמודה "מכשיר"), k — הבן ("מכשיר בן"), '' — אף אחד. */
+function erevWho_(r, dsh) { return r['מכשיר'] === dsh ? 'p' : r['מכשיר בן'] === dsh ? 'k' : ''; }
+/* שיוך — לכל רישום טלפון אחד של ההורה וטלפון אחד של הבן (8.99.844). טלפון שכבר שויך
+   לרישום אחר — לא; טלפון שכבר כאן — נשאר במה שבחר בפעם הראשונה. */
+/* `swap` — בקוד הגיבוי: הטלפון מחליף את הקודם באותו תפקיד (אייפון: השיוך בספארי, והאפליקציה
+   המותקנת היא "מכשיר" חדש). פעם אחת לכל תפקיד ("קוד נוצל"). */
+function erevBind_(sh, rows, r, dsh, who, swap) {
   for (var i = 0; i < rows.length; i++) {
-    if (rows[i] !== r && rows[i]['מכשיר'] === dsh) return { status: 'error', message: 'other' };
+    if (rows[i] !== r && erevWho_(rows[i], dsh)) return { status: 'error', message: 'other' };
   }
-  if (r['כרטיס']) {
-    return r['מכשיר'] === dsh ? erevMine_(r) : { status: 'error', message: 'used' };
-  }
-  erevSet_(sh, r._r, { 'מכשיר': dsh, 'שויך ב': erevNow_(), 'מצב': EREV_ST_.link });
-  r['מכשיר'] = dsh; r['מצב'] = EREV_ST_.link;
-  return erevMine_(r);
+  var had = erevWho_(r, dsh);
+  if (had) return erevMine_(r, had);
+  var k = who === 'k', col = k ? 'מכשיר בן' : 'מכשיר';
+  if (r[col] && !swap) return { status: 'error', message: 'used' };
+  var o = {};
+  o[col] = dsh; o[k ? 'בן שויך ב' : 'שויך ב'] = erevNow_();
+  if (!r['כרטיס']) { o['מצב'] = EREV_ST_.link; r['מצב'] = EREV_ST_.link; }
+  erevSet_(sh, r._r, o);
+  r[col] = dsh;
+  return erevMine_(r, k ? 'k' : 'p');
 }
+/* האסימון שב-QR תקף לשני הטלפונים עד שתוקפו פג (8.99.844; קודם — לסריקה אחת). */
 function erevLink_(d) {
   var t = String(d.t || '').trim(), ds = erevDs_(d.ds);
   if (!/^[0-9a-f]{12}$/.test(t) || !ds) return { status: 'error', message: 'bad' };
   var sh = erevSheet_(), rows = erevRows_(sh), th = erevHash_('t|' + t), dsh = erevHash_('d|' + ds), r = null;
   for (var i = 0; i < rows.length; i++) if (rows[i]['אסימון'] === th) { r = rows[i]; break; }
   if (!r) return { status: 'error', message: 'bad' };
-  if (r['אסימון עד'] === 'נוצל') {
-    return r['מכשיר'] === dsh ? erevMine_(r) : { status: 'error', message: 'used' };
-  }
-  if (!(+r['אסימון עד'] > Date.now())) return { status: 'error', message: 'exp' };
-  var out = erevBind_(sh, rows, r, dsh);
-  if (out.status === 'ok') erevSet_(sh, r._r, { 'אסימון עד': 'נוצל' });
-  return out;
+  var had = erevWho_(r, dsh);
+  if (had) return erevMine_(r, had);
+  if (!(+r['אסימון עד'] > Date.now())) return { status: 'error', message: r['אסימון עד'] === 'נוצל' ? 'used' : 'exp' };
+  return erevBind_(sh, rows, r, dsh, d.who);
 }
 /* קוד הגיבוי — 5 ניסיונות שגויים למכשיר ו-40 בכלל, בכל 15 דקות. */
 function erevCode_(d) {
@@ -27148,21 +27160,19 @@ function erevCode_(d) {
     var ch = erevHash_('c|' + code);
     for (var i = 0; i < rows.length; i++) if (rows[i]['קוד'] === ch) { r = rows[i]; break; }
   }
-  if (r && r['קוד עד'] === 'נוצל') {
-    if (r['מכשיר'] === dsh) return erevMine_(r);
-    r = null;
-  }
-  if (!r || !(+r['קוד עד'] > Date.now())) {
+  if (r && erevWho_(r, dsh)) return erevMine_(r, erevWho_(r, dsh));
+  var who = d.who === 'k' ? 'k' : 'p';
+  if (!r || !(+r['קוד עד'] > Date.now()) || String(r['קוד נוצל'] || '').indexOf(who) >= 0) {
     rc.put(kd, String(nd + 1), 900); rc.put(ka, String(na + 1), 900);
     return { status: 'error', message: 'code' };
   }
-  var out = erevBind_(sh, rows, r, dsh);
-  if (out.status === 'ok') erevSet_(sh, r._r, { 'קוד עד': 'נוצל' });
+  var out = erevBind_(sh, rows, r, dsh, who, true);
+  if (out.status === 'ok') erevSet_(sh, r._r, { 'קוד נוצל': String(r['קוד נוצל'] || '') + who });
   return out;
 }
 function erevByDs_(rows, ds) {
   var dsh = erevHash_('d|' + ds);
-  for (var i = 0; i < rows.length; i++) if (rows[i]['מכשיר'] === dsh) return rows[i];
+  for (var i = 0; i < rows.length; i++) if (erevWho_(rows[i], dsh)) return rows[i];
   return null;
 }
 /* אות התקנה מהמכשיר המשויך: `ai` — appinstalled · `sa` — נפתח כאפליקציה מותקנת. */
@@ -27172,14 +27182,16 @@ function erevSig_(d) {
   if (!ds || !nm) return { status: 'error', message: 'bad' };
   var sh = erevSheet_(), rows = erevRows_(sh), r = erevByDs_(rows, ds);
   if (!r) return { status: 'error', message: 'nolink' };
-  erevTicket_(sh, rows, r, nm, '');
-  return erevMine_(r);
+  var who = erevWho_(r, erevHash_('d|' + ds));
+  /* הכרטיס — של המשפחה, אחד: מי שהתקין ראשון, ההורה או הבן. */
+  erevTicket_(sh, rows, r, nm + (who === 'k' ? ' · בן' : ''), '');
+  return erevMine_(r, who);
 }
 function erevSt_(d) {
   var ds = erevDs_(d.ds);
   if (!ds) return { status: 'error', message: 'bad' };
   var r = erevByDs_(erevRows_(erevSheet_()), ds);
-  return r ? erevMine_(r) : { status: 'error', message: 'nolink' };
+  return r ? erevMine_(r, erevWho_(r, erevHash_('d|' + ds))) : { status: 'error', message: 'nolink' };
 }
 /* ---- GET ---- */
 function erevRoute_(P) {
@@ -27212,7 +27224,7 @@ function erevRoute_(P) {
       list: rows.map(function (r) {
         return { id: r['מזהה'], at: r['נוצר'], n: r['שם'], ph: r['טלפון'], ok: r['מותר ליצור קשר'] === 'כן',
           kf: r['בן - שם פרטי'] || '', kph: r['בן - טלפון'] || '',
-          qz: r['חידון'], st: r['כרטיס'] ? 'tk' : r['מכשיר'] ? 'link' : 'wait', sig: r['אות התקנה'],
+          qz: r['חידון'], st: r['כרטיס'] ? 'tk' : (r['מכשיר'] || r['מכשיר בן']) ? 'link' : 'wait', sig: r['אות התקנה'],
           by: r['אושר ע"י'], byAt: r['אושר ב'], tk: +r['כרטיס'] || 0 };
       }) };
   }
@@ -27269,7 +27281,7 @@ function erevRoute_(P) {
       var s3 = erevSheet_(), R = erevRows_(s3), r3 = null;
       for (var j = 0; j < R.length; j++) if (R[j]['מזהה'] === id) { r3 = R[j]; break; }
       if (!r3) return { status: 'error', message: 'bad' };
-      if (!r3['מכשיר']) return { status: 'error', message: 'nolink' };
+      if (!r3['מכשיר'] && !r3['מכשיר בן']) return { status: 'error', message: 'nolink' };
       erevTicket_(s3, R, r3, 'אישור ידני', by);
       SpreadsheetApp.flush();
       var back = erevRows_(s3).filter(function (x) { return x['מזהה'] === id; })[0];

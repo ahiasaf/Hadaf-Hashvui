@@ -115,6 +115,11 @@ body.fm{line-height:1.7}
 .wzcard{background:#FFFDF8;border:2px solid var(--gold);border-radius:16px;padding:24px 22px 26px;
   margin-top:14px;box-shadow:0 8px 26px rgba(11,37,80,.12)}
 .wzcard.kid{border:1px solid var(--rule);box-shadow:0 4px 16px rgba(11,37,80,.07)}
+/* מי ממלא (8.99.844) — שני מתגים */
+.who{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.who button{border:1.5px solid var(--rule);background:#fff;border-radius:12px;padding:14px;font:inherit;
+  font-weight:800;font-size:1.02rem;color:var(--ink);cursor:pointer}
+.who button.on{border-color:#3574CE;background:#EEF3FB;color:var(--blue-d);box-shadow:0 0 0 3px rgba(53,116,206,.15)}
 .wzkick{font-size:.78rem;font-weight:800;color:var(--gold);letter-spacing:.04em;margin-bottom:7px}
 .wzcard h2{margin:0;font-size:1.16rem;font-weight:800;letter-spacing:-.02em;line-height:1.45;color:var(--ink)}
 .wzcard > p{margin:11px 0 0;font-size:.95rem;color:var(--ink-2);line-height:1.75;font-weight:600}
@@ -467,31 +472,56 @@ function fld(id, lbl, ph, stg) {
     '</label><input id="' + id + '" type="' + (ph ? 'tel' : 'text') + '" maxlength="' + (ph ? 20 : 40) + '" autocomplete="off"' +
     (ph ? ' inputmode="tel" dir="ltr"' : '') + '></div>';
 }
+/* מי ממלא — הבן או ההורה (8.99.844, אחיאסף: "לפעמים הבן מוביל"). מי שבחר ממלא קודם את
+   שלו, ואז את של השני. "הורה" — כדי שיתאים גם לאמהות. */
+var WHO = '';
 function pcForm() {
   document.body.classList.remove('land');
   document.body.classList.add('fm');
+  WHO = '';
   $('main').innerHTML = '<form id="f" autocomplete="off" novalidate>' +
-    '<div class="wzcard"><div class="wzkick">' + esc(UI.evFmDad) + '</div><h2>' + esc(UI.evFmH) + '</h2><p>' + esc(UI.evFmLead) + '</p>' +
-    fld('f-fn', UI.evFmFirst) + fld('f-ln', UI.evFmLast, 0, 1) + fld('f-ph', UI.evFmPhone, 1, 1) + '</div>' +
-    '<div class="wzcard kid stg" id="w-kid"><div class="wzkick">' + esc(UI.evFmKid) + '</div>' +
-    fld('f-kf', UI.evFmFirst) + fld('f-kph', UI.evFmKidPhone, 1, 1) + '</div>' +
+    '<div class="wzcard"><h2>' + esc(UI.evFmH) + '</h2><p>' + esc(UI.evFmLead) + '</p>' +
+    '<div class="fld"><span class="label">' + esc(UI.evFmWho) + '</span><div class="who">' +
+    '<button type="button" id="wb-k" onclick="pcWho(\'k\')">' + esc(UI.evFmWhoKid) + '</button>' +
+    '<button type="button" id="wb-p" onclick="pcWho(\'p\')">' + esc(UI.evFmWhoPar) + '</button></div></div></div>' +
+    '<div id="cards"></div>' +
     '<button class="btn stg" id="go" type="submit">' + esc(UI.evFmGo) + '</button>' +
     '<p class="err" id="err" hidden></p><p class="note">' + esc(UI.evFmWhy) + '</p></form>';
-  $('f').onsubmit = function (e) { e.preventDefault(); pcSend(); };
+  $('f').onsubmit = function (e) { e.preventDefault(); if (WHO) pcSend(); };
   $('f').oninput = pcReveal;
   window.scrollTo(0, 0);
-  try { $('f-fn').focus(); } catch (e) {}
 }
-/* חשיפה הדרגתית, כמו `stage` ב-join.html: מה שנפתח נשאר פתוח. */
+function pcWho(w) {
+  var keep = {}, ids = ['f-fn', 'f-ln', 'f-ph', 'f-kf', 'f-kph'];
+  ids.forEach(function (id) { if ($(id)) keep[id] = $(id).value; });
+  WHO = w;
+  $('wb-k').className = w === 'k' ? 'on' : '';
+  $('wb-p').className = w === 'p' ? 'on' : '';
+  var par = function (first) {
+    return '<div class="wzcard' + (first ? '' : ' kid stg') + '" id="w-par"><div class="wzkick">' + esc(UI.evFmDad) + '</div>' +
+      fld('f-fn', UI.evFmFirst) + fld('f-ln', UI.evFmLast, 0, 1) + fld('f-ph', UI.evFmPhone, 1, 1) + '</div>';
+  };
+  var kid = function (first) {
+    return '<div class="wzcard' + (first ? '' : ' kid stg') + '" id="w-kid"><div class="wzkick">' + esc(UI.evFmKid) + '</div>' +
+      fld('f-kf', UI.evFmFirst) + fld('f-kph', UI.evFmKidPhone, 1, 1) + '</div>';
+  };
+  $('cards').innerHTML = w === 'k' ? kid(1) + par(0) : par(1) + kid(0);
+  ids.forEach(function (id) { if (keep[id]) $(id).value = keep[id]; });
+  pcReveal();
+  try { $(w === 'k' ? 'f-kf' : 'f-fn').focus(); } catch (e) {}
+}
+/* חשיפה הדרגתית, כמו `stage` ב-join.html: מה שנפתח נשאר פתוח. הכרטיס השני נפתח כשהראשון
+   מולא (ההורה — בטלפון; הבן — בשם, הטלפון שלו לא חובה). */
 function pcReveal() {
+  if (!WHO) return;
   var has = function (id) { return !!$(id).value.trim(); };
-  var ph = $('f-ph').value.replace(/\D/g, '');
+  var ph = $('f-ph').value.replace(/\D/g, '').length >= 9;
   var op = function (id, on) { var e = $(id); if (e && on && e.className.indexOf(' in') < 0) e.className += ' in'; };
   op('w-f-ln', has('f-fn'));
   op('w-f-ph', has('f-ln'));
-  op('w-kid', ph.length >= 9);
   op('w-f-kph', has('f-kf'));
-  op('go', has('f-kf'));
+  if (WHO === 'k') { op('w-par', has('f-kf')); op('go', ph); }
+  else { op('w-kid', ph); op('go', has('f-kf')); }
 }
 function pcSend() {
   if (BUSY) return;
@@ -696,7 +726,8 @@ function phOut(r) {
   if (!r) { phMsg(UI.evPhNet, false); return; }
   if (r.status === 'closed') { phMsg(UI.evClosed, false); return; }
   if (r.status === 'ok' && r.st === 'tk') { phTicket(r.tk); return; }
-  if (r.status === 'ok' && r.st === 'link') { PH.ok = 1; phSave(); if (!phJoin(r.pf)) phInstall(); return; }
+  if (r.status === 'ok' && r.who) { PH.who = r.who; phSave(); }
+  if (r.status === 'ok' && r.st === 'link') { PH.ok = 1; phSave(); if (!phJoin(r.pf, PH.who)) phInstall(); return; }
   var m = r.message;
   if (m === 'exp') phMsg(UI.evPhExp, true);
   else if (m === 'used' || m === 'bad') phMsg(UI.evPhUsed, true);
@@ -707,15 +738,26 @@ function phOut(r) {
 /* הפרטים שנמסרו במחשב — אל ההצטרפות להורים, כבר ממולאת (8.99.840). רק בטלפון
    שעוד לא רשום, ורק בשיוך עצמו; join.html קורא את `df:erevPre` ומוחק אחרי ההרשמה.
    ההתקנה נעשית שם, כרגיל, והאייקון שנפתח אחריה חוזר לכאן (?ph=1) — זה הכרטיס. */
-function phJoin(pf) {
-  if (!pf || !pf.fn || ls('df:me')) return false;
+/* הבן (8.99.844) — אל ההצטרפות של התלמידים (קישור הישיבה), עם הפרטים שלו, וההורה
+   בכרטיס "מי לומד איתך". */
+function phJoin(pf, who) {
+  var k = who === 'k';
+  if (!pf || !(k ? pf.kf : pf.fn) || ls('df:me')) return false;
   try {
-    localStorage.setItem('df:erevPre', JSON.stringify({ fn: pf.fn, ln: pf.ln, ph: pf.ph, kf: pf.kf, kph: pf.kph,
+    localStorage.setItem('df:erevPre', JSON.stringify({ who: k ? 'kid' : 'dad', fn: pf.fn, ln: pf.ln, ph: pf.ph, kf: pf.kf, kph: pf.kph,
       inst: pf.inst, at: Date.now() }));
   } catch (e) { return false; }
   var inst = String(pf.inst || '').replace(/[^a-z0-9_-]/gi, '');
-  location.replace(PageUrl('join') + '?for=dad' + (inst ? '&inst=' + inst : ''));
+  location.replace(PageUrl('join') + (k ? (inst ? '?inst=' + inst : '') : '?for=dad' + (inst ? '&inst=' + inst : '')));
   return true;
+}
+/* מי סורק — ההורה או הבן (8.99.844). שניהם סורקים את אותו קוד, וכל טלפון נרשם לפי מה שנבחר. */
+function phWho(next) {
+  card('<h2>' + esc(UI.evPhWho) + '</h2><button class="go" id="wk" type="button">' + esc(UI.evFmWhoKid) + '</button>' +
+    '<button class="go" id="wp" type="button">' + esc(UI.evFmWhoPar) + '</button>' + helpLine());
+  var pick = function (w) { phDs(); PH.who = w; phSave(); card('<p class="ev-spin">' + esc(UI.evPhLinking) + '</p>'); next(); };
+  $('wk').onclick = function () { pick('k'); };
+  $('wp').onclick = function () { pick('p'); };
 }
 function phStart() {
   try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js')['catch'](function () {}); } catch (e) {}
@@ -725,7 +767,11 @@ function phStart() {
   if (PH && (PH.w || '') !== W) PH = null;
   get('erev=pub' + wq()).then(function (r) { if (r && r.on) { MAS = r.mas || (r.tst ? 'taanit' : ''); DAF = r.daf || (r.tst ? 'יא' : ''); } }, function () {});
   card('<p class="ev-spin">' + esc(UI.evPhLinking) + '</p>');
-  if (t) { ask({ action: 'erev', k: 'link', o: rid(16), t: t, ds: phDs() }).then(phOut); return; }
+  if (t) {
+    var go = function () { ask({ action: 'erev', k: 'link', o: rid(16), t: t, ds: phDs(), who: PH.who }).then(phOut); };
+    if (PH && PH.who && (PH.w || '') === W) go(); else phWho(go);
+    return;
+  }
   if (/[?&]code=1\b/.test(location.search) && !(PH && PH.ok)) { phCode(); return; }
   if (!PH || !PH.ds) { phCode(); return; }
   /* פתיחה כאפליקציה מותקנת — זה האות. אחרת — רק המצב. */
@@ -746,7 +792,7 @@ function phCodeBind() {
     var c = $('c-in').value.replace(/\D/g, '');
     if (c.length !== 6) { err(UI.evPhCodeBad); return; }
     $('go').disabled = true;
-    ask({ action: 'erev', k: 'code', o: rid(16), c: c, ds: phDs() }).then(function (r) {
+    ask({ action: 'erev', k: 'code', o: rid(16), c: c, ds: phDs(), who: (PH && PH.who) || 'p' }).then(function (r) {
       if (r && r.status === 'error' && (r.message === 'code' || r.message === 'many')) {
         $('go').disabled = false; err(r.message === 'many' ? UI.evPhCodeMany : UI.evPhCodeBad); return;
       }
@@ -757,6 +803,7 @@ function phCodeBind() {
   };
 }
 function phCode() {
+  if (!(PH && PH.who)) { phWho(phCode); return; }
   card('<h2>' + esc(UI.evPhCodeH) + '</h2>' + phCodeForm() + helpLine());
   phCodeBind();
 }

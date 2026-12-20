@@ -2615,7 +2615,15 @@ var sndr = { first:qs('sf'), last:qs('sl'), phone:qs('sp') };
       localStorage.removeItem('df:erevPre'); ep = null;
     }
   } catch (e) { ep = null; }
-  if (!ep || !ep.fn || pre.first || sndr.first || qs('for') !== 'dad') return;
+  if (!ep || pre.first || sndr.first) return;
+  /* הבן סרק (8.99.844) — ההצטרפות של התלמידים: הוא, והורה בכרטיס "מי לומד איתך". */
+  if (ep.who === 'kid') {
+    if (!ep.kf || qs('for') === 'dad') return;
+    pre = { first: ep.kf || '', last: ep.ln || '', phone: ep.kph || '', inst: ep.inst || '' };
+    sndr = { first: ep.fn || '', last: ep.ln || '', phone: ep.ph || '' };
+    return;
+  }
+  if (!ep.fn || qs('for') !== 'dad') return;
   pre = { first: ep.fn || '', last: ep.ln || '', phone: ep.ph || '', inst: ep.inst || '' };
   sndr = { first: ep.kf || '', last: ep.ln || '', phone: ep.kph || '' };
 })();
