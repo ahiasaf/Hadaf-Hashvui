@@ -501,7 +501,7 @@ var SHEET_TAB = 'מוסדות';
    במטמון, ולכן היא נמשכת מהרשת מיד — גם תחת ה-Worker הישן.
 
    חייבת להיות זהה ל-APP_VERSION. `tools/preflight.py` בודק. */
-var DAF_REV = '8.99.833';
+var DAF_REV = '8.99.834';
 /* חידון חנוכה — נקודות לשאלה (אחיאסף, 30.11). */
 var HQ_PTS = 5;
 /* חידון חנוכה — הספירה לאחור אחרי השליחה, בשניות. בבדיקת העומס: 100 שליחות באותה שנייה — האחרונה נקלטה תוך 20. */
@@ -13114,6 +13114,100 @@ var QUIZ = {};
     try { nu.focus({ preventScroll: true }); } catch (x) { try { nu.focus(); } catch (y) {} }
     if (s != null) { try { nu.setSelectionRange(s, s); } catch (x) {} }
     else { try { var v = nu.value; nu.value = ''; nu.value = v; } catch (x) {} }  /* שדה מספר — הסמן לסוף */
+  });
+  function go() { try { mo.observe(document.body, { childList: true, subtree: true }); } catch (x) {} }
+  if (document.body) go(); else document.addEventListener('DOMContentLoaded', go);
+})();
+
+/* ============================================================
+   תפריט נפתח (select) שנסגר מיד אחרי שנפתח (8.99.834, 20.12.2026)
+   ============================================================
+   אחיאסף: "אני לוחץ על השבוע 12 כדי שיפתח לי התפריט, הוא נפתח ומיד
+   נסגר … רק בפעם הרביעית והחמישית הוא נפתח ולא נסגר. זה קורה בכל רחבי
+   האפליקציה". אותה סיבה כמו השדה שלמעלה: נתונים שמגיעים ברקע מציירים
+   את המסך מחדש (innerHTML), ה-select שהחלון שלו פתוח מוחלף ב-select
+   חדש — והדפדפן סוגר את החלון של הישן. בכניסה למסך מגיעות כמה טעינות
+   בזו אחר זו, ולכן כמה לחיצות נסגרות, עד שהטעינות נגמרות.
+   שתי שכבות:
+   1. `SelHold(el, fn, key)` — מסך שמצייר את עצמו מחדש שואל קודם אם יש
+      בתוכו תפריט פתוח. אם כן — הציור ממתין, ורץ ברגע שהתפריט נסגר
+      (בחירה, יציאה ממנו, או נגיעה במקום אחר). כך בניהול (admPane,
+      renderAdmin, pplSet).
+   2. רשת ביטחון לכל שאר המסכים: תפריט פתוח שהוחלף בכל זאת — אותו תפריט
+      במסך החדש מקבל את הפוקוס ונפתח שוב (`showPicker`), אם זה קרה סמוך
+      ללחיצה (הדפדפן מרשה לפתוח חלון רק סמוך לנגיעה של המשתמש).
+   ============================================================ */
+var SelHold = function () { return false; };
+(function () {
+  if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') return;
+  var S = null, Q = [], REOPEN_MS = 3000, HOLD_MS = 60000;
+  function on(el) { return !!(el && document.documentElement.contains(el)); }
+  function isSel(el) { return !!(el && el.tagName === 'SELECT' && !el.disabled && !el.multiple); }
+  function sig(el) { try { return el.cloneNode(false).outerHTML; } catch (x) { return ''; } }
+  function same(el) {
+    var g = sig(el), all = document.getElementsByTagName('select'), out = [], i;
+    for (i = 0; i < all.length; i++) if (sig(all[i]) === g) out.push(all[i]);
+    return out;
+  }
+  function open(el) {
+    var L = same(el);
+    S = { el: el, at: Date.now(), id: el.id || '', sig: sig(el), idx: L.indexOf(el) };
+  }
+  function flush() {
+    if (!Q.length) return;
+    var q = Q; Q = [];
+    setTimeout(function () {
+      q.forEach(function (it) { try { it.fn(); } catch (x) { if (window.console) console.error(x); } });
+    }, 0);
+  }
+  function close() { S = null; flush(); }
+  /* נגיעה בכל מקום אחר — מה שהיה פתוח נסגר. נגיעה בתפריט — הוא נפתח כשהוא
+     מקבל פוקוס (focusin), ולא בנגיעה עצמה: אצבע שנגעה בו בדרך לגלילה אינה
+     פותחת אותו. נגיעה חוזרת בתפריט שכבר בפוקוס — פתיחה מחדש. */
+  document.addEventListener('pointerdown', function (e) {
+    var t = e.target, s = t && t.closest ? t.closest('select') : null;
+    if (isSel(s)) {
+      if (S && S.el === s) S.at = Date.now();
+      else if (document.activeElement === s) open(s);
+      return;
+    }
+    if (S) close();
+  }, true);
+  document.addEventListener('focusin', function (e) {
+    if (isSel(e.target) && (!S || S.el !== e.target)) open(e.target);
+  }, true);
+  /* בחירה — לפני ה-onchange של התפריט עצמו (שלב הלכידה), כדי שהציור
+     שהבחירה מבקשת לא ימתין לעצמו. */
+  document.addEventListener('change', function (e) { if (S && e.target === S.el) close(); }, true);
+  document.addEventListener('cancel', function (e) { if (S && e.target === S.el) close(); }, true);
+  /* יציאה מהתפריט. תפריט שהוסר מהמסך אינו "יציאה" — בזה מטפל המשגיח. */
+  document.addEventListener('focusout', function (e) {
+    if (!S || e.target !== S.el) return;
+    var el = S.el;
+    setTimeout(function () { if (S && S.el === el && on(el) && document.activeElement !== el) close(); }, 0);
+  }, true);
+  SelHold = function (el, fn, key) {
+    if (!S || !el || !fn || !on(S.el) || !el.contains(S.el)) return false;
+    if (Date.now() - S.at > HOLD_MS) return false;
+    key = key || fn;
+    for (var i = 0; i < Q.length; i++) if (Q[i].key === key) { Q[i].fn = fn; return true; }
+    Q.push({ key: key, fn: fn });
+    return true;
+  };
+  var mo = new MutationObserver(function () {
+    if (!S || on(S.el)) return;
+    var nu = null;
+    if (S.id) { nu = document.getElementById(S.id); if (nu && nu.tagName !== 'SELECT') nu = null; }
+    if (!nu) {
+      var L = [], all = document.getElementsByTagName('select'), i;
+      for (i = 0; i < all.length; i++) if (sig(all[i]) === S.sig) L.push(all[i]);
+      nu = L.length === 1 ? L[0] : (S.idx >= 0 && L[S.idx]) || null;
+    }
+    if (!isSel(nu)) { close(); return; }
+    var fresh = Date.now() - S.at < REOPEN_MS;
+    S.el = nu;
+    try { nu.focus({ preventScroll: true }); } catch (x) { try { nu.focus(); } catch (y) {} }
+    if (fresh && typeof nu.showPicker === 'function') { try { nu.showPicker(); } catch (x) {} }
   });
   function go() { try { mo.observe(document.body, { childList: true, subtree: true }); } catch (x) {} }
   if (document.body) go(); else document.addEventListener('DOMContentLoaded', go);

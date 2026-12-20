@@ -3368,7 +3368,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.833';
+var APP_VERSION = '8.99.834';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -13023,6 +13023,8 @@ function admLive() {
 }
 
 function renderAdmin() {
+  /* תפריט נפתח פתוח — ממתינים שייסגר (SelHold, data.js). */
+  if (SelHold(document.getElementById('admin-body'), renderAdmin)) return;
   ADM_GEN++;
   admStuOff();
   /* ארבע, ולפי השאלה שנשאלת ולא לפי סוג האובייקט.
@@ -14185,6 +14187,8 @@ function admMoreTitle(leaf) {
 function admPane() {
   var el = document.getElementById('adm-pane');
   if (!el) return;                 /* נקרא גם ממסך אחר — אין מה לצייר */
+  /* תפריט נפתח פתוח בתוך המסך — הציור ממתין עד שייסגר (SelHold, data.js). */
+  if (SelHold(el, admPane)) return;
   /* "אנשים" מצייר את עצמו מחדש בלי לגעת בלוח (iframe): ציור מלא
      היה יוצר אותו מאפס — הבהוב, טעינה, וחיפוש וישיבה פתוחה
      שנעלמים באמצע עדכון. */
@@ -14465,6 +14469,8 @@ var pplLast = {};
 function pplSet(id, html) {
   var e = document.getElementById(id);
   if (!e || pplLast[id] === html) return;
+  /* תפריט נפתח פתוח בתוך האזור — ממתינים שייסגר, עם הנוסח האחרון (SelHold, data.js). */
+  if (SelHold(e, function () { pplSet(id, html); }, 'ppl:' + id)) return;
   pplLast[id] = html; e.innerHTML = html;
 }
 /* קוד הישיבה כפי שהלוח מסווג אותו: קוד שאינו ברשימה = "ללא ישיבה". */
