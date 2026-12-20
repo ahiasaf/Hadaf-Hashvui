@@ -586,7 +586,8 @@ function pcQuiz() {
   document.body.classList.remove('lrn');
   pcReg(true);
   $('lrn').innerHTML = '';
-  var h = '<h2>' + esc(UI.evQzH) + '</h2><p class="lead">' + esc(UI.evQzLead) + '</p>';
+  /* העמוד שנלמד בפועל (8.99.843) — כל עמוד נחשב. */
+  var h = '<h2>' + esc(tp(UI.evQzH, { a: EV.u && EV.u.am === 2 ? 'ב׳' : 'א׳' })) + '</h2><p class="lead">' + esc(UI.evQzLead) + '</p>';
   EV.qs.forEach(function (q, i) {
     h += '<div class="ev-q"><b>' + (i + 1) + '. ' + esc(q.q) + '</b>';
     q.a.forEach(function (a, j) {
