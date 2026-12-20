@@ -145,6 +145,22 @@ def rematch(typ, why, ocr, HBL, G):
         typ[n] = kk; out[n] = i
     return out
 
+def merge_g(typ, why, ocr, G):
+    """שורת גמרא אחת שהסריקה פיצלה לשני פריטים באותו גובה (מגילה יא., "ומשה הן בצדקן... ודוד הוא הקטן":
+    רווח רחב ליד מספר ההערה באמצע השורה). בלי האיחוד שתי חצאי השורה קיבלו שתי שורות דפוס, וכל השורות
+    שאחריה זזו שורה אחת למעלה עד מילת הקשר בתחתית. פריט אחד עם תיבה שמקיפה את שניהם; השני 'x'."""
+    its = G['items']
+    for n in range(len(typ)):
+        if typ[n] != 'g': continue
+        for m in range(len(typ)):
+            if m == n or typ[m] != 'g': continue
+            a, b, x0, x1 = its[n]; a2, b2, y0, y1 = its[m]
+            if min(b, b2) - max(a, a2) < 0.6 * min(b - a, b2 - a2): continue     # לא באותו גובה
+            if max(x0, y0) - min(x1, y1) > 60: continue                          # רווח גדול מדי — טור אחר
+            its[n] = [min(a, a2), max(b, b2), min(x0, y0), max(x1, y1)]
+            ocr[n] = ocr[n] + ' ' + ocr[m] if x0 > y0 else ocr[m] + ' ' + ocr[n]   # מימין לשמאל
+            typ[m] = 'x'; why[m] = 'חלק משורה %d' % (n + 1)
+
 def dp(ocrs, widths, pre, cur, nxt, W=3.0, counts=None):
     """חלוקה לשורות לפי OCR: מיקום תחילה חופשי סביב תחילת העמוד."""
     S = pre + cur + nxt; N = [tz.norm(w) for w, _, _ in S]
@@ -200,6 +216,7 @@ def auto(mas, daf, amud):
     g, r, t = tz.texts(mas); i = tz.idx(daf, amud)
     streams = {kk: tz.stream(kk, data, i) for kk, data in (('g', g), ('r', r), ('t', t))}
     typ, why = classify(mas, daf, amud, G, ocr, streams)
+    merge_g(typ, why, ocr, G)
     fixes = {}; drops = {}
     ff = os.path.join(tz.LABELS, k + '.fix.txt')
     if os.path.exists(ff):
