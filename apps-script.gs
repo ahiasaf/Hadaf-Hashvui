@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 374;
+var SCRIPT_VERSION = 375;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -26948,6 +26948,11 @@ function erevCfg_() {
   try { c = JSON.parse(PropertiesService.getScriptProperties().getProperty('EREV_CFG') || 'null'); } catch (x) { c = null; }
   return c && typeof c === 'object' ? c : { on: 0 };
 }
+/* סיום הערב בעולם הבדיקה: פעיל מהרגע שנקבע ועד 20 דקות אחריו. */
+function erevTstEnd_() {
+  var t = +(PropertiesService.getScriptProperties().getProperty('EREV_TST_END') || 0), n = Date.now();
+  return t && n >= t && n - t < 20 * 60000 ? 1 : 0;
+}
 function erevCfgPut_(c) { PropertiesService.getScriptProperties().setProperty('EREV_CFG', JSON.stringify(c)); }
 /* פתוח — מתג דלוק, ויש דף ושאלות. */
 function erevOpen_(c) { return !!(c && c.on && c.mas && c.daf); }
@@ -27179,11 +27184,19 @@ function erevRoute_(P) {
   var op = String(P.erev || ''), c = erevCfg_();
   EREV_W_ = '';
   /* עולם הבדיקה — תמיד פתוח; הדף והשאלות מהדף עצמו (הבחירה בניהול, אם יש). */
-  if (op === 'pub' && erevW_(P.w)) return { status: 'ok', on: 1, tst: 1, mas: c.mas || '', daf: c.daf || '' };
+  if (op === 'pub' && erevW_(P.w)) return { status: 'ok', on: 1, tst: 1, mas: c.mas || '', daf: c.daf || '', end: erevTstEnd_() };
   if (op === 'pub') {
     if (!erevOpen_(c)) return { status: 'ok', on: 0 };
-    return { status: 'ok', on: 1, mas: c.mas, daf: c.daf,
+    return { status: 'ok', on: 1, mas: c.mas, daf: c.daf, end: c.end ? 1 : 0,
       qs: (c.qs || []).map(function (q) { return { q: q.q, a: q.a }; }) };
+  }
+  /* "לסיים את הערב" בעולם הבדיקה בלבד (8.99.842) — בלי סיסמה, כי הוא נוגע רק במסכי
+     הבדיקה. `in` = בעוד כמה שניות (עד 120), כדי שאפשר יהיה למדוד מסך פתוח שעובר. */
+  if (op === 'tend' && erevW_(P.w)) {
+    var tp = PropertiesService.getScriptProperties();
+    if (String(P.v) === '1') tp.setProperty('EREV_TST_END', String(Date.now() + Math.min(120, Math.max(0, +P['in'] || 0)) * 1000));
+    else tp.deleteProperty('EREV_TST_END');
+    return { status: 'ok', end: erevTstEnd_(), at: +(tp.getProperty('EREV_TST_END') || 0) };
   }
   if (op === 'chk') {
     var o = erevOid_(P.o);
@@ -27193,7 +27206,7 @@ function erevRoute_(P) {
   if (!READ_KEY || String(P.key || '') !== READ_KEY) return { status: 'denied' };
   if (op === 'adm') {
     var sh = sheet_(EREV_TAB_), rows = sh.getLastRow() >= 2 ? erevRows_(sh) : [];
-    return { status: 'ok', cfg: { on: c.on ? 1 : 0, mas: c.mas || '', daf: c.daf || '', qs: c.qs || [], at: c.at || '', inst: c.inst || '' },
+    return { status: 'ok', cfg: { on: c.on ? 1 : 0, mas: c.mas || '', daf: c.daf || '', qs: c.qs || [], at: c.at || '', inst: c.inst || '', end: c.end || '' },
       list: rows.map(function (r) {
         return { id: r['מזהה'], at: r['נוצר'], n: r['שם'], ph: r['טלפון'], ok: r['מותר ליצור קשר'] === 'כן',
           kf: r['בן - שם פרטי'] || '', kph: r['בן - טלפון'] || '',
@@ -27223,6 +27236,17 @@ function erevRoute_(P) {
     } finally { lock.releaseLock(); }
     c = erevCfg_();
     return { status: 'ok', cfg: { on: c.on ? 1 : 0, mas: c.mas, daf: c.daf, qs: c.qs, at: c.at, inst: c.inst || '' } };
+  }
+  /* "לסיים את הערב" (8.99.842): המסכים שבאמצע הלימוד עוברים לקוד הסריקה (pub.end). */
+  if (op === 'end') {
+    var l3 = LockService.getScriptLock();
+    if (!l3.tryLock(15000)) return { status: 'busy' };
+    try {
+      c = erevCfg_();
+      c.end = String(P.v) === '1' ? erevNow_() : '';
+      erevCfgPut_(c);
+    } finally { l3.releaseLock(); }
+    return { status: 'ok', end: erevCfg_().end || '' };
   }
   if (op === 'on') {
     var l2 = LockService.getScriptLock();

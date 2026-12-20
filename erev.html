@@ -154,6 +154,11 @@ body.fm{line-height:1.7}
   font-size:.97rem;cursor:pointer;margin:0;width:auto}
 .stage .acts .go{background:#fff;color:var(--blue-d);box-shadow:0 6px 18px rgba(0,0,0,.22)}
 .stage .acts button:active{transform:scale(.98)}
+.tph{margin-inline-start:12px;border:0;border-radius:999px;background:var(--blue);color:#fff;font:inherit;
+  font-weight:800;font-size:.95rem;padding:9px 16px;cursor:pointer;flex:none;box-shadow:0 4px 14px rgba(11,37,80,.25)}
+.tph[hidden]{display:none}
+.ovl{position:fixed;inset:0;z-index:50;background:var(--paper);overflow:auto;padding:12px 0 24px}
+.ovl[hidden]{display:none}
 /* עולם הבדיקה (w=tst) — פס צהוב קבוע, שאיש לא יתבלבל עם הערב עצמו. */
 .ev-tst{background:#FFE9A8;color:#5A4300;font-weight:800;text-align:center;padding:8px 12px;font-size:.92rem}
 .go.tst{background:#5A4300}
@@ -165,10 +170,12 @@ body.fm{line-height:1.7}
     <span class="m"><img id="hdr-mark" alt=""></span>
     <div><h1 id="brand"></h1><div class="yr" id="yr"></div></div>
     <div class="ev" id="evt"></div>
+    <button class="tph" id="tph" type="button" hidden onclick="pcOvl(true)"></button>
   </div>
   <div class="top-say"><h2 id="hi"></h2></div>
 </header>
 <div id="lrn"></div>
+<div class="ovl" id="ovl" hidden></div>
 <main class="wrap" id="main"></main>
 <script src="data.js"></script>
 <script src="learned.js"></script>
@@ -205,6 +212,7 @@ $('hdr-mark').src = window.LOGO_MARK || '';
 $('brand').innerHTML = esc(PROGRAM.short) + '<br>' + esc(PROGRAM.name.slice(PROGRAM.short.length).trim());
 $('yr').textContent = tp(UI.rstYear, { y: PROGRAM.year });
 $('evt').textContent = UI.evTitle;
+$('tph').textContent = UI.evToPhone;
 if (UI.evTitle) document.title = UI.evTitle;
 
 /* ---------- השרת ---------- */
@@ -245,12 +253,29 @@ function chk(o, n) {
     .then(function (r) { return r || n <= 1 ? r : wait(2000).then(function () { return chk(o, n - 1); }); });
 }
 /* שליחה + קריאה חוזרת; עוד ניסיון אחד באותו `o` (השרת אינו מכפיל). */
-function ask(body) {
+/* `tries` — כמה פעמים לשלוח (ברירת מחדל 2). הרישום במחשב — 4, עם המתנה אקראית
+   ביניהן: כשהרבה הורים שומרים יחד, הסקריפט מטפל בהם אחד אחד (נעילה) ועד 30 ריצות
+   במקביל, ושליחה חוזרת באותו `o` אינה יוצרת שורה שנייה (8.99.842). */
+function ask(body, tries) {
+  var left = tries || 2;
   var once = function () {
+    left--;
     return post(body)['catch'](function () {}).then(function () { return wait(1200); })
-      .then(function () { return chk(body.o, 4); });
+      .then(function () { return chk(body.o, tries > 2 ? 6 : 4); });
   };
-  return once().then(function (r) { return r && r.status !== 'busy' ? r : once(); });
+  var go = function (r) {
+    if ((r && r.status !== 'busy') || left <= 0) return r;
+    return wait(1000 + Math.floor(Math.random() * 3000)).then(once).then(go);
+  };
+  return once().then(go);
+}
+/* מצב הערב — דרך האתר (api/erev.js, שמור לכמה שניות לכל המחשבים יחד), ואם נכשל —
+   ישר מהסקריפט. */
+function pubGet() {
+  return fetch('/api/erev' + (W ? '?w=tst' : ''), { cache: 'no-store' })
+    .then(function (r) { if (!r.ok) throw new Error('http'); return r.json(); })
+    .then(function (r) { if (!r || r.status !== 'ok') throw new Error('bad'); return r; })
+    ['catch'](function () { return get('erev=pub' + wq()); });
 }
 function err(t) { var e = $('err'); if (e) { e.textContent = t || ''; e.hidden = !t; } }
 function card(h) { $('main').innerHTML = '<div class="card">' + h + '</div>'; }
@@ -282,7 +307,7 @@ function ss(k, v) {
 }
 function pcStart() {
   card('<p class="ev-spin">' + esc(UI.evLoad) + '</p>');
-  get('erev=pub' + wq()).then(function (r) {
+  pubGet().then(function (r) {
     if (!r || r.status !== 'ok' || !r.on) { card('<h2>' + esc(UI.evTitle) + '</h2><p class="lead">' + esc(UI.evClosed) + '</p>'); return; }
     EV = r;
     /* בבדיקה — הדף מהכתובת (mas=, daf=), אחרת מה שנבחר בניהול, ואחרת דף ברירת מחדל;
@@ -300,7 +325,7 @@ function pcStart() {
       chk(o, 1).then(function (x) {
         if (!(x && x.status === 'ok' && x.t)) { ss(SK, null); ss(SP, null); pcWelcome(); return; }
         OP = o; REG = x;
-        if (ss(SP) === 'qr') pcQr(); else pcLearn();
+        if (ss(SP) === 'qr' || EV.end) pcQr(); else pcLearn();
       });
       return;
     }
@@ -424,9 +449,9 @@ function pcSend() {
   BUSY = true;
   $('go').disabled = true; $('go').textContent = UI.evFmSending;
   ss(SK, OP);
-  ask({ action: 'erev', k: 'reg', o: OP, fn: fn, ln: ln, ph: ph, kf: kf, kph: kph }).then(function (r) {
+  ask({ action: 'erev', k: 'reg', o: OP, fn: fn, ln: ln, ph: ph, kf: kf, kph: kph }, 4).then(function (r) {
     BUSY = false;
-    if (r && r.status === 'ok' && r.t) { REG = r; ss(SP, 'lrn'); pcLearn(); return; }
+    if (r && r.status === 'ok' && r.t) { REG = r; ss(SP, 'lrn'); if (EV.end) pcQr(); else pcLearn(); return; }
     ss(SK, null);
     if (r && r.status === 'closed') { card('<p class="lead">' + esc(UI.evClosed) + '</p>'); return; }
     $('go').disabled = false; $('go').textContent = UI.evFmRetry; err(UI.evFmFail);
@@ -437,6 +462,7 @@ function pcSend() {
 function pcLearn() {
   document.body.classList.remove('land');
   document.body.classList.remove('fm');
+  pcReg(true);
   $('main').innerHTML = '';
   document.body.classList.add('lrn');
   $('lrn').innerHTML = '<iframe id="lf" title="' + esc(UI.evTitle) + '" src="' + PageUrl('learn') + '?mas=' + encodeURIComponent(EV.mas) +
@@ -454,6 +480,7 @@ window.addEventListener('message', function (ev) {
 });
 function pcQuiz() {
   document.body.classList.remove('lrn');
+  pcReg(true);
   $('lrn').innerHTML = '';
   var h = '<h2>' + esc(UI.evQzH) + '</h2><p class="lead">' + esc(UI.evQzLead) + '</p>';
   EV.qs.forEach(function (q, i) {
@@ -488,14 +515,49 @@ function pcQr() {
   var r = REG;
   if (!r || !r.t) { pcWelcome(); return; }
   ss(SP, 'qr');
+  pcReg(false);
+  pcOvl(false);
   document.body.classList.remove('lrn');
   $('lrn').innerHTML = '';
-  var url = location.origin + location.pathname.replace(/[^\/]*$/, '') + PageUrl('erev') + '?t=' + r.t + wq();
-  card('<h2>' + esc(UI.evQrH) + '</h2><p class="lead">' + esc(UI.evQrLead) + '</p>' +
+  card(pcQrHtml());
+  window.scrollTo(0, 0);
+}
+function pcQrHtml() {
+  var r = REG, url = location.origin + location.pathname.replace(/[^\/]*$/, '') + PageUrl('erev') + '?t=' + r.t + wq();
+  return '<h2>' + esc(UI.evQrH) + '</h2><p class="lead">' + esc(UI.evQrLead) + '</p>' +
     '<div class="ev-qr">' + QR.svg(url, {}) + '</div>' +
     '<p class="ev-code">' + tp(esc(UI.evQrCode), { code: '<span>' + esc(r.code) + '</span>' }) + '</p>' +
-    '<p class="small" style="text-align:center">' + esc(UI.evQrCodeHint) + '</p>' + helpLine());
-  window.scrollTo(0, 0);
+    '<p class="small" style="text-align:center">' + esc(UI.evQrCodeHint) + '</p>' + helpLine();
+}
+
+/* ---------- "להמשיך בטלפון" ו"לסיים את הערב" (8.99.842) ----------
+   מי שלא מגיע לסוף הדף: כפתור קבוע בראש העמוד פותח את קוד הסריקה מעל הדף (והדף
+   נשאר במקומו — "חזרה לדף"). ומהניהול, "לסיים את הערב": כל מחשב שבאמצע הלימוד או
+   החידון בודק כל 15-20 שניות (אקראי, כדי שלא יבדקו כולם יחד) ועובר לקוד הסריקה. */
+var POLLT = 0;
+function pcReg(on) {
+  var b = $('tph');
+  if (b) b.hidden = !on;
+  clearTimeout(POLLT);
+  if (on) pcPoll();
+}
+function pcPoll() {
+  clearTimeout(POLLT);
+  POLLT = setTimeout(function () {
+    pubGet().then(function (r) {
+      if (r && r.status === 'ok' && r.end) { EV.end = 1; pcQr(); return; }
+      pcPoll();
+    }, pcPoll);
+  }, 15000 + Math.floor(Math.random() * 5000));
+}
+function pcOvl(on) {
+  var o = $('ovl');
+  if (!o) return;
+  o.hidden = !on;
+  document.body.classList.toggle('ovl', !!on);
+  o.innerHTML = on && REG ? '<div class="wrap"><div class="card">' + pcQrHtml() +
+    '<button class="go g" type="button" onclick="pcOvl(false)">' + esc(UI.evBackDaf) + '</button></div></div>' : '';
+  if (on) o.scrollTop = 0;
 }
 
 /* ============================================================

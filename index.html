@@ -3373,7 +3373,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.841';
+var APP_VERSION = '8.99.842';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -19960,10 +19960,21 @@ function evaOn(v) {
     evaPaint();
   }, function () { EVA.act = ''; EVA.msg = UI.evAdmFail; evaPaint(); });
 }
+/* "לסיים את הערב" (8.99.842) — המחשבים שבאמצע הלימוד עוברים לקוד הסריקה. */
+function evaEnd(v) {
+  if (EVA.act) return;
+  if (v && !SureLater(evaEnd, this, arguments)) return;
+  EVA.act = 'end'; evaPaint();
+  scriptGet({ erev: 'end', key: evaKey(), v: v ? '1' : '0' }).then(function (d) {
+    EVA.act = '';
+    if (d && d.status === 'ok') { EVA.d.cfg.end = d.end; EVA.msg = ''; } else EVA.msg = UI.evAdmFail;
+    evaPaint();
+  }, function () { EVA.act = ''; EVA.msg = UI.evAdmFail; evaPaint(); });
+}
 function evaOk(i) {
   var r = EVA.d && EVA.d.list[i];
   if (!r || EVA.act) return;
-  if (SureLater(evaOk, this, arguments)) return;
+  if (!SureLater(evaOk, this, arguments)) return;
   EVA.act = 'ok'; evaPaint();
   var by = '';
   try { by = typeof LDev === 'function' ? LDev() : ''; } catch (e) {}
@@ -20003,6 +20014,9 @@ function evaPaint() {
   if (c.on) h += '<button class="btn g" type="button"' + dis + ' onclick="evaOn(0)">' + esc(UI.evAdmClose) + '</button>';
   else h += '<button class="btn p" type="button"' + (c.mas && c.daf ? dis : ' disabled') + ' onclick="evaOn(1)">' + esc(UI.evAdmOpen) + '</button>' +
     (c.mas && c.daf ? '' : '<p class="h">' + esc(UI.evAdmNeedDaf) + '</p>');
+  if (c.end) h += '<p class="h" style="margin-top:10px"><b>' + esc(UI.evAdmEnded) + '</b></p>' +
+    '<button class="btn g" type="button"' + dis + ' onclick="evaEnd(0)">' + esc(UI.evAdmUnend) + '</button>';
+  else if (c.on) h += '<button class="btn p" type="button" style="margin-top:10px"' + dis + ' onclick="evaEnd(1)">' + esc(UI.evAdmEnd) + '</button>';
   var url = location.origin + '/erev';
   h += '<p class="h" style="margin-top:14px"><b>' + esc(UI.evAdmLink) + '</b></p><div>' +
     '<input readonly dir="ltr" style="display:block;width:100%;box-sizing:border-box;padding:8px;margin-bottom:6px;border:1px solid #ddd;border-radius:8px" value="' + esc(url) + '" onfocus="this.select()">' +

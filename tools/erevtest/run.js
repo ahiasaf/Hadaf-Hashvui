@@ -141,5 +141,21 @@ ok(tk1.pf && tk1.pf.inst === 'givat', 'prefill carries the evening yeshiva', tk1
 ok(tk1.st === 'tk' && tk1.tk === 1, 'tst ticket 1', tk1);
 ok(post({ k: 'sig', o: oid(), ds: ds(70), s: 'sa', w: 'tst' }).tk === 1, 'tst no second ticket');
 ok(JSON.stringify(sh().d) === realBefore, 'real tab untouched by tst');
+// 8.99.842 — "לסיים את הערב": אמיתי בסיסמה, בדיקה בלי סיסמה ועם השהיה.
+ok(get({ erev: 'end', v: '1' }).status === 'denied', 'end needs key');
+ok(get({ erev: 'on', key: 'k', v: '1' }).on === 1, 'reopen for end');
+ok(get({ erev: 'pub' }).end === 0, 'pub end 0 before');
+ok(!!get({ erev: 'end', key: 'k', v: '1' }).end, 'end set');
+ok(get({ erev: 'pub' }).end === 1, 'pub end 1 after');
+ok(get({ erev: 'adm', key: 'k' }).cfg.end !== '', 'adm shows end');
+ok(get({ erev: 'end', key: 'k', v: '0' }).end === '', 'end cleared');
+ok(get({ erev: 'pub' }).end === 0, 'pub end 0 after clear');
+ok(get({ erev: 'tend', v: '1' }).status === 'denied', 'tend only in test world');
+ok(get({ erev: 'tend', w: 'tst', v: '1' }).end === 1, 'tst end now');
+ok(get({ erev: 'pub', w: 'tst' }).end === 1, 'tst pub end');
+ok(get({ erev: 'pub' }).end === 0, 'real pub unaffected by tst end');
+ok(get({ erev: 'tend', w: 'tst', v: '1', 'in': '60' }).end === 0, 'tst end delayed');
+ok(get({ erev: 'tend', w: 'tst', v: '0' }).end === 0, 'tst end cleared');
+get({ erev: 'on', key: 'k', v: '0' });
 console.log(n - fails + '/' + n);
 process.exit(fails ? 1 : 0);
