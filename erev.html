@@ -28,7 +28,7 @@ if (/[?&](t|ph)=/.test(location.search)) document.write('<link rel="manifest" hr
      ============================================================ -->
 <style>
 html,body{touch-action:manipulation;overflow-x:clip}
-:root{--blue:#17468F;--blue-d:#0B2550;--gold-l:#E5B854;--green:#6FA83B;--green-d:#467B1A;--cyan:#29ABE2;
+:root{--blue:#17468F;--blue-d:#0B2550;--gold:#C08F2B;--gold-l:#E5B854;--green:#6FA83B;--green-d:#467B1A;--cyan:#29ABE2;
   --sh-3:0 10px 40px rgba(11,37,80,.20);--gold-d:#8A6512;--paper:#F6F3EC;--card:#fff;--ink:#1F2430;
   --ink-2:#5E6472;--rule:#E3DDD0;--stop:#A5382D;--ok:#2F6B2A}
 *{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -104,7 +104,30 @@ body.land .top-say{display:block}
 .peers{margin-top:16px;font-size:.98rem;font-weight:800;color:var(--green-d);text-align:center;text-wrap:balance}
 .peers[hidden]{display:none}
 #stg{margin-top:16px}
-.ev-who{font-size:1.02rem;font-weight:800;color:var(--blue);margin-top:18px;padding-top:12px;border-top:1px solid var(--rule)}
+/* הטופס — מועתק מ-join.html (המסע: .wzcard, .fld, .stg, .btn). מי שנוגע כאן — שיעתיק משם. */
+body.fm{line-height:1.7}
+.wzcard{background:#FFFDF8;border:2px solid var(--gold);border-radius:16px;padding:24px 22px 26px;
+  margin-top:14px;box-shadow:0 8px 26px rgba(11,37,80,.12)}
+.wzcard.kid{border:1px solid var(--rule);box-shadow:0 4px 16px rgba(11,37,80,.07)}
+.wzkick{font-size:.78rem;font-weight:800;color:var(--gold);letter-spacing:.04em;margin-bottom:7px}
+.wzcard h2{margin:0;font-size:1.16rem;font-weight:800;letter-spacing:-.02em;line-height:1.45;color:var(--ink)}
+.wzcard > p{margin:11px 0 0;font-size:.95rem;color:var(--ink-2);line-height:1.75;font-weight:600}
+.fld{margin-top:13px}
+.fld .label{display:block;font-size:.9rem;font-weight:800;color:var(--ink-2);margin-bottom:5px}
+.fld input{display:block;width:100%;font-size:1.02rem;font-weight:700;color:inherit;background:#fff;
+  border:1px solid var(--rule);border-radius:12px;padding:15px;font-family:inherit}
+.fld input:focus{outline:none;border-color:#3574CE;box-shadow:0 0 0 3px rgba(53,116,206,.15)}
+.fld input.need{border-color:var(--stop)}
+.stg{display:none}
+.stg.in{display:block;animation:stgIn .22s ease-out}
+@keyframes stgIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.stg.in{animation:none}}
+.btn{display:block;width:100%;text-align:center;font-size:1.02rem;font-weight:800;border:0;border-radius:12px;
+  padding:16px;margin-top:20px;cursor:pointer;font-family:inherit;color:#fff;background:#467B1A}
+.btn.stg{display:none}
+.btn.stg.in{display:block}
+.btn:disabled{opacity:.6}
+.note{font-size:.76rem;font-weight:600;color:var(--ink-2);text-align:center;margin-top:11px;line-height:1.65}
 .stage{position:relative;overflow:hidden;border-radius:18px;padding:16px 16px 18px;
   color:#fff;box-shadow:var(--sh-3);
   background:radial-gradient(130% 105% at 78% -10%,#2C63B6 0%,var(--blue) 34%,var(--blue-d) 78%)}
@@ -348,22 +371,38 @@ function pcPeers() {
 /* ---------- הפרטים — לפני שפותחים את הדף ----------
    ההורה ממלא את שלו ואת של הבן. הם נשמרים בשרת מיד (גם אם לא יגיעו
    לסריקה), וה-QR בסוף נושא אותם אל ההצטרפות בטלפון. */
-function fld(id, lbl, ph) {
-  return '<label class="fl"><span>' + esc(lbl) + '</span><input id="' + id + '" maxlength="' + (ph ? 20 : 40) + '" autocomplete="off"' +
-    (ph ? ' inputmode="tel" dir="ltr"' : '') + '></label>';
+/* הצורה — של ההצטרפות (join.html, המסע): כרטיס במסגרת זהב, ושדה נפתח אחרי
+   שדה בזמן ההקלדה. אחיאסף, 20.12: "למה לבנות משהו חדש כשכבר קיים". */
+function fld(id, lbl, ph, stg) {
+  return '<div class="fld' + (stg ? ' stg' : '') + '" id="w-' + id + '"><label class="label" for="' + id + '">' + esc(lbl) +
+    '</label><input id="' + id + '" type="' + (ph ? 'tel' : 'text') + '" maxlength="' + (ph ? 20 : 40) + '" autocomplete="off"' +
+    (ph ? ' inputmode="tel" dir="ltr"' : '') + '></div>';
 }
 function pcForm() {
   document.body.classList.remove('land');
-  card('<form id="f" autocomplete="off" novalidate><h2>' + esc(UI.evFmH) + '</h2><p class="lead">' + esc(UI.evFmLead) + '</p>' +
-    '<h3 class="ev-who">' + esc(UI.evFmDad) + '</h3>' +
-    fld('f-fn', UI.evFmFirst) + fld('f-ln', UI.evFmLast) + fld('f-ph', UI.evFmPhone, 1) +
-    '<h3 class="ev-who">' + esc(UI.evFmKid) + '</h3>' +
-    fld('f-kf', UI.evFmFirst) + fld('f-kph', UI.evFmKidPhone, 1) +
-    '<p class="small">' + esc(UI.evFmWhy) + '</p>' +
-    '<p class="err" id="err" hidden></p><button class="go" id="go" type="submit">' + esc(UI.evFmGo) + '</button></form>');
+  document.body.classList.add('fm');
+  $('main').innerHTML = '<form id="f" autocomplete="off" novalidate>' +
+    '<div class="wzcard"><div class="wzkick">' + esc(UI.evFmDad) + '</div><h2>' + esc(UI.evFmH) + '</h2><p>' + esc(UI.evFmLead) + '</p>' +
+    fld('f-fn', UI.evFmFirst) + fld('f-ln', UI.evFmLast, 0, 1) + fld('f-ph', UI.evFmPhone, 1, 1) + '</div>' +
+    '<div class="wzcard kid stg" id="w-kid"><div class="wzkick">' + esc(UI.evFmKid) + '</div>' +
+    fld('f-kf', UI.evFmFirst) + fld('f-kph', UI.evFmKidPhone, 1, 1) + '</div>' +
+    '<button class="btn stg" id="go" type="submit">' + esc(UI.evFmGo) + '</button>' +
+    '<p class="err" id="err" hidden></p><p class="note">' + esc(UI.evFmWhy) + '</p></form>';
   $('f').onsubmit = function (e) { e.preventDefault(); pcSend(); };
+  $('f').oninput = pcReveal;
   window.scrollTo(0, 0);
   try { $('f-fn').focus(); } catch (e) {}
+}
+/* חשיפה הדרגתית, כמו `stage` ב-join.html: מה שנפתח נשאר פתוח. */
+function pcReveal() {
+  var has = function (id) { return !!$(id).value.trim(); };
+  var ph = $('f-ph').value.replace(/\D/g, '');
+  var op = function (id, on) { var e = $(id); if (e && on && e.className.indexOf(' in') < 0) e.className += ' in'; };
+  op('w-f-ln', has('f-fn'));
+  op('w-f-ph', has('f-ln'));
+  op('w-kid', ph.length >= 9);
+  op('w-f-kph', has('f-kf'));
+  op('go', has('f-kf'));
 }
 function pcSend() {
   if (BUSY) return;
@@ -397,6 +436,7 @@ function pcSend() {
 /* ---------- הלימוד, ואז (אם פורסמו שאלות) החידון ---------- */
 function pcLearn() {
   document.body.classList.remove('land');
+  document.body.classList.remove('fm');
   $('main').innerHTML = '';
   document.body.classList.add('lrn');
   $('lrn').innerHTML = '<iframe id="lf" title="' + esc(UI.evTitle) + '" src="' + PageUrl('learn') + '?mas=' + encodeURIComponent(EV.mas) +
