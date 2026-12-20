@@ -1708,9 +1708,8 @@ html .chd button#chclose{display:none}
   body.ill-wide.chav-on nav{grid-template-columns:minmax(0,1fr) minmax(0,var(--col)) var(--chav);
     padding-inline:max(0px,calc((100% - var(--col) - var(--chav)) / 2))}
 }
-/* ערב אבות ובנים — בלי יציאה ובלי בורר הדפים (erev=1). */
+/* ערב אבות ובנים — בלי יציאה (erev=1). בורר הדפים פתוח כרגיל (8.99.843): כל דף שנלמד נחשב. */
 html.erev #back{visibility:hidden}
-html.erev #ttl{cursor:default}
 </style>
 <!-- ספירת כניסות של Vercel (Web Analytics) — מספרים בלבד, בלי עוגיות.
      הקובץ מוגש מהאתר עצמו, לא מ-CDN. עד שמפעילים בלוח הבקרה של
@@ -3870,7 +3869,8 @@ function ownLeadImg_() {
 var DK_HAS = false;
 /* גם במחשב (אחיאסף, 20.12): בשורות הרחבות עמודת האיור נסגרת, המקום עובר
    לגמרא, והאיור בראש הפירוש לנוער. */
-function illOn_() { return !SIDE_ADM && !quiet() && !ALON_ON; }
+/* בערב אבות ובנים — כמו במסך התלמיד (8.99.843, אחיאסף: "המראה הרגיל"). */
+function illOn_() { return !SIDE_ADM && (!quiet() || EREV) && !ALON_ON; }
 function illGeo_(d, g) {
   if (!d || !g) return false;
   var ls = flatLines(d), core = d.core, f = g.from, t = g.to, i, nz = null;
@@ -5401,7 +5401,7 @@ function anchPos_(v) {
    בפירוש של קטע הוא האיור של הקטע לכל דבר (כשאין לקטע עוגן משלו).
    ובקטעים שלפני האיור הראשון — אין איור (קודם: השקף הראשון, ששייך
    לקטע אחר). בשיוך (ניהול) והדגמה — כמו קודם. */
-function illStu_() { return !SIDE_ADM && !quiet(); }
+function illStu_() { return !SIDE_ADM && (!quiet() || EREV); }
 /* מיקום הקובץ ברשימת המצגת; קובץ שאינו בה (איור שהועלה רק לפירוש)
    נוסף לסוף הרשימה של המסך הזה — הרשימה בגיליון לא משתנה. */
 function deckPosOfSrc_(src) {
@@ -6264,8 +6264,7 @@ function pickHere(list) {
   return -1;
 }
 function pickOpen() {
-  if (EREV) return;
-  if (quiet() || EMB) return;
+  if ((quiet() && !EREV) || EMB) return;
   pickDraw();
   $('pick').className = 'pick on';
   setTimeout(function () {
@@ -6630,6 +6629,8 @@ function unitSwap(u, atEnd) {
   go(atEnd ? lastIn_() : 0);
   try { sideInit(); } catch (e) {}
   READY_AT = Date.now();
+  /* ערב אבות ובנים — עמוד אחר: החידון שלו לעמוד המארח. */
+  if (EREV) { EREV_TOLD = false; erevTell_(); erevPre_(); }
   return true;
 }
 /* הכותרת: המסכת, הדף והעמוד, והשבוע. */
@@ -8231,7 +8232,7 @@ function keepQ() {
   return (i ? '&inst=' + i : '') + (FROM ? '&from=' + FROM : '') +
          (RET ? '&ret=' + RET[1] + '-' + RET[2] + '-' + RET[3] : '') +
          (/[?&]for=dad\b/.test(location.search) ? '&for=dad' : '') +
-         (/[?&]show=1\b/.test(location.search) ? '&show=1' : '') + '&hop=1';
+         (/[?&]show=1\b/.test(location.search) ? '&show=1' : '') + (EREV ? '&erev=1' : '') + '&hop=1';
 }
 var DEMO_T = null;
 
@@ -8276,7 +8277,9 @@ function erevAm_(i) {
   var st = FLAT[i], pp = st && PAGES[st.p];
   return pp && dafKey(pp.daf) === dafKey(S.daf) ? pp.pg : 0;
 }
-function erevPast_(i) { return i >= FLAT.length || (FLAT[i] && erevAm_(i) !== 1); }
+/* העמוד שנלמד בערב (8.99.843): כל עמוד שנבחר בבורר — ע״א כברירת מחדל. */
+function erevAmT_() { return S.am || AMUD_Q || 1; }
+function erevPast_(i) { return i >= FLAT.length || (FLAT[i] && erevAm_(i) !== erevAmT_()); }
 function erevPost_(m) {
   try { if (window.parent && window.parent !== window) window.parent.postMessage(m, location.origin); } catch (e) {}
 }
@@ -8286,7 +8289,7 @@ function erevTell_() {
   EREV_TOLD = true;
   var qs = [], seen = {};
   for (var i = 0; i < FLAT.length; i++) {
-    if (erevAm_(i) !== 1 || FLAT[i].peek || seen[FLAT[i].n]) continue;
+    if (erevAm_(i) !== erevAmT_() || FLAT[i].peek || seen[FLAT[i].n]) continue;
     seen[FLAT[i].n] = 1;
     qPieces_(FLAT[i].n).forEach(function (it) {
       var v = it.pub;
@@ -8295,7 +8298,29 @@ function erevTell_() {
       }
     });
   }
-  erevPost_({ erev: 'ready', ok: amudIdx(1) >= 0, qs: qs });
+  erevPost_({ erev: 'ready', ok: amudIdx(erevAmT_()) >= 0, qs: qs, u: { mas: S.mas, daf: dafKey(S.daf), am: erevAmT_() } });
+}
+/* טעינה מראש (8.99.843): כל האיורים של הדף ושני העמודים — מיד, ברקע. ה-Service Worker
+   שומר אותם, וכשההורה מגיע אליהם הם כבר במחשב, גם כשהרשת עמוסה. */
+var EREV_PRE = {};
+function erevPre_() {
+  if (!EREV) return;
+  var u = [], i, n;
+  try { for (n = 1; n <= deckN(); n++) u.push(slideSrc(n)); } catch (e) {}
+  try {
+    for (i = 0; i < FLAT.length; i++) ownPieces_(FLAT[i].n).forEach(function (p) { if (p && p.slide) u.push(ownSlideSrc_(p.slide)); });
+  } catch (e) {}
+  try { u.push(libSrc(S.daf, 1), libSrc(S.daf, 2)); } catch (e) {}
+  var q = u.filter(function (x) { return x && !EREV_PRE[x] && (EREV_PRE[x] = 1); });
+  /* ארבע במקביל — שלא יחנוק את הדף שעל המסך */
+  var next = function () {
+    var x = q.shift();
+    if (!x) return;
+    var im = new Image();
+    im.onload = im.onerror = next;
+    im.src = x;
+  };
+  for (i = 0; i < 4; i++) next();
 }
 
 /* ============================================================
@@ -9982,7 +10007,7 @@ function boot2_() {
         /* `amud` שהוא חלק מהיחידה (ב:) אינו קפיצה — הוא כבר מה שעל
            המסך, והחזרה למקום השמור חלה עליו כמו על כל דף. */
         else if (AMUD_Q && !S.am && !quiet() && amudIdx(AMUD_Q) >= 0) go(amudIdx(AMUD_Q));
-        else if (EREV && amudIdx(1) > 0) go(amudIdx(1));
+        else if (EREV && amudIdx(erevAmT_()) > 0) go(amudIdx(erevAmT_()));
         else {
           go(0);
           /* קודם המקום המדויק שבמכשיר; אחריו ההתקדמות של השבוע;
@@ -10012,7 +10037,7 @@ function boot2_() {
         };
         DeckLoad()['catch'](function () {}).then(function () {
           try { return sideInit(); } catch (e) {}
-        }).then(started, started);
+        }).then(function () { try { erevPre_(); } catch (e) {} started(); }, started);
       });
     })
     .catch(function () {

@@ -3373,7 +3373,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.842';
+var APP_VERSION = '8.99.843';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -20012,8 +20012,8 @@ function evaPaint() {
   h += '<p class="h"><b>' + esc(c.on ? UI.evAdmOn : UI.evAdmOff) + '</b></p>';
   /* כפתור הפתיחה תמיד גלוי (8.99.840) — כבוי עם הסיבה כשעוד לא נשמר דף. */
   if (c.on) h += '<button class="btn g" type="button"' + dis + ' onclick="evaOn(0)">' + esc(UI.evAdmClose) + '</button>';
-  else h += '<button class="btn p" type="button"' + (c.mas && c.daf ? dis : ' disabled') + ' onclick="evaOn(1)">' + esc(UI.evAdmOpen) + '</button>' +
-    (c.mas && c.daf ? '' : '<p class="h">' + esc(UI.evAdmNeedDaf) + '</p>');
+  /* בלי תנאי (8.99.843): כל דף שנלמד בערב נחשב, ובחירת הדף כאן היא לתצוגה מקדימה בלבד. */
+  else h += '<button class="btn p" type="button"' + dis + ' onclick="evaOn(1)">' + esc(UI.evAdmOpen) + '</button>';
   if (c.end) h += '<p class="h" style="margin-top:10px"><b>' + esc(UI.evAdmEnded) + '</b></p>' +
     '<button class="btn g" type="button"' + dis + ' onclick="evaEnd(0)">' + esc(UI.evAdmUnend) + '</button>';
   else if (c.on) h += '<button class="btn p" type="button" style="margin-top:10px"' + dis + ' onclick="evaEnd(1)">' + esc(UI.evAdmEnd) + '</button>';

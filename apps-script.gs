@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 375;
+var SCRIPT_VERSION = 376;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -26955,7 +26955,8 @@ function erevTstEnd_() {
 }
 function erevCfgPut_(c) { PropertiesService.getScriptProperties().setProperty('EREV_CFG', JSON.stringify(c)); }
 /* פתוח — מתג דלוק, ויש דף ושאלות. */
-function erevOpen_(c) { return !!(c && c.on && c.mas && c.daf); }
+/* פתוח = נפתח בניהול (8.99.843). הדף כבר לא נבחר מראש: כל דף שנלמד בערב נחשב. */
+function erevOpen_(c) { return !!(c && c.on); }
 function erevHash_(s) {
   return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, 'erev|' + String(s)).map(function (b) {
     return ((b < 0 ? b + 256 : b) < 16 ? '0' : '') + (b < 0 ? b + 256 : b).toString(16);
@@ -27090,21 +27091,22 @@ function erevReg_(d, c, o) {
   return { status: 'ok', saved: true, t: t, code: code, exp: now + EREV_TOK_MS_ };
 }
 /* החידון — אחרי הלימוד, על הרישום שכבר נקלט (`ro` = מזהה בקשת הרישום). אינו תנאי לכרטיס. */
+/* החידון של העמוד שנלמד — כל דף, כל מסכת (8.99.843). המחשב שולח את התשובות, כמה נכונות
+   (`ok`) ומה נלמד (`u`: מסכת · דף · עמוד); נרשם כמו שהוא, להגרלה שתיקבע. */
 function erevQz_(d, c) {
   var ro = erevOid_(d.ro), ans = d.ans;
   if (!ro) return { status: 'error', message: 'bad' };
-  var n = c.tst ? (ans && ans.length) : (c.qs || []).length;
-  if (!ans || !ans.length || ans.length !== n || ans.length > 40) return { status: 'error', message: 'quiz' };
-  var right = 0;
+  if (!ans || !ans.length || ans.length > 40) return { status: 'error', message: 'quiz' };
   for (var i = 0; i < ans.length; i++) {
     var a = +ans[i];
     if (!(a >= 0 && a <= 3) || a !== Math.floor(a)) return { status: 'error', message: 'quiz' };
-    if (!c.tst && a === +c.qs[i].c) right++;
   }
+  var right = Math.max(0, Math.min(ans.length, Math.floor(+d.ok || 0)));
+  var u = String(d.u || '').replace(/[^\u0590-\u05FFa-z0-9 ·.:]/gi, '').slice(0, 40).trim();
   var sh = erevSheet_(), rows = erevRows_(sh), r = null;
   for (var j = 0; j < rows.length; j++) if (rows[j]['בקשה'] === ro) { r = rows[j]; break; }
   if (!r) return { status: 'error', message: 'bad' };
-  erevSet_(sh, r._r, { 'חידון': c.tst ? 'הוגש · בדיקה' : 'הוגש · ' + right + '/' + ans.length });
+  erevSet_(sh, r._r, { 'חידון': 'הוגש · ' + right + '/' + ans.length + (u ? ' · ' + u : '') + (c.tst ? ' · בדיקה' : '') });
   return { status: 'ok' };
 }
 /* שיוך — הרישום של האסימון/הקוד מקבל את המכשיר הזה. מכשיר שכבר שויך לרישום אחר — לא. */
@@ -27253,7 +27255,6 @@ function erevRoute_(P) {
     if (!l2.tryLock(15000)) return { status: 'busy' };
     try {
       c = erevCfg_();
-      if (String(P.v) === '1' && !(c.mas && c.daf)) return { status: 'error', message: 'noq' };
       c.on = String(P.v) === '1' ? 1 : 0;
       erevCfgPut_(c);
     } finally { l2.releaseLock(); }

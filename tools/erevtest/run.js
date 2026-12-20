@@ -20,7 +20,8 @@ var QS = [{ q: 'שאלה א', a: ['1', '2', '3', '4'], c: 1 }, { q: 'שאלה ב
 ok(get({ erev: 'pub' }).on === 0, 'pub off by default');
 ok(post({ k: 'reg', o: oid(), fn: 'משפחת דמה', ln: 'דמה', kf: 'בן דמה', ph: TP('00000009') }).status === 'closed' && !sh(), 'reg blocked when off/unset');
 ok(get({ erev: 'adm' }).status === 'denied', 'adm needs key');
-ok(get({ erev: 'on', key: 'k', v: '1' }).message === 'noq', 'cannot open without questions');
+ok(get({ erev: 'on', key: 'k', v: '1' }).on === 1, 'open without a daf (any daf counts, 8.99.843)');
+ok(get({ erev: 'on', key: 'k', v: '0' }).on === 0, 'close again');
 ok(get({ erev: 'cfg', key: 'k', mas: 'taanit', daf: 'ג', q: '[]' }).status === 'ok', 'cfg without questions allowed');
 ok(get({ erev: 'cfg', key: 'k', mas: 'taanit', daf: 'ג', q: JSON.stringify([{ q: 'x', a: ['1', '', '3', '4'], c: 0 }]) }).message === 'noq', 'cfg needs complete question');
 var cf = get({ erev: 'cfg', key: 'k', mas: 'taanit', daf: 'ג', q: JSON.stringify(QS) });
@@ -47,10 +48,10 @@ ok(get({ erev: 'chk', o: oid() }).pend === 1, 'chk unknown → pend');
 ok(cell(1, 'חידון') === '' && cell(1, 'מותר ליצור קשר') === 'כן' && cell(1, 'מצב') === 'ממתין לשיוך' &&
    cell(1, 'אב - שם פרטי') === 'משפחת דמה א' && cell(1, 'בן - שם פרטי') === 'בן דמה', 'row A content');
 // החידון — אחרי הלימוד, על הרישום שכבר נקלט.
-ok(post({ k: 'qz', o: oid(), ro: oA, ans: [1] }).message === 'quiz', 'quiz incomplete');
+ok(post({ k: 'qz', o: oid(), ro: oA, ans: [] }).message === 'quiz', 'quiz empty');
 ok(post({ k: 'qz', o: oid(), ro: oA, ans: [1, 7] }).message === 'quiz', 'quiz bad answer');
 ok(post({ k: 'qz', o: oid(), ro: oid(), ans: [1, 2] }).message === 'bad', 'quiz unknown reg');
-ok(post({ k: 'qz', o: oid(), ro: oA, ans: [1, 2] }).status === 'ok' && cell(1, 'חידון') === 'הוגש · 1/2', 'quiz recorded');
+ok(post({ k: 'qz', o: oid(), ro: oA, ans: [1, 2], ok: 1, u: 'תענית יא.' }).status === 'ok' && cell(1, 'חידון') === 'הוגש · 1/2 · תענית יא.', 'quiz recorded (any daf)', cell(1, 'חידון'));
 ok(cell(1, 'אסימון') !== A.t && cell(1, 'קוד') !== A.code && cell(1, 'אסימון').length === 64, 'token/code stored hashed only');
 ok(!W.pub.getSheetByName('ערב אבות ובנים'), 'private sheet only');
 var B = post({ k: 'reg', o: oid(), fn: 'משפחת דמה ב', ln: 'דמה', kf: 'בן דמה', ph: TP('00000009') });
