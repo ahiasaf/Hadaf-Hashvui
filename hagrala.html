@@ -568,10 +568,23 @@ function przInit(d) {
   PRZ_KID = d.kid || '';
   if (!PRZ_LIVE || !ME || !ME.id) { przDraw(null, false); return; }
   przDraw(null, false);
-  przGet(false).then(function (L) {
-    PRZ_Z = L && L.length ? L[0] : null;
+  /* הזכייה בהגרלה — לא השובר של השולחן בחבר מביא חבר (`ch`), שהשרת שם בראש הרשימה.
+     בלי הבדיקה הזו זוכה שיש לו שובר "ארוחה לארבעה" ראה אותו במקום בחירת הפרס
+     של הזכייה החדשה (תקלה שתלמיד דיווח, 20.12). לא נמצאה זכייה — קריאה טרייה אחת. */
+  var win = function (L) {
+    var z = null;
+    (L || []).forEach(function (x) { if (!z && x && !x.ch) z = x; });
+    return z;
+  };
+  var put = function (z) {
+    PRZ_Z = z;
     if (PRZ_Z && PRZ_Z.kid) PRZ_KID = PRZ_Z.kid;
     przDraw(PRZ_Z, !!PRZ_Z);
+  };
+  przGet(false).then(function (L) {
+    var z = win(L);
+    if (z) { put(z); return; }
+    przGet(true).then(function (L2) { put(win(L2)); })['catch'](function () {});
   })['catch'](function () {});
 }
 /* מהבאנר, כשהזכייה בהגרלה קודמת: רק בחירת הפרס, בראש העמוד. */
@@ -579,7 +592,8 @@ function przAlone() {
   if (!ME || !ME.id) return;
   przGet(false).then(function (L) {
     var z = null;
-    (L || []).forEach(function (x) { if (!z && x.st === 'pick') z = x; });
+    (L || []).forEach(function (x) { if (!z && x.st === 'pick' && !x.ch) z = x; });
+    (L || []).forEach(function (x) { if (!z && !x.ch) z = x; });
     z = z || (L && L[0]) || null;
     if (!z) return;
     PRZ_Z = z; PRZ_KID = z.kid || '';
