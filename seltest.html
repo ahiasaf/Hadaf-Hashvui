@@ -17,13 +17,15 @@
 <!-- בדיקת SelHold (8.99.834): שני תפריטים שמצוירים מחדש כל 700 מ"ש, כמו טעינות ברקע.
      A — דרך SelHold (כמו admPane): הציור ממתין כשהתפריט פתוח.
      B — בלי SelHold: רשת הביטחון פותחת שוב תפריט שהוחלף.
+     C — כמו לפני התיקון: תפריט שאי אפשר לזהות אחרי הציור (מאפיין משתנה), ולכן נסגר.
      לא מקושר משום מקום. -->
 <div class="card"><h4>A · SelHold</h4><div id="pa"></div></div>
 <div class="card"><h4>B · reopen</h4><div id="pb"></div></div>
+<div class="card"><h4>C · before</h4><div id="pc"></div></div>
 <div class="card st" id="st"></div>
 <script src="data.js"></script>
 <script>
-var N = { a: 0, b: 0, pick: 0, va: '3', vb: '3' };
+var N = { a: 0, b: 0, c: 0, pick: 0, va: '3', vb: '3', vc: '3' };
 if (window.HTMLSelectElement && HTMLSelectElement.prototype.showPicker) {
   var SP = HTMLSelectElement.prototype.showPicker;
   HTMLSelectElement.prototype.showPicker = function () { N.pick++; return SP.apply(this, arguments); };
@@ -43,15 +45,19 @@ function drawB() {
   N.b++;
   document.getElementById('pb').innerHTML = '<select onchange="N.vb=this.value;drawB()">' + opts(N.vb) + '</select>';
 }
+function drawC() {
+  N.c++;
+  document.getElementById('pc').innerHTML = '<select data-n="' + N.c + '" onchange="N.vc=this.value;drawC()">' + opts(N.vc) + '</select>';
+}
 function stat() {
   var a = document.activeElement;
   document.getElementById('st').textContent =
-    'version ' + DAF_REV + '\nrenders A ' + N.a + ' · B ' + N.b +
+    'version ' + DAF_REV + '\nrenders A ' + N.a + ' · B ' + N.b + ' · C ' + N.c +
     '\nvalue A ' + N.va + ' · B ' + N.vb + '\nreopen ' + N.pick +
     '\nfocus ' + (a ? a.tagName + (a.id ? '#' + a.id : '') : '-');
 }
-drawA(); drawB(); stat();
-setInterval(function () { drawA(); drawB(); stat(); }, 700);
+drawA(); drawB(); drawC(); stat();
+setInterval(function () { drawA(); drawB(); drawC(); stat(); }, 700);
 </script>
 </body>
 </html>
