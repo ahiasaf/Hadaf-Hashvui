@@ -334,13 +334,16 @@ function pcStart() {
   try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js')['catch'](function () {}); } catch (e) {}
   card('<p class="ev-spin">' + esc(UI.evLoad) + '</p>');
   pubGet().then(function (r) {
-    if (!r || r.status !== 'ok' || !r.on) { card('<h2>' + esc(UI.evTitle) + '</h2><p class="lead">' + esc(UI.evClosed) + '</p>'); return; }
+    if (!r || r.status !== 'ok' || !r.on) { pcClosed(r); return; }
+    var kq = EV && EV.qs, ku = EV && EV.u;
     EV = r;
     EV.qs = null;
     /* המסכת — תענית כברירת מחדל, ובבורר הרגיל אפשר לבחור אחרת (8.99.843). */
     EV.tr = ss('df:erevTr') || 'taanit';
     if (!TrackById(EV.tr)) EV.tr = TRACKS[0].id;
     pcUnit();
+    /* הדף כבר נטען מראש כשהרישום היה סגור — שומרים את השאלות שכבר הגיעו ממנו. */
+    if ($('lf') && $('lf').getAttribute('data-u') === pcLrnSrc()) { EV.qs = kq || null; EV.u = ku || null; }
     /* רענון באמצע — חוזרים לאותו שלב. פרטים שעוד לא אושרו — התור ממשיך. */
     var o = ss(SK), q = sj(SQ);
     if (o && /^[0-9a-f]{32}$/.test(o)) {
@@ -355,6 +358,22 @@ function pcStart() {
     }
     pcWelcome();
   }, function () { card('<p class="lead">' + esc(UI.evNoPage) + '</p><button class="go" type="button" onclick="pcStart()">' + esc(UI.evFmRetry) + '</button>'); });
+}
+/* הרישום עוד סגור (8.99.845): המחשבים נפתחים לפני שהערב נפתח בניהול. ההזמנה להתקין
+   והטעינה מראש כבר עובדות, והמסך בודק כל 15-25 שניות ועובר לפתיחה מעצמו כשהרישום נפתח. */
+var CLOSEDT = 0;
+function pcClosed(r) {
+  EV = r && r.status === 'ok' ? r : {};
+  EV.tr = ss('df:erevTr') || 'taanit';
+  if (!TrackById(EV.tr)) EV.tr = TRACKS[0].id;
+  try { pcUnit(); } catch (e) {}
+  if (!$('cl')) card('<div class="inst" id="inst" hidden></div><h2 id="cl">' + esc(UI.evTitle) + '</h2><p class="lead">' + esc(UI.evClosed) + '</p>');
+  pcInst();
+  try { if (EV.daf) pcPre(); } catch (e) {}
+  clearTimeout(CLOSEDT);
+  CLOSEDT = setTimeout(function () {
+    pubGet().then(function (x) { if (x && x.status === 'ok' && x.on) pcStart(); else pcClosed(x); }, function () { pcClosed(EV); });
+  }, 15000 + Math.floor(Math.random() * 10000));
 }
 /* מה נלמד: השבוע של היום במסכת שנבחרה, ע״א (או העמוד של השבוע). בבדיקה — גם מהכתובת. */
 function pcUnit() {
