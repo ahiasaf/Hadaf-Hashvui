@@ -5,6 +5,11 @@
     "api/chal.js": { "maxDuration": 30 },
     "api/hg.js": { "maxDuration": 60 }
   },
+  "redirects": [
+    { "source": "/av", "destination": "/erev", "permanent": false },
+    { "source": "/Av", "destination": "/erev", "permanent": false },
+    { "source": "/AV", "destination": "/erev", "permanent": false }
+  ],
   "rewrites": [
     { "source": "/admin", "destination": "/" }
   ],
