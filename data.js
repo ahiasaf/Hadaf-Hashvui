@@ -501,7 +501,7 @@ var SHEET_TAB = 'מוסדות';
    במטמון, ולכן היא נמשכת מהרשת מיד — גם תחת ה-Worker הישן.
 
    חייבת להיות זהה ל-APP_VERSION. `tools/preflight.py` בודק. */
-var DAF_REV = '8.99.834';
+var DAF_REV = '8.99.835';
 /* חידון חנוכה — נקודות לשאלה (אחיאסף, 30.11). */
 var HQ_PTS = 5;
 /* חידון חנוכה — הספירה לאחור אחרי השליחה, בשניות. בבדיקת העומס: 100 שליחות באותה שנייה — האחרונה נקלטה תוך 20. */
@@ -13176,6 +13176,8 @@ var SelHold = function () { return false; };
   document.addEventListener('focusin', function (e) {
     if (isSel(e.target) && (!S || S.el !== e.target)) open(e.target);
   }, true);
+  /* פתיחה מהמקלדת (מחשב) — כמו נגיעה חוזרת. */
+  document.addEventListener('keydown', function (e) { if (S && e.target === S.el) S.at = Date.now(); }, true);
   /* בחירה — לפני ה-onchange של התפריט עצמו (שלב הלכידה), כדי שהציור
      שהבחירה מבקשת לא ימתין לעצמו. */
   document.addEventListener('change', function (e) { if (S && e.target === S.el) close(); }, true);
