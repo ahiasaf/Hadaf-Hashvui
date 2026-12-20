@@ -1690,6 +1690,24 @@ html.land2 nav button.p{min-height:36px}
 }
 /* ✕ של הפירוש ירד בכל מצב (8.99.783, אחיאסף: "מי שרוצה לכבות מכבה דרך הכפתורים למטה") */
 html .chd button#chclose{display:none}
+/* ---------- מחשב: שלושה חלקים (אחיאסף, 20.12) ----------
+   איור מימין, גמרא באמצע, פירוש משמאל. עמודת האיור קיבלה את כל מה
+   שנשאר (1fr), ובמסך רחב היא עברה את חצי המסך. עכשיו היא עד
+   --sdmax, ושלושת החלקים ממורכזים. במסך עד כ-1500 - כמו קודם בדיוק.
+   ובשורות הרחבות (ill-wide, ראו illSync_) - בלי עמודת האיור, והגמרא
+   מקבלת רוחב של --col רחב; האיור בראש הפירוש לנוער. */
+@media (min-width:1200px){
+  body{--sdmax:640px}
+  body.side-on main{max-width:calc(var(--sdmax) + var(--col));margin-inline:auto}
+  body.side-on.chav-on main{max-width:calc(var(--sdmax) + var(--col) + var(--chav))}
+  body.side-on nav{padding-inline:max(0px,calc((100% - var(--sdmax) - var(--col)) / 2))}
+  body.side-on.chav-on nav{padding-inline:max(0px,calc((100% - var(--sdmax) - var(--col) - var(--chav)) / 2))}
+  body.ill-wide{--col:860px}
+  body.ill-wide main{max-width:calc(var(--col) + var(--chav));margin-inline:auto}
+  body.ill-wide.chav-on main{grid-template-columns:minmax(0,1fr) var(--chav)}
+  body.ill-wide.chav-on nav{grid-template-columns:minmax(0,1fr) minmax(0,var(--col)) var(--chav);
+    padding-inline:max(0px,calc((100% - var(--col) - var(--chav)) / 2))}
+}
 </style>
 <!-- ספירת כניסות של Vercel (Web Analytics) — מספרים בלבד, בלי עוגיות.
      הקובץ מוגש מהאתר עצמו, לא מ-CDN. עד שמפעילים בלוח הבקרה של
@@ -3802,7 +3820,9 @@ function ownImgHtml_(src) {
    המצגת — לא מכפילים. דף בלי מצגת לתלמיד — כלום. */
 var OWN_RD_PHONE = null;
 function ownLeadImg_() {
-  if (!DECK || !deckN() || !sidePhone() || !DK_HAS) return '';
+  if (!DECK || !deckN() || !DK_HAS) return '';
+  /* במחשב — רק בשורות הרחבות (illOn_), כשהעמודה סגורה */
+  if (!sidePhone() && !illOn_()) return '';
   /* קטע במצב "כפתור" — האיור נפתח מהכפתור, לא בפירוש (ראו illOn_) */
   if (illOn_() && illMode_(IDX) !== 'in') return '';
   var src = '', n = slideHere_(IDX);
@@ -3824,7 +3844,9 @@ function ownLeadImg_() {
    בדף סרוק — מאותו חשבון כאן (illGeo_). קטע שחוצה עמוד — חלק אחד שגולש מספיק.
    ניהול (שיבוץ), מחשב והדגמה — כמו קודם. */
 var DK_HAS = false;
-function illOn_() { return !SIDE_ADM && !quiet() && sidePhone(); }
+/* גם במחשב (אחיאסף, 20.12): בשורות הרחבות עמודת האיור נסגרת, המקום עובר
+   לגמרא, והאיור בראש הפירוש לנוער. */
+function illOn_() { return !SIDE_ADM && !quiet() && !ALON_ON; }
 function illGeo_(d, g) {
   if (!d || !g) return false;
   var ls = flatLines(d), core = d.core, f = g.from, t = g.to, i, nz = null;
@@ -3860,13 +3882,26 @@ function illMode_(idx) {
 }
 /* הכפתור לפי הקטע שעל המסך — בכל מעבר, קדימה ואחורה (sideSync) */
 function illSync_() {
-  var b = $('dktog');
-  if (!b || !DK_HAS) return;
-  if (!illOn_()) { b.style.display = ''; return; }
-  /* קטע מרכזי — הכפתור כמו קודם (השקף לפי slideAt, גם "נגרר"); קטע גולש — בלי כפתור */
-  var show = illMode_(IDX) === 'btn';
+  var b = $('dktog'), body = document.body;
+  if (!b || !DK_HAS) { body.classList.remove('ill-wide'); return; }
+  if (!illOn_()) { b.style.display = ''; body.classList.remove('ill-wide'); return; }
+  /* קטע מרכזי — הכפתור כמו קודם (השקף לפי slideAt, גם "נגרר"); קטע גולש — בלי כפתור.
+     ולפני האיור הראשון של הדף — אין מה להראות (slideAt = 0). */
+  var wide = illMode_(IDX) === 'in';
+  var show = !wide && slideAt(IDX) > 0;
   b.style.display = show ? '' : 'none';
-  if (!show && document.body.classList.contains('side-on')) sideOpen(false, true);
+  /* במחשב: בשורות הרחבות הגמרא מקבלת את המקום של העמודה (CSS: ill-wide) */
+  var wasWide = body.classList.contains('ill-wide');
+  body.classList.toggle('ill-wide', wide && !sidePhone());
+  var on = body.classList.contains('side-on');
+  if (!show && on) sideOpen(false, true);
+  /* במחשב העמודה חוזרת מעצמה כשחוזרים לקטע עם איור — אלא אם סגרו אותה בלחיצה */
+  else if (show && !on && !sidePhone() && sideWant_()) sideOpen(true, true);
+  /* רוחב הגמרא השתנה בלי שהעמודה זזה — ממקדים מחדש */
+  else if (wasWide !== body.classList.contains('ill-wide') && FLAT.length) focus();
+}
+function sideWant_() {
+  try { return localStorage.getItem('df:side') !== '0'; } catch (e) { return true; }
 }
 /* בפירוש לנוער האיור מופיע רק בקטע שבו שובץ — לא "נגרר" לקטעים
    שאחריו כמו בעמודת המצגת. שובץ = יש לקטע עוגן משלו, או שהשקף
@@ -3880,6 +3915,9 @@ function slideHere_(idx) {
   } else {
     own = !!anchPos_(ANCH[String(st.n)]);
   }
+  /* איור בפירוש של הקטע — גם הוא שלו (מקור אחד, 20.12) */
+  if (!own && piecePos_(st.n)) own = true;
+  if (!n) return 0;
   if (own) return n;
   for (var i = idx - 1; i >= 0; i--) {
     if (FLAT[i].n === st.n) continue;
@@ -3893,6 +3931,15 @@ function slideHere_(idx) {
     }
   }
   return 0;
+}
+/* איור של חלק שכבר מוצג במקום אחר — בראש הפירוש (lead), או בעמודת
+   האיור הפתוחה במחשב — לא מופיע פעם שנייה בתוך הזרם (20.12). */
+function ownImgElse_(src, lead) {
+  if (!src || !illOn_()) return false;
+  if (lead && lead.indexOf('src="' + esc(src) + '"') >= 0) return true;
+  if (sidePhone() || !DECK || !document.body.classList.contains('side-on')) return false;
+  var n = slideAt(IDX);
+  return !!n && slideSrc(n) === src;
 }
 function paintOwnRead_(n) {
   var box = $('chb'), pieces = ownPieces_(n), lead = ownLeadImg_();
@@ -3929,7 +3976,7 @@ function paintOwnRead_(n) {
       if (key) html += '<div class="own-box"><div class="own-plbl">' + esc(tag) + '</div>';
       open = key;
     }
-    if (p.slide) html += ownImgHtml_(ownSlideSrc_(p.slide));
+    if (p.slide && !ownImgElse_(ownSlideSrc_(p.slide), lead)) html += ownImgHtml_(ownSlideSrc_(p.slide));
     if ((p.text || '').trim()) html += '<div class="own-read">' + ownSan(p.text) + '</div>';
   });
   if (open) html += '</div>';
@@ -5320,13 +5367,40 @@ function anchPos_(v) {
   if (typeof v === 'string') return deckPosOfFile(v);
   return 0;
 }
+/* ============================================================
+   מקור אחד לאיור של הקטע (אחיאסף, 20.12)
+   ============================================================
+   היו שתי מערכות: השיבוץ (לשונית "מצגת", העמודה והכפתור) והאיור
+   ששובץ בתוך הפירוש לנוער (חלק עם `slide`). השיבוץ "גורר" איור עד
+   שמתחלף איור — ואיור שהיה רק בפירוש לא נחשב החלפה, ולכן בתענית י
+   הגבינה נשארה בעמודה ליד הענן שבפירוש. מעכשיו, במסך התלמיד, איור
+   בפירוש של קטע הוא האיור של הקטע לכל דבר (כשאין לקטע עוגן משלו).
+   ובקטעים שלפני האיור הראשון — אין איור (קודם: השקף הראשון, ששייך
+   לקטע אחר). בשיוך (ניהול) והדגמה — כמו קודם. */
+function illStu_() { return !SIDE_ADM && !quiet(); }
+/* מיקום הקובץ ברשימת המצגת; קובץ שאינו בה (איור שהועלה רק לפירוש)
+   נוסף לסוף הרשימה של המסך הזה — הרשימה בגיליון לא משתנה. */
+function deckPosOfSrc_(src) {
+  if (!DECK || !src) return 0;
+  for (var i = 1; i <= deckN(); i++) if (slideSrc(i) === src) return i;
+  DECK.files.push(src);
+  return deckN();
+}
+function piecePos_(n) {
+  if (!illStu_() || !ownShown_(n)) return 0;
+  var ps = ownPieces_(n);
+  for (var i = 0; i < ps.length; i++) {
+    if (ps[i] && ps[i].slide) return deckPosOfSrc_(ownSlideSrc_(ps[i].slide));
+  }
+  return 0;
+}
 /* השקף של קטע מסוים: העוגן הגדול ביותר שאינו עולה על מספר
-   הקטע. אין עוגן קודם — שקף 1. */
+   הקטע. אין עוגן קודם — שקף 1 (בניהול), ואצל התלמיד 0 = אין איור. */
 function slideAt(idx) {
   var st = FLAT[idx];
   if (!st || !ANCH) return 1;
   if (sidMode_(ANCH)) return slideAtIds_(st);
-  var best = 1, bestAt = 0, k;
+  var none = illStu_(), best = none ? 0 : 1, bestAt = 0, k;
   for (k in ANCH) {
     if (!ANCH.hasOwnProperty(k)) continue;
     var at = parseInt(k, 10);
@@ -5335,6 +5409,13 @@ function slideAt(idx) {
     if (!pos) continue;
     bestAt = at; best = pos;
   }
+  /* איור בפירוש של קטע בלי עוגן משלו — כמו עוגן באותו קטע */
+  if (none) FLAT.forEach(function (v) {
+    if (v.part !== 1 || v.n > st.n || v.n < bestAt || anchPos_(ANCH[String(v.n)])) return;
+    var p = piecePos_(v.n);
+    if (p) { bestAt = v.n; best = p; }
+  });
+  if (none && !best) return 0;
   return Math.max(1, Math.min(deckN() || 1, best));
 }
 
@@ -5343,15 +5424,17 @@ function slideAt(idx) {
    השקפים של כל שאר הקטעים נשארים בדיוק כפי שהיו. אם לקטע הבא יש
    עוגן משלו, שלו גובר (בזה הוזהר מי שאיחד). */
 function slideAtIds_(st) {
-  var best = 1, carry = 0;
+  var none = illStu_(), best = none ? 0 : 1, carry = 0;
   for (var i = 0; i < FLAT.length && FLAT[i].n <= st.n; i++) {
     var v = FLAT[i];
     if (v.part !== 1) continue;
     var own = v.id ? anchPos_(ANCH[v.id]) : 0;
+    if (!own) own = piecePos_(v.n);
     if (own) best = own; else if (carry) best = carry;
     carry = 0;
     (v.also || []).forEach(function (a) { var p = anchPos_(ANCH[a]); if (p) carry = p; });
   }
+  if (none && !best) return 0;
   return Math.max(1, Math.min(deckN() || 1, best));
 }
 
@@ -5402,6 +5485,8 @@ function sideOpen(on, auto) {
     localStorage.setItem('df:side', on ? '1' : '0');
   } catch (e) {}
   recStep('deck');
+  /* האיור שבפירוש מוצג רק כשהעמודה לא מציגה אותו (ownImgElse_) */
+  ownReadRefresh_();
   if (!on) sideVoxStop_();
   if (on) sideSync(true);
   /* הבמה שינתה רוחב רק אם היא לא הייתה נעולה על --col. בכל
@@ -5433,6 +5518,7 @@ function sideSync(force) {
   dkFresh();
   if (!document.body.classList.contains('side-on')) return;
   var want = slideAt(IDX);
+  if (!want) return;                 /* עוד אין איור (illSync_ כבר סגר) */
   sideVoxPaint();
   if (want === SLIDE && !force) { sideAdmPaint(); return; }
   SLIDE = want;
@@ -5878,6 +5964,9 @@ function sideVerify(tries, gen) {
 function sideInit() {
   DECK = deckOf();
   if (!DECK) return;
+  /* עותק: איור שהועלה רק לפירוש נוסף לרשימה של המסך (deckPosOfSrc_),
+     והמטמון של deck.js לא צריך לדעת על זה. */
+  DECK = { dir: DECK.dir, files: DECK.files.slice(), title: DECK.title, cover: DECK.cover };
   SIDE_ADM = isAdminView();
   /* בהדגמה — לא. "שקף 3 מתוך 12" הוא הכלי של מי שמשייך, והרכז
      שמריץ את ההדגמה הוא בדיוק מי שהדגל הזה דלוק אצלו. */
@@ -9742,7 +9831,12 @@ function boot2_() {
   wnOpen_();
   /* לא חוסם שום דבר — רק כשהיא מוכנה, אם הדף כבר מצויר, מציירים
      שוב כדי שהלשונית השנייה תופיע למי שצריך לראות אותה. */
-  loadOwnMap().then(function () { if (FLAT.length) paintChavArea(); });
+  loadOwnMap().then(function () {
+    if (!FLAT.length) return;
+    paintChavArea();
+    /* איור שבפירוש הוא האיור של הקטע (piecePos_) — מעכשיו ידוע */
+    if (DECK && DK_HAS) sideSync(true);
+  });
   /* הצעות לפירוש — רק במכשיר ניהול (העורך) */
   if (isAdminView()) ideaLoad_().then(function (m) {
     if (!m || !FLAT[IDX] || !ideasOf_(FLAT[IDX].n).length) return;
