@@ -2234,16 +2234,32 @@ function wkBadge(st) {
 var RHINT_T = null;
 /* ההמלצה לסובב — רק כשהשורות של הקטע מתרחבות לשני הצדדים (8.99.780, אחיאסף:
    "גם מימין וגם משמאל"). גמרא שמתרחבת לצד אחד בלבד עוד נקראת טוב לאורך.
-   הטור הצר = האזור הצר ביותר בעמוד; הקטע חורג ממנו משני צידיו. */
-function rotWide_(d, x0, x1) {
-  if (x1 - x0 <= 0.5) return false;
-  var nz = null;
-  (d && d.zones || []).forEach(function (z) {
-    if (!z || !(z.lines || []).length || z.b <= z.a) return;
-    if (!nz || z.b - z.a < nz.b - nz.a) nz = z;
-  });
-  if (!nz) return true;
-  return x0 < nz.a - 0.02 && x1 > nz.b + 0.02;
+   8.99.837: הטור המרכזי הוא `d.core` כשיש (דף מטקסט), והקטע נמדד לפי מה שמודגש
+   בכל שורה — אותו חשבון כמו illGeo_. קודם נלקח "האזור הצר ביותר", ובדף מטקסט
+   כל שורה היא אזור: השורה הקצרה ביותר בדף (סוף פסקה בצד) נחשבה לטור, וההמלצה
+   לא הופיעה כלל — למשל בכל השורות הרחבות של מגילה יא ע"א. דף סרוק בלי core —
+   האזור הצר ביותר, כמו קודם. */
+function rotWide_(d, g) {
+  if (!d || !g) return false;
+  var ls = flatLines(d), core = d.core, f = g.from, t = g.to, i, nz = null, L = false, R = false;
+  if (!core || core[0] == null || core[1] == null) {
+    (d.zones || []).forEach(function (z) {
+      if (!z || !(z.lines || []).length || z.b <= z.a) return;
+      if (!nz || z.b - z.a < nz.b - nz.a) nz = z;
+    });
+    if (!nz) return false;
+    core = [nz.a, nz.b];
+  }
+  if (f.line > t.line) { var q = f; f = t; t = q; }
+  for (i = f.line; i <= t.line && i < ls.length; i++) {
+    var l = ls[i], w = l.x2 - l.a;
+    var hi = i === f.line ? l.x2 - w * f.x : l.x2;
+    var lo = i === t.line ? l.x2 - w * t.x : l.a;
+    if (hi - lo <= 0.001) continue;          /* שורה בלי הדגשה */
+    if (hi > core[1] + 0.02) R = true;
+    if (lo < core[0] - 0.02) L = true;
+  }
+  return L && R;
 }
 function rotHint_(wide) {
   var el = $('rhint');
@@ -2324,7 +2340,7 @@ function focus() {
      בקצה הדף applyView ממילא עוצר את הדף בגבולו. */
   var ty = sh / 2 - (sw > sh && segC >= 0 ? segC : fy + fh / 2) * dh;
   VIEW = { tx: tx, ty: ty, disp: disp, dh: dh, sw: sw, sh: sh };
-  rotHint_(!!st && rotWide_(PAGES[st.p].d, x0, x1));
+  rotHint_(!!st && rotWide_(PAGES[st.p].d, st.g));
   PAN.x = 0; PAN.y = 0;          /* כל מיקוד מחזיר את הדף למקומו */
   applyView();
 }

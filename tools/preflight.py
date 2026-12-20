@@ -425,6 +425,22 @@ def check_inst_manifests():
     if leaked:
         BAD.append('קוד גישה במניפסט ציבורי: ' + ', '.join(leaked))
 
+    # **אפליקציה מותקנת שננעלת לאורך לא מסתובבת לעולם** — וגם הפריסה
+    # לרוחב לא מופיעה. 8.99.772 שינה את הבסיס ל-any, אבל המניפסטים
+    # לכל ישיבה (שמהם רוב התלמידים מתקינים) לא נבנו מחדש ונשארו
+    # portrait עד 8.99.837 (אחיאסף: "לא רואה שזה קורה").
+    locked = []
+    for path in sorted(glob.glob(os.path.join(ROOT, '*manifest*.json')) +
+                       glob.glob(os.path.join(ROOT, 'mh', '*.json')) +
+                       glob.glob(os.path.join(ROOT, 'mt', '*.json')) +
+                       glob.glob(os.path.join(ROOT, 'm', '*.json'))):
+        o = json.loads(io.open(path, encoding='utf-8').read()).get('orientation')
+        if o and o not in ('any', 'natural'):
+            locked.append(os.path.relpath(path, ROOT))
+    if locked:
+        BAD.append('מניפסט נועל כיוון מסך (צריך any): ' + ', '.join(locked) +
+                   ' (הריצו tools/make-manifests.py)')
+
     if miss:
         BAD.append('ישיבות בלי מניפסט: ' + ', '.join(miss) +
                    ' (הריצו tools/make-manifests.py)')

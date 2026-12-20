@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>rottest</title>
+<style>
+  body { margin: 0; background: #2b2b2b; font: 12px/1.5 ui-monospace, monospace; color: #eee; }
+  #fr { display: block; border: 0; background: #fff; margin: 0 0 6px; }
+  #st { direction: ltr; text-align: left; white-space: pre-wrap; padding: 4px 8px; }
+</style>
+</head>
+<body>
+<!-- בדיקת הסיבוב (8.99.837): עמוד הלימוד בתוך מסגרת בגודל של טלפון, לאורך או לרוחב.
+     דפדפן הענן לא יורד מתחת לגובה 600, ולכן טלפון לרוחב (גובה ~400) נבדק רק כך —
+     שאילתות המדיה בתוך המסגרת נמדדות לפי המסגרת. הקוד והנתונים — של האתר החי.
+     פרמטרים: w, h (גודל), mas, daf, id (קטע לקפיצה), clear=1 (מוחק df:rotHint).
+     לא מקושר משום מקום. -->
+<iframe id="fr"></iframe>
+<div id="st"></div>
+<script>
+(function () {
+  var q = {};
+  location.search.replace(/^\?/, '').split('&').forEach(function (kv) {
+    if (!kv) return;
+    var p = kv.split('=');
+    q[decodeURIComponent(p[0])] = decodeURIComponent(p[1] || '');
+  });
+  if (q.clear === '1') { try { localStorage.removeItem('df:rotHint'); } catch (e) {} }
+  var fr = document.getElementById('fr'), st = document.getElementById('st');
+  fr.style.width = (+q.w || 412) + 'px';
+  fr.style.height = (+q.h || 860) + 'px';
+  fr.src = 'learn.html?mas=' + encodeURIComponent(q.mas || 'megila') + '&daf=' + encodeURIComponent(q.daf || '\u05d9\u05d0');
+  var jumped = false;
+  setInterval(function () {
+    var w = fr.contentWindow, out = [];
+    try {
+      if (!w || !w.FLAT || !w.FLAT.length) { st.textContent = 'loading'; return; }
+      if (q.id && !jumped) {
+        for (var i = 0; i < w.FLAT.length; i++) {
+          var x = w.FLAT[i];
+          if (x && x.st && x.st.id === q.id) { jumped = true; w.go(i); break; }
+        }
+        jumped = true;
+      }
+      var cur = w.FLAT[w.IDX], el = w.document.getElementById('rhint');
+      out.push('size ' + w.innerWidth + 'x' + w.innerHeight +
+        ' portrait=' + w.matchMedia('(orientation:portrait)').matches +
+        ' phoneLand=' + w.matchMedia('(orientation:landscape) and (max-height:500px)').matches);
+      out.push('IDX ' + w.IDX + '/' + w.FLAT.length + ' id=' + (cur && cur.st && cur.st.id) +
+        ' ill=' + (cur && cur.st && cur.st.ill) +
+        ' rotWide=' + (cur ? w.rotWide_(w.PAGES[cur.p].d, cur.g) : '-'));
+      out.push('hint on=' + (el && el.classList.contains('on')) + ' text.len=' + (w.UI && w.UI.rotHint ? w.UI.rotHint.length : 0) +
+        ' stored=' + (function () { try { return w.localStorage.getItem('df:rotHint'); } catch (e) { return '?'; } })());
+      out.push('body ' + w.document.body.className);
+      out.push('ver ' + (w.DAF_REV || ''));
+    } catch (e) { out.push('err ' + e.message); }
+    st.textContent = out.join('\n');
+  }, 500);
+})();
+</script>
+</body>
+</html>
