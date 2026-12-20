@@ -1708,6 +1708,9 @@ html .chd button#chclose{display:none}
   body.ill-wide.chav-on nav{grid-template-columns:minmax(0,1fr) minmax(0,var(--col)) var(--chav);
     padding-inline:max(0px,calc((100% - var(--col) - var(--chav)) / 2))}
 }
+/* ערב אבות ובנים — בלי יציאה ובלי בורר הדפים (erev=1). */
+html.erev #back{visibility:hidden}
+html.erev #ttl{cursor:default}
 </style>
 <!-- ספירת כניסות של Vercel (Web Analytics) — מספרים בלבד, בלי עוגיות.
      הקובץ מוגש מהאתר עצמו, לא מ-CDN. עד שמפעילים בלוח הבקרה של
@@ -6261,6 +6264,7 @@ function pickHere(list) {
   return -1;
 }
 function pickOpen() {
+  if (EREV) return;
   if (quiet() || EMB) return;
   pickDraw();
   $('pick').className = 'pick on';
@@ -6319,6 +6323,7 @@ var AMUD_Q = +((/[?&]amud=([12])\b/.exec(location.search) || [])[1] || 0);
    ============================================================ */
 function go(i) {
   if (i < 0 || LEAVING || TURNING) return;
+  if (EREV && erevPast_(i)) { erevPost_({ erev: 'end' }); return; }
   /* אחרי שמסך הסיום כבר הוצג — כל התקדמות (הקשה, החלקה, מקלדת,
      הכפתור) ממשיכה לדף הבא, ולא פותחת אותו שוב. אין דף הבא —
      נשארים במקום. */
@@ -6495,6 +6500,7 @@ function lastIn_() {
 function goBack() {
   if (LEAVING) return;
   if (IDX > 0) { go(IDX - 1); return; }
+  if (EREV) return;
   if (unitSwap(prevDaf(), true)) return;
   var u = prevDafUrl();
   if (u) { leave($('prev'), u); return; }
@@ -7451,6 +7457,7 @@ function qIdx_(n, len) {
 /* מה שהתלמיד רואה: רק שאלות שפורסמו, ובגרסה שפורסמה. כל הספירות
    (הכפתור הצף, לשונית החידה) נשענות על זה — גם אצל הרכז. */
 function qVisible_(n) {
+  if (EREV) return [];
   return qPieces_(n).filter(function (it) { return !!it.pub; })
     .map(function (it) { return it.pub; });
 }
@@ -8119,6 +8126,8 @@ var FROM = (/[?&]from=([\w-]+)/.exec(location.search) || [])[1] || '';
    ראווה ולא כלי: אין ממנה לאן לצאת, ואין בה "להצטרפות" — הנגיעה
    בחלון פותחת את הדף האמיתי במסך מלא, וזה מטופל בעמוד המארח. */
 var EMB = /[?&]embed=1\b/.test(location.search);
+var EREV = /[?&]erev=1\b/.test(location.search);
+if (EREV) document.documentElement.className += ' erev';
 
 /* ============================================================
    לאן יוצאים — תלמיד חוזר למסך שלו, ולא לעמוד הראשי.
@@ -8254,7 +8263,40 @@ function tzGet_() {
     .catch(function () { return null; });
   return TZA_P;
 }
-function quiet() { return DEMO || REC; }
+function quiet() { return DEMO || REC || EREV; }
+/* ============================================================
+   ערב אבות ובנים (8.99.821) — הדף בתוך erev.html, על מחשב משותף.
+   ============================================================
+   `erev=1`: עמוד א׳ בלבד, בלי שום עקבות (quiet — אין "לימוד", אין
+   "חידות", אין מקום שמור), בלי יציאה ובלי מעבר לדף אחר. החידה שבקטע
+   אינה מוצגת כאן — החידון של הערב הוא של העמוד המארח, והשאלות שלו
+   (שפורסמו בקטעי עמוד א׳) נמסרות לו ב-postMessage. מי שמגיע לסוף
+   עמוד א׳ — העמוד המארח מקבל `end` ופותח את החידון. */
+function erevAm_(i) {
+  var st = FLAT[i], pp = st && PAGES[st.p];
+  return pp && dafKey(pp.daf) === dafKey(S.daf) ? pp.pg : 0;
+}
+function erevPast_(i) { return i >= FLAT.length || (FLAT[i] && erevAm_(i) !== 1); }
+function erevPost_(m) {
+  try { if (window.parent && window.parent !== window) window.parent.postMessage(m, location.origin); } catch (e) {}
+}
+var EREV_TOLD = false;
+function erevTell_() {
+  if (!EREV || EREV_TOLD || !Q_READY || !PAGE_READY) return;
+  EREV_TOLD = true;
+  var qs = [], seen = {};
+  for (var i = 0; i < FLAT.length; i++) {
+    if (erevAm_(i) !== 1 || FLAT[i].peek || seen[FLAT[i].n]) continue;
+    seen[FLAT[i].n] = 1;
+    qPieces_(FLAT[i].n).forEach(function (it) {
+      var v = it.pub;
+      if (v && v.q && v.a && v.a.length === 4 && v.a.every(function (t) { return !!t; }) && v.correct >= 0) {
+        qs.push({ q: v.q, a: v.a.slice(), c: v.correct });
+      }
+    });
+  }
+  erevPost_({ erev: 'ready', ok: amudIdx(1) >= 0, qs: qs });
+}
 
 /* ============================================================
    תיקון הפיסוק במקום (8.99.758) — רק בעריכת הדף מטקסט, בגמרא המפוסקת (`tze=1&tzf=pisuk`).
@@ -9867,6 +9909,7 @@ function boot2_() {
      מחליט לפיו מה להראות (ואם בכלל להראות את הלשונית). */
   loadQuizMap().then(function () {
     Q_READY = true;
+    erevTell_();
     /* חידון שנשלח ועוד לא אומת — ממשיכים מהתור שבמכשיר (qzResume_). */
     qzResume_();
     /* ושל דפים אחרים — בלי התור של הדף הזה, שמסך הסיום מטפל בו. */
@@ -9939,6 +9982,7 @@ function boot2_() {
         /* `amud` שהוא חלק מהיחידה (ב:) אינו קפיצה — הוא כבר מה שעל
            המסך, והחזרה למקום השמור חלה עליו כמו על כל דף. */
         else if (AMUD_Q && !S.am && !quiet() && amudIdx(AMUD_Q) >= 0) go(amudIdx(AMUD_Q));
+        else if (EREV && amudIdx(1) > 0) go(amudIdx(1));
         else {
           go(0);
           /* קודם המקום המדויק שבמכשיר; אחריו ההתקדמות של השבוע;
@@ -9946,6 +9990,7 @@ function boot2_() {
           if (!quiet() && !ALON_ON && !AT_START && !QUIZ_Q) try { if (!spotResume()) { resumePos(); spotOffer(); } } catch (e) {}
         }
         PAGE_READY = true;
+        erevTell_();
         quizJump_();
         /* אחרי `go(0)`: השיוך נשען על מספרי הקטעים, והם קיימים
            רק אחרי ש-FLAT נבנה. נכשל — הדף ממשיך בדיוק כרגיל.

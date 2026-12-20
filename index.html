@@ -2287,6 +2287,11 @@ footer i{display:block;width:34px;height:1px;background:var(--rule);margin:0 aut
 .hq-an{margin-bottom:6px}
 .hq-an label{font-size:.88rem}
 .hq-img{display:block;max-width:220px;border-radius:8px;margin:6px 0}
+/* ערב אבות ובנים (8.99.821) — תצוגה מקדימה ורשימה. */
+.ev-prev{display:block;width:100%;height:420px;border:1px solid #ddd;border-radius:12px;margin:10px 0;background:#fff}
+.ev-row{padding:10px 0;border-top:1px solid #eee}
+.ev-row b{display:block}
+.ev-row span{display:block;font-size:.86rem;color:#5E6472}
 .prs-sum{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:14px}
 .prs-sum div{text-align:center;padding:10px 6px;border-radius:14px;background:#F4F6FA}
 .prs-sum b{display:block;font-size:1.9rem;font-weight:900;line-height:1.1}
@@ -3368,7 +3373,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.838';
+var APP_VERSION = '8.99.839';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -13536,7 +13541,7 @@ var MORE = [
   { g:'moreGStu', items:[['net','moreNet','📇'], ['links','moreLinks','🔗'], ['ltime','moreLtime','⏱'], ['amdaneed','moreAmdaNeed','📅'],
                          ['hash','moreHash','🛤'], ['live','moreLive','📡']] },
   { g:'moreGLap', items:[['amdawa','moreAmdaWa','💬']] },
-  { g:'moreGSea', fold:1, items:[['hq','moreHq','🕎'], ['chn','moreChn','📚'], ['tzm','moreTzm','🚌'], ['prs','morePrs','🏆']] },
+  { g:'moreGSea', fold:1, items:[['hq','moreHq','🕎'], ['chn','moreChn','📚'], ['tzm','moreTzm','🚌'], ['prs','morePrs','🏆'], ['erev','moreErev','👨‍👦']] },
   /* מה שנסגר לשנה הזו — במגירה, ולא נמחק: בלי המלל והמערכת אין
      עריכת נוסח, סיסמאות וגיבוי, והמחירים יחזרו בשנה הבאה. */
   { g:'moreGAdv', adv:1, items:[['test','moreTest'], ['amda','admTabAmda'], ['open','moreOpen'], ['orders','moreOrders'],
@@ -14270,6 +14275,7 @@ function admPane() {
   if (sub === 'ltime')   return admLtime(body);
   if (sub === 'tzm')     return admTzm(body);
   if (sub === 'prs')     return admPrs(body);
+  if (sub === 'erev')    return admErev(body);
   if (sub === 'hq')      return admHq(body);
   if (sub === 'live')    return admLvSess(body);
   if (sub === 'chn')     return admChn(body);
@@ -19876,6 +19882,152 @@ function prsPaint() {
   el.innerHTML = h;
   prsListPaint();
   if (keep) { var qi = el.querySelector('.prs-q'); if (qi) { qi.focus(); try { qi.setSelectionRange(qi.value.length, qi.value.length); } catch (x) {} } }
+}
+/* ============================================================
+   ערב אבות ובנים (8.99.821) — מה לומדים, פתיחת הרישום, ומי רשום.
+   ============================================================
+   השרת: ?erev=adm|cfg|on|ok (erevRoute_, בסיסמה). הבחירה: מסכת ודף מתוך
+   הלוח, תצוגה מקדימה של עמוד א׳ (learn.html?erev=1 — אותו חלון שבמחשב
+   של הערב) והחידון שלו — השאלות שפורסמו בקטעי עמוד א׳, כפי שהחלון מוסר
+   אותן. בלי שאלות — אין שמירה ומוצגת הסיבה. הרשימה לא מגרילה ולא שולחת;
+   "לאשר" — רק לרישום שכבר שויך לטלפון, אחרי שראית את האייקון נפתח. */
+var EVA = { d: null, busy: false, msg: '', mas: '', daf: '', pv: null, act: '' };
+function evaKey() { return (CFG.readKey || '').trim(); }
+function evaDafs(mas) {
+  var t = TrackById(mas), out = [], seen = {};
+  ((t && t.cal) || []).forEach(function (w) {
+    var d = w[2];
+    if (d && d !== 'סיום' && !seen[d]) { seen[d] = 1; out.push(d); }
+  });
+  return out;
+}
+function admErev(body) {
+  body.innerHTML = '<div id="eva"></div>';
+  evaPaint();
+  evaLoad();
+}
+function evaLoad() {
+  if (!evaKey()) { EVA.msg = UI.przNoKey; evaPaint(); return; }
+  EVA.busy = true; evaPaint();
+  scriptGet({ erev: 'adm', key: evaKey() }).then(function (d) {
+    EVA.busy = false;
+    if (d && d.status === 'ok') {
+      EVA.d = d; EVA.msg = '';
+      if (!EVA.mas) { EVA.mas = d.cfg.mas || TRACKS[0].id; EVA.daf = d.cfg.daf || ''; }
+    } else EVA.msg = UI.evAdmFail;
+    evaPaint();
+  }, function () { EVA.busy = false; EVA.msg = UI.evAdmFail; evaPaint(); });
+}
+function evaMas(v) { EVA.mas = v; EVA.daf = ''; EVA.pv = null; evaPaint(); }
+function evaDaf(v) { EVA.daf = v; EVA.pv = null; evaPaint(); }
+/* התצוגה המקדימה — החלון מוסר `ready` עם השאלות של עמוד א׳. */
+function evaPrev() {
+  if (!EVA.mas || !EVA.daf) return;
+  var pv = EVA.pv = { wait: 1, mas: EVA.mas, daf: EVA.daf };
+  evaPaint();
+  /* דף שלא נטען אינו מוסר כלום — אחרי חצי דקה זו התשובה. */
+  setTimeout(function () {
+    if (EVA.pv !== pv || !pv.wait) return;
+    EVA.pv = { mas: pv.mas, daf: pv.daf, ok: false, qs: [] };
+    evaPvPaint();
+  }, 30000);
+}
+window.addEventListener('message', function (ev) {
+  if (ev.origin !== location.origin || !ev.data || ev.data.erev !== 'ready' || !EVA.pv || !EVA.pv.wait) return;
+  var f = document.getElementById('eva-f');
+  if (!f || ev.source !== f.contentWindow) return;
+  EVA.pv = { mas: EVA.pv.mas, daf: EVA.pv.daf, ok: !!ev.data.ok, qs: ev.data.qs || [] };
+  evaPvPaint();
+});
+function evaSave() {
+  var p = EVA.pv;
+  if (!p || !p.ok || !p.qs || !p.qs.length || EVA.act) return;
+  EVA.act = 'cfg'; evaPaint();
+  scriptGet({ erev: 'cfg', key: evaKey(), mas: p.mas, daf: p.daf, q: JSON.stringify(p.qs) }).then(function (d) {
+    EVA.act = '';
+    if (d && d.status === 'ok') { EVA.d.cfg = d.cfg; EVA.msg = ''; EVA.pv = null; } else EVA.msg = UI.evAdmFail;
+    evaPaint();
+  }, function () { EVA.act = ''; EVA.msg = UI.evAdmFail; evaPaint(); });
+}
+function evaOn(v) {
+  if (EVA.act) return;
+  EVA.act = 'on'; evaPaint();
+  scriptGet({ erev: 'on', key: evaKey(), v: v ? '1' : '0' }).then(function (d) {
+    EVA.act = '';
+    if (d && d.status === 'ok') { EVA.d.cfg.on = d.on; EVA.msg = ''; } else EVA.msg = UI.evAdmFail;
+    evaPaint();
+  }, function () { EVA.act = ''; EVA.msg = UI.evAdmFail; evaPaint(); });
+}
+function evaOk(i) {
+  var r = EVA.d && EVA.d.list[i];
+  if (!r || EVA.act) return;
+  if (SureLater(evaOk, this, arguments)) return;
+  EVA.act = 'ok'; evaPaint();
+  var by = '';
+  try { by = typeof LDev === 'function' ? LDev() : ''; } catch (e) {}
+  scriptGet({ erev: 'ok', key: evaKey(), r: r.id, by: by }).then(function (d) {
+    EVA.act = '';
+    if (d && d.status === 'ok' && d.tk) { EVA.msg = ''; evaLoad(); return; }
+    EVA.msg = UI.evAdmFail; evaPaint();
+  }, function () { EVA.act = ''; EVA.msg = UI.evAdmFail; evaPaint(); });
+}
+function evaMasName(id) { var t = TrackById(id); return t ? t.masechet : id; }
+function evaPvPaint() {
+  var el = document.getElementById('eva-pv'), p = EVA.pv;
+  if (!el || !p || p.wait) return;
+  var h = '';
+  if (!p.ok) h = '<div class="cond">' + esc(UI.evAdmNoPage) + '</div>';
+  else if (!p.qs.length) h = '<div class="cond">' + esc(UI.evAdmNoQ) + '</div>';
+  else {
+    h = '<h4>' + esc(fill(UI.evAdmQs, { n: p.qs.length })) + '</h4><ol>' + p.qs.map(function (q) {
+      return '<li><b>' + esc(q.q) + '</b><br>' + q.a.map(function (a, j) { return (j === q.c ? '✓ ' : '') + esc(a); }).join(' · ') + '</li>';
+    }).join('') + '</ol><button class="btn p" type="button"' + (EVA.act ? ' disabled' : '') + ' onclick="evaSave()">' + esc(UI.evAdmSave) + '</button>';
+  }
+  el.innerHTML = h;
+}
+function evaPaint() {
+  var el = document.getElementById('eva');
+  if (!el) return;
+  var d = EVA.d, h = '<div class="adm-card"><h4>' + esc(UI.moreErev) + '</h4>' +
+    (EVA.msg ? '<div class="cond" style="margin-bottom:10px">' + esc(EVA.msg) + '</div>' : '');
+  if (!d) { el.innerHTML = h + (EVA.busy ? '<p class="h">' + esc(UI.chaLoading) + '</p>' : '') + '</div>'; return; }
+  var c = d.cfg, dis = EVA.act ? ' disabled' : '';
+  h += '<p class="h"><b>' + esc(c.qs && c.qs.length ? fill(UI.evAdmCur, { mas: evaMasName(c.mas), daf: c.daf, n: c.qs.length }) : UI.evAdmNone) + '</b></p>';
+  h += '<p class="h"><b>' + esc(c.on ? UI.evAdmOn : UI.evAdmOff) + '</b></p>';
+  if (c.on) h += '<button class="btn g" type="button"' + dis + ' onclick="evaOn(0)">' + esc(UI.evAdmClose) + '</button>';
+  else if (c.qs && c.qs.length) h += '<button class="btn p" type="button"' + dis + ' onclick="evaOn(1)">' + esc(UI.evAdmOpen) + '</button>';
+  var url = location.origin + '/erev';
+  h += '<p class="h" style="margin-top:14px"><b>' + esc(UI.evAdmLink) + '</b></p><div>' +
+    '<input readonly dir="ltr" style="display:block;width:100%;box-sizing:border-box;padding:8px;margin-bottom:6px;border:1px solid #ddd;border-radius:8px" value="' + esc(url) + '" onfocus="this.select()">' +
+    '<button class="btn g" type="button" onclick="copyText(\'' + esc(url) + '\', UI.evAdmCopied)">' + esc(UI.evAdmCopy) + '</button></div>';
+  /* הבחירה */
+  h += '<h4 style="margin-top:18px">' + esc(UI.evAdmPick) + '</h4><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">' +
+    '<label>' + esc(UI.evAdmMas) + ' <select id="eva-mas" onchange="evaMas(this.value)">' + TRACKS.map(function (t) {
+      return '<option value="' + esc(t.id) + '"' + (t.id === EVA.mas ? ' selected' : '') + '>' + esc(t.masechet) + '</option>';
+    }).join('') + '</select></label>' +
+    '<label>' + esc(UI.evAdmDaf) + ' <select id="eva-daf" onchange="evaDaf(this.value)"><option value=""></option>' + evaDafs(EVA.mas).map(function (x) {
+      return '<option value="' + esc(x) + '"' + (x === EVA.daf ? ' selected' : '') + '>' + esc(x) + '</option>';
+    }).join('') + '</select></label>' +
+    '<button class="btn g" type="button"' + (EVA.daf ? '' : ' disabled') + ' onclick="evaPrev()">' + esc(UI.evAdmPrev) + '</button></div>';
+  if (EVA.pv) {
+    h += '<iframe id="eva-f" class="ev-prev" src="' + PageUrl('learn') + '?mas=' + encodeURIComponent(EVA.pv.mas) + '&daf=' +
+      encodeURIComponent(EVA.pv.daf) + '&amud=1&erev=1"></iframe><div id="eva-pv"></div>';
+  }
+  /* הרשימה */
+  var L = d.list || [], tk = 0, w = 0;
+  L.forEach(function (r) { if (r.st === 'tk') tk++; else w++; });
+  h += '<h4 style="margin-top:18px">' + esc(UI.evAdmList) + '</h4><p class="h">' + esc(fill(UI.evAdmSum, { tk: tk, w: w })) + '</p>';
+  if (!L.length) h += '<p class="h">' + esc(UI.evAdmNoList) + '</p>';
+  L.forEach(function (r, i) {
+    var st = r.st === 'tk' ? fill(UI.evAdmStTk, { n: r.tk }) : r.st === 'link' ? UI.evAdmStLink : UI.evAdmStWait;
+    h += '<div class="ev-row"><b>' + esc(r.n) + '</b><span>' + esc(st) + (r.sig ? ' · ' + esc(r.sig) : '') +
+      (r.by ? ' · ' + esc(fill(UI.evAdmBy, { at: r.byAt })) : '') + '</span><span>' + esc(r.qz) + ' · ' + esc(r.at) + '</span>' +
+      (r.ph ? '<span dir="ltr" style="text-align:right">' + esc(r.ph) + '</span>' + (r.ok ? '<span>' + esc(UI.evAdmContact) + '</span>' : '') : '') +
+      (r.st === 'link' ? '<button class="btn p" type="button"' + dis + ' onclick="evaOk(' + i + ')">' + esc(UI.evAdmApprove) + '</button>' : '') + '</div>';
+  });
+  h += '<button class="btn g" type="button" style="margin-top:12px"' + (EVA.busy ? ' disabled' : '') + ' onclick="evaLoad()">' + esc(EVA.busy ? UI.chaLoading : UI.evAdmReload) + '</button></div>';
+  el.innerHTML = h;
+  evaPvPaint();
 }
 /* ============================================================
    חידון חנוכה (8.99.631) — פתוח/סגור, הקישורים, התוצאות והשאלות.

@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 372;
+var SCRIPT_VERSION = 373;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -194,6 +194,10 @@ var PRIVATE_TABS = ['HappyGift — הזמנות', 'HappyGift — קטלוג', '�
                     'בקשות מחיקה',
                     /* סקר בית המדרש הנודד (bmn.html) — רק מפתחות מגובבים למניעת כפילות, בלי הבחירה. ראו bmnVote_. */
                     'בית מדרש נודד - מפתחות',
+                    /* ערב אבות ובנים (erev.html) — שם, טלפון של הורה, מכשיר וכרטיס. ראו erevRoute_. */
+                    'ערב אבות ובנים',
+                    /* ערב אבות ובנים - עולם הבדיקה (w=tst). */
+                    'ערב אבות ובנים - בדיקה',
                     /* הגרלת הרביעיות — מי בקבוצה עם מי, והזוכות. ראו quadRoute_. */
                     'רביעיות', 'רביעיות-הגרלות',
                     /* שני אנשי קשר שונים נרשמו לאותו מוסד. ראו `flagRegConflict_`. */
@@ -391,7 +395,7 @@ var TM_KEYS_ = ['file', 'help', 'setup', 'fire', 'helpdone', 'conflictdone', 'sa
   'parstat', 'ltime', 'amdaneed', 'test', 'sayCount', 'inbox', 'mark', 'funnel', 'trails', 'arrived', 'push',
   'pairHist', 'pair', 'pairok', 'pairSeen', 'pairFor', 'idFor', 'amdaFor', 'whoIs', 'wid', 'acc', 'accset',
   'netbaks', 'netrun', 'netuni', 'netmarks', 'board', 'ov', 'team', 'recount', 'delrow', 'contactSave', 'archived',
-  'dedupe', 'studioInv', 'sidStep', 'tm', 'read', 'dtime', 'alon', 'amdaok', 'lapid', 'hasaa', 'hlpq', 'acclim', 'chn', 'tzm', 'bus', 'prs', 'mechika', 'limme', 'live', 'hq', 'hqg', 'tavla', 'ghls', 'hnk', 'tzp', 'tzd', 'bmn'];
+  'dedupe', 'studioInv', 'sidStep', 'tm', 'read', 'dtime', 'alon', 'amdaok', 'lapid', 'hasaa', 'hlpq', 'acclim', 'chn', 'tzm', 'bus', 'prs', 'mechika', 'limme', 'live', 'hq', 'hqg', 'tavla', 'ghls', 'hnk', 'tzp', 'tzd', 'bmn', 'erev'];
 /* שם הבקשה — המפתח הראשון ברשימה שקיים, ועם ערכו רק כשהוא מילה קצרה
    באנגלית (op של האתגר/ההגרלה). מזהה או מספר לעולם אינו נכנס. */
 function tmName_(e, post) {
@@ -575,6 +579,8 @@ function doPostMain_(e) {
   if (hd && hd.action === 'tzm') return json_(tzmPut_(hd));
   /* בקשה למחיקת חשבון (mechika.html) — נעילה קצרה משלה. ראו mkPut_. */
   if (hd && hd.action === 'mechika') return json_(mkPut_(hd));
+  /* ערב אבות ובנים (erev.html) — נעילה קצרה משלו. התשובה נשמרת לפי `o` ונקראת ב-?erev=chk. ראו erevPost_. */
+  if (hd && hd.action === 'erev') return json_(erevPost_(hd));
   /* חוברות חנוכה — רשימת הר"מים לפי כיתה, מודבקת בניהול (בסיסמה). ראו chnRoute_ ramset. */
   if (hd && hd.action === 'chnrams') {
     if (!READ_KEY || String(hd.key || '') !== READ_KEY) return json_({ status: 'denied' });
@@ -1273,6 +1279,10 @@ function doGetMain_(e) {
   if (e && e.parameter && e.parameter.prs) {
     try { return reply_(e, prsRoute_(e.parameter)); }
     catch (ePr) { return reply_(e, { status: 'error' }); }
+  }
+  if (e && e.parameter && e.parameter.erev) {
+    try { return reply_(e, erevRoute_(e.parameter)); }
+    catch (eEv) { return reply_(e, { status: 'error' }); }
   }
   if (e && e.parameter && e.parameter.mechika) {
     try { return reply_(e, mkChk_(e.parameter.op)); }
@@ -26892,4 +26902,319 @@ function hqTop_(P) {
   var back = sh.getLastRow();
   return { status: 'ok', id: ss.getId(), rows: rows.length, crows: crow.length, back: back, na: S.na, at: S.at,
     cls: (S.cls || []).filter(function (c) { return c.n; }).length };
+}
+
+/* ============================================================
+   ערב אבות ובנים (erev.html · 8.99.821 · SCRIPT_VERSION 369).
+   ============================================================
+   אירוע אחד בישיבה: משפחה לומדת עמוד א׳ על מחשב משותף, עונה על חידון
+   העמוד, משאירה שם (וטלפון של הורה, אם רוצה שנחזור אליה לגבי ההתקנה),
+   ומקבלת QR + קוד גיבוי. הטלפון שלה סורק, מתקין את האפליקציה הרגילה,
+   ורק כשההתקנה הוכחה — כרטיס אחד להגרלה של הערב. **נפרד לגמרי** מהדף
+   השבועי: לא "לימוד", לא "חידות", לא זכאויות, לא הגרלות או שוברים.
+
+   · הגדרה — מאפיין EREV_CFG: {on, mas, daf, qs:[{q,a[4],c}], at}. כבוי
+     כברירת מחדל; בלי שאלות אי אפשר לשמור ואי אפשר להדליק. כבוי = אין
+     שום כתיבה ציבורית (גם לא שיוך או כרטיס).
+   · לשונית פרטית "ערב אבות ובנים": שורה לכל רישום. אסימון, קוד ומכשיר
+     נשמרים כגיבוב בלבד. האסימון (QR) — 20 דק׳, פעם אחת. הקוד — 3 שעות,
+     פעם אחת, וניסיונות מוגבלים (למכשיר ובכלל).
+   · כל כתיבה ציבורית — POST {action:'erev', k, o, ...} (no-cors), והתשובה
+     נשמרת במטמון לפי `o`; הדף קורא אותה ב-?erev=chk&o= ("נקלט" רק משם).
+     אותו `o` שוב — אותה תשובה, בלי כפילות. אסימון, קוד, שם וטלפון אינם
+     עוברים בכתובת ואינם נכתבים ליומן.
+   · כרטיס — רק תחת נעילה, רק לרישום שכבר שויך לטלפון, ורק אחרי אות
+     התקנה (appinstalled / פתיחה כאפליקציה) או אישור הבעלים בניהול.
+     אחד לרישום, ומכשיר אחד אינו משויך לשני רישומים.
+   · ניהול (בסיסמה): ?erev=adm · cfg · on · ok (אישור התקנה ידני).
+   ============================================================ */
+var EREV_TAB_ = 'ערב אבות ובנים';
+/* עולם הבדיקה של הערב (8.99.839, `w=tst`): אותו מסלול בדיוק, מול לשונית
+   פרטית נפרדת, תמיד פתוח, וכרטיסים שאינם של הערב. כדי לנסות באתר החי לפני
+   הערב בלי לגעת ברישום האמיתי ובלי סיסמה. את השאלות מביא הדף עצמו (החלון
+   של עמוד א׳), ולכן אין כאן בדיקת תשובות נכונות. עד 300 שורות. */
+var EREV_TST_TAB_ = 'ערב אבות ובנים - בדיקה', EREV_TST_MAX_ = 300, EREV_W_ = '';
+function erevW_(v) { return String(v || '') === 'tst' ? 'tst' : ''; }
+var EREV_COLS_ = ['מזהה', 'נוצר', 'שם', 'טלפון', 'מותר ליצור קשר', 'חידון', 'מצב', 'אסימון', 'אסימון עד',
+  'קוד', 'קוד עד', 'מכשיר', 'שויך ב', 'אות התקנה', 'אושר ע"י', 'אושר ב', 'כרטיס', 'כרטיס ב', 'בקשה'];
+var EREV_ST_ = { wait: 'ממתין לשיוך', link: 'טלפון שויך', tk: 'כרטיס' };
+var EREV_TOK_MS_ = 20 * 60000, EREV_CODE_MS_ = 3 * 3600000;
+function erevCfg_() {
+  var c = null;
+  try { c = JSON.parse(PropertiesService.getScriptProperties().getProperty('EREV_CFG') || 'null'); } catch (x) { c = null; }
+  return c && typeof c === 'object' ? c : { on: 0 };
+}
+function erevCfgPut_(c) { PropertiesService.getScriptProperties().setProperty('EREV_CFG', JSON.stringify(c)); }
+/* פתוח — מתג דלוק, ויש דף ושאלות. */
+function erevOpen_(c) { return !!(c && c.on && c.mas && c.daf && c.qs && c.qs.length); }
+function erevHash_(s) {
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, 'erev|' + String(s)).map(function (b) {
+    return ((b < 0 ? b + 256 : b) < 16 ? '0' : '') + (b < 0 ? b + 256 : b).toString(16);
+  }).join('');
+}
+/* אקראי, ספרות הקסדצימליות בלבד — גיבוב של מזהה אקראי, ולא המזהה עצמו. */
+function erevRnd_(n) {
+  var s = '';
+  while (s.length < n) s += erevHash_('r|' + Utilities.getUuid() + '|' + Math.random() + '|' + s.length);
+  return s.slice(0, n);
+}
+function erevNow_() { return Utilities.formatDate(new Date(), 'Asia/Jerusalem', 'dd.MM.yyyy HH:mm'); }
+function erevSheet_() {
+  var sh = sheet_(EREV_W_ ? EREV_TST_TAB_ : EREV_TAB_);
+  if (sh.getLastRow() < 1) {
+    sh.getRange(1, 1, 1, EREV_COLS_.length).setValues([EREV_COLS_]);
+    try { sh.setFrozenRows(1); } catch (x) {}
+  }
+  return sh;
+}
+/* כל השורות כאובייקטים, עם מספר השורה בגיליון. */
+function erevRows_(sh) {
+  var n = sh.getLastRow();
+  if (n < 2) return [];
+  var head = sh.getRange(1, 1, 1, sh.getLastColumn()).getDisplayValues()[0].map(function (h) { return String(h).trim(); });
+  return sh.getRange(2, 1, n - 1, head.length).getDisplayValues().map(function (r, i) {
+    var o = { _r: i + 2 };
+    head.forEach(function (h, j) { if (h) o[h] = String(r[j] == null ? '' : r[j]).trim(); });
+    return o;
+  });
+}
+function erevSet_(sh, row, o) {
+  var head = sh.getRange(1, 1, 1, sh.getLastColumn()).getDisplayValues()[0].map(function (h) { return String(h).trim(); });
+  Object.keys(o).forEach(function (k) {
+    var j = head.indexOf(k);
+    if (j < 0) return;
+    var c = sh.getRange(row, j + 1);
+    c.setNumberFormat('@');
+    c.setValue(o[k]);
+  });
+}
+function erevOid_(v) { v = String(v || '').trim(); return /^[0-9a-f]{16,64}$/.test(v) ? v : ''; }
+function erevDs_(v) { v = String(v || '').trim(); return /^[0-9a-f]{32,64}$/.test(v) ? v : ''; }
+function erevMemo_(o, out) {
+  try { CacheService.getScriptCache().put('erev:o:' + o, JSON.stringify(out), 21600); } catch (x) {}
+  return out;
+}
+function erevMemoGet_(o) {
+  try { var v = CacheService.getScriptCache().get('erev:o:' + o); return v ? JSON.parse(v) : null; } catch (x) { return null; }
+}
+/* כרטיס — תחת הנעילה שכבר מוחזקת. אחד לרישום; המספר הבא בערב. */
+function erevTicket_(sh, rows, r, sig, by) {
+  if (r['כרטיס']) return +r['כרטיס'];
+  var mx = 0;
+  rows.forEach(function (x) { if (+x['כרטיס'] > mx) mx = +x['כרטיס']; });
+  var tk = mx + 1, o = { 'מצב': EREV_ST_.tk, 'כרטיס': String(tk), 'כרטיס ב': erevNow_(), 'אות התקנה': sig };
+  if (by) { o['אושר ע"י'] = by; o['אושר ב'] = erevNow_(); }
+  erevSet_(sh, r._r, o);
+  r['כרטיס'] = String(tk); r['מצב'] = EREV_ST_.tk;
+  return tk;
+}
+function erevMine_(r) { return { status: 'ok', st: r['כרטיס'] ? 'tk' : 'link', tk: r['כרטיס'] ? +r['כרטיס'] : 0 }; }
+/* ---- POST ---- */
+function erevPost_(d) {
+  var o = erevOid_(d && d.o), k = String((d && d.k) || '');
+  if (!o) return { status: 'error', message: 'bad' };
+  EREV_W_ = erevW_(d && d.w);
+  var had = erevMemoGet_(o);
+  if (had && had.status === 'ok') return had;
+  var c = EREV_W_ ? { on: 1, tst: 1 } : erevCfg_();
+  if (EREV_W_ ? erevSheet_().getLastRow() > EREV_TST_MAX_ : !erevOpen_(c)) return erevMemo_(o, { status: 'closed' });
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(15000)) return { status: 'busy' };
+  try {
+    had = erevMemoGet_(o);
+    if (had && had.status === 'ok') return had;
+    var out;
+    if (k === 'reg') out = erevReg_(d, c, o);
+    else if (k === 'link') out = erevLink_(d);
+    else if (k === 'code') out = erevCode_(d);
+    else if (k === 'sig') out = erevSig_(d);
+    else if (k === 'st') out = erevSt_(d);
+    else out = { status: 'error', message: 'bad' };
+    SpreadsheetApp.flush();
+    /* "busy"/שגיאה זמנית — לא נשמרת, כדי שאותו `o` יוכל לנסות שוב. */
+    return out.status === 'busy' ? out : erevMemo_(o, out);
+  } finally { lock.releaseLock(); }
+}
+function erevReg_(d, c, o) {
+  var cl = function (v, n) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n); };
+  var nm = cl(d.n, 80), ph = String(d.ph || '').replace(/\D/g, ''), ans = d.ans;
+  if (!nm) return { status: 'error', message: 'name' };
+  if (ph && (ph.length < 9 || ph.length > 12)) return { status: 'error', message: 'phone' };
+  if (!ans || !ans.length || (c.tst ? ans.length > 40 : ans.length !== c.qs.length)) return { status: 'error', message: 'quiz' };
+  var right = 0;
+  for (var i = 0; i < ans.length; i++) {
+    var a = +ans[i];
+    if (!(a >= 0 && a <= 3) || a !== Math.floor(a)) return { status: 'error', message: 'quiz' };
+    if (!c.tst && a === +c.qs[i].c) right++;
+  }
+  var sh = erevSheet_(), rows = erevRows_(sh);
+  for (var j = 0; j < rows.length; j++) if (rows[j]['בקשה'] === o) return { status: 'error', message: 'again' };
+  var t = erevRnd_(12), code = '', used = {}, now = Date.now();
+  rows.forEach(function (x) { if (x['קוד'] && +x['קוד עד'] > now) used[x['קוד']] = 1; });
+  for (var g = 0; g < 50; g++) {
+    code = String(100000 + parseInt(erevRnd_(8), 16) % 900000);
+    if (!used[erevHash_('c|' + code)]) break;
+  }
+  var rid = erevRnd_(8);
+  var row = { 'מזהה': rid, 'נוצר': erevNow_(), 'שם': nm, 'טלפון': ph, 'מותר ליצור קשר': ph ? 'כן' : 'לא',
+    'חידון': c.tst ? 'הוגש · בדיקה' : 'הוגש · ' + right + '/' + ans.length, 'מצב': EREV_ST_.wait,
+    'אסימון': erevHash_('t|' + t), 'אסימון עד': String(now + EREV_TOK_MS_),
+    'קוד': erevHash_('c|' + code), 'קוד עד': String(now + EREV_CODE_MS_), 'מכשיר': '', 'שויך ב': '', 'אות התקנה': '',
+    'אושר ע"י': '', 'אושר ב': '', 'כרטיס': '', 'כרטיס ב': '', 'בקשה': o };
+  var r = Math.max(sh.getLastRow(), 1) + 1, rg = sh.getRange(r, 1, 1, EREV_COLS_.length);
+  rg.setNumberFormat('@');
+  rg.setValues([EREV_COLS_.map(function (h) { return row[h]; })]);
+  SpreadsheetApp.flush();
+  /* קריאה חוזרת — "נקלט" רק כשהשורה באמת שם. */
+  var back = erevRows_(sh).filter(function (x) { return x['בקשה'] === o; })[0];
+  if (!back) return { status: 'busy' };
+  return { status: 'ok', saved: true, t: t, code: code, exp: now + EREV_TOK_MS_ };
+}
+/* שיוך — הרישום של האסימון/הקוד מקבל את המכשיר הזה. מכשיר שכבר שויך לרישום אחר — לא. */
+function erevBind_(sh, rows, r, dsh) {
+  for (var i = 0; i < rows.length; i++) {
+    if (rows[i] !== r && rows[i]['מכשיר'] === dsh) return { status: 'error', message: 'other' };
+  }
+  if (r['כרטיס']) {
+    return r['מכשיר'] === dsh ? erevMine_(r) : { status: 'error', message: 'used' };
+  }
+  erevSet_(sh, r._r, { 'מכשיר': dsh, 'שויך ב': erevNow_(), 'מצב': EREV_ST_.link });
+  r['מכשיר'] = dsh; r['מצב'] = EREV_ST_.link;
+  return erevMine_(r);
+}
+function erevLink_(d) {
+  var t = String(d.t || '').trim(), ds = erevDs_(d.ds);
+  if (!/^[0-9a-f]{12}$/.test(t) || !ds) return { status: 'error', message: 'bad' };
+  var sh = erevSheet_(), rows = erevRows_(sh), th = erevHash_('t|' + t), dsh = erevHash_('d|' + ds), r = null;
+  for (var i = 0; i < rows.length; i++) if (rows[i]['אסימון'] === th) { r = rows[i]; break; }
+  if (!r) return { status: 'error', message: 'bad' };
+  if (r['אסימון עד'] === 'נוצל') {
+    return r['מכשיר'] === dsh ? erevMine_(r) : { status: 'error', message: 'used' };
+  }
+  if (!(+r['אסימון עד'] > Date.now())) return { status: 'error', message: 'exp' };
+  var out = erevBind_(sh, rows, r, dsh);
+  if (out.status === 'ok') erevSet_(sh, r._r, { 'אסימון עד': 'נוצל' });
+  return out;
+}
+/* קוד הגיבוי — 5 ניסיונות שגויים למכשיר ו-40 בכלל, בכל 15 דקות. */
+function erevCode_(d) {
+  var code = String(d.c || '').replace(/\D/g, ''), ds = erevDs_(d.ds);
+  if (!ds) return { status: 'error', message: 'bad' };
+  var rc = CacheService.getScriptCache(), dsh = erevHash_('d|' + ds);
+  var kd = 'erev:cf:' + EREV_W_ + dsh.slice(0, 24), ka = 'erev:cf:all' + EREV_W_;
+  var nd = +(rc.get(kd) || 0), na = +(rc.get(ka) || 0);
+  if (nd >= 5 || na >= 40) return { status: 'error', message: 'many' };
+  var sh = erevSheet_(), rows = erevRows_(sh), r = null;
+  if (/^\d{6}$/.test(code)) {
+    var ch = erevHash_('c|' + code);
+    for (var i = 0; i < rows.length; i++) if (rows[i]['קוד'] === ch) { r = rows[i]; break; }
+  }
+  if (r && r['קוד עד'] === 'נוצל') {
+    if (r['מכשיר'] === dsh) return erevMine_(r);
+    r = null;
+  }
+  if (!r || !(+r['קוד עד'] > Date.now())) {
+    rc.put(kd, String(nd + 1), 900); rc.put(ka, String(na + 1), 900);
+    return { status: 'error', message: 'code' };
+  }
+  var out = erevBind_(sh, rows, r, dsh);
+  if (out.status === 'ok') erevSet_(sh, r._r, { 'קוד עד': 'נוצל' });
+  return out;
+}
+function erevByDs_(rows, ds) {
+  var dsh = erevHash_('d|' + ds);
+  for (var i = 0; i < rows.length; i++) if (rows[i]['מכשיר'] === dsh) return rows[i];
+  return null;
+}
+/* אות התקנה מהמכשיר המשויך: `ai` — appinstalled · `sa` — נפתח כאפליקציה מותקנת. */
+function erevSig_(d) {
+  var ds = erevDs_(d.ds), s = String(d.s || '');
+  var nm = { ai: 'appinstalled', sa: 'פתיחה כאפליקציה' }[s];
+  if (!ds || !nm) return { status: 'error', message: 'bad' };
+  var sh = erevSheet_(), rows = erevRows_(sh), r = erevByDs_(rows, ds);
+  if (!r) return { status: 'error', message: 'nolink' };
+  erevTicket_(sh, rows, r, nm, '');
+  return erevMine_(r);
+}
+function erevSt_(d) {
+  var ds = erevDs_(d.ds);
+  if (!ds) return { status: 'error', message: 'bad' };
+  var r = erevByDs_(erevRows_(erevSheet_()), ds);
+  return r ? erevMine_(r) : { status: 'error', message: 'nolink' };
+}
+/* ---- GET ---- */
+function erevRoute_(P) {
+  var op = String(P.erev || ''), c = erevCfg_();
+  EREV_W_ = '';
+  /* עולם הבדיקה — תמיד פתוח; הדף והשאלות מהדף עצמו (הבחירה בניהול, אם יש). */
+  if (op === 'pub' && erevW_(P.w)) return { status: 'ok', on: 1, tst: 1, mas: c.mas || '', daf: c.daf || '' };
+  if (op === 'pub') {
+    if (!erevOpen_(c)) return { status: 'ok', on: 0 };
+    return { status: 'ok', on: 1, mas: c.mas, daf: c.daf,
+      qs: c.qs.map(function (q) { return { q: q.q, a: q.a }; }) };
+  }
+  if (op === 'chk') {
+    var o = erevOid_(P.o);
+    if (!o) return { status: 'error', message: 'bad' };
+    return erevMemoGet_(o) || { status: 'ok', pend: 1 };
+  }
+  if (!READ_KEY || String(P.key || '') !== READ_KEY) return { status: 'denied' };
+  if (op === 'adm') {
+    var sh = sheet_(EREV_TAB_), rows = sh.getLastRow() >= 2 ? erevRows_(sh) : [];
+    return { status: 'ok', cfg: { on: c.on ? 1 : 0, mas: c.mas || '', daf: c.daf || '', qs: c.qs || [], at: c.at || '' },
+      list: rows.map(function (r) {
+        return { id: r['מזהה'], at: r['נוצר'], n: r['שם'], ph: r['טלפון'], ok: r['מותר ליצור קשר'] === 'כן',
+          qz: r['חידון'], st: r['כרטיס'] ? 'tk' : r['מכשיר'] ? 'link' : 'wait', sig: r['אות התקנה'],
+          by: r['אושר ע"י'], byAt: r['אושר ב'], tk: +r['כרטיס'] || 0 };
+      }) };
+  }
+  if (op === 'cfg') {
+    var qs = [];
+    try { qs = JSON.parse(String(P.q || '[]')); } catch (x) { qs = null; }
+    var mas = String(P.mas || '').trim(), daf = String(P.daf || '').trim();
+    if (!mas || !daf || !qs || !qs.length) return { status: 'error', message: 'noq' };
+    var clean = [];
+    for (var i = 0; i < qs.length; i++) {
+      var q = qs[i] || {}, a = (q.a || []).map(function (x) { return String(x == null ? '' : x).slice(0, 300); });
+      if (!q.q || a.length !== 4 || a.some(function (x) { return !x; }) || !(+q.c >= 0 && +q.c <= 3)) return { status: 'error', message: 'noq' };
+      clean.push({ q: String(q.q).slice(0, 500), a: a, c: +q.c });
+    }
+    var lock = LockService.getScriptLock();
+    if (!lock.tryLock(15000)) return { status: 'busy' };
+    try {
+      c = erevCfg_();
+      c.mas = mas; c.daf = daf; c.qs = clean; c.at = erevNow_();
+      erevCfgPut_(c);
+    } finally { lock.releaseLock(); }
+    c = erevCfg_();
+    return { status: 'ok', cfg: { on: c.on ? 1 : 0, mas: c.mas, daf: c.daf, qs: c.qs, at: c.at } };
+  }
+  if (op === 'on') {
+    var l2 = LockService.getScriptLock();
+    if (!l2.tryLock(15000)) return { status: 'busy' };
+    try {
+      c = erevCfg_();
+      if (String(P.v) === '1' && !(c.mas && c.daf && c.qs && c.qs.length)) return { status: 'error', message: 'noq' };
+      c.on = String(P.v) === '1' ? 1 : 0;
+      erevCfgPut_(c);
+    } finally { l2.releaseLock(); }
+    return { status: 'ok', on: erevCfg_().on ? 1 : 0 };
+  }
+  if (op === 'ok') {
+    var id = String(P.r || '').trim(), by = String(P.by || '').replace(/\s+/g, ' ').trim().slice(0, 40) || 'ניהול';
+    if (!/^[0-9a-f]{8}$/.test(id)) return { status: 'error', message: 'bad' };
+    var l3 = LockService.getScriptLock();
+    if (!l3.tryLock(15000)) return { status: 'busy' };
+    try {
+      var s3 = erevSheet_(), R = erevRows_(s3), r3 = null;
+      for (var j = 0; j < R.length; j++) if (R[j]['מזהה'] === id) { r3 = R[j]; break; }
+      if (!r3) return { status: 'error', message: 'bad' };
+      if (!r3['מכשיר']) return { status: 'error', message: 'nolink' };
+      erevTicket_(s3, R, r3, 'אישור ידני', by);
+      SpreadsheetApp.flush();
+      var back = erevRows_(s3).filter(function (x) { return x['מזהה'] === id; })[0];
+      return { status: 'ok', tk: back ? +back['כרטיס'] || 0 : 0 };
+    } finally { l3.releaseLock(); }
+  }
+  return { status: 'error' };
 }
