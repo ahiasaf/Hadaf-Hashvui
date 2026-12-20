@@ -201,6 +201,17 @@ def to_html(t):
     return ''.join(ps)
 
 
+def pieces(t):
+    """הפירוש לקטע, וכל שורה "[העשרה]" פותחת חלק נפרד בתיבה משלו (learn: own-box), אחרי הפירוש.
+    אחיאסף, 18.12: "העשרה — בתוך התיבה של ההעשרה, לא בתוך הפירוש"."""
+    parts = re.split(r'^\[העשרה\]\s*$', t, flags=re.M)
+    out = [{'tag': 'פירוש', 'text': to_html(parts[0].strip()), 'slide': '', 'audio': ''}]
+    for x in parts[1:]:
+        if x.strip():
+            out.append({'tag': 'העשרה', 'text': to_html(x.strip()), 'slide': '', 'audio': ''})
+    return out
+
+
 def main(mas, daf):
     pages = {am: load_page(mas, daf, am) for am in 'ab'}
     meta = []
@@ -267,11 +278,11 @@ def main(mas, daf):
     for n, gt, id_ in segs:
         t = pr.get(id_) or pr.get(n)   # "קטע @<מזהה>" (אחרי עריכה בדף) או "קטע N"
         if t:
-            own[id_] = [{'tag': 'פירוש', 'text': to_html(t), 'slide': '', 'audio': ''}]
+            own[id_] = pieces(t)
     for _, also in meta:   # קטע שאוחד — הפירוש שלו נשאר תחת המזהה שלו (learn מציג אותו לפי also)
         for x in also:
             if pr.get(x):
-                own[x] = [{'tag': 'פירוש', 'text': to_html(pr[x]), 'slide': '', 'audio': ''}]
+                own[x] = pieces(pr[x])
     out = os.path.join(ROOT, 'daf-auto', mas)
     os.makedirs(out, exist_ok=True)
     json.dump({'v': 1, 'rev': int(time.time()), 'mas': mas, 'daf': daf, 'rows': rows, 'own': own}, open(os.path.join(out, daf + SUF + '.json'), 'w', encoding='utf-8'),
