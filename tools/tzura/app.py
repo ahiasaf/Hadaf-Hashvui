@@ -215,7 +215,13 @@ def pieces(t):
     """הפירוש לקטע, וכל שורה "[העשרה]" פותחת חלק נפרד בתיבה משלו (learn: own-box), אחרי הפירוש.
     אחיאסף, 18.12: "העשרה — בתוך התיבה של ההעשרה, לא בתוך הפירוש"."""
     parts = re.split(r'^\[העשרה\]\s*$', t, flags=re.M)
-    out = [{'tag': 'פירוש', 'text': to_html(parts[0].strip()), 'slide': '', 'audio': ''}]
+    # איור לימודי אחרי המילים שהוא משרת (אחיאסף, 21.12): שורה "[איור: slides/...]" בתוך הפירוש פותחת חלק חדש
+    # שהאיור שלו מוצג לפניו, כלומר אחרי הטקסט שקדם לשורה (learn: ownLearnSrcs_, כמו אמוץ ותמר במגילה י)
+    out = []
+    bits = re.split(r'^\[איור:\s*(\S+)\]\s*$', parts[0], flags=re.M)
+    out.append({'tag': 'פירוש', 'text': to_html(bits[0].strip()), 'slide': '', 'audio': ''})
+    for k in range(1, len(bits), 2):
+        out.append({'tag': 'פירוש', 'text': to_html(bits[k + 1].strip()), 'slide': bits[k], 'audio': ''})
     for x in parts[1:]:
         if x.strip():
             out.append({'tag': 'העשרה', 'text': to_html(x.strip()), 'slide': '', 'audio': ''})
