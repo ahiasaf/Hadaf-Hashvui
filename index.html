@@ -3078,6 +3078,7 @@ textarea.pmg-q{resize:vertical;line-height:1.5}
      Vercel הוא מחזיר 404, וזה אינו מזיק לכלום. -->
 <script defer src="/_vercel/insights/script.js"></script>
 <link rel="stylesheet" href="three-min.css">
+<link rel="stylesheet" href="feat.css">
 </head>
 <body>
 
@@ -3358,6 +3359,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="stage.js"></script>
 <script src="learned.js"></script>
 <script src="three-min.js"></script>
+<script src="feat.js"></script>
 <script src="alonim.js"></script>
 <script src="sum.js"></script>
 <script src="ad.js"></script>
@@ -13544,7 +13546,7 @@ var MORE = [
   { g:'moreGStu', items:[['net','moreNet','📇'], ['links','moreLinks','🔗'], ['ltime','moreLtime','⏱'], ['amdaneed','moreAmdaNeed','📅'],
                          ['hash','moreHash','🛤'], ['live','moreLive','📡']] },
   { g:'moreGLap', items:[['amdawa','moreAmdaWa','💬']] },
-  { g:'moreGSea', fold:1, items:[['hq','moreHq','🕎'], ['chn','moreChn','📚'], ['tzm','moreTzm','🚌'], ['prs','morePrs','🏆'], ['erev','moreErev','👨‍👦'], ['threemin','tm3Title','⏱']] },
+  { g:'moreGSea', fold:1, items:[['hq','moreHq','🕎'], ['chn','moreChn','📚'], ['tzm','moreTzm','🚌'], ['prs','morePrs','🏆'], ['erev','moreErev','👨‍👦'], ['threemin','tm3Title','⏱'], ['feat','featTitle','🧪']] },
   /* מה שנסגר לשנה הזו — במגירה, ולא נמחק: בלי המלל והמערכת אין
      עריכת נוסח, סיסמאות וגיבוי, והמחירים יחזרו בשנה הבאה. */
   { g:'moreGAdv', adv:1, items:[['test','moreTest'], ['amda','admTabAmda'], ['open','moreOpen'], ['orders','moreOrders'],
@@ -14243,8 +14245,16 @@ function admPane() {
   }
 
   if (admTab === 'more' && !sub) { body.innerHTML = admMoreMenu(); return; }
+  if (admTab === 'more' && sub === 'feat' && window.Feat) {
+    body.innerHTML = '<div id="ft-adm"></div>';
+    Feat.panel(document.getElementById('ft-adm'), { key:(CFG.readKey || '').trim() });
+    return;
+  }
   if (admTab === 'more' && sub === 'threemin' && window.TM3) {
-    return TM3.admin(body, function () { return scriptGet({ threemin:'admin', key:(CFG.readKey || '').trim() }); });
+    return TM3.admin(body, function () {
+      var me = typeof LMe === 'function' && LMe();
+      return scriptGet({ threemin:'admin', key:(CFG.readKey || '').trim(), me:(me && me.id) || '' });
+    });
   }
   if (admTab === 'hot') {
     if (Date.now() - (admAutoAt.vt || 0) > 120000) { admAutoAt.vt = Date.now(); setTimeout(vtLoad, 0); }

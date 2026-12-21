@@ -1713,6 +1713,7 @@ body.prjon.prjhg{zoom:1}
      Vercel הוא מחזיר 404, וזה אינו מזיק לכלום. -->
 <script defer src="/_vercel/insights/script.js"></script>
 <link rel="stylesheet" href="three-min.css">
+<link rel="stylesheet" href="feat.css">
 </head>
 <body>
 
@@ -1973,6 +1974,8 @@ body.prjon.prjhg{zoom:1}
     <div id="wk"></div>
     <!-- הכניסה העצמאית בלבד — ההנצחה מתחת לבאנר (interMem). -->
     <div id="imem"></div>
+    <!-- פיצ'רים בבדיקה - רק ב"המסך שלי כתלמיד" ממכשיר ניהול (feat.js). -->
+    <div id="ft-me" hidden></div>
     <div id="tm3-home" hidden></div>
     <div id="rail"></div>
     <!-- הזמנה לצמאה לבעלי התווית "הדף השבועי" ולהוריהם (tzmInvDraw, 8.99.578). -->
@@ -2053,6 +2056,7 @@ body.prjon.prjhg{zoom:1}
 <script src="qr.js"></script>
 <script src="learned.js"></script>
 <script src="three-min.js"></script>
+<script src="feat.js"></script>
 <script src="alonim.js"></script>
 <script src="chal.js"></script>
 <script src="quad.js"></script>
@@ -6671,6 +6675,7 @@ function wzFinSet() {
   var me = get('me', null);
   if (me && me.id) set('wz-fin', me.id);
 }
+var FT_DONE = false;
 function showDone(me, how) {
   if (how !== 'go' && wzHeld()) return;
   var pe = $('pre');
@@ -6705,6 +6710,12 @@ function showDone(me, how) {
   hnkDraw();
   if (HNK_GO) { HNK_GO = false; hnkFocus(); }
   drawWeek();
+  /* פיצ'רים בבדיקה (feat.js): התלמיד הזה נרשם כתלמיד בדיקה, ולצד הכרטיסים - פתיחה לכולם. פעם בעמוד. */
+  if (window.Feat && asStuOn() && !FT_DONE) {
+    FT_DONE = true;
+    Feat.tester().then(function (n) { if (n && window.TM3) TM3.refresh(); });
+    Feat.panel($('ft-me'), { mine:1, after:function () { if (window.TM3) TM3.refresh(); } });
+  }
   if (window.TM3) TM3.home($('tm3-home'), function () {
     return !INTER && !demoOn() && !PRJ && role !== 'dad';
   }, function () {

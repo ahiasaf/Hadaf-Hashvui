@@ -263,6 +263,44 @@ async function main() {
   cur.close(); cur = page('study'); await flush(); await advance(200000); cur.close(); cur = null;
   ok(!pend().length && posts.length <= 1 && rowsOf().length === 5, 'כובה באמצע: אין מדידה חדשה ואין כתיבה');
 
+  /* 8. פיצ'רים בבדיקה (feat.js, 21.12): פתוח רק לתלמיד הבדיקה, ואז לכולם */
+  function G(q) { return JSON.parse(S.doGet({ parameter:q }).t); }
+  function rowsCamp(c) { return rowsOf().length ? W.priv.getSheetByName(S.TM3_TAB_).getRange(2, 1, W.priv.getSheetByName(S.TM3_TAB_).getLastRow() - 1, 3).getDisplayValues().filter(function (r) { return r[0] === c; }).map(function (r) { return r[2] + '|' + r[1]; }) : []; }
+  now = Date.parse('2026-12-27T10:00:00+02:00'); posts = [];
+  ok(G({ feat:'list', me:A.id }).me === false && G({ feat:'tester', id:A.id, on:'1' }).status === 'denied' &&
+    G({ feat:'set', f:'tm3', to:'all' }).status === 'denied', 'פיצרים: בלי מפתח הניהול אין שינוי');
+  ok(G({ feat:'tester', key:'k', id:'SNOSUCHKID01', on:'1' }).status === 'notfound', 'פיצרים: תלמיד שאינו ברשימה לא נרשם כבודק');
+  ok(G({ feat:'tester', key:'k', id:A.id, on:'1' }).me === true && G({ feat:'list', me:A.id }).me === true &&
+    G({ feat:'list', me:'STHREEMINA00' }).me === true && G({ feat:'list', me:B.id }).me === false, "א' נרשם כתלמיד בדיקה (גם במזהה שאוחד); ב' לא");
+  ok(G({ threemin:'status', me:A.id }).only === A.id && G({ threemin:'status', me:B.id }).off === true, 'רק אצלי: השרת פותח רק לא\'');
+  as(B); await home();
+  ok(cur.host.hidden, "ב' באותו מכשיר: אין כרטיס");
+  cur.close(); cur = page('study'); await flush(); await advance(200000); cur.close(); cur = null;
+  ok(ent(B.id, '2026-12-27').ms === 0 && posts.length === 0, "ב': אין מדידה ואין שליחה");
+  ok(JSON.parse(S.doPost({ postData:{ contents:JSON.stringify({ action:'threemin', camp:'tm3-self', day:'2026-12-27', id:B.id, dev:B.id }) }, parameter:{} }).t).status === 'off',
+    "ב' ששולח בעצמו בשם המבצע של הבדיקה - נדחה");
+  as(A); await home();
+  ok(!cur.host.hidden && card().indexOf('dir="ltr">0/5<') >= 0, "א' (תלמיד הבדיקה) באותו מכשיר: הכרטיס מופיע מיד אחרי ההחלפה");
+  cur.close(); cur = page('study'); await flush(); await advance(190000); cur.close(); cur = null;
+  await home(); await advance(30000);
+  ok(JSON.stringify(rowsCamp('tm3-self')) === JSON.stringify([A.id + '|2026-12-27']) && card().indexOf('dir="ltr">1/5<') >= 0,
+    "א' השלים: נרשם פעם אחת, בשם הבדיקה, והכרטיס 1/5");
+  var ad = G({ threemin:'admin', key:'k', me:A.id });
+  ok(ad.state === 'self' && ad.total === 1 && G({ threemin:'admin', key:'k', me:B.id }).state === 'off', 'ניהול: "פעיל רק אצלך" ומספר אחד; ממכשיר אחר - כבוי');
+  /* פתיחה לכולם */
+  ok(G({ feat:'set', key:'k', f:'tm3', to:'all' }).to === 'all' && G({ feat:'list' }).all.join() === 'tm3', 'פתיחה לכולם נשמרה ונקראת חזרה');
+  as(B); store['df:tm3-cfg'] = 'null'; await home();
+  ok(!cur.host.hidden, "אחרי הפתיחה לכולם: ב' רואה את הכרטיס");
+  cur.close(); cur = page('study'); await flush(); await advance(190000); cur.close(); cur = null;
+  await home(); await advance(30000);
+  ok(JSON.stringify(rowsCamp('tm3-open')) === JSON.stringify([B.id + '|2026-12-27']), "ב' השלים: נרשם בשם 'פתוח לכולם'");
+  ok(G({ threemin:'admin', key:'k', me:B.id }).state === 'open', 'ניהול: פתוח לכולם');
+  /* החזרה רק אצלי, וכיבוי הבודק */
+  ok(G({ feat:'set', key:'k', f:'tm3', to:'me' }).to === 'me' && G({ threemin:'status', me:B.id }).off === true &&
+    G({ threemin:'status', me:A.id }).only === A.id, 'החזרה רק אצלי: לב\' כבוי, לא\' פתוח');
+  store['df:tm3-cfg'] = 'null'; await home(); ok(cur.host.hidden, "ב' אחרי ההחזרה: הכרטיס יורד");
+  ok(G({ feat:'tester', key:'k', id:A.id, on:'0' }).me === false && G({ threemin:'status', me:A.id }).off === true, 'הסרת תלמיד הבדיקה: כבוי גם לו');
+
   console.log(count + ' logic checks passed');
 }
 main().catch(function (e) { console.error(e); process.exitCode = 1; });

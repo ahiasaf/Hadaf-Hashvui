@@ -42,12 +42,14 @@
         !Array.isArray(r.days) || r.days.length !== 7 || !r.days.every(function (d, i) {
           return /^20\d\d-\d\d-\d\d$/.test(d.d) && +d.a > 0 && +d.b > +d.a && (!i || +d.a >= +r.days[i - 1].b);
         })) return null;
-    return { id: r.id, days: r.days, insts: r.insts, goal: +r.goal || 5, at: now };
+    /* only - "רק אצלי" (פיצ'רים בבדיקה): הכרטיס והמדידה רק לתלמיד הבדיקה הזה. */
+    return { id: r.id, days: r.days, insts: r.insts, goal: +r.goal || 5, at: now,
+      only: typeof r.only === 'string' && r.only ? r.only : '' };
   }
   /* תקף לשבוע שבו נמצא הרגע - אחרי מוצאי שבת צריך את השבוע הבא מהשרת. */
   function good(now, m) {
     return !!(cfg && cfg.id && cfg.days && now >= +cfg.days[0].a && now < +cfg.days[6].b &&
-      m && cfg.insts.indexOf(m.inst) >= 0);
+      m && (cfg.insts.indexOf('*') >= 0 || cfg.insts.indexOf(m.inst) >= 0) && (!cfg.only || cfg.only === m.id));
   }
   function dayAt(now) {
     if (!cfg || !cfg.days) return null;
@@ -55,13 +57,15 @@
     return null;
   }
   function load() {
-    var now = Date.now(), api = LApi();
-    if (loading || now < nextLoad || !api || navigator.onLine === false || !person()) return;
-    if (cfg && (cfg.off ? now - cfg.at < OFF_TTL : now - cfg.at < ACTIVE_TTL && good(now, person()))) return;
+    var now = Date.now(), api = LApi(), m = person();
+    if (loading || now < nextLoad || !api || navigator.onLine === false || !m) return;
+    /* התשובה תלויה בתלמיד (פתוח רק לתלמיד הבדיקה) - חשבון אחר במכשיר שואל מחדש. */
+    if (cfg && cfg.me === m.id && (cfg.off ? now - cfg.at < OFF_TTL : now - cfg.at < ACTIVE_TTL && good(now, m))) return;
     loading = true;
-    LJsonp(api + (api.indexOf('?') < 0 ? '?' : '&') + 'threemin=status').then(function (r) {
+    LJsonp(api + (api.indexOf('?') < 0 ? '?' : '&') + 'threemin=status&me=' + encodeURIComponent(m.id)).then(function (r) {
       loading = false;
       var a = payload(r, Date.now());
+      if (a) a.me = m.id;
       if (!a) { nextLoad = Date.now() + 60000; return; }
       if (cfg && cfg.id !== a.id) last = 0;
       cfg = a; LSet('tm3-cfg', a); stamp = ''; render(); run(); sync();
@@ -225,8 +229,9 @@
     }
     getReport().then(function (r) {
       if (!r || r.status !== 'ok' || !r.days || r.days.length !== 7) { fail(); return; }
-      box.innerHTML = '<div class="tm3-state tm3-st-' + (r.state === 'active' ? 'on' : 'off') + '">' +
-          safe(r.state === 'active' ? UI.tm3Active : UI.tm3Off) + '</div>' +
+      var on = r.state === 'active' || r.state === 'open' || r.state === 'self';
+      box.innerHTML = '<div class="tm3-state tm3-st-' + (on ? 'on' : 'off') + '">' +
+          safe(r.state === 'self' ? UI.tm3SelfActive : on ? UI.tm3Active : UI.tm3Off) + '</div>' +
         '<div class="tm3-totals">' +
           '<div><b>' + (+r.unique || 0) + '</b><span>' + safe(UI.tm3Pupils) + '</span></div>' +
           '<div><b>' + (+r.total || 0) + '</b><span>' + safe(UI.tm3Completions) + '</span></div>' +
@@ -241,6 +246,8 @@
   w.TM3 = {
     home: function (node, gate, act, daf) { host = node; allow = gate; go = act; dafOf = daf; start(); },
     study: function (gate, eligible) { allow = gate; read = eligible; start(); },
-    admin: admin
+    admin: admin,
+    /* אחרי שינוי בפיצ'רים בבדיקה (feat.js) - שואלים את השרת מחדש עכשיו. */
+    refresh: function () { cfg = null; LSet('tm3-cfg', null); stamp = ''; last = nextLoad = 0; render(); load(); run(); }
   };
 })(window, document);

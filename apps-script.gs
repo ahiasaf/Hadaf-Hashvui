@@ -395,7 +395,7 @@ var TM_KEYS_ = ['file', 'help', 'setup', 'fire', 'helpdone', 'conflictdone', 'sa
   'parstat', 'ltime', 'amdaneed', 'test', 'sayCount', 'inbox', 'mark', 'funnel', 'trails', 'arrived', 'push',
   'pairHist', 'pair', 'pairok', 'pairSeen', 'pairFor', 'idFor', 'amdaFor', 'whoIs', 'wid', 'acc', 'accset',
   'netbaks', 'netrun', 'netuni', 'netmarks', 'board', 'ov', 'team', 'recount', 'delrow', 'contactSave', 'archived',
-  'dedupe', 'studioInv', 'sidStep', 'tm', 'read', 'dtime', 'threemin', 'alon', 'amdaok', 'lapid', 'hasaa', 'hlpq', 'acclim', 'chn', 'tzm', 'bus', 'prs', 'mechika', 'limme', 'live', 'hq', 'hqg', 'tavla', 'ghls', 'hnk', 'tzp', 'tzd', 'bmn', 'erev'];
+  'dedupe', 'studioInv', 'sidStep', 'tm', 'read', 'dtime', 'threemin', 'alon', 'amdaok', 'lapid', 'hasaa', 'hlpq', 'acclim', 'chn', 'tzm', 'bus', 'prs', 'mechika', 'limme', 'live', 'hq', 'hqg', 'tavla', 'ghls', 'hnk', 'tzp', 'tzd', 'bmn', 'erev', 'feat'];
 /* שם הבקשה — המפתח הראשון ברשימה שקיים, ועם ערכו רק כשהוא מילה קצרה
    באנגלית (op של האתגר/ההגרלה). מזהה או מספר לעולם אינו נכנס. */
 function tmName_(e, post) {
@@ -1171,8 +1171,9 @@ function pubFetch_(fid) {
 
 function doGetMain_(e) {
   var tm3 = e && e.parameter && e.parameter.threemin;
-  if (tm3 === 'status') return reply_(e, tm3Status_());
-  if (tm3 === 'admin') return reply_(e, tm3Admin_(e.parameter.key));
+  if (tm3 === 'status') return reply_(e, tm3Status_(e.parameter.me));
+  if (tm3 === 'admin') return reply_(e, tm3Admin_(e.parameter.key, e.parameter.me));
+  if (e && e.parameter && e.parameter.feat) return reply_(e, featRoute_(e.parameter));
   /* פעם אחת — ראו moveOutOfPublic_. כאן ולא רק ב-doPost, כי
      המוקד קורא ב-GET, ואחרי הפריסה הקריאה הראשונה שלו כבר
      הולכת לגיליון הפרטי. */
@@ -4270,6 +4271,83 @@ function boardData_(inst, k, withTest, inner) {
 }
 
 /* ============================================================
+   פיצ'רים בבדיקה - נפתחים קודם רק אצל התלמיד שלי (אחיאסף, 21.12)
+   ============================================================
+   "כשאתה בונה דברים אתה בונה אותם על האמת ... וכשאני רוצה אני פותח
+   את זה לכולם." פיצ'ר חדש עולה לאתר החי, אבל פתוח רק לתלמידי הבדיקה:
+   התלמיד שנכנס ב"המסך שלי כתלמיד" ממכשיר ניהול (נרשם לבד, join.html).
+   FEAT_OPEN - מאפיין: {"<פיצ'ר>": "all"}. מה שאינו שם - רק לבודקים.
+   FEAT_ME - מאפיין: [{id, inst, ids}] - עד FEAT_MAX_ תלמידי בדיקה.
+   קריאה ציבורית: ?feat=list&me=<מזהה>. שינוי - רק עם מפתח הניהול. */
+var FEAT_MAX_ = 3, FEAT_RE_ = /^[a-z][a-z0-9]{1,19}$/, FEAT_ID_RE_ = /^[A-Za-z0-9][A-Za-z0-9_-]{2,79}$/;
+function featOpen_() {
+  try { var o = parse_(prop_('FEAT_OPEN', '')); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; }
+  catch (e) { return {}; }
+}
+function featAll_(f) { return featOpen_()[f] === 'all'; }
+function featTesters_() {
+  try {
+    var a = parse_(prop_('FEAT_ME', ''));
+    return Array.isArray(a) ? a.filter(function (x) { return x && FEAT_ID_RE_.test(String(x.id || '')) && Array.isArray(x.ids); }) : [];
+  } catch (e) { return []; }
+}
+/* תלמיד הבדיקה שהמזהה הזה שלו (גם מזהה שאוחד לשורה שלו), או null. */
+function featMe_(id) {
+  if (!id || !FEAT_ID_RE_.test(String(id))) return null;
+  var l = featTesters_();
+  for (var i = 0; i < l.length; i++) if (l[i].ids.indexOf(String(id)) >= 0) return l[i];
+  return null;
+}
+/* תלמיד אמיתי בטבלת הלומדים (המאוחר מנצח), בלי בדיקת ישיבה. */
+function featKid_(id, dev) {
+  var t = joinTable_();
+  for (var i = t.rows.length - 1; i > 0; i--) {
+    var r = t.rows[i], ids = rowIds_(t, r);
+    if (ids.indexOf(id) < 0) continue;
+    var who = ids[0];
+    if (ids.indexOf(dev) < 0 || rowWorld_(t, r) !== 'R' || t.c(r, 'תפקיד') !== 'תלמיד' || t.c(r, 'ערוץ') ||
+        !FEAT_ID_RE_.test(who)) return null;
+    return { id: who, inst: t.c(r, 'קוד ישיבה'), ids: ids };
+  }
+  return null;
+}
+function featRoute_(p) {
+  var op = String(p.feat || '');
+  if (op === 'list') {
+    var o = featOpen_(), all = Object.keys(o).filter(function (k) { return o[k] === 'all'; });
+    return { status: 'ok', all: all, me: !!featMe_(p.me) };
+  }
+  if (!READ_KEY || String(p.key || '') !== READ_KEY) return { status: 'denied' };
+  var P = PropertiesService.getScriptProperties();
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(5000)) return { status: 'busy' };
+  try {
+    if (op === 'set') {
+      var f = String(p.f || ''), to = String(p.to || '');
+      if (!FEAT_RE_.test(f) || (to !== 'all' && to !== 'me')) return { status: 'denied' };
+      var cur = featOpen_();
+      if (to === 'all') cur[f] = 'all'; else delete cur[f];
+      P.setProperty('FEAT_OPEN', JSON.stringify(cur));
+      return { status: 'ok', f: f, to: featOpen_()[f] === 'all' ? 'all' : 'me' };
+    }
+    if (op === 'tester') {
+      var id = String(p.id || '');
+      if (!FEAT_ID_RE_.test(id)) return { status: 'denied' };
+      var list = featTesters_().filter(function (x) { return x.ids.indexOf(id) < 0; });
+      if (String(p.on) === '1') {
+        var kid = featKid_(id, id);
+        if (!kid) return { status: 'notfound' };
+        list.push({ id: kid.id, inst: kid.inst, ids: kid.ids.slice(0, 20) });
+        while (list.length > FEAT_MAX_) list.shift();
+      }
+      P.setProperty('FEAT_ME', JSON.stringify(list));
+      return { status: 'ok', me: !!featMe_(id) };
+    }
+    return { status: 'denied' };
+  } finally { lock.releaseLock(); }
+}
+
+/* ============================================================
    זמן יומי לרכז (8.99.435 · SCRIPT_VERSION 170).
    ============================================================
    כמה דקות דף הלימוד היה בחזית מול התלמיד, לכל יום — כדי שהרכז יראה
@@ -4390,12 +4468,26 @@ function tm3Cfg_() {
 }
 /* דולק עכשיו: מוגדר "on" וגם בתוך חלון התאריכים. */
 function tm3Live_(c, ms) { return !!(c && c.on && ms >= c.a && ms < c.b); }
-function tm3Status_() {
+/* מי מודד עכשיו, לפי הסדר: מבצע עם תאריכים (TM3_CAMPAIGN) · פתוח לכולם
+   (פיצ'רים בבדיקה, tm3) · רק תלמיד הבדיקה. מבצע לפי "פתוח לכולם" או
+   "רק אצלי" - בלי חלון תאריכים, השבוע הנוכחי, ובשם נפרד בגיליון. */
+var TM3_OPEN_ = 'tm3-open', TM3_SELF_ = 'tm3-self';
+function tm3Mode_(me) {
   var c = tm3Cfg_();
-  if (!tm3Live_(c, Date.now())) return { status: 'ok', off: true };
+  if (tm3Live_(c, Date.now())) return c;
+  if (!PRIVATE_ID) return null;
+  if (featAll_('tm3')) return { id: TM3_OPEN_, insts: ['*'], open: true };
+  var t = featMe_(me);
+  return t ? { id: TM3_SELF_, insts: [t.inst], only: String(me), self: t } : null;
+}
+function tm3Status_(me) {
+  var c = tm3Mode_(me);
+  if (!c) return { status: 'ok', off: true };
   var wk = tm3Week_(Date.now());
-  return { status: 'ok', id: c.id, insts: c.insts, goal: TM3_DAYS_, w: wk[0].d,
+  var out = { status: 'ok', id: c.id, insts: c.insts, goal: TM3_DAYS_, w: wk[0].d,
     days: wk.map(function (s) { return { d: s.d, a: s.a, b: s.b }; }) };
+  if (c.only) out.only = c.only;
+  return out;
 }
 function tm3Rows_() {
   /* קריאת ניהול אינה יוצרת לשונית. */
@@ -4420,6 +4512,7 @@ function tm3Pupil_(id, dev, insts) {
   return null;
 }
 function tm3Put_(p) {
+  if (p && (p.camp === TM3_OPEN_ || p.camp === TM3_SELF_)) return tm3PutFeat_(p);
   var c = tm3Cfg_(), now = Date.now();
   if (!c || !c.on || p.camp !== c.id) return { status: 'off' };
   if (typeof p.id !== 'string' || typeof p.dev !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_-]{2,79}$/.test(p.id) ||
@@ -4446,6 +4539,34 @@ function tm3Put_(p) {
   } catch (e) { return { status: 'error' }; }
   finally { lock.releaseLock(); }
 }
+/* השלמה במצב "פתוח לכולם" או "רק אצלי": בלי חלון תאריכים. */
+function tm3PutFeat_(p) {
+  var now = Date.now();
+  if (!PRIVATE_ID) return { status: 'off' };
+  if (typeof p.id !== 'string' || typeof p.dev !== 'string' || !FEAT_ID_RE_.test(p.id) || !FEAT_ID_RE_.test(p.dev)) return { status: 'denied' };
+  var open = p.camp === TM3_OPEN_;
+  if (open ? !featAll_('tm3') : !featMe_(p.id)) return { status: 'off' };
+  var day = tm3Slot_(String(p.day || ''));
+  if (!day || now < day.a + TM3_GOAL_MS_ || now > day.b + TM3_GRACE_) return { status: 'closed' };
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(3000)) return { status: 'busy' };
+  try {
+    var kid = featKid_(p.id, p.dev);
+    if (!kid) return { status: 'denied' };
+    if (!open) {
+      var t = featMe_(p.id);
+      if (!t || t.id !== kid.id) return { status: 'off' };
+    }
+    var rows = tm3Rows_();
+    if (rows.some(function (r) { return r[0] === p.camp && r[1] === day.d && kid.ids.indexOf(r[2]) >= 0; })) return { status: 'ok' };
+    var sh = sheet_(TM3_TAB_);
+    if (!sh.getLastRow()) tm3Head_(sh);
+    sh.appendRow([p.camp, "'" + day.d, kid.id, kid.inst]);
+    SpreadsheetApp.flush();
+    return { status: 'ok' };
+  } catch (e) { return { status: 'error' }; }
+  finally { lock.releaseLock(); }
+}
 function tm3Head_(sh) {
   sh.setRightToLeft(true);
   sh.getRange(1, 1, 1, TM3_COLS_.length).setValues([TM3_COLS_]);
@@ -4454,10 +4575,11 @@ function tm3Head_(sh) {
 /* סיכום לניהול - מספרים בלבד, בלי מזהים או שמות: תלמידים שהשלימו
    לפחות משבצת, משבצות שהושלמו, ותלמיד-שבוע שהגיעו ל-5; והשבוע הנוכחי
    לפי משבצת. */
-function tm3Admin_(key) {
+function tm3Admin_(key, me) {
   if (!READ_KEY || String(key || '') !== READ_KEY) return { status: 'denied' };
-  var c = tm3Cfg_(), wk = tm3Week_(Date.now());
-  var out = { status: 'ok', state: tm3Live_(c, Date.now()) ? 'active' : 'off', goal: TM3_DAYS_,
+  /* המצב - מי מודד עכשיו; המספרים - גם של מבצע שכבה (הסיכום ההיסטורי נשמר). */
+  var m = tm3Mode_(me), c = m || tm3Cfg_(), wk = tm3Week_(Date.now());
+  var out = { status: 'ok', state: !m ? 'off' : m.open ? 'open' : m.self ? 'self' : 'active', goal: TM3_DAYS_,
     days: wk.map(function (s) { return { d: s.d, n: 0 }; }), unique: 0, total: 0, weeks: 0, insts: c ? c.insts.length : 0 };
   if (!c) return out;
   try {
@@ -4465,7 +4587,7 @@ function tm3Admin_(key) {
     var aliases = rows.length ? aliasMap_(joinTable_().rows) : {};
     out.days.forEach(function (d) { idx[d.d] = d; });
     rows.forEach(function (r) {
-      if (r[0] !== c.id || !r[2] || c.insts.indexOf(r[3]) < 0) return;
+      if (r[0] !== c.id || !r[2] || (!c.open && c.insts.indexOf(r[3]) < 0)) return;
       var s = tm3Slot_(r[1]);
       if (!s) return;
       var id = Object.prototype.hasOwnProperty.call(aliases, r[2]) ? aliases[r[2]] : r[2], k = r[1] + '|' + id;
