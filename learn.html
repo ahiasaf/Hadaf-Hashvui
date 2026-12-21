@@ -5420,6 +5420,10 @@ function piecePos_(n) {
   var ps = ownPieces_(n);
   for (var i = 0; i < ps.length; i++) {
     if (ps[i] && ps[i].slide) return deckPosOfSrc_(ownSlideSrc_(ps[i].slide));
+    /* איור לימודי (21.12): איור שבא אחרי טקסט בפירוש — שייך למילים
+       שלפניו, ונשאר בזרם במקומו. רק איור שלפני כל טקסט (איור אווירה)
+       הוא איור הקטע, שמופיע מעל הפירוש. */
+    if (ps[i] && String(ps[i].text || '').replace(/<[^>]*>|&nbsp;|\s/g, '')) return 0;
   }
   return 0;
 }
