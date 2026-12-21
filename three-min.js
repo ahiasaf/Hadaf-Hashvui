@@ -13,7 +13,7 @@
   var GOAL = 180000, STEP = 1000, IDLE = 5 * 60000, ACTIVE_TTL = 5 * 60000,
       OFF_TTL = 60 * 60000, GRACE = 48 * 3600000;
   var cfg = null, loading = false, sending = false, host, allow, read, go, dafOf, tickId, started = false;
-  var last = 0, lastKey = '', lastDay = null, touched = Date.now(), nextSend = 0, nextLoad = 0, stamp = '';
+  var last = 0, lastKey = '', lastDay = null, touched = Date.now(), nextSend = 0, nextLoad = 0, stamp = '', gen = 0;
   function safe(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (x) {
       return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[x];
@@ -62,14 +62,17 @@
     /* התשובה תלויה בתלמיד (פתוח רק לתלמיד הבדיקה) - חשבון אחר במכשיר שואל מחדש. */
     if (cfg && cfg.me === m.id && (cfg.off ? now - cfg.at < OFF_TTL : now - cfg.at < ACTIVE_TTL && good(now, m))) return;
     loading = true;
+    var g = gen;
     LJsonp(api + (api.indexOf('?') < 0 ? '?' : '&') + 'threemin=status&me=' + encodeURIComponent(m.id)).then(function (r) {
+      /* תשובה שיצאה לפני refresh (למשל לפני שתלמיד הבדיקה נרשם) - לא נשמרת. */
+      if (g !== gen) return;
       loading = false;
       var a = payload(r, Date.now());
       if (a) a.me = m.id;
       if (!a) { nextLoad = Date.now() + 60000; return; }
       if (cfg && cfg.id !== a.id) last = 0;
       cfg = a; LSet('tm3-cfg', a); stamp = ''; render(); run(); sync();
-    }, function () { loading = false; nextLoad = Date.now() + 60000; });
+    }, function () { if (g !== gen) return; loading = false; nextLoad = Date.now() + 60000; });
   }
   /* תור ההשלמות: {c, d, b, o} - o הוא מזהה הפרופיל שלמד. נשאר עד אישור
      השרת או 48 שעות אחרי סוף המשבצת. נשלח רק כשהפרופיל הזה מחובר שוב,
@@ -248,6 +251,6 @@
     study: function (gate, eligible) { allow = gate; read = eligible; start(); },
     admin: admin,
     /* אחרי שינוי בפיצ'רים בבדיקה (feat.js) - שואלים את השרת מחדש עכשיו. */
-    refresh: function () { cfg = null; LSet('tm3-cfg', null); stamp = ''; last = nextLoad = 0; render(); load(); run(); }
+    refresh: function () { gen++; loading = false; cfg = null; LSet('tm3-cfg', null); stamp = ''; last = nextLoad = 0; render(); load(); run(); }
   };
 })(window, document);

@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 379;
+var SCRIPT_VERSION = 380;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -4298,15 +4298,16 @@ function featMe_(id) {
   for (var i = 0; i < l.length; i++) if (l[i].ids.indexOf(String(id)) >= 0) return l[i];
   return null;
 }
-/* תלמיד אמיתי בטבלת הלומדים (המאוחר מנצח), בלי בדיקת ישיבה. */
-function featKid_(id, dev) {
+/* תלמיד בטבלת הלומדים (המאוחר מנצח), בלי בדיקת ישיבה. loose - תלמיד הבדיקה של אחיאסף:
+   גם שורת בדיקה/הדגמה ושורה עם ערוץ (21.12: הכרטיס לא הופיע אצלו). */
+function featKid_(id, dev, loose) {
   var t = joinTable_();
   for (var i = t.rows.length - 1; i > 0; i--) {
     var r = t.rows[i], ids = rowIds_(t, r);
     if (ids.indexOf(id) < 0) continue;
     var who = ids[0];
-    if (ids.indexOf(dev) < 0 || rowWorld_(t, r) !== 'R' || t.c(r, 'תפקיד') !== 'תלמיד' || t.c(r, 'ערוץ') ||
-        !FEAT_ID_RE_.test(who)) return null;
+    if (ids.indexOf(dev) < 0 || t.c(r, 'תפקיד') !== 'תלמיד' || !FEAT_ID_RE_.test(who) ||
+        (!loose && (rowWorld_(t, r) !== 'R' || t.c(r, 'ערוץ')))) return null;
     return { id: who, inst: t.c(r, 'קוד ישיבה'), ids: ids };
   }
   return null;
@@ -4335,7 +4336,7 @@ function featRoute_(p) {
       if (!FEAT_ID_RE_.test(id)) return { status: 'denied' };
       var list = featTesters_().filter(function (x) { return x.ids.indexOf(id) < 0; });
       if (String(p.on) === '1') {
-        var kid = featKid_(id, id);
+        var kid = featKid_(id, id, true);
         if (!kid) return { status: 'notfound' };
         list.push({ id: kid.id, inst: kid.inst, ids: kid.ids.slice(0, 20) });
         while (list.length > FEAT_MAX_) list.shift();
@@ -4551,7 +4552,7 @@ function tm3PutFeat_(p) {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(3000)) return { status: 'busy' };
   try {
-    var kid = featKid_(p.id, p.dev);
+    var kid = featKid_(p.id, p.dev, !open);
     if (!kid) return { status: 'denied' };
     if (!open) {
       var t = featMe_(p.id);

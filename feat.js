@@ -45,6 +45,7 @@
     if (!m || !k || !(typeof asStuOn === 'function' && asStuOn())) return Promise.resolve(false);
     try { if (sessionStorage.getItem('df:featTst') === m.id) return Promise.resolve(false); } catch (e) {}
     return call({ feat:'tester', key:k, id:m.id, on:1 }).then(function (r) {
+      if (r && r.status === 'notfound') return 'notfound';
       if (!r || r.status !== 'ok' || !r.me) return false;
       try { sessionStorage.setItem('df:featTst', m.id); } catch (e) {}
       return true;
@@ -62,7 +63,8 @@
       if (!rows.length) { node.hidden = true; node.innerHTML = ''; return; }
       node.hidden = false;
       node.innerHTML = '<section class="ft-card" aria-label="' + safe(UI.featTitle) + '"><h2>' + safe(UI.featTitle) + '</h2>' +
-        '<p>' + safe(opt.mine ? UI.featMineInfo : UI.featInfo) + '</p><ul class="ft-list">' + rows.map(function (x) {
+        '<p>' + safe(opt.mine ? UI.featMineInfo : UI.featInfo) + '</p>' +
+        (opt.warn ? '<p class="ft-warn">' + safe(opt.warn) + '</p>' : '') + '<ul class="ft-list">' + rows.map(function (x) {
           var all = r.all.indexOf(x[0]) >= 0;
           return '<li><span class="ft-name">' + safe(UI[x[1]] || x[0]) + '</span>' +
             '<span class="ft-st ' + (all ? 'ft-all' : 'ft-me') + '">' + safe(all ? UI.featStAll : UI.featStMe) + '</span>' +
@@ -88,5 +90,34 @@
       node.innerHTML = '<section class="ft-card"><h2>' + safe(UI.featTitle) + '</h2><p>' + safe(UI.featErr) + '</p></section>';
     });
   }
-  w.Feat = { load:load, on:on, tester:tester, panel:panel };
+  /* מתג קטן מעל התיבה של הפיצ'ר עצמו, במסך של תלמיד הבדיקה (אחיאסף, 21.12:
+     "כמתג קטן מעל תיבת המבצע"). כבוי = רק אצלך; דלוק = פתוח לכולם. */
+  function toggle(node, f, opt) {
+    opt = opt || {};
+    var k = key();
+    if (!node || !k) { if (node) { node.hidden = true; node.innerHTML = ''; } return; }
+    call({ feat:'list', me:'' }).then(function (r) {
+      if (!r || r.status !== 'ok' || !Array.isArray(r.all)) throw new Error('feat');
+      var all = r.all.indexOf(f) >= 0;
+      node.hidden = false;
+      node.innerHTML = '<div class="ft-tg">' +
+        '<span class="ft-tg-t">' + safe(all ? UI.featStAll : UI.featStMe) + '</span>' +
+        '<button type="button" class="ft-sw' + (all ? ' ft-sw-on' : '') + '" role="switch" aria-checked="' + all + '" aria-label="' + safe(UI.featStAll) + '"><i></i></button>' +
+        '</div>' + (opt.warn ? '<p class="ft-warn">' + safe(opt.warn) + '</p>' : '');
+      var b = node.querySelector('.ft-sw');
+      b.onclick = function () {
+        var to = all ? 'me' : 'all';
+        SureThen(function () {
+          b.disabled = true;
+          call({ feat:'set', key:k, f:f, to:to }).then(function (x) {
+            if (!x || x.status !== 'ok' || x.to !== to) throw new Error('feat');
+            LSet('feat', null);
+            toggle(node, f, opt);
+            if (opt.after) opt.after(f, to);
+          }).catch(function () { b.disabled = false; if (typeof SayMsg === 'function') SayMsg(UI.featErr); });
+        });
+      };
+    }).catch(function () { node.hidden = true; node.innerHTML = ''; });
+  }
+  w.Feat = { load:load, on:on, tester:tester, panel:panel, toggle:toggle };
 })(window);

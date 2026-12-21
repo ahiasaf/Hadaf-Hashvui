@@ -19,7 +19,7 @@ var D = ['2026-12-20','2026-12-21','2026-12-22','2026-12-23','2026-12-24','2026-
 var SRC = ['data.js', 'learned.js', 'three-min.js'].map(function (f) { return [f, fs.readFileSync(path.join(ROOT, f), 'utf8')]; });
 
 /* ---------- השרת ---------- */
-var down = false, hold = false, held = [], missReply = false, posts = [], gets = [], writes = 0;
+var down = false, hold = false, holdStatus = false, held = [], missReply = false, posts = [], gets = [], writes = 0;
 function roster() {
   var sh = W.priv.insertSheet('לומדים');
   sh.appendRow(['מזהה','שם','משפחה','קוד ישיבה','תפקיד','בדיקה','ערוץ', S.ALIAS_COL]);
@@ -73,7 +73,7 @@ function page(kind, gate, eligible) {
       var q = qs(sc.src), res = S.doGet({ parameter:q });
       gets.push(q);
       var run = function () { try { vm.runInContext(res.t, C); } catch (e) { sc.onerror && sc.onerror(); } };
-      if (hold && q.idFor) held.push(run); else run();
+      if ((hold && q.idFor) || (holdStatus && q.threemin === 'status')) held.push(run); else run();
     });
   }, removeChild: function () {} };
   C.document = { hidden:false, hasFocus:function () { return true; }, head:head,
@@ -300,6 +300,15 @@ async function main() {
     G({ threemin:'status', me:A.id }).only === A.id, 'החזרה רק אצלי: לב\' כבוי, לא\' פתוח');
   store['df:tm3-cfg'] = 'null'; await home(); ok(cur.host.hidden, "ב' אחרי ההחזרה: הכרטיס יורד");
   ok(G({ feat:'tester', key:'k', id:A.id, on:'0' }).me === false && G({ threemin:'status', me:A.id }).off === true, 'הסרת תלמיד הבדיקה: כבוי גם לו');
+  /* מרוץ (21.12, אצל אחיאסף): הבית שאל "כבוי" לפני שהרישום הגיע. אחרי refresh התשובה הישנה נזרקת. */
+  as(A); store['df:tm3-cfg'] = 'null'; holdStatus = true;
+  if (cur) cur.close(); cur = page('home'); await flush();
+  var stale = held; held = [];
+  G({ feat:'tester', key:'k', id:A.id, on:'1' });
+  holdStatus = false; cur.C.TM3.refresh(); await flush();
+  stale.forEach(function (f) { f(); }); await flush(); await advance(2000);
+  ok(!cur.host.hidden && LGet('tm3-cfg').only === A.id, 'תשובת "כבוי" שיצאה לפני הרישום נזרקת, והכרטיס מופיע');
+  G({ feat:'tester', key:'k', id:A.id, on:'0' });
 
   console.log(count + ' logic checks passed');
 }

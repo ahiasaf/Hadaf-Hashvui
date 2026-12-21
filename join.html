@@ -1974,8 +1974,8 @@ body.prjon.prjhg{zoom:1}
     <div id="wk"></div>
     <!-- הכניסה העצמאית בלבד — ההנצחה מתחת לבאנר (interMem). -->
     <div id="imem"></div>
-    <!-- פיצ'רים בבדיקה - רק ב"המסך שלי כתלמיד" ממכשיר ניהול (feat.js). -->
-    <div id="ft-me" hidden></div>
+    <!-- מתג "פתוח לכולם" מעל המבצע - רק ב"המסך שלי כתלמיד" ממכשיר ניהול (feat.js). -->
+    <div id="ft-tm3" hidden></div>
     <div id="tm3-home" hidden></div>
     <div id="rail"></div>
     <!-- הזמנה לצמאה לבעלי התווית "הדף השבועי" ולהוריהם (tzmInvDraw, 8.99.578). -->
@@ -6713,8 +6713,13 @@ function showDone(me, how) {
   /* פיצ'רים בבדיקה (feat.js): התלמיד הזה נרשם כתלמיד בדיקה, ולצד הכרטיסים - פתיחה לכולם. פעם בעמוד. */
   if (window.Feat && asStuOn() && !FT_DONE) {
     FT_DONE = true;
-    Feat.tester().then(function (n) { if (n && window.TM3) TM3.refresh(); });
-    Feat.panel($('ft-me'), { mine:1, after:function () { if (window.TM3) TM3.refresh(); } });
+    /* אחרי הרישום (גם אם כבר נרשם) - הכרטיס שואל את השרת מחדש, ותשובה ישנה ("כבוי") נזרקת. */
+    var ftAfter = function () { if (window.TM3) TM3.refresh(); };
+    Feat.tester().then(function (n) {
+      if (window.TM3) TM3.refresh();
+      if (n === 'notfound') Feat.toggle($('ft-tm3'), 'tm3', { warn:UI.featNoMe, after:ftAfter });
+    });
+    Feat.toggle($('ft-tm3'), 'tm3', { after:ftAfter });
   }
   if (window.TM3) TM3.home($('tm3-home'), function () {
     return !INTER && !demoOn() && !PRJ && role !== 'dad';
