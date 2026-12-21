@@ -103,6 +103,20 @@ def hb_lines(HBL, kk):
     if L and len(L[-1]) == 1: L = L[:-1]      # מילת הקשר בסוף — לא שורה
     return L
 
+def drop_catch(L, nxt, word=lambda l: l[0][0]):
+    """מילת הקשר: בדפוס, השורה האחרונה של העמוד היא מילה אחת שחוזרת בראש העמוד הבא.
+    ב-HebrewBooks היא נשמרת כשורה. מזהים אותה לפי זהות למילה הראשונה של העמוד הבא, לא לפי ספירת שורות,
+    כדי שפיצול שורה בסריקה לא "יבלע" אותה (מגילה יא. 20.12: 51 מול 51, השורות זזו)."""
+    if L and nxt and tz.norm(word(L[-1])) and tz.norm(word(L[-1])) == tz.norm(nxt[0][0]): return L[:-1]
+    return L
+
+def width_bad(L, boxes):
+    """בדיקה שהזיווג שורה-לתיבה סביר: כמה אותיות יש בשורה ביחס לרוחב התיבה שקיבלה.
+    שורה שנדחסה לתיבה צרה (חצי שורה שהסריקה פיצלה) יוצאת צפופה פי 1.6 ומעלה מהחציון; בדפים תקינים עד 1.35."""
+    D = [sum(len(tz.norm(w[0])) for w in l) / max(1.0, b[3] - b[2]) for l, b in zip(L, boxes)]
+    m = sorted(D)[len(D) // 2] if D else 0
+    return [i + 1 for i, x in enumerate(D) if m and x / m > 1.6]
+
 def rematch(typ, why, ocr, HBL, G):
     """רש"י ותוספות לפי הטקסט של HebrewBooks, לא לפי הצד.
     כשהפירוש הקצר תופס רק תיבה, השני ממלא את שני הצדדים (מגילה י:) — ואז "צד ימין = תוספות" שגוי.
@@ -255,9 +269,11 @@ def auto(mas, daf, amud):
                 if best: S0 = best[1]
         pre, cur, nxt = S0[:np_], S0[np_:np_ + nc], S0[np_ + nc:]
         if HBL and HBL.get(kk):
-            L = HBL[kk]
-            if len(L) == len(sel) + 1 and len(L[-1]) == 1: L = L[:-1]   # מילת הקשר
-            if len(L) == len(sel):
+            L = drop_catch(HBL[kk], nxt) if kk == 'g' else HBL[kk]
+            if kk != 'g' and len(L) == len(sel) + 1 and len(L[-1]) == 1: L = L[:-1]   # מילת הקשר
+            bad = width_bad(L, [G['items'][n] for n in sel]) if len(L) == len(sel) else []
+            if bad: flags.append((0, kk, 'שורות', 'HebrewBooks: מספר השורות תואם, אבל שורות %s צפופות מדי לתיבה שלהן — לא משבץ לפי הספירה' % ','.join(map(str, bad)), ''))
+            if len(L) == len(sel) and not bad:
                 SRC[kk] = 'HB-טקסט'; starts[kk] = L[0][0][0]
                 res[kk] = [{'w': L[m], 'box': G['items'][n]} for m, n in enumerate(sel)]
                 for m, n in enumerate(sel): ends[n] = L[m][-1][0]
@@ -267,7 +283,8 @@ def auto(mas, daf, amud):
         if kk in HBE:
             L = list(HBE[kk])
             # מילת הקשר בסוף (מילה אחת שהיא תחילת העמוד הבא) — לא שורה
-            if len(L) == len(sel) + 1 and L[-1][0] == 1: L = L[:-1]
+            if kk == 'g': L = drop_catch(L, nxt, lambda e: e[1] if e[0] == 1 else '')
+            elif len(L) == len(sel) + 1 and L[-1][0] == 1: L = L[:-1]
             if len(L) == len(sel):
                 oc = [e[1] for e in L]; src = 'HB'; cnt = [e[0] for e in L]
             else:
