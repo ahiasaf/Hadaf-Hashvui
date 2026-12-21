@@ -203,6 +203,10 @@ def to_html(t):
         e = re.sub(r'\{\{(.+?)\}\}', r'<span class="psuk"><b>\1</b></span>', e)
         e = re.sub(r'(?<![\u05d0-\u05ea])"([^"]*?[\u0591-\u05c7][^"]*?)"(?![\u05d0-\u05ea])',
                    r'<span class="psuk"><b>"\1"</b></span>', e)
+        # הדגשה בתוך פסוק מוצגת בצבע (learn.html: .psuk b b). ציטוט שכולו
+        # מודגש אינו הדגשה בתוך פסוק - מורידים את הכפל, שלא ייצבע כולו (21.12)
+        e = re.sub(r'<span class="psuk"><b>"<b>([^<]*)</b>"</b></span>',
+                   r'<span class="psuk"><b>"\1"</b></span>', e)
         ps.append('<p>' + e + '</p>')
     return ''.join(ps)
 
