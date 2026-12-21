@@ -6271,7 +6271,7 @@ function pickDafs() {
   tr = TrackById(S.tr);
   if (!tr) return [];
   return TrailAmudim(tr).filter(function (u) {
-    return SIDE_ADM || OpenIs(S.mas, u.daf, LAmOf(u.row));
+    return SIDE_ADM || OpenSee(S.mas, u.daf, LAmOf(u.row));
   });
 }
 /* איפה הלומד נמצא: היחידה שעל המסך, והעמוד שבו הוא עומד בה. */
@@ -6630,7 +6630,7 @@ window.addEventListener('pageshow', function (e) {
    יוצא לכתובת כרגיל. */
 function unitSwap(u, atEnd) {
   if (!u || !BUILT || LEAVING || dafKey(u.daf) !== dafKey(S.daf) || u.am === S.am) return false;
-  if (!OpenIs(S.mas, u.daf, u.am) && !SIDE_ADM && !quiet()) return false;
+  if (!OpenSee(S.mas, u.daf, u.am) && !SIDE_ADM && !quiet()) return false;
   var cut = amudCut(BUILT, u.am);
   if (!cut.flat.length) return false;
   sendPos();                                   /* ההתקדמות של השבוע שעוזבים */
@@ -9387,7 +9387,7 @@ function lockShow() {
      מבוי סתום. */
   var wk = Math.max(0, weekIndex());
   var crow = calOf(S.tr)[wk] || [], cur = crow[2], cam = LAmOf(crow);
-  if (cur && cur !== 'סיום' && wk !== S.week && OpenIs(S.mas, cur, cam)) {
+  if (cur && cur !== 'סיום' && wk !== S.week && OpenSee(S.mas, cur, cam)) {
     h += '<br><a class="lockback" href="learn.html?mas=' + encodeURIComponent(S.mas) + trQ() +
       '&' + unitQ({ daf: cur, am: cam }) + '">' + esc(UI.lockBack) + '</a>';
   }
@@ -9918,7 +9918,7 @@ function boot2_() {
      "דפים פתוחים"), בלי זמן קצוב. עכשיו: מה שבמכשיר כבר אומר "פתוח", או רכז/הדגמה — נכנסים מיד,
      והרשימה מתעדכנת ברקע. רק דף שבמכשיר עוד רשום כנעול מחכה לגיליון — עד 10 שנ', ואם הוא נפתח
      בכל זאת אחר כך, הדף נטען מעצמו. */
-  if (!OPEN_OK && S.daf && (SIDE_ADM || quiet() || OpenIs(S.mas, S.daf, S.am))) {
+  if (!OPEN_OK && S.daf && (SIDE_ADM || quiet() || OpenSee(S.mas, S.daf, S.am))) {
     OPEN_OK = true;
     OpenLoad().then(function () {
       if (SIDE_ADM && !OpenIs(S.mas, S.daf, S.am)) toast('הדף נעול לתלמידים - פותחים אותו בניהול ← פתיחת דפים');
@@ -9929,10 +9929,10 @@ function boot2_() {
     buttons(false);
     OpenLoad(10000).then(function () {
       OPEN_OK = true;
-      if (OpenIs(S.mas, S.daf, S.am)) { boot(); return; }
+      if (OpenSee(S.mas, S.daf, S.am)) { boot(); return; }
       lockShow();
       /* הגיליון ענה באיחור, והדף בכל זאת פתוח — טוענים אותו */
-      if (OPEN_NET) OPEN_NET.then(function () { if (OpenIs(S.mas, S.daf, S.am)) location.reload(); });
+      if (OPEN_NET) OPEN_NET.then(function () { if (OpenSee(S.mas, S.daf, S.am)) location.reload(); });
     });
     return;
   }

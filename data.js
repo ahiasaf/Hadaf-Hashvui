@@ -121,7 +121,7 @@ function TzScanGet() {
   try { return JSON.parse(localStorage.getItem('df:tzScan') || '{}') || {}; } catch (e) { return {}; }
 }
 function TzHeld(mas, daf) {
-  if ((TZ_HOLD[mas] || []).indexOf(tzKey_(mas, daf).split('|')[1]) < 0 || isAdminView()) return false;
+  if ((TZ_HOLD[mas] || []).indexOf(tzKey_(mas, daf).split('|')[1]) < 0 || isAdminView() || asStuSees(mas, daf)) return false;
   /* נפתח במתג בניהול — לא מוחזק (8.99.832) */
   return !(typeof OpenIs === 'function' && (OpenIs(mas, daf) || OpenIs(mas, daf, 1)));
 }
@@ -133,6 +133,18 @@ function TzOn(mas, daf) {
 function isAdminView() {
   if (asStuOn()) return false;
   try { return localStorage.getItem('df:admOk') === '1'; } catch (e) { return false; }
+}
+/* "המסך שלי כתלמיד" במכשיר ניהול רואה כל דף שהוכן (TZ_AUTO), גם לפני שנפתח לתלמידים
+   (8.99.856, אחיאסף 21.12: "אצלי אין הגבלות ... כשאני אפתח את התלמידים זה ייפתח להם, אבל
+   אצלי זה אמור להיות פתוח"). התלמידים - רק המתג בניהול, כמו קודם. */
+function asStuSees(mas, daf) {
+  if (!asStuOn()) return false;
+  try { if (localStorage.getItem('df:admOk') !== '1') return false; } catch (e) { return false; }
+  return TzListed(mas, daf);
+}
+/* פתוח למכשיר הזה: נפתח לתלמידים (OpenIs, deck.js), או דף מוכן אצל תלמיד הבדיקה. */
+function OpenSee(mas, daf, am) {
+  return (typeof OpenIs === 'function' && OpenIs(mas, daf, am)) || asStuSees(mas, daf);
 }
 
 /* ------------------------------------------------------------
@@ -504,7 +516,7 @@ var SHEET_TAB = 'מוסדות';
    במטמון, ולכן היא נמשכת מהרשת מיד — גם תחת ה-Worker הישן.
 
    חייבת להיות זהה ל-APP_VERSION. `tools/preflight.py` בודק. */
-var DAF_REV = '8.99.855';
+var DAF_REV = '8.99.856';
 /* חידון חנוכה — נקודות לשאלה (אחיאסף, 30.11). */
 var HQ_PTS = 5;
 /* חידון חנוכה — הספירה לאחור אחרי השליחה, בשניות. בבדיקת העומס: 100 שליחות באותה שנייה — האחרונה נקלטה תוך 20. */
