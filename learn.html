@@ -3856,6 +3856,9 @@ function ownLeadImg_() {
   var src = '', n = slideHere_(IDX);
   if (!n) return '';
   try { src = slideSrc(n); } catch (e) { return ''; }
+  /* איור לימודי של הקטע — רק בזרם, אחרי המילים, לא מעליהן */
+  var st = FLAT[IDX];
+  if (src && st && ownLearnSrcs_(ownPieces_(st.n)).indexOf(src) >= 0) return '';
   return src ? ownImgHtml_(src) : '';
 }
 /* ============================================================
@@ -3989,6 +3992,7 @@ function paintOwnRead_(n) {
     var t = String(p.tag || '').trim(); return !t || t === 'פירוש';
   });
   var html = first ? lead : '', open = null, seen = false, placed = first;
+  var learn = ownLearnSrcs_(pieces);
   var qz = qzIn_() ? QZB_HOLD : '';
   pieces.forEach(function (p) {
     var tag = String(p.tag || '').trim(), main = !tag || tag === 'פירוש';
@@ -4005,7 +4009,7 @@ function paintOwnRead_(n) {
       if (key) html += '<div class="own-box"><div class="own-plbl">' + esc(tag) + '</div>';
       open = key;
     }
-    if (p.slide && !ownImgElse_(ownSlideSrc_(p.slide), lead)) html += ownImgHtml_(ownSlideSrc_(p.slide));
+    if (p.slide && (learn.indexOf(ownSlideSrc_(p.slide)) >= 0 || !ownImgElse_(ownSlideSrc_(p.slide), lead))) html += ownImgHtml_(ownSlideSrc_(p.slide));
     if ((p.text || '').trim()) html += '<div class="own-read">' + ownSan(p.text) + '</div>';
   });
   if (open) html += '</div>';
@@ -5420,12 +5424,21 @@ function piecePos_(n) {
   var ps = ownPieces_(n);
   for (var i = 0; i < ps.length; i++) {
     if (ps[i] && ps[i].slide) return deckPosOfSrc_(ownSlideSrc_(ps[i].slide));
-    /* איור לימודי (21.12): איור שבא אחרי טקסט בפירוש — שייך למילים
-       שלפניו, ונשאר בזרם במקומו. רק איור שלפני כל טקסט (איור אווירה)
-       הוא איור הקטע, שמופיע מעל הפירוש. */
-    if (ps[i] && String(ps[i].text || '').replace(/<[^>]*>|&nbsp;|\s/g, '')) return 0;
   }
   return 0;
+}
+/* איור לימודי (אחיאסף, 21.12): איור בחלק של הפירוש שיש לפניו טקסט.
+   בזרם הוא עומד בדיוק אחרי המילים שהוא משרת, ולכן לא מופיע גם מעל
+   הקטע (ownLeadImg_). בעמודת האיור במסך רחב הוא מלווה את הקטע כולו,
+   בגדול — שם הוא נשאר, וגם בזרם (paintOwnRead_). מחזיר את הקבצים. */
+function ownLearnSrcs_(pieces) {
+  var out = [], txt = false;
+  (pieces || []).forEach(function (p) {
+    if (!p) return;
+    if (p.slide && txt) out.push(ownSlideSrc_(p.slide));
+    if (String(p.text || '').replace(/<[^>]*>|&nbsp;|\s/g, '')) txt = true;
+  });
+  return out;
 }
 /* השקף של קטע מסוים: העוגן הגדול ביותר שאינו עולה על מספר
    הקטע. אין עוגן קודם — שקף 1 (בניהול), ואצל התלמיד 0 = אין איור. */
