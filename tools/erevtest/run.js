@@ -132,7 +132,7 @@ ok(get({ erev: 'adm', key: 'k' }).stats.won === 2, 'winners recorded');
 // 8.99.869: הגרלה אחת לחמישה, והמקרן.
 ok(get({ erev: 'draw5', pool: 'all' }).status === 'denied', 'draw5 needs key');
 var sc0 = get({ erev: 'scr', key: 'k' });
-ok(sc0.status === 'ok' && sc0.L.length === 3 && / ו/.test(sc0.L[0][0]), 'scr before', sc0);
+ok(sc0.status === 'ok' && sc0.L.length === 4 && / ו/.test(sc0.L[0][0]), 'scr before', sc0);
 var d5 = get({ erev: 'draw5', key: 'k', pool: 'all', n: 5, again: '1' });
 ok(d5.status === 'ok' && d5.dr && d5.dr.w.length === 3 && d5.dr.k === 0, 'draw5', d5);
 var d5b = get({ erev: 'draw5', key: 'k', pool: 'all', n: 5 });
@@ -141,6 +141,8 @@ var nx = get({ erev: 'next', key: 'k' });
 ok(nx.dr.k === 1, 'next', nx);
 get({ erev: 'next', key: 'k' }); get({ erev: 'next', key: 'k' }); var nx4 = get({ erev: 'next', key: 'k' });
 ok(nx4.dr.k === 3, 'next capped', nx4);
+var dR = get({ erev: 'draw5', key: 'k', pool: 'reg', n: 5, again: '1' });
+ok(dR.dr.w.length === 4 && dR.dr.pool === 'reg', 'draw5 reg includes no-ticket family', dR);
 var d5c = get({ erev: 'draw5', key: 'k', pool: 'ins', n: 2, again: '1' });
 ok(d5c.dr.w.length === 2 && d5c.dr.k === 0 && d5c.dr.at !== d5.dr.at, 'draw5 again', d5c);
 get({ erev: 'draw5', key: 'k', pool: 'all', n: 5, again: '1' });
