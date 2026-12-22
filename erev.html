@@ -208,6 +208,66 @@ body.fm{line-height:1.7}
 .ev-tst{background:#FFE9A8;color:#5A4300;font-weight:800;text-align:center;padding:8px 12px;font-size:.92rem}
 .go.tst{background:#5A4300}
 /* מסך המצב וההגרלה בעולם הבדיקה (8.99.858, ?w=tst&scr=1) — אותו קוד כמו בניהול (evdraw.js). */
+/* שלושה כרטיסים להגרלה (8.99.869) — כמו שלושת הכרטיסים בבאנר שבבית: משבצת ריקה רכה ומזמינה,
+   כרטיס מלא בזהב עם וי, ורגע קטן של שמחה כשהוא מתמלא. */
+.tk3{margin:16px 0 6px;text-align:center}
+.tk3 h3{margin:0 0 10px;font-size:1.05rem;font-weight:800;color:var(--blue-d)}
+.tk3 .row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tk3 .t{position:relative;border-radius:14px;padding:14px 8px 12px;border:2px dashed #C9D6EA;background:#F7F9FD;color:var(--ink-2);font-weight:800;font-size:.9rem;line-height:1.35}
+.tk3 .t i{display:block;font-style:normal;font-size:1.5rem;line-height:1;margin-bottom:6px;color:#C9D6EA}
+.tk3 .t.on{border:2px solid #E5B854;background:linear-gradient(160deg,#FFF6DC,#F7E3A8);color:#5A3E00;box-shadow:0 6px 16px rgba(196,145,40,.25)}
+.tk3 .t.on i{color:#467B1A}
+.tk3 .t.pop{animation:tkPop .7s cubic-bezier(.2,1.4,.4,1)}
+@keyframes tkPop{0%{transform:scale(.7);opacity:.3}60%{transform:scale(1.12)}100%{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.tk3 .t.pop{animation:none}}
+.tk3 .more{margin:10px 0 0;font-weight:700;color:var(--ink-2);font-size:.92rem}
+.hw-c .hw-x{margin-top:8px;font-weight:800;color:var(--blue-d)}
+.go.g2{background:#fff;color:var(--blue-d);border:2px solid var(--blue)}
+/* מסך המקרן (8.99.869, ?scr=1) */
+body.pj{background:#F6F1E6;overflow:hidden}
+body.pj header,body.pj #main,body.pj .ev-tst{display:none}
+#pj{position:fixed;inset:0;display:flex;flex-direction:column;color:var(--ink)}
+.pj-top{display:flex;align-items:center;gap:16px;padding:2.2vh 3vw 0}
+.pj-top .m{width:7vh;height:7vh;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(11,37,80,.15)}
+.pj-top .m img{width:4.6vh;height:4.6vh}
+.pj-top b{display:block;font-size:2.3vh;font-weight:900;color:var(--blue-d);line-height:1.2}
+.pj-top span{display:block;font-size:1.6vh;font-weight:800;color:var(--gold-t,#8C681F)}
+.pj-tst{margin-inline-start:auto;background:#FFE9A8;color:#5A4300;font-weight:800;border-radius:10px;padding:6px 12px;font-size:1.6vh}
+.pj-home{flex:1;display:grid;grid-template-columns:1.25fr 1fr;gap:4vw;align-items:center;padding:2vh 5vw 4vh}
+.pj-home h1{margin:0;font-size:9vh;font-weight:900;color:var(--blue-d);letter-spacing:-.03em;line-height:1.05}
+.pj-home .sub{margin:1.6vh 0 4vh;font-size:3.4vh;font-weight:800;color:var(--ink-2)}
+.pj-n{display:grid;grid-template-columns:1fr 1fr;gap:2vh}
+.pj-n div{background:#fff;border-radius:2vh;padding:2.2vh 1vw;text-align:center;box-shadow:0 4px 18px rgba(11,37,80,.08)}
+.pj-n b{display:block;font-size:7.5vh;font-weight:900;color:var(--blue);line-height:1}
+.pj-n span{display:block;margin-top:.8vh;font-size:2.4vh;font-weight:800;color:var(--ink-2)}
+.pj-qr{background:#fff;border-radius:3vh;padding:3vh;text-align:center;box-shadow:0 8px 30px rgba(11,37,80,.12)}
+.pj-qr svg{width:min(42vh,32vw);height:auto;display:block;margin:0 auto}
+.pj-qr p{margin:2vh 0 0;font-size:3vh;font-weight:900;color:var(--blue-d);line-height:1.3}
+.pj-bar{position:fixed;left:1.4vw;bottom:1.4vh;display:flex;gap:8px;opacity:.5}
+.pj-bar:hover{opacity:1}
+.pj-bar button{border:1.5px solid rgba(11,37,80,.3);background:rgba(255,255,255,.7);color:var(--blue-d);font:inherit;font-weight:800;border-radius:10px;padding:8px 14px;cursor:pointer}
+body.pjd{background:#0B1A3E}
+body.pjd #pj{color:#fff;background:radial-gradient(120% 90% at 50% 0,#1E3F86 0,#0B1A3E 62%,#070F26 100%)}
+body.pjd .pj-top b{color:#fff}
+body.pjd .pj-top span{color:#F4CE6A}
+body.pjd .pj-bar button{background:transparent;color:#fff;border-color:rgba(255,255,255,.35)}
+.pj-dr{flex:1;display:flex;flex-direction:column;min-height:0;padding:1.5vh 2vw 2vh}
+.pj-dr h2{margin:0 0 1.5vh;text-align:center;font-size:5vh;font-weight:900;color:#F4CE6A}
+.pj-go{display:block;margin:1vh auto 2vh;padding:2vh 6vw;border:0;border-radius:999px;background:linear-gradient(#FFD86B,#E5A92A);color:#3A2500;font:inherit;font-size:4vh;font-weight:900;cursor:pointer;box-shadow:0 6px 22px rgba(229,169,42,.45)}
+.pj-go[disabled]{opacity:.5;cursor:default}
+.pj-L{flex:1;min-height:0;overflow:hidden;display:grid;grid-template-columns:repeat(auto-fill,minmax(16vw,1fr));gap:1vh;align-content:start}
+.pj-c{padding:1.1vh 1vw;border-radius:1.2vh;background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.12);font-weight:800;font-size:2.3vh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:transform .1s,background .1s}
+.pj-c.hot{background:#F4CE6A;border-color:#fff;color:#2A1A00;transform:scale(1.07);box-shadow:0 0 22px rgba(244,206,106,.9)}
+.pj-c.won{background:#F4CE6A;color:#2A1A00;border-color:#fff}
+.pj-c.won:before{content:'★ '}
+.pj-wn{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3vh;padding:4vh;text-align:center;background:rgba(7,15,38,.96);animation:pjIn .5s ease-out;cursor:pointer}
+.pj-wn h3{margin:0;font-size:5.5vh;color:#F4CE6A;font-weight:900}
+.pj-wn .nm{font-size:11vh;font-weight:900;line-height:1.1;color:#fff;animation:pjIn .7s cubic-bezier(.2,1.3,.4,1)}
+.pj-wn ol{margin:1vh 0 0;padding:0;list-style:none;font-size:3.6vh;font-weight:800;color:#C9D3EC;line-height:1.6}
+.pj-wn .pj-go{font-size:3.2vh}
+.pj-key{max-width:28rem;margin:20vh auto;text-align:center}
+.pj-key input{font:inherit;font-size:1.2rem;padding:12px;border-radius:12px;border:1px solid var(--rule);width:100%;text-align:center}
+@keyframes pjIn{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
 #scr .btn{border:0;border-radius:12px;padding:12px 20px;font:inherit;font-weight:800;cursor:pointer;background:var(--blue);color:#fff}
 #scr .btn[disabled]{opacity:.5;cursor:default}
 </style>
@@ -634,8 +694,10 @@ function pcHow() {
   var st = [[HW_ART[0], UI.evHow1T, UI.evHow1B], [HW_ART[1], UI.evHow2T, UI.evHow2B], [HW_ART[2], UI.evHow3T, UI.evHow3B]];
   $('main').innerHTML = '<h2 class="hw-h">' + esc(UI.evHowH) + '</h2><div class="hw-s">' + st.map(function (x, i) {
     return '<div class="hw-c" style="animation-delay:' + (i * 0.18) + 's"><div class="hw-a">' + x[0] + '</div>' +
-      '<div class="hw-n">' + (i + 1) + '</div><b>' + esc(x[1]) + '</b><p>' + esc(x[2]) + '</p></div>';
-  }).join('') + '</div><div class="wrap"><button class="go" id="go" type="button" onclick="pcLearn()">' + esc(UI.evHowGo) + '</button></div>';
+      '<div class="hw-n">' + (i + 1) + '</div><b>' + esc(x[1]) + '</b><p>' + esc(x[2]) + '</p>' +
+      (i === 2 ? '<p class="hw-x">' + esc(UI.evHow3C) + '</p>' : '') + '</div>';
+  }).join('') + '</div><div class="wrap"><button class="go" id="go" type="button" onclick="pcLearn()">' + esc(UI.evHowGo) + '</button>' +
+    '<button class="go g2" type="button" onclick="pcOvl(true)">' + esc(UI.evToPhone) + '</button></div>';
 }
 /* האיורים — מקוד, בלי מלל ובלי פנים: הורה ובן ליד מחשב, חידון עם סימני וי, ופיצה משפחתית. */
 var HW_ART = [
@@ -788,12 +850,13 @@ function pcQzBg() {
       if (r.status === 'busy') { setTimeout(pcQzBg, 5000); return; }
       ss(k, null);
       if (r.tk) { ss(STK, String(r.tk)); pcTkShow(); }
+      if (r.tks) { ss('df:erevTks', JSON.stringify(r.tks)); var el = $('tk3pc'); if (el) el.innerHTML = tk3Html(r.tks, 'pc'); }
     });
   });
 }
 /* רישום חדש — בלי שום התקדמות של רישום קודם באותו חלון. */
 function pcFresh() {
-  SZS.concat([SZ, STK, SDN, SAM, 'df:erevBn']).forEach(function (k) { ss(k, null); });
+  SZS.concat([SZ, STK, SDN, SAM, 'df:erevBn', 'df:erevTks']).forEach(function (k) { ss(k, null); });
 }
 function pcBNote() {
   if (!OP || ss('df:erevBn') || !(EV && EV.u && EV.u.am === 2)) return;
@@ -824,6 +887,42 @@ function pcToB() {
   pcLearn();
 }
 
+/* ---------- שלושת הכרטיסים (8.99.869) ----------
+   התקנה · סיום עמוד א׳ · סיום עמוד ב׳. המצב מהשרת (tks); כרטיס שהתמלא מאז הציור הקודם — קופץ. */
+var TK3P = {};
+function tk3Html(t, key) {
+  t = t || {};
+  var prev = TK3P[key] || {}, L = [['i', UI.evTk3L1], ['a', UI.evTk3L2], ['b', UI.evTk3L3]];
+  TK3P[key] = { i: t.i, a: t.a, b: t.b };
+  return '<div class="tk3"><h3>' + esc(UI.evTk3H) + '</h3><div class="row">' + L.map(function (x) {
+    var on = !!t[x[0]];
+    return '<div class="t' + (on ? ' on' : '') + (on && !prev[x[0]] && key !== 'x' ? ' pop' : '') + '"><i>' + (on ? '✓' : '◌') + '</i>' + esc(x[1]) + '</div>';
+  }).join('') + '</div><p class="more">' + esc(UI.evTk3More) + '</p></div>';
+}
+function pcTks() { return sj('df:erevTks') || {}; }
+/* במחשב: מה כבר יש למשפחה — קריאה קלה מהשרת (בלי נעילה), כל 20 שניות כשהכרטיסים על המסך. */
+var TKST = 0;
+function pcTkPoll() {
+  clearTimeout(TKST);
+  if (!OP || !document.getElementById('tk3pc')) return;
+  get('erev=tks&ro=' + OP + wq()).then(function (r) {
+    if (r && r.status === 'ok' && r.tks) { ss('df:erevTks', JSON.stringify(r.tks)); var el = $('tk3pc'); if (el) el.innerHTML = tk3Html(r.tks, 'pc'); }
+    TKST = setTimeout(pcTkPoll, 20000);
+  }, function () { TKST = setTimeout(pcTkPoll, 20000); });
+}
+/* הקוד לטלפון של ההורה, ובטלפון שאין לידו מחשב — אותו קישור, באותו טלפון. */
+function pcGetHtml() {
+  var r = REG, url = location.origin + location.pathname.replace(/[^\/]*$/, '') + PageUrl('erev') + '?t=' + r.t + wq();
+  var touch = false;
+  try { touch = matchMedia('(pointer:coarse)').matches; } catch (e) {}
+  return '<div id="tk3pc">' + tk3Html(pcTks(), 'pc') + '</div>' +
+    '<p class="lead" style="margin-top:10px">' + esc(UI.evTkInst) + '</p>' +
+    (touch ? '<a class="go" target="_blank" rel="noopener" href="' + esc(url) + '">' + esc(UI.evTkHere) + '</a>' : '') +
+    '<div class="ev-qr">' + QR.svg(url, {}) + '</div>' +
+    '<p class="ev-code">' + tp(esc(UI.evQrCode), { code: '<span>' + esc(r.code) + '</span>' }) + '</p>' +
+    '<p class="small" style="text-align:center">' + esc(UI.evQrCodeHint) + '</p>';
+}
+
 /* ---------- ה-QR: ממשיכים מהבית ---------- */
 function pcQr() {
   if (!OP) { pcWelcome(); return; }
@@ -837,18 +936,14 @@ function pcQr() {
   if (REGX === 'closed') { card('<p class="lead">' + esc(UI.evClosed) + '</p>'); return; }
   if (!REG) { card('<p class="ev-spin">' + esc(UI.evQrWait) + '</p>'); pcRegWait(pcQr); return; }
   /* סיימו עמוד (חידון או סיום) — הכרטיס, ושורה עדינה: מתקינים בטלפון ומשתתפים בהגרלה. */
-  if (ss(SDN)) { card(pcTkHtml()); pcTkShow(); pcQzBg(); return; }
+  if (ss(SDN)) { card(pcTkHtml()); pcQzBg(); pcTkPoll(); return; }
   card(pcQrHtml());
+  pcTkPoll();
 }
 function pcTkHtml() {
-  var r = REG, n = +(ss(STK) || 0), url = location.origin + location.pathname.replace(/[^\/]*$/, '') + PageUrl('erev') + '?t=' + r.t + wq();
+  /* 8.99.869: "תודה שלמדתם יחד!", שלושת הכרטיסים, והקוד למי שעוד לא סרק. */
   var toB = ss(SDN) === '1' && EV.am !== 2 && !EV.end;
-  return '<div class="ev-tk"><h2>' + esc(UI.evTkH) + '</h2><p class="' + (n ? 'lead' : 'ev-spin') + '" id="tkn">' +
-    esc(n ? tp(UI.evTkN, { n: n }) : UI.evTkWait) + '</p></div>' +
-    '<p class="lead" style="margin-top:14px">' + esc(UI.evTkInst) + '</p>' +
-    '<div class="ev-qr">' + QR.svg(url, {}) + '</div>' +
-    '<p class="ev-code">' + tp(esc(UI.evQrCode), { code: '<span>' + esc(r.code) + '</span>' }) + '</p>' +
-    '<p class="small" style="text-align:center">' + esc(UI.evQrCodeHint) + '</p>' +
+  return '<div class="ev-tk"><h2>' + esc(UI.evTkH) + '</h2></div>' + pcGetHtml() +
     (toB ? '<button class="go g" type="button" onclick="pcToB()">' + esc(UI.evToB) + '</button>' : '') + helpLine();
 }
 function pcQrHtml() {
@@ -886,9 +981,9 @@ function pcOvl(on) {
   o.hidden = !on;
   document.body.classList.toggle('ovl', !!on);
   o.innerHTML = on ? '<div class="wrap"><div class="card">' +
-    (REGX === 'closed' ? '<p class="lead">' + esc(UI.evClosed) + '</p>' : REG ? pcQrHtml() : '<p class="ev-spin">' + esc(UI.evQrWait) + '</p>') +
+    (REGX === 'closed' ? '<p class="lead">' + esc(UI.evClosed) + '</p>' : REG ? pcGetHtml() : '<p class="ev-spin">' + esc(UI.evQrWait) + '</p>') +
     '<button class="go g" type="button" onclick="pcOvl(false)">' + esc(UI.evBackDaf) + '</button></div></div>' : '';
-  if (on) o.scrollTop = 0;
+  if (on) { o.scrollTop = 0; pcTkPoll(); }
   /* הפרטים עוד לא אושרו — הקוד יופיע כאן כשיגיעו. */
   if (on && !REG && REGX !== 'closed') pcRegWait(function () { if (!$('ovl').hidden) pcOvl(true); });
 }
@@ -910,9 +1005,9 @@ function phMsg(t, code) {
 }
 function phOut(r) {
   if (!r) { phMsg(UI.evPhNet, false); return; }
-  if (r.status === 'closed') { phMsg(UI.evClosed, false); return; }
-  /* 8.99.858: מותקן — הכרטיס (אם כבר יש) או "מותקן, הכרטיס מגיע עם החידון". */
-  if (r.status === 'ok' && r.st === 'ins') { phDone(r.tk); return; }
+  if (r.status === 'closed') { if (PH && PH.ok) phOff(); else phMsg(UI.evClosed, false); return; }
+  /* 8.99.869: מותקן — "הכרטיס שלך בהגרלה ✓", שלושת הכרטיסים, וממשיכים ללמוד במחשב. */
+  if (r.status === 'ok' && r.st === 'ins') { phDone(r); return; }
   if (r.status === 'ok' && r.who) { PH.who = r.who; phSave(); }
   if (r.status === 'ok' && r.st === 'link') { PH.ok = 1; phSave(); if (!phJoin(r.pf, PH.who)) phInstall(); return; }
   var m = r.message;
@@ -1001,9 +1096,15 @@ function phInstall() {
   try { how = !can && APPX.howList ? APPX.howList() : ''; } catch (e) { how = ''; }
   card('<h2>' + esc(UI.evPhInstH) + '</h2><p class="lead">' + esc(UI.evPhInstLead) + '</p>' +
     (can ? '<button class="go" id="ib" type="button">' + esc(UI.evPhInstBtn) + '</button>' : '<div class="ev-how">' + how + '</div>') +
-    '<p class="small">' + esc(UI.evPhHave) + '</p><p class="ev-spin" id="pw" hidden>' + esc(UI.evPhWait) + '</p>' + helpLine() +
+    '<button class="go g2" id="hv" type="button">' + esc(UI.evPhHaveBtn) + '</button>' +
+    '<p class="ev-spin" id="pw" hidden>' + esc(UI.evPhWait) + '</p>' + helpLine() +
     (W ? '<button class="go tst" id="sim" type="button">' + esc(UI.evTstSim) + '</button>' : ''));
   if (can) $('ib').onclick = function () { APPX.prompt(function () {}); $('pw').hidden = false; };
+  /* "כבר יש לי את האפליקציה" (8.99.869) — מדלגים על ההתקנה, והכרטיס הראשון מגיע. */
+  $('hv').onclick = function () {
+    this.disabled = true;
+    ask({ action: 'erev', k: 'have', o: rid(16), ds: phDs() }).then(phOut);
+  };
   /* בבדיקה בלבד — דפדפן שאי אפשר להתקין בו (מחשב, דפדפן ענן) מדמה את אות ההתקנה. */
   if (W) $('sim').onclick = function () { this.disabled = true; phSig('ai'); };
   phPoll();
@@ -1014,16 +1115,27 @@ function phPoll() {
   POLL = setTimeout(function () {
     if (document.hidden) { phPoll(); return; }
     ask({ action: 'erev', k: 'st', o: rid(16), ds: PH.ds }).then(function (r) {
-      if (r && r.status === 'ok' && r.st === 'ins') { if (r.tk) phTicket(r.tk); else if (!$('pins')) phDone(0); else phPoll(); }
+      if (r && r.status === 'ok' && r.st === 'ins') phDone(r);
+      else if (r && r.status === 'closed' && PH && PH.ok) phOff();
       else phPoll();
     });
   }, 15000);
 }
-function phDone(tk) {
-  if (tk) { phTicket(tk); return; }
+/* מותקן (8.99.869): כל עוד הערב פתוח, האפליקציה נפתחת כאן ולא בדף — הכרטיסים, וממשיכים
+   ללמוד במחשב. נסגר בניהול — חוזרים לאפליקציה הרגילה (phOff). */
+function phDone(r) {
   if (PH) { PH.ins = 1; phSave(); }
-  card('<div class="ev-tk" id="pins"><h2>' + esc(UI.evPhInsH) + '</h2><p class="lead">' + esc(UI.evPhInsB) + '</p></div>');
+  var t = (r && r.tks) || { i: 1 };
+  if ($('pins') && $('pk3')) $('pk3').innerHTML = tk3Html(t, 'ph');
+  else card('<div class="ev-tk" id="pins"><h2>' + esc(UI.evPhInsH) + '</h2><p class="lead">' + esc(UI.evPhInsB) + '</p></div>' +
+    '<div id="pk3">' + tk3Html(t, 'ph') + '</div>');
   phPoll();
+}
+function phOff() {
+  clearTimeout(POLL);
+  if (PH) { PH.off = 1; phSave(); }
+  card('<p class="lead">' + esc(UI.evPhInsOff) + '</p><a class="go" href="./">' + esc(UI.evPhAmudBGo) + '</a>');
+  if (phStandalone()) setTimeout(function () { location.replace('./'); }, 2500);
 }
 function phTicket(n) {
   clearTimeout(POLL);
@@ -1034,28 +1146,181 @@ function phTicket(n) {
     (b ? '<a class="go" href="' + esc(b) + '">' + esc(UI.evPhAmudBGo) + '</a>' : ''));
 }
 /* appinstalled — אות ההתקנה האמיתי של הדפדפן, רק אחרי שהטלפון שויך. */
-window.addEventListener('appinstalled', function () { if (PHONE && PH && PH.ok && !PH.done && !PH.ins) phSig('ai'); });
+window.addEventListener('appinstalled', function () { if (PHONE && PH && PH.ok && !PH.ins) phSig('ai'); });
 
-/* ---------- מסך המצב וההגרלה — בעולם הבדיקה בלבד (8.99.858) ----------
-   ?w=tst&scr=1: אותו מסך כמו בניהול ← ערב אבות ובנים (evdraw.js), על לשונית הבדיקה, בלי סיסמה —
-   כדי לנסות את ההגרלה באתר החי לפני הערב. */
-var SCR = null, SCRT = 0;
-function scrStart() {
-  card('<div id="scr"></div>');
-  EVD.call = function (q) { return get('erev=' + (q.erev === 'draw' ? 'tdraw' : 'tstat') + '&w=tst' + (q.pool ? '&pool=' + q.pool : '')); };
-  EVD.stats = function () { return SCR || {}; };
-  EVD.after = scrLoad;
-  scrLoad();
+/* ---------- מסך המקרן (8.99.869) ----------
+   ?scr=1 — המחשב שמחובר למקרן באולם. מלווה את הערב: בפתיחה — הכותרת, קוד לטלפון למי שאין מחשב
+   פנוי, וכמה משפחות לומדות; ובסוף — ההגרלה. ההגרלה אחת (אחיאסף: "בסוף הוא יבחר 5"): כל השמות
+   מהבהבים, ובהאטה נבחרים החמישה "טיק, טיק"; ואז כל זוכה בתורו, בלחיצה — במקרן (לחיצה, רווח) או
+   מהטלפון בניהול. המצב בשרת (EREV_DR), והמקרן בודק אותו כל כמה שניות.
+   בערב — עם סיסמת הניהול (שנשמרת במחשב הזה); בעולם הבדיקה (w=tst) — בלי סיסמה, על לשונית הבדיקה. */
+var PJ = { st: 'home', d: null, at: 0, k: -1, anim: false, t: 0, busy: false };
+function pjKey() {
+  var k = '';
+  try { k = (JSON.parse(localStorage.getItem('df:cfg') || '{}') || {}).readKey || ''; } catch (e) {}
+  return String(k || ls('df:erevKey') || '').trim();
 }
-function scrLoad() {
-  clearTimeout(SCRT);
-  var next = function () { SCRT = setTimeout(scrLoad, 15000); };
-  get('erev=tstat&w=tst').then(function (r) {
-    if (r && r.status === 'ok') { SCR = r.stats; if ($('scr')) $('scr').innerHTML = EvStHtml(SCR); }
+function pjGet(op, extra) {
+  if (W) return get('erev=t' + op + '&w=tst' + (extra || ''));
+  return get('erev=' + op + '&key=' + encodeURIComponent(pjKey()) + (extra || ''));
+}
+function pjStart() {
+  document.body.className = 'pj';
+  if (!W && !pjKey()) {
+    $('main').style.display = 'block';
+    card('<div class="pj-key"><p class="lead">' + esc(UI.evScrKey) + '</p><input id="pjk" type="password" autocomplete="off">' +
+      '<button class="go" type="button" id="pjkg">' + esc(UI.evScrKeyGo) + '</button></div>');
+    $('pjkg').onclick = function () { try { localStorage.setItem('df:erevKey', $('pjk').value.trim()); } catch (e) {} location.reload(); };
+    return;
+  }
+  var d = document.createElement('div');
+  d.id = 'pj';
+  document.body.appendChild(d);
+  /* המנגינה של הגרלת הסכום (sum.js) — נטענת רק במקרן. */
+  var sc = document.createElement('script');
+  sc.src = 'sum.js';
+  sc.onload = function () { try { sumMusLoad(); } catch (e) {} };
+  document.head.appendChild(sc);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowLeft') { if (PJ.st === 'draw') { e.preventDefault(); pjNext(); } }
+  });
+  pjPaint();
+  pjLoad();
+}
+function pjTop() {
+  return '<div class="pj-top"><span class="m"><img src="' + esc(LOGO_MARK) + '" alt=""></span><div><b>' + esc(PROGRAM.name) +
+    '</b><span>' + esc(PROGRAM.year) + '</span></div>' + (W ? '<span class="pj-tst">' + esc(UI.evTstBanner) + '</span>' : '') + '</div>';
+}
+function pjLoad() {
+  clearTimeout(PJ.t);
+  var next = function () { PJ.t = setTimeout(pjLoad, PJ.st === 'draw' ? 2500 : 10000); };
+  pjGet('scr').then(function (r) {
+    if (r && r.status === 'ok') {
+      var prevAt = PJ.d && PJ.d.dr ? PJ.d.dr.at : 0;
+      PJ.d = r;
+      var dr = r.dr;
+      /* הגרלה חדשה — עוברים למסך ההגרלה ומתחילים את האנימציה. */
+      if (dr && dr.at !== prevAt && dr.at !== PJ.at) {
+        PJ.at = dr.at;
+        PJ.st = 'draw';
+        if (prevAt || (dr.k || 0) === 0) { pjPaint(); pjSpin(dr); }
+        else { PJ.k = dr.k; pjPaint(); pjShow(); }
+      } else if (dr && !PJ.anim && (dr.k || 0) !== PJ.k && PJ.st === 'draw') { PJ.k = dr.k || 0; pjShow(); }
+      else if (!PJ.anim) pjPaint();
+    } else if (r && r.status === 'denied') {
+      try { localStorage.removeItem('df:erevKey'); } catch (e) {}
+    }
     next();
   }, next);
 }
-if (W && /[?&]scr=1(?:&|$)/.test(location.search)) scrStart();
+function pjQrUrl() { return location.origin + '/av' + (W ? '?w=tst' : ''); }
+function pjPaint() {
+  var el = $('pj');
+  if (!el || PJ.anim) return;
+  var r = PJ.d || {}, S = r.stats || {};
+  document.body.className = 'pj' + (PJ.st === 'draw' ? ' pjd' : '');
+  var h = pjTop();
+  if (PJ.st === 'home') {
+    var n = function (v, l) { return '<div><b>' + (+v || 0) + '</b><span>' + esc(l) + '</span></div>'; };
+    h += '<div class="pj-home"><div><h1>' + esc(UI.evScrHi) + '</h1><p class="sub">' + esc(UI.evScrSub) + '</p>' +
+      '<div class="pj-n">' + n(S.reg, UI.evScrFam) + n(S.a, UI.evScrA) + n(S.bd, UI.evScrB) + n(S.tk, UI.evScrTk) + '</div></div>' +
+      '<div class="pj-qr">' + QR.svg(pjQrUrl(), {}) + '<p>' + esc(UI.evScrQr) + '</p></div></div>' +
+      '<div class="pj-bar"><button type="button" onclick="pjTo(\'draw\')">' + esc(UI.evScrDraw) + '</button></div>';
+  } else {
+    var L = r.L || [], dr = r.dr;
+    var won = {};
+    if (dr && !PJ.anim) dr.w.forEach(function (x, i) { if (i < (dr.k || 0)) won[x.nm] = 1; });
+    h += '<div class="pj-dr">' +
+      (dr ? '' : '<button class="pj-go" type="button" onclick="pjGo()"' + (L.length && !PJ.busy ? '' : ' disabled') + '>' + esc(L.length ? UI.evScrGo : UI.evScrNone) + '</button>') +
+      '<div class="pj-L" id="pjL">' + L.map(function (x, i) {
+        return '<div class="pj-c' + (won[x[0]] ? ' won' : '') + '" data-i="' + i + '">' + esc(x[0]) + '</div>';
+      }).join('') + '</div></div>' +
+      '<div class="pj-bar"><button type="button" onclick="pjTo(\'home\')">' + esc(UI.evScrHome) + '</button></div>';
+  }
+  el.innerHTML = h;
+}
+function pjTo(st) { PJ.st = st; pjPaint(); clearTimeout(PJ.t); PJ.t = setTimeout(pjLoad, 300); }
+/* הגרלה מהמקרן עצמו (גם מהטלפון בניהול — אותה פעולה). ברירת המחדל — כל המשפחות עם כרטיס. */
+function pjGo() {
+  if (PJ.busy) return;
+  PJ.busy = true; pjPaint();
+  try { sumMusPlay(); } catch (e) {}
+  pjGet('draw5', '&n=5&pool=all').then(function () { PJ.busy = false; pjLoad(); }, function () { PJ.busy = false; pjPaint(); });
+}
+/* האנימציה: מהבהב מהר על כל השמות, מאט, ובוחר את הזוכים "טיק, טיק" — כל אחד בדילוגים אקראיים
+   עד שנעצר עליו. אחריה — הזוכה הראשון. */
+function pjSpin(dr) {
+  var L = (PJ.d && PJ.d.L) || [];
+  dr.w.forEach(function (x) { if (!L.some(function (y) { return y[0] === x.nm; })) L.push([x.nm, 0, x.n]); });
+  PJ.d.L = L;
+  PJ.anim = false; pjPaint(); PJ.anim = true;
+  try { sumMusPlay(); } catch (e) {}
+  var cells = document.querySelectorAll('#pjL .pj-c'), N = cells.length, hot = -1;
+  var idx = function (nm) { for (var i = 0; i < L.length; i++) if (L[i][0] === nm) return i; return 0; };
+  var mark = function (i) { if (hot >= 0 && cells[hot]) cells[hot].classList.remove('hot'); hot = i; if (cells[i]) cells[i].classList.add('hot'); };
+  var t0 = Date.now(), wi = 0;
+  var spin = function () {
+    var el = Date.now() - t0;
+    if (el < 5200) {
+      mark(Math.floor(Math.random() * N));
+      setTimeout(spin, 60 + Math.pow(el / 5200, 2) * 220);
+      return;
+    }
+    pick();
+  };
+  var pick = function () {
+    if (wi >= dr.w.length) {
+      mark(-1);
+      setTimeout(function () { PJ.anim = false; PJ.k = -1; pjAdv(); }, 900);
+      return;
+    }
+    var target = idx(dr.w[wi].nm), hops = 4 + Math.floor(Math.random() * 3), h = 0;
+    var hop = function () {
+      if (h < hops) { h++; mark(Math.floor(Math.random() * N)); setTimeout(hop, 180 + h * 60); return; }
+      mark(target);
+      if (cells[target]) { cells[target].classList.remove('hot'); cells[target].classList.add('won'); }
+      hot = -1; wi++;
+      setTimeout(pick, 700);
+    };
+    hop();
+  };
+  spin();
+}
+/* אחרי האנימציה — הזוכה הראשון מוצג מעצמו. */
+function pjAdv() {
+  var dr = PJ.d && PJ.d.dr;
+  if (dr && !(dr.k > 0)) pjNext(); else { PJ.k = dr ? dr.k : 0; pjShow(); }
+}
+function pjNext() {
+  var dr = PJ.d && PJ.d.dr;
+  if (!dr || PJ.anim || PJ.busy) return;
+  if ((dr.k || 0) >= dr.w.length) return;
+  PJ.busy = true;
+  pjGet('next').then(function (r) {
+    PJ.busy = false;
+    if (r && r.status === 'ok' && r.dr) { PJ.d.dr = r.dr; PJ.k = r.dr.k; pjShow(); }
+  }, function () { PJ.busy = false; });
+}
+function pjOrd(i) { var o = String(UI.evScrOrd || '').split('|'); return o[i] || String(i + 1); }
+function pjShow() {
+  var dr = PJ.d && PJ.d.dr, el = $('pj');
+  if (!dr || !el) return;
+  var old = document.querySelector('.pj-wn');
+  if (old) old.parentNode.removeChild(old);
+  var k = dr.k || 0;
+  pjPaint();
+  if (k < 1) return;
+  var w = dr.w[k - 1], last = k >= dr.w.length;
+  try { sumMusFade(3000); } catch (e) {}
+  var o = document.createElement('div');
+  o.className = 'pj-wn';
+  o.innerHTML = '<h3>' + esc(tp(UI.evScrWinH, { o: pjOrd(k - 1) })) + '</h3><div class="nm">' + esc(w.nm) + '</div>' +
+    (k > 1 ? '<ol>' + dr.w.slice(0, k - 1).map(function (x, i) { return '<li>' + esc(tp(UI.evScrWinH, { o: pjOrd(i) }) + ': ' + x.nm) + '</li>'; }).join('') + '</ol>' : '') +
+    (last ? '<h3>' + esc(UI.evScrEnd) + '</h3>' : '<button class="pj-go" type="button">' + esc(UI.evScrNext) + '</button>');
+  o.onclick = function () { pjNext(); };
+  el.appendChild(o);
+}
+if (/[?&]scr=1(?:&|$)/.test(location.search)) pjStart();
 else if (PHONE) phStart(); else pcStart();
 </script>
 </body>

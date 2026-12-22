@@ -86,7 +86,8 @@
     try {
       var sa = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
       var v = JSON.parse(localStorage.getItem('df:erevPh') || 'null');
-      if (!sa || !v || !v.ok || v.done || !(Date.now() - (+v.at || 0) < 864e5)) return;
+      /* 8.99.869: גם אחרי הכרטיס — כל עוד הערב פתוח (erev.html מסמן off כשנסגר). */
+      if (!sa || !v || !v.ok || v.off || !(Date.now() - (+v.at || 0) < 864e5)) return;
       location.replace((/\.html$/.test(location.pathname) ? 'erev.html' : 'erev') + '?ph=1');
     } catch (e) {}
   })();

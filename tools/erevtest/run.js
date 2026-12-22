@@ -122,12 +122,28 @@ ok(post({ k: 'prog', o: oid(), ro: oid(), am: 1, ev: 'd' }).message === 'bad', '
 adm = get({ erev: 'adm', key: 'k' });
 ok(adm.list.length === 4 && adm.list.filter(function (r) { return r.tk; }).length === 2, 'adm list', adm.list);
 var S = adm.stats;
-ok(S && S.reg === 4 && S.a === 1 && S.b === 2 && S.bd === 2 && S.ins === 3 && S.tk === 2 && S.tkIns === 2 && S.n === 1, 'adm stats', S);
+ok(S && S.reg === 4 && S.a === 1 && S.b === 2 && S.bd === 2 && S.ins === 3 && S.tk === 6 && S.fam === 3 && S.tkIns === 3 && S.n === 1, 'adm stats', S);
+
 // ההגרלה: רק בעלי כרטיס, בלי פעמיים.
 ok(get({ erev: 'draw', pool: 'ins' }).status === 'denied', 'draw needs key');
 var w1 = get({ erev: 'draw', key: 'k', pool: 'ins' }), w2 = get({ erev: 'draw', key: 'k', pool: 'ins' }), w3 = get({ erev: 'draw', key: 'k', pool: 'all' });
 ok(w1.w && w2.w && w1.w.tk !== w2.w.tk && w1.w.ln === 'דמה' && !('ph' in w1.w) && w3.none === 1, 'draw twice distinct, then none', [w1, w2, w3]);
 ok(get({ erev: 'adm', key: 'k' }).stats.won === 2, 'winners recorded');
+// 8.99.869: הגרלה אחת לחמישה, והמקרן.
+ok(get({ erev: 'draw5', pool: 'all' }).status === 'denied', 'draw5 needs key');
+var sc0 = get({ erev: 'scr', key: 'k' });
+ok(sc0.status === 'ok' && sc0.L.length === 3 && / ו/.test(sc0.L[0][0]), 'scr before', sc0);
+var d5 = get({ erev: 'draw5', key: 'k', pool: 'all', n: 5, again: '1' });
+ok(d5.status === 'ok' && d5.dr && d5.dr.w.length === 3 && d5.dr.k === 0, 'draw5', d5);
+var d5b = get({ erev: 'draw5', key: 'k', pool: 'all', n: 5 });
+ok(d5b.dr.at === d5.dr.at, 'draw5 idempotent');
+var nx = get({ erev: 'next', key: 'k' });
+ok(nx.dr.k === 1, 'next', nx);
+get({ erev: 'next', key: 'k' }); get({ erev: 'next', key: 'k' }); var nx4 = get({ erev: 'next', key: 'k' });
+ok(nx4.dr.k === 3, 'next capped', nx4);
+var d5c = get({ erev: 'draw5', key: 'k', pool: 'ins', n: 2, again: '1' });
+ok(d5c.dr.w.length === 2 && d5c.dr.k === 0 && d5c.dr.at !== d5.dr.at, 'draw5 again', d5c);
+get({ erev: 'draw5', key: 'k', pool: 'all', n: 5, again: '1' });
 
 // 8. כבוי שוב — אין שום כתיבה ציבורית.
 ok(get({ erev: 'on', key: 'k', v: '0' }).on === 0, 'close');

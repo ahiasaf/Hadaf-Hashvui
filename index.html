@@ -3378,7 +3378,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.868';
+var APP_VERSION = '8.99.869';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -19978,6 +19978,7 @@ function evaStPaint() {
 }
 EVD.call = function (q) { q.key = evaKey(); return scriptGet(q); };
 EVD.stats = function () { return (EVA.d && EVA.d.stats) || {}; };
+EVD.drNow = function () { return (EVA.d && EVA.d.dr) || null; };
 EVD.after = function () { if (document.getElementById('eva')) evaLoad(); };
 function evaLoad() {
   if (!evaKey()) { EVA.msg = UI.przNoKey; evaPaint(); return; }

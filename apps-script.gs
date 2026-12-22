@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 382;
+var SCRIPT_VERSION = 383;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -27425,7 +27425,7 @@ function erevProg_(d) {
   else r = erevByDs_(rows, ds);
   if (!r) return { status: 'error', message: ds ? 'nolink' : 'bad' };
   var tk = erevStep_(sh, rows, r, am, ev, ds ? 'סיום עמוד בטלפון' : 'סיום עמוד');
-  return { status: 'ok', tk: tk };
+  return { status: 'ok', tk: tk, tks: erevTks_(r) };
 }
 /* "דקות" בין שני זמנים מהגיליון (dd.MM.yyyy HH:mm). */
 function erevMin_(s) {
@@ -27435,7 +27435,7 @@ function erevMin_(s) {
 /* מסך המצב בניהול (8.99.858): כמה נרשמו, סיימו את עמוד א׳, הגיעו לעמוד ב׳, התקינו, כרטיסים —
    וכמה זמן לוקח מהרישום עד סוף עמוד א׳. */
 function erevStats_(rows) {
-  var o = { reg: rows.length, a: 0, b: 0, bd: 0, ins: 0, tk: 0, tkIns: 0, won: 0, avg: 0, med: 0, n: 0 }, t = [];
+  var o = { reg: rows.length, a: 0, b: 0, bd: 0, ins: 0, tk: 0, tkIns: 0, won: 0, avg: 0, med: 0, n: 0, fam: 0 }, t = [];
   rows.forEach(function (r) {
     if (r['סיים עמוד א']) {
       o.a++;
@@ -27445,7 +27445,9 @@ function erevStats_(rows) {
     if (r['הגיע לעמוד ב']) o.b++;
     if (r['סיים עמוד ב']) o.bd++;
     if (r['הותקן']) o.ins++;
-    if (r['כרטיס']) { o.tk++; if (r['הותקן']) o.tkIns++; }
+    /* 8.99.869: כרטיסים = כל הכרטיסים (עד שלושה למשפחה); fam — משפחות עם כרטיס אחד לפחות. */
+    var kk = erevTks_(r);
+    if (kk.n) { o.fam++; o.tk += kk.n; if (kk.i) o.tkIns++; }
     if (r['זכה']) o.won++;
   });
   if (t.length) {
@@ -27473,15 +27475,85 @@ function erevDraw_(pool) {
     return { status: 'ok', w: { ln: ln, tk: +r['כרטיס'] || 0, n: won + 1 }, left: P.length - 1, inst: erevInst_(erevCfg_()) };
   } finally { lock.releaseLock(); }
 }
+/* ההגרלה של הערב (8.99.869, אחיאסף: "לא נעשה 5 הגרלות... בסוף הוא יבחר 5"): הגרלה אחת שבוחרת
+   את כל הזוכים יחד, כל משפחה לפי מספר הכרטיסים שלה, בלי חזרות. המקרן מציג אותם אחד אחד —
+   `k` הוא כמה כבר הוצגו, ומתקדם בלחיצה (מהמקרן או מהטלפון בניהול). */
+function erevDrKey_() { return 'EREV_DR' + (EREV_W_ ? '_TST' : ''); }
+function erevDrGet_() {
+  try { var v = JSON.parse(PropertiesService.getScriptProperties().getProperty(erevDrKey_()) || 'null'); return v && v.w ? v : null; } catch (x) { return null; }
+}
+function erevDrPut_(v) {
+  var p = PropertiesService.getScriptProperties();
+  if (v) p.setProperty(erevDrKey_(), JSON.stringify(v)); else p.deleteProperty(erevDrKey_());
+}
+function erevDraw5_(pool, n, again) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(15000)) return { status: 'busy' };
+  try {
+    var had = erevDrGet_();
+    if (had && !again) return { status: 'ok', dr: had };
+    var sh = erevSheet_(), rows = erevRows_(sh);
+    if (again) rows.forEach(function (r) { if (r['זכה']) { erevSet_(sh, r._r, { 'זכה': '' }); r['זכה'] = ''; } });
+    var P = rows.filter(function (r) { var k = erevTks_(r); return k.n && (pool !== 'ins' || k.i); }).map(function (r) {
+      return { r: r, n: erevTks_(r).n };
+    });
+    if (!P.length) { erevDrPut_(null); return { status: 'ok', none: 1 }; }
+    var w = [], N = Math.max(1, Math.min(20, Math.floor(+n || 5)));
+    while (w.length < N && P.length) {
+      var tot = P.reduce(function (s, x) { return s + x.n; }, 0), x = Math.random() * tot, j = 0;
+      for (; j < P.length - 1; j++) { x -= P[j].n; if (x < 0) break; }
+      var p = P.splice(j, 1)[0];
+      w.push(p.r);
+    }
+    w.forEach(function (r, i) {
+      erevSet_(sh, r._r, { 'זכה': erevNow_() + ' · ' + (i + 1) + (pool === 'ins' ? ' · רק מי שהתקין' : ' · כולם') });
+    });
+    SpreadsheetApp.flush();
+    var dr = { at: Date.now(), pool: pool === 'ins' ? 'ins' : 'all', k: 0,
+      w: w.map(function (r) { return { nm: erevNm_(r), n: erevTks_(r).n }; }) };
+    erevDrPut_(dr);
+    return { status: 'ok', dr: dr };
+  } finally { lock.releaseLock(); }
+}
+function erevDrNext_(back) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(15000)) return { status: 'busy' };
+  try {
+    var dr = erevDrGet_();
+    if (!dr) return { status: 'ok', dr: null };
+    dr.k = Math.max(0, Math.min(dr.w.length, (+dr.k || 0) + (back ? -1 : 1)));
+    erevDrPut_(dr);
+    return { status: 'ok', dr: dr };
+  } finally { lock.releaseLock(); }
+}
+/* המקרן: המספרים, השמות של כל המשפחות עם כרטיס (לאנימציה), וההגרלה אם כבר נעשתה. */
+function erevScr_() {
+  var sh = erevSheet_(), rows = sh.getLastRow() >= 2 ? erevRows_(sh) : [];
+  var L = [];
+  rows.forEach(function (r) { var k = erevTks_(r); if (k.n) L.push([erevNm_(r), k.i, k.n]); });
+  return { status: 'ok', stats: erevStats_(rows), L: L.slice(0, 400), dr: erevDrGet_() };
+}
 /* הישיבה של הערב — לפיד, כשלא נבחרה אחרת בניהול (8.99.864, אחיאסף: "הערב הזה הוא כרגע לישיבת לפיד"). */
 var EREV_INST_DEF_ = 'lapid';
 function erevInst_(c) { return (c && c.inst) || EREV_INST_DEF_; }
 /* `pf` — הפרטים שנמסרו במחשב, למילוי ההצטרפות בטלפון המשויך בלבד (8.99.840).
    `who` — מי הטלפון הזה: p = ההורה, k = הבן (8.99.844). */
+/* שלושה כרטיסים למשפחה (8.99.869, אחיאסף: "כרטיס ראשון על עצם ההתקנה, כרטיס שני על סיום עמוד א,
+   כרטיס שלישי על סיום עמוד ב"). כל כרטיס מגדיל את הסיכוי בהגרלה. */
+function erevTks_(r) {
+  var o = { i: r['הותקן'] ? 1 : 0, a: r['סיים עמוד א'] ? 1 : 0, b: r['סיים עמוד ב'] ? 1 : 0 };
+  o.n = o.i + o.a + o.b;
+  return o;
+}
+/* השם על המקרן: "צבי ואחיאסף פנש" — ההורה, הבן ושם המשפחה. */
+function erevNm_(r) {
+  var f = r['אב - שם פרטי'], k = r['בן - שם פרטי'], l = r['אב - שם משפחה'];
+  return f && k && l ? f + ' ו' + k + ' ' + l : String(r['שם'] || '');
+}
 function erevMine_(r, who) {
   var c = erevCfg_();
   /* 8.99.858: `st` — ins מותקן · link עוד לא. הכרטיס (`tk`) מגיע מהחידון, בנפרד. */
-  return { status: 'ok', st: r['הותקן'] ? 'ins' : 'link', tk: r['כרטיס'] ? +r['כרטיס'] : 0, who: who === 'k' ? 'k' : 'p',
+  return { status: 'ok', st: r['הותקן'] ? 'ins' : 'link', tk: r['כרטיס'] ? +r['כרטיס'] : 0, who: who === 'k' ? 'k' : 'p', tks: erevTks_(r),
     pf: { fn: r['אב - שם פרטי'] || '', ln: r['אב - שם משפחה'] || '', ph: r['טלפון'] || '',
           kf: r['בן - שם פרטי'] || '', kph: r['בן - טלפון'] || '', inst: erevInst_(c) } };
 }
@@ -27507,6 +27579,7 @@ function erevPost_(d) {
     else if (k === 'sig') out = erevSig_(d);
     else if (k === 'st') out = erevSt_(d);
     else if (k === 'prog') out = erevProg_(d);
+    else if (k === 'have') out = erevHave_(d);
     else out = { status: 'error', message: 'bad' };
     SpreadsheetApp.flush();
     /* "busy"/שגיאה זמנית — לא נשמרת, כדי שאותו `o` יוכל לנסות שוב. */
@@ -27565,7 +27638,7 @@ function erevQz_(d, c) {
   erevSet_(sh, r._r, { 'חידון': 'הוגש · ' + right + '/' + ans.length + (u ? ' · ' + u : '') + (c.tst ? ' · בדיקה' : '') });
   /* 8.99.858: החידון הוא הכרטיס, ומסמן שהעמוד נלמד עד הסוף. */
   var tk = erevStep_(sh, rows, r, +d.am === 2 ? 2 : 1, 'd', 'חידון');
-  return { status: 'ok', tk: tk };
+  return { status: 'ok', tk: tk, tks: erevTks_(r) };
 }
 /* שיוך — הרישום של האסימון/הקוד מקבל את המכשיר הזה. מכשיר שכבר שויך לרישום אחר — לא. */
 /* מי הטלפון ברישום: p — ההורה (העמודה "מכשיר"), k — הבן ("מכשיר בן"), '' — אף אחד. */
@@ -27641,6 +27714,16 @@ function erevSig_(d) {
   erevIns_(sh, r, nm + (who === 'k' ? ' · בן' : ''));
   return erevMine_(r, who);
 }
+/* "כבר יש לי את האפליקציה" (8.99.869) — מדלגים על ההתקנה, והכרטיס הראשון מגיע בכל זאת. */
+function erevHave_(d) {
+  var ds = erevDs_(d.ds);
+  if (!ds) return { status: 'error', message: 'bad' };
+  var sh = erevSheet_(), rows = erevRows_(sh), r = erevByDs_(rows, ds);
+  if (!r) return { status: 'error', message: 'nolink' };
+  var who = erevWho_(r, erevHash_('d|' + ds));
+  erevIns_(sh, r, 'כבר יש אפליקציה' + (who === 'k' ? ' · בן' : ''));
+  return erevMine_(r, who);
+}
 function erevSt_(d) {
   var ds = erevDs_(d.ds);
   if (!ds) return { status: 'error', message: 'bad' };
@@ -27667,11 +27750,26 @@ function erevRoute_(P) {
     return { status: 'ok', end: erevTstEnd_(), at: +(tp.getProperty('EREV_TST_END') || 0) };
   }
   /* מסך המצב וההגרלה בעולם הבדיקה (8.99.858) — בלי סיסמה, רק על לשונית הבדיקה. */
+  if ((op === 'tscr' || op === 'tdraw5' || op === 'tnext') && erevW_(P.w)) {
+    EREV_W_ = 'tst';
+    if (op === 'tdraw5') return erevDraw5_(P.pool === 'ins' ? 'ins' : 'all', P.n, String(P.again) === '1');
+    if (op === 'tnext') return erevDrNext_(String(P.back) === '1');
+    return erevScr_();
+  }
   if ((op === 'tstat' || op === 'tdraw') && erevW_(P.w)) {
     EREV_W_ = 'tst';
     if (op === 'tdraw') return erevDraw_(P.pool === 'ins' ? 'ins' : 'all');
     var ts = erevSheet_();
     return { status: 'ok', stats: erevStats_(ts.getLastRow() >= 2 ? erevRows_(ts) : []) };
+  }
+  /* הכרטיסים של משפחה — לפי מזהה בקשת הרישום שבמחשב (8.99.869). קריאה בלבד, בלי נעילה. */
+  if (op === 'tks') {
+    var ro = erevOid_(P.ro);
+    if (!ro) return { status: 'error', message: 'bad' };
+    EREV_W_ = erevW_(P.w);
+    var ks = erevSheet_(), kr = ks.getLastRow() >= 2 ? erevRows_(ks) : [];
+    for (var q = 0; q < kr.length; q++) if (kr[q]['בקשה'] === ro) return { status: 'ok', tks: erevTks_(kr[q]) };
+    return { status: 'ok', tks: { i: 0, a: 0, b: 0, n: 0 } };
   }
   if (op === 'chk') {
     var o = erevOid_(P.o);
@@ -27688,10 +27786,13 @@ function erevRoute_(P) {
           qz: r['חידון'], st: r['כרטיס'] ? 'tk' : (r['מכשיר'] || r['מכשיר בן']) ? 'link' : 'wait', sig: r['אות התקנה'],
           by: r['אושר ע"י'], byAt: r['אושר ב'], tk: +r['כרטיס'] || 0,
           lk: (r['מכשיר'] || r['מכשיר בן']) ? 1 : 0, ins: r['הותקן'] ? 1 : 0, a: r['סיים עמוד א'] ? 1 : 0,
-          b: r['הגיע לעמוד ב'] ? 1 : 0, won: r['זכה'] || '' };
-      }), stats: erevStats_(rows) };
+          b: r['הגיע לעמוד ב'] ? 1 : 0, won: r['זכה'] || '', tn: erevTks_(r).n };
+      }), stats: erevStats_(rows), dr: erevDrGet_() };
   }
   if (op === 'draw') return erevDraw_(P.pool === 'ins' ? 'ins' : 'all');
+  if (op === 'draw5') return erevDraw5_(P.pool === 'ins' ? 'ins' : 'all', P.n, String(P.again) === '1');
+  if (op === 'next') return erevDrNext_(String(P.back) === '1');
+  if (op === 'scr') return erevScr_();
   if (op === 'stat') {
     var s4 = sheet_(EREV_TAB_);
     return { status: 'ok', stats: erevStats_(s4.getLastRow() >= 2 ? erevRows_(s4) : []) };
