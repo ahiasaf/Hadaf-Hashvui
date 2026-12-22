@@ -350,8 +350,8 @@ function pcStart() {
     EV.tr = ss('df:erevTr') || 'taanit';
     if (!TrackById(EV.tr)) EV.tr = TRACKS[0].id;
     pcUnit();
-    /* ממשיכים לעמוד ב׳ (8.99.858) — גם אחרי רענון. */
-    if (ss(SAM) === '2') EV.am = 2;
+    /* ממשיכים לעמוד ב׳ (8.99.858) — של הדף שנלמד, גם אחרי רענון. */
+    pcAmB(sj(SAM));
     /* הדף כבר נטען מראש כשהרישום היה סגור — שומרים את השאלות שכבר הגיעו ממנו. */
     if ($('lf') && $('lf').getAttribute('data-u') === pcLrnSrc()) { EV.qs = kq || null; EV.u = ku || null; }
     /* רענון באמצע — חוזרים לאותו שלב. פרטים שעוד לא אושרו — התור ממשיך. */
@@ -730,10 +730,20 @@ function pcTkShow() {
   var el = $('tkn'), n = +(ss(STK) || 0);
   if (el && n) { el.textContent = tp(UI.evTkN, { n: n }); el.className = 'lead'; }
 }
-/* ממשיכים לעמוד ב׳ מאותו מחשב (8.99.858). */
-function pcToB() {
+/* ממשיכים לעמוד ב׳ מאותו מחשב (8.99.858) — של הדף והמסכת שנלמדו בפועל (בבורר אפשר
+   לעבור לדף אחר), לא של השבוע. */
+function pcAmB(b) {
+  if (!b || !b.daf) return;
+  if (b.tr && TrackById(b.tr)) EV.tr = b.tr;
+  EV.daf = b.daf;
   EV.am = 2;
-  ss(SAM, '2');
+}
+function pcToB() {
+  var u = EV.u || {}, tr = EV.tr;
+  if (u.mas && TrackById(u.mas) && (typeof TrackBase !== 'function' || TrackBase(EV.tr) !== u.mas)) tr = u.mas;
+  var b = { tr: tr, daf: u.daf || EV.daf };
+  ss(SAM, JSON.stringify(b));
+  pcAmB(b);
   ss(SP, 'lrn');
   pcPre();
   pcLearn();
