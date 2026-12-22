@@ -8368,9 +8368,12 @@ var EREV_TOLD = false;
 function erevTell_() {
   if (!EREV || EREV_TOLD || !Q_READY || !PAGE_READY) return;
   EREV_TOLD = true;
-  var qs = [], seen = {};
+  var qs = [], seen = {}, last = {};
+  /* קטע שעובר מעמוד א׳ לעמוד ב׳ — השאלה שלו בחידון של העמוד שבו הוא נגמר (8.99.879, אחיאסף בערב:
+     "השאלה 3 של עמוד א' שייכת לעמוד ב'"). קודם היא הופיעה בשניהם. */
+  for (var j = 0; j < FLAT.length; j++) if (!FLAT[j].peek) last[FLAT[j].n] = erevAm_(j);
   for (var i = 0; i < FLAT.length; i++) {
-    if (erevAm_(i) !== erevAmT_() || FLAT[i].peek || seen[FLAT[i].n]) continue;
+    if (erevAm_(i) !== erevAmT_() || last[FLAT[i].n] !== erevAmT_() || FLAT[i].peek || seen[FLAT[i].n]) continue;
     seen[FLAT[i].n] = 1;
     qPieces_(FLAT[i].n).forEach(function (it) {
       var v = it.pub;
