@@ -3371,13 +3371,14 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <!-- הבקשה האישית. אותו קוד בדיוק של עמוד הצוות, ולכן גם
      ראש החטיבה מקבל בדיוק את מה שהר"מים כבר מכירים. -->
 <script src="getapp.js"></script>
+<script src="evdraw.js"></script>
 <script src="inbox.js"></script>
 <script src="guide.js"></script>
 <script src="ask.js"></script>
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.857';
+var APP_VERSION = '8.99.858';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -19921,7 +19922,33 @@ function admErev(body) {
   body.innerHTML = '<div id="eva"></div>';
   evaPaint();
   evaLoad();
+  evaTick();
 }
+/* מסך המצב מתעדכן לבד (8.99.858, אחיאסף: "בזמן אמת") — כל 15 שניות, כל עוד המסך פתוח;
+   רק המספרים והרשימה מצטיירים מחדש, לא הבחירה והתצוגה המקדימה. */
+var EVA_T = 0;
+function evaTick() {
+  clearTimeout(EVA_T);
+  EVA_T = setTimeout(function () {
+    if (!document.getElementById('eva')) return;
+    if (document.hidden || EVA.act || EVA.busy || !evaKey()) { evaTick(); return; }
+    scriptGet({ erev: 'adm', key: evaKey() }).then(function (d) {
+      if (d && d.status === 'ok' && EVA.d && !EVA.act) {
+        EVA.d.list = d.list; EVA.d.stats = d.stats; EVA.d.cfg.end = d.cfg.end; EVA.d.cfg.on = d.cfg.on;
+        evaStPaint(); evaLsPaint();
+      }
+      evaTick();
+    }, evaTick);
+  }, 15000);
+}
+/* המספרים והכפתור — evdraw.js (משותף לעולם הבדיקה ב-erev.html). */
+function evaStPaint() {
+  var el = document.getElementById('eva-st');
+  if (el && EVA.d) el.innerHTML = EvStHtml(EVA.d.stats);
+}
+EVD.call = function (q) { q.key = evaKey(); return scriptGet(q); };
+EVD.stats = function () { return (EVA.d && EVA.d.stats) || {}; };
+EVD.after = function () { if (document.getElementById('eva')) evaLoad(); };
 function evaLoad() {
   if (!evaKey()) { EVA.msg = UI.przNoKey; evaPaint(); return; }
   EVA.busy = true; evaPaint();
@@ -19996,7 +20023,7 @@ function evaOk(i) {
   try { by = typeof LDev === 'function' ? LDev() : ''; } catch (e) {}
   scriptGet({ erev: 'ok', key: evaKey(), r: r.id, by: by }).then(function (d) {
     EVA.act = '';
-    if (d && d.status === 'ok' && d.tk) { EVA.msg = ''; evaLoad(); return; }
+    if (d && d.status === 'ok' && d.ins) { EVA.msg = ''; evaLoad(); return; }
     EVA.msg = UI.evAdmFail; evaPaint();
   }, function () { EVA.act = ''; EVA.msg = UI.evAdmFail; evaPaint(); });
 }
@@ -20018,7 +20045,8 @@ function evaPaint() {
   var el = document.getElementById('eva');
   if (!el) return;
   var d = EVA.d, h = '<div class="adm-card"><h4>' + esc(UI.moreErev) + '</h4>' +
-    (EVA.msg ? '<div class="cond" style="margin-bottom:10px">' + esc(EVA.msg) + '</div>' : '');
+    (EVA.msg ? '<div class="cond" style="margin-bottom:10px">' + esc(EVA.msg) + '</div>' : '') +
+    (d ? '<div id="eva-st" style="margin-bottom:16px"></div>' : '');
   if (!d) { el.innerHTML = h + (EVA.busy ? '<p class="h">' + esc(UI.chaLoading) + '</p>' : '') + '</div>'; return; }
   var c = d.cfg, dis = EVA.act ? ' disabled' : '';
   var nq = (c.qs || []).length, iN = '';
@@ -20054,22 +20082,32 @@ function evaPaint() {
     h += '<iframe id="eva-f" class="ev-prev" src="' + PageUrl('learn') + '?mas=' + encodeURIComponent(EVA.pv.mas) + '&daf=' +
       encodeURIComponent(EVA.pv.daf) + '&amud=1&erev=1"></iframe><div id="eva-pv"></div>';
   }
-  /* הרשימה */
-  var L = d.list || [], tk = 0, w = 0;
+  /* הרשימה — מצטיירת לבד (evaLsPaint), כדי שהרענון האוטומטי לא יגע בשאר המסך. */
+  h += '<div id="eva-ls"></div>';
+  h += '<button class="btn g" type="button" style="margin-top:12px"' + (EVA.busy ? ' disabled' : '') + ' onclick="evaLoad()">' + esc(EVA.busy ? UI.chaLoading : UI.evAdmReload) + '</button></div>';
+  el.innerHTML = h;
+  evaPvPaint();
+  evaStPaint();
+  evaLsPaint();
+}
+function evaLsPaint() {
+  var el = document.getElementById('eva-ls'), d = EVA.d;
+  if (!el || !d) return;
+  var L = d.list || [], tk = 0, w = 0, dis = EVA.act ? ' disabled' : '', h = '';
   L.forEach(function (r) { if (r.st === 'tk') tk++; else w++; });
   h += '<h4 style="margin-top:18px">' + esc(UI.evAdmList) + '</h4><p class="h">' + esc(fill(UI.evAdmSum, { tk: tk, w: w })) + '</p>';
   if (!L.length) h += '<p class="h">' + esc(UI.evAdmNoList) + '</p>';
   L.forEach(function (r, i) {
-    var st = r.st === 'tk' ? fill(UI.evAdmStTk, { n: r.tk }) : r.st === 'link' ? UI.evAdmStLink : UI.evAdmStWait;
-    h += '<div class="ev-row"><b>' + esc(r.n) + '</b><span>' + esc(st) + (r.sig ? ' · ' + esc(r.sig) : '') +
+    /* 8.99.858: הכרטיס (מהחידון) וההתקנה — שני דברים נפרדים. */
+    var st = r.tk ? fill(UI.evAdmStTk, { n: r.tk }) : r.lk ? UI.evAdmStLink : UI.evAdmStWait;
+    h += '<div class="ev-row"><b>' + esc(r.n) + '</b><span>' + esc(st) + (r.ins ? ' · ' + esc(UI.evAdmIns) + (r.sig ? ' (' + esc(r.sig) + ')' : '') : '') +
+      (r.won ? ' · ' + esc(UI.evAdmWon) : '') +
       (r.by ? ' · ' + esc(fill(UI.evAdmBy, { at: r.byAt })) : '') + '</span><span>' + esc(r.qz) + ' · ' + esc(r.at) + '</span>' +
       (r.ph ? '<span dir="ltr" style="text-align:right">' + esc(r.ph) + '</span>' + (r.ok ? '<span>' + esc(UI.evAdmContact) + '</span>' : '') : '') +
       (r.kf ? '<span>' + esc(fill(UI.evAdmKid, { n: r.kf })) + (r.kph ? ' · <bdi dir="ltr">' + esc(r.kph) + '</bdi>' : '') + '</span>' : '') +
-      (r.st === 'link' ? '<button class="btn p" type="button"' + dis + ' onclick="evaOk(' + i + ')">' + esc(UI.evAdmApprove) + '</button>' : '') + '</div>';
+      (!r.ins ? '<button class="btn p" type="button"' + dis + ' onclick="evaOk(' + i + ')">' + esc(UI.evAdmApprove) + '</button>' : '') + '</div>';
   });
-  h += '<button class="btn g" type="button" style="margin-top:12px"' + (EVA.busy ? ' disabled' : '') + ' onclick="evaLoad()">' + esc(EVA.busy ? UI.chaLoading : UI.evAdmReload) + '</button></div>';
   el.innerHTML = h;
-  evaPvPaint();
 }
 /* ============================================================
    חידון חנוכה (8.99.631) — פתוח/סגור, הקישורים, התוצאות והשאלות.
@@ -30643,10 +30681,9 @@ function deskInstOffer() {
   if (Store.get('instDone', 0) || deskNoNow()) return;
   if (!deferredInstall && !deskMacSafari()) return;
   deskShown = true;
-  if (!deskBack) { deskBanner(); return; }
-  var off = Store.get('deskFabOff', 0);
-  if (off && Date.now() - off < DESK_FAB_REST) return;
-  deskFabShow();
+  /* 8.99.858 (אחיאסף, 22.12: "תחזיר את זה") — הפס הרחב לכל מי שעוד לא התקין, גם בביקור
+     חוזר; הכפתור הקטן בפינה כבר לא מוצג. "לא עכשיו" — עד סוף הביקור, כמו קודם. */
+  deskBanner();
 }
 function deskBanner() {
   document.getElementById('inst-q').textContent = UI.deskInstQ;

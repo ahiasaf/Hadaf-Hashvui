@@ -6653,6 +6653,7 @@ function unitSwap(u, atEnd) {
   READY_AT = Date.now();
   /* ערב אבות ובנים — עמוד אחר: החידון שלו לעמוד המארח. */
   if (EREV) { EREV_TOLD = false; erevTell_(); erevPre_(); }
+  else if (S.am === 2) erevPhProg_(2, 's');
   return true;
 }
 /* הכותרת: המסכת, הדף והעמוד, והשבוע. */
@@ -6683,6 +6684,7 @@ function hnkAm2_() {
   return !!(u && u.am === 1 && dafKey(u.daf) === dafKey(S.daf));
 }
 function finish() {
+  erevPhProg_(S.am === 2 ? 2 : 1, 'd');
   var j1 = hnkAm1_();
   if (j1) {
     markThisDaf();
@@ -8304,6 +8306,32 @@ function erevAmT_() { return S.am || AMUD_Q || 1; }
 function erevPast_(i) { return i >= FLAT.length || (FLAT[i] && erevAm_(i) !== erevAmT_()); }
 function erevPost_(m) {
   try { if (window.parent && window.parent !== window) window.parent.postMessage(m, location.origin); } catch (e) {}
+}
+/* ערב אבות ובנים מהטלפון (8.99.858): טלפון ששויך הערב לרישום (`df:erevPh`, עד 12 שעות) —
+   ההתקדמות נרשמת גם מכאן: הגעה לעמוד ב׳ וסיום עמוד (סיום עמוד = כרטיס למשפחה).
+   פעם אחת לכל צעד; no-cors, ובלי לחכות לתשובה — הלימוד אינו תלוי בזה. */
+function erevPhProg_(am, ev) {
+  if (EREV) return;
+  try {
+    var ph = JSON.parse(localStorage.getItem('df:erevPh') || 'null');
+    if (!ph || !ph.ok || !ph.ds || !(Date.now() - (+ph.at || 0) < 12 * 3600000)) return;
+    var k = 'p' + am + ev;
+    if (ph[k] || !API) return;
+    ph[k] = 1;
+    localStorage.setItem('df:erevPh', JSON.stringify(ph));
+    var b = { action: 'erev', k: 'prog', o: erevRid_(), ds: ph.ds, am: am, ev: ev };
+    if (ph.w) b.w = ph.w;
+    fetch(API, { method: 'POST', mode: 'no-cors', keepalive: true, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(b) })['catch'](function () {});
+  } catch (e) {}
+}
+function erevRid_() {
+  var s = '';
+  try {
+    var a = new Uint8Array(16);
+    window.crypto.getRandomValues(a);
+    for (var i = 0; i < a.length; i++) s += (a[i] < 16 ? '0' : '') + a[i].toString(16);
+  } catch (e) { while (s.length < 32) s += Math.floor(Math.random() * 16).toString(16); }
+  return s;
 }
 var EREV_TOLD = false;
 function erevTell_() {
@@ -10038,6 +10066,7 @@ function boot2_() {
         }
         PAGE_READY = true;
         erevTell_();
+        if (S.am === 2) erevPhProg_(2, 's');
         quizJump_();
         /* אחרי `go(0)`: השיוך נשען על מספרי הקטעים, והם קיימים
            רק אחרי ש-FLAT נבנה. נכשל — הדף ממשיך בדיוק כרגיל.

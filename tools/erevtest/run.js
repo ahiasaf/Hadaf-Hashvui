@@ -51,7 +51,11 @@ ok(cell(1, 'חידון') === '' && cell(1, 'מותר ליצור קשר') === 'כ
 ok(post({ k: 'qz', o: oid(), ro: oA, ans: [] }).message === 'quiz', 'quiz empty');
 ok(post({ k: 'qz', o: oid(), ro: oA, ans: [1, 7] }).message === 'quiz', 'quiz bad answer');
 ok(post({ k: 'qz', o: oid(), ro: oid(), ans: [1, 2] }).message === 'bad', 'quiz unknown reg');
-ok(post({ k: 'qz', o: oid(), ro: oA, ans: [1, 2], ok: 1, u: 'תענית יא.' }).status === 'ok' && cell(1, 'חידון') === 'הוגש · 1/2 · תענית יא.', 'quiz recorded (any daf)', cell(1, 'חידון'));
+var QZ1 = post({ k: 'qz', o: oid(), ro: oA, ans: [1, 2], ok: 1, u: 'תענית יא.', am: 1 });
+ok(QZ1.status === 'ok' && cell(1, 'חידון') === 'הוגש · 1/2 · תענית יא.', 'quiz recorded (any daf)', cell(1, 'חידון'));
+// 8.99.858 — החידון הוא הכרטיס, ומסמן "סיים עמוד א".
+ok(QZ1.tk === 1 && cell(1, 'כרטיס') === '1' && cell(1, 'כרטיס מ') === 'חידון' && cell(1, 'סיים עמוד א') !== '' && cell(1, 'הותקן') === '', 'quiz → ticket 1, amud A done, not installed', QZ1);
+ok(post({ k: 'qz', o: oid(), ro: oA, ans: [1, 0], ok: 2, u: 'תענית יא:', am: 2 }).tk === 1 && cell(1, 'סיים עמוד ב') !== '' && cell(1, 'הגיע לעמוד ב') !== '', 'second quiz → same ticket, amud B done');
 ok(cell(1, 'אסימון') !== A.t && cell(1, 'קוד') !== A.code && cell(1, 'אסימון').length === 64, 'token/code stored hashed only');
 ok(!W.pub.getSheetByName('ערב אבות ובנים'), 'private sheet only');
 var B = post({ k: 'reg', o: oid(), fn: 'משפחת דמה ב', ln: 'דמה', kf: 'בן דמה', ph: TP('00000009') });
@@ -59,9 +63,9 @@ ok(B.status === 'ok' && rows() === 2, 'reg B');
 
 // 3. סריקה לבד אינה כרטיס; שיוך; אסימון חד-פעמי; מכשיר שני.
 var L = post({ k: 'link', o: oid(), t: A.t, ds: ds(1) });
-ok(L.status === 'ok' && L.st === 'link' && L.tk === 0, 'link A (no ticket)', L);
+ok(L.status === 'ok' && L.st === 'link' && L.tk === 1, 'link A (not installed, ticket from quiz)', L);
 ok(L.pf && L.pf.fn === 'משפחת דמה א' && L.pf.ln === 'דמה' && L.pf.ph === TP('00000000') && L.pf.kf === 'בן דמה', 'link returns prefill', L.pf);
-ok(cell(1, 'כרטיס') === '' && cell(1, 'מצב') === 'טלפון שויך', 'linked, no ticket');
+ok(cell(1, 'הותקן') === '' && cell(1, 'שויך ב') !== '', 'linked, not installed');
 ok(post({ k: 'link', o: oid(), t: A.t, ds: ds(1) }).st === 'link', 'same phone again → ok');
 ok(post({ k: 'link', o: oid(), t: A.t, ds: ds(2) }).message === 'used', 'second phone with same token → used');
 ok(post({ k: 'link', o: oid(), t: B.t, ds: ds(1) }).message === 'other', 'phone of A cannot link B');
@@ -71,10 +75,10 @@ ok(post({ k: 'sig', o: oid(), ds: ds(1), s: 'done' }).message === 'bad', 'self-c
 
 // 4. אות התקנה → כרטיס אחד בלבד.
 var S1 = post({ k: 'sig', o: oid(), ds: ds(1), s: 'ai' });
-ok(S1.st === 'tk' && S1.tk === 1, 'appinstalled → ticket 1', S1);
+ok(S1.st === 'ins' && S1.tk === 1 && /appinstalled$/.test(cell(1, 'הותקן')), 'appinstalled → installed (ticket stays 1)', S1);
 var S2 = post({ k: 'sig', o: oid(), ds: ds(1), s: 'sa' });
-ok(S2.tk === 1 && cell(1, 'אות התקנה') === 'appinstalled', 'second signal → same ticket (no 2nd)');
-ok(post({ k: 'link', o: oid(), t: A.t, ds: ds(1) }).st === 'tk', 'reopen after ticket → ticket');
+ok(S2.tk === 1 && cell(1, 'אות התקנה') === 'appinstalled', 'second signal → first one stays');
+ok(post({ k: 'link', o: oid(), t: A.t, ds: ds(1) }).st === 'ins', 'reopen after install → installed');
 
 // 5. אסימון פג → קוד גיבוי; ניסיונות מוגבלים; קוד חד-פעמי.
 var ri = col('אסימון עד');
@@ -93,22 +97,37 @@ var C = post({ k: 'reg', o: oid(), fn: 'משפחת דמה ג', ln: 'דמה', kf:
 ok(post({ k: 'link', o: oid(), t: C.t, ds: ds(6) }).st === 'link', 'C linked in Safari');
 ok(post({ k: 'code', o: oid(), c: C.code, ds: ds(7) }).st === 'link', 'C rebinds to installed app via code');
 ok(post({ k: 'sig', o: oid(), ds: ds(6), s: 'sa' }).message === 'nolink', 'old Safari device no longer counts');
-ok(post({ k: 'sig', o: oid(), ds: ds(7), s: 'sa' }).tk === 2, 'installed app opens → ticket 2');
+var SC = post({ k: 'sig', o: oid(), ds: ds(7), s: 'sa' });
+ok(SC.st === 'ins' && SC.tk === 0, 'installed app opens → installed, no ticket without quiz', SC);
+// התקדמות מהטלפון (8.99.858): הגעה לעמוד ב׳ ואז סיום — כרטיס 2 למשפחה ג.
+ok(post({ k: 'prog', o: oid(), ds: ds(7), am: 2, ev: 's' }).tk === 0, 'phone reached amud B (no ticket)');
+var PC = post({ k: 'prog', o: oid(), ds: ds(7), am: 2, ev: 'd' });
+ok(PC.tk === 2 && cell(3, 'כרטיס מ') === 'סיום עמוד בטלפון' && cell(3, 'הגיע לעמוד ב') !== '', 'phone finished amud → ticket 2', PC);
+ok(post({ k: 'prog', o: oid(), ds: ds(9), am: 1, ev: 'd' }).message === 'nolink', 'prog from unknown phone');
 
 // 7. אישור ידני: רק לרישום משויך, ורושם מי ומתי. B משויך.
 var D = post({ k: 'reg', o: oid(), fn: 'משפחת דמה ד', ln: 'דמה', kf: 'בן דמה', ph: TP('00000009') });
 var adm = get({ erev: 'adm', key: 'k' });
 var dId = adm.list.filter(function (r) { return r.n === 'משפחת דמה ד דמה'; })[0].id;
 var bId = adm.list.filter(function (r) { return r.n === 'משפחת דמה ב דמה'; })[0].id;
-ok(get({ erev: 'ok', key: 'k', r: dId, by: 'Dtst' }).message === 'nolink', 'manual approve needs linked phone');
+// 8.99.858: "לאשר" = לסמן שהתקינו (גם בלי טלפון משויך); הכרטיס — מהחידון בלבד.
 var AP = get({ erev: 'ok', key: 'k', r: bId, by: 'Dtst' });
-ok(AP.tk === 3, 'manual approve → ticket 3', AP);
-ok(get({ erev: 'ok', key: 'k', r: bId, by: 'Dtst' }).tk === 3, 'approve twice → same ticket');
+ok(AP.ins === 1 && AP.tk === 0, 'manual approve → installed, no ticket', AP);
+ok(get({ erev: 'ok', key: 'k', r: bId, by: 'Dtst' }).ins === 1, 'approve twice ok');
 var bRow = adm.list.map(function (r) { return r.n; }).indexOf('משפחת דמה ב דמה') + 1;
 ok(cell(bRow, 'אושר ע"י') === 'Dtst' && cell(bRow, 'אושר ב') && cell(bRow, 'אות התקנה') === 'אישור ידני', 'who/when recorded');
-ok(post({ k: 'st', o: oid(), ds: ds(3) }).tk === 3, 'phone sees approved ticket');
+ok(post({ k: 'st', o: oid(), ds: ds(3) }).st === 'ins', 'phone sees manual install');
+// סיום עמוד בלי חידון, מהמחשב — כרטיס 3 למשפחה ד.
+ok(post({ k: 'prog', o: oid(), ro: oid(), am: 1, ev: 'd' }).message === 'bad', 'prog unknown reg');
 adm = get({ erev: 'adm', key: 'k' });
-ok(adm.list.length === 4 && adm.list.filter(function (r) { return r.st === 'tk'; }).length === 3, 'adm list', adm.list);
+ok(adm.list.length === 4 && adm.list.filter(function (r) { return r.tk; }).length === 2, 'adm list', adm.list);
+var S = adm.stats;
+ok(S && S.reg === 4 && S.a === 1 && S.b === 2 && S.bd === 2 && S.ins === 3 && S.tk === 2 && S.tkIns === 2 && S.n === 1, 'adm stats', S);
+// ההגרלה: רק בעלי כרטיס, בלי פעמיים.
+ok(get({ erev: 'draw', pool: 'ins' }).status === 'denied', 'draw needs key');
+var w1 = get({ erev: 'draw', key: 'k', pool: 'ins' }), w2 = get({ erev: 'draw', key: 'k', pool: 'ins' }), w3 = get({ erev: 'draw', key: 'k', pool: 'all' });
+ok(w1.w && w2.w && w1.w.tk !== w2.w.tk && w1.w.ln === 'דמה' && !('ph' in w1.w) && w3.none === 1, 'draw twice distinct, then none', [w1, w2, w3]);
+ok(get({ erev: 'adm', key: 'k' }).stats.won === 2, 'winners recorded');
 
 // 8. כבוי שוב — אין שום כתיבה ציבורית.
 ok(get({ erev: 'on', key: 'k', v: '0' }).on === 0, 'close');
@@ -131,7 +150,7 @@ ok(get({ erev: 'cfg', key: 'k', mas: 'taanit', daf: 'יא', q: '[]', inst: 'giva
 ok(get({ erev: 'on', key: 'k', v: '1' }).on === 1 && get({ erev: 'pub' }).qs.length === 0, 'open without questions');
 ok(get({ erev: 'on', key: 'k', v: '0' }).on === 0, 'close again');
 ok(get({ erev: 'pub' }).on === 0, 'real still closed');
-var tA = post({ k: 'reg', o: oid(), fn: 'משפחת בדיקה', ln: 'דמה', kf: 'בן דמה', ph: TP('00000009'), w: 'tst' });
+var tA_o = oid(), tA = post({ k: 'reg', o: tA_o, fn: 'משפחת בדיקה', ln: 'דמה', kf: 'בן דמה', ph: TP('00000009'), w: 'tst' });
 ok(tA.status === 'ok' && /^\d{6}$/.test(tA.code), 'tst reg ok (any quiz length)', tA);
 ok(tsh() && tsh().d.length === 2 && tsh().d[1][tsh().d[0].indexOf('בן - שם פרטי')] === 'בן דמה', 'tst row in test tab');
 ok(post({ k: 'qz', o: oid(), ro: oid(), ans: [], w: 'tst' }).message === 'quiz', 'tst empty quiz rejected');
@@ -139,8 +158,11 @@ ok(post({ k: 'link', o: oid(), t: tA.t, ds: ds(70), w: 'tst' }).st === 'link', '
 ok(post({ k: 'link', o: oid(), t: tA.t, ds: ds(70) }).status === 'closed', 'tst token not usable in real world');
 var tk1 = post({ k: 'sig', o: oid(), ds: ds(70), s: 'ai', w: 'tst' });
 ok(tk1.pf && tk1.pf.inst === 'givat', 'prefill carries the evening yeshiva', tk1.pf);
-ok(tk1.st === 'tk' && tk1.tk === 1, 'tst ticket 1', tk1);
-ok(post({ k: 'sig', o: oid(), ds: ds(70), s: 'sa', w: 'tst' }).tk === 1, 'tst no second ticket');
+ok(tk1.st === 'ins' && tk1.tk === 0, 'tst installed, no ticket yet', tk1);
+ok(post({ k: 'qz', o: oid(), ro: tA_o, ans: [1], ok: 1, u: 'x', am: 1, w: 'tst' }).tk === 1, 'tst quiz → ticket 1');
+ok(get({ erev: 'tstat', w: 'tst' }).stats.tkIns === 1 && get({ erev: 'tstat' }).status === 'denied', 'tst stats without key, real needs key');
+var tw = get({ erev: 'tdraw', w: 'tst', pool: 'ins' });
+ok(tw.w && tw.w.tk === 1 && get({ erev: 'tdraw', w: 'tst', pool: 'all' }).none === 1, 'tst draw', tw);
 ok(JSON.stringify(sh().d) === realBefore, 'real tab untouched by tst');
 // 8.99.842 — "לסיים את הערב": אמיתי בסיסמה, בדיקה בלי סיסמה ועם השהיה.
 ok(get({ erev: 'end', v: '1' }).status === 'denied', 'end needs key');
@@ -167,9 +189,9 @@ ok(dK.st === 'link' && dK.who === 'k' && dK.pf.kf === 'בן דמה ה', 'son pho
 ok(post({ k: 'link', o: oid(), t: D.t, ds: ds(82), who: 'k' }).message === 'used', 'third phone as son → used');
 ok(post({ k: 'link', o: oid(), t: D.t, ds: ds(81), who: 'p' }).who === 'k', 'same son phone stays son');
 var tkK = post({ k: 'sig', o: oid(), ds: ds(81), s: 'ai' });
-ok(tkK.st === 'tk' && tkK.who === 'k', 'son install → family ticket', tkK);
+ok(tkK.st === 'ins' && tkK.who === 'k', 'son install → family installed', tkK);
 var tkP = post({ k: 'sig', o: oid(), ds: ds(80), s: 'sa' });
-ok(tkP.tk === tkK.tk && tkP.who === 'p', 'parent sees the same ticket', tkP);
+ok(tkP.st === 'ins' && tkP.who === 'p' && / · בן$/.test(String(sh().d[sh().d.length - 1][col('הותקן')])), 'parent sees installed (son first)', tkP);
 ok(post({ k: 'code', o: oid(), c: D.code, ds: ds(83), who: 'k' }).who === 'k', 'son rebinds by code (installed app)');
 ok(post({ k: 'code', o: oid(), c: D.code, ds: ds(84), who: 'k' }).message === 'code', 'son code once');
 get({ erev: 'on', key: 'k', v: '0' });

@@ -6250,10 +6250,8 @@ function dskOffer() {
   if (get('instDone', 0) || dskNoNow()) return;
   if (!APPX.bip() && !dskMacSafari()) return;
   dskShown = true;
-  if (!dskBack) { dskBanner(); return; }
-  var off = get('deskFabOff', 0);
-  if (off && Date.now() - off < DSK_REST) return;
-  dskFabShow();
+  /* 8.99.858 (אחיאסף, 22.12: "תחזיר את זה") — הפס הרחב גם בביקור חוזר, כמו בעמוד הראשי. */
+  dskBanner();
 }
 function dskBanner() {
   $('dsk-q').textContent = UI.deskInstQ;
