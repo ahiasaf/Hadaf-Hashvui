@@ -1254,6 +1254,8 @@ function pjLoad() {
   var next = function () { PJ.t = setTimeout(pjLoad, PJ.st === 'draw' ? 2500 : 10000); };
   pjGet('scr').then(function (r) {
     if (r && r.status === 'ok') {
+      /* השמות על המסך: בעלי כרטיס; בהגרלה של "כל מי שנרשם" — כולם (8.99.876). */
+      r.L = (r.L || []).filter(function (x) { return x[2] > 0 || (r.dr && r.dr.pool === 'reg'); });
       var prevAt = PJ.d && PJ.d.dr ? PJ.d.dr.at : 0;
       PJ.d = r;
       var dr = r.dr;

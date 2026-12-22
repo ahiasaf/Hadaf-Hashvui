@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 384;
+var SCRIPT_VERSION = 385;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -27496,8 +27496,9 @@ function erevDraw5_(pool, n, again) {
     if (had && !again) return { status: 'ok', dr: had };
     var sh = erevSheet_(), rows = erevRows_(sh);
     if (again) rows.forEach(function (r) { if (r['זכה']) { erevSet_(sh, r._r, { 'זכה': '' }); r['זכה'] = ''; } });
-    var P = rows.filter(function (r) { var k = erevTks_(r); return k.n && (pool !== 'ins' || k.i); }).map(function (r) {
-      return { r: r, n: erevTks_(r).n };
+    /* `reg` (8.99.876, אחיאסף: "כולם משתתפים, גם מי שלא סרק") — כל מי שנרשם; משפחה בלי כרטיס — פעם אחת. */
+    var P = rows.filter(function (r) { var k = erevTks_(r); return pool === 'reg' || (k.n && (pool !== 'ins' || k.i)); }).map(function (r) {
+      return { r: r, n: Math.max(1, erevTks_(r).n) };
     });
     if (!P.length) { erevDrPut_(null); return { status: 'ok', none: 1 }; }
     var w = [], N = Math.max(1, Math.min(20, Math.floor(+n || 5)));
@@ -27508,10 +27509,10 @@ function erevDraw5_(pool, n, again) {
       w.push(p.r);
     }
     w.forEach(function (r, i) {
-      erevSet_(sh, r._r, { 'זכה': erevNow_() + ' · ' + (i + 1) + (pool === 'ins' ? ' · רק מי שהתקין' : ' · כולם') });
+      erevSet_(sh, r._r, { 'זכה': erevNow_() + ' · ' + (i + 1) + (pool === 'ins' ? ' · רק מי שהתקין' : pool === 'reg' ? ' · כל מי שנרשם' : ' · בעלי כרטיס') });
     });
     SpreadsheetApp.flush();
-    var dr = { at: Date.now(), pool: pool === 'ins' ? 'ins' : 'all', k: 0,
+    var dr = { at: Date.now(), pool: pool === 'ins' || pool === 'reg' ? pool : 'all', k: 0,
       w: w.map(function (r) { return { nm: erevNm_(r), n: erevTks_(r).n }; }) };
     erevDrPut_(dr);
     return { status: 'ok', dr: dr };
@@ -27532,7 +27533,7 @@ function erevDrNext_(back) {
 function erevScr_() {
   var sh = erevSheet_(), rows = sh.getLastRow() >= 2 ? erevRows_(sh) : [];
   var L = [];
-  rows.forEach(function (r) { var k = erevTks_(r); if (k.n) L.push([erevNm_(r), k.i, k.n]); });
+  rows.forEach(function (r) { var k = erevTks_(r); L.push([erevNm_(r), k.i, k.n]); });
   return { status: 'ok', stats: erevStats_(rows), L: L.slice(0, 400), dr: erevDrGet_() };
 }
 /* הישיבה של הערב — לפיד, כשלא נבחרה אחרת בניהול (8.99.864, אחיאסף: "הערב הזה הוא כרגע לישיבת לפיד"). */
@@ -27756,7 +27757,7 @@ function erevRoute_(P) {
   /* מסך המצב וההגרלה בעולם הבדיקה (8.99.858) — בלי סיסמה, רק על לשונית הבדיקה. */
   if ((op === 'tscr' || op === 'tdraw5' || op === 'tnext') && erevW_(P.w)) {
     EREV_W_ = 'tst';
-    if (op === 'tdraw5') return erevDraw5_(P.pool === 'ins' ? 'ins' : 'all', P.n, String(P.again) === '1');
+    if (op === 'tdraw5') return erevDraw5_(P.pool === 'ins' || P.pool === 'reg' ? P.pool : 'all', P.n, String(P.again) === '1');
     if (op === 'tnext') return erevDrNext_(String(P.back) === '1');
     return erevScr_();
   }
@@ -27794,7 +27795,7 @@ function erevRoute_(P) {
       }), stats: erevStats_(rows), dr: erevDrGet_() };
   }
   if (op === 'draw') return erevDraw_(P.pool === 'ins' ? 'ins' : 'all');
-  if (op === 'draw5') return erevDraw5_(P.pool === 'ins' ? 'ins' : 'all', P.n, String(P.again) === '1');
+  if (op === 'draw5') return erevDraw5_(P.pool === 'ins' || P.pool === 'reg' ? P.pool : 'all', P.n, String(P.again) === '1');
   if (op === 'next') return erevDrNext_(String(P.back) === '1');
   if (op === 'scr') return erevScr_();
   if (op === 'stat') {

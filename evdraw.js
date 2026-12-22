@@ -15,7 +15,7 @@ function EvStHtml(S) {
   return '<h4>' + evE(UI.evAdmLive) + '</h4><div style="display:flex;flex-wrap:wrap;gap:8px">' +
     t(S.reg, UI.evAdmLReg) + t(S.a, UI.evAdmLA) + t(S.b, UI.evAdmLB) + t(S.ins, UI.evAdmLIns) + t(S.tk, UI.evAdmLTk) + '</div>' +
     (S.n ? '<p class="h" style="margin-top:8px">' + evE(evF(UI.evAdmLTime, { a: S.avg, m: S.med })) + '</p>' : '') +
-    '<button class="btn p" type="button" style="margin-top:10px"' + (S.tk ? '' : ' disabled') + ' onclick="evdOpen()">' + evE(UI.evAdmDraw) + '</button>';
+    '<button class="btn p" type="button" style="margin-top:10px"' + (S.reg ? '' : ' disabled') + ' onclick="evdOpen()">' + evE(UI.evAdmDraw) + '</button>';
 }
 /* ============================================================
    הגרלה על המסך (8.99.858, אחיאסף) — לבחור: רק מי שהתקין או כל המשתתפים, כמה זוכים,
@@ -62,6 +62,7 @@ function evdPaint() {
     h += '<h2 style="margin:10px 0 18px">' + evE(UI.evAdmDraw) + '</h2>' +
       '<p style="font-weight:800;font-size:1.15rem">' + evE(UI.evDrPool) + '</p>' +
       bt(evF(UI.evDrIns, { n: nIns }), "evdPool('ins')", EVD.pool === 'ins') + bt(evF(UI.evDrAll, { n: nAll }), "evdPool('all')", EVD.pool === 'all') +
+      bt(evF(UI.evDrReg, { n: S.reg || 0 }), "evdPool('reg')", EVD.pool === 'reg') +
       '<p style="font-weight:800;font-size:1.15rem;margin-top:18px">' + evE(UI.evDrCnt) + '</p>' +
       '<input id="evd-n" type="number" min="1" max="20" value="' + EVD.n + '" inputmode="numeric" style="font:inherit;font-size:1.6rem;font-weight:900;width:110px;text-align:center;padding:8px;border-radius:12px;border:0">' +
       (EVD.none ? big(UI.evDrNone, '1.3rem') : '') +
