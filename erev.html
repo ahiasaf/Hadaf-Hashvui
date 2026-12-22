@@ -226,6 +226,10 @@ body.fm{line-height:1.7}
 @keyframes tkPop{0%,100%{transform:scale(1)}40%{transform:scale(1.12)}}
 @media (prefers-reduced-motion:reduce){.tk3 .t.pop{animation:none}}
 .tk3 .more{margin:10px 0 0;font-weight:700;color:var(--ink-2);font-size:.92rem}
+.won-pop{position:fixed;inset:0;z-index:60;background:rgba(11,37,80,.55);display:flex;align-items:center;justify-content:center;padding:18px}
+.won-c{background:#FFFDF8;border:2px solid #E5B854;border-radius:20px;padding:24px 20px 20px;max-width:30rem;width:100%;text-align:center;box-shadow:0 14px 44px rgba(0,0,0,.3);animation:pjIn .45s cubic-bezier(.2,1.3,.4,1)}
+.won-c h2{margin:0 0 4px;font-size:1.5rem;font-weight:900;color:var(--blue-d)}
+.won-c .tk3 h3{display:none}
 .hw-c .hw-x{margin-top:8px;font-weight:800;color:var(--blue-d)}
 .go.g2{background:#fff;color:var(--blue-d);border:2px solid var(--blue)}
 /* מסך המקרן (8.99.869, ?scr=1) */
@@ -798,6 +802,7 @@ window.addEventListener('message', function (ev) {
       var am = EV.u && EV.u.am === 2 ? 2 : 1;
       ss(SZS[am - 1], JSON.stringify({ action: 'erev', k: 'prog', o: rid(16), ro: OP, am: am, ev: 'd' }));
       ss(SDN, String(am));
+      pcWonMark(am);
       pcQzBg();
       pcQr();
     }
@@ -836,6 +841,7 @@ function pcQzGo() {
   var am = u.am === 2 ? 2 : 1;
   ss(SZS[am - 1], JSON.stringify({ action: 'erev', k: 'qz', o: rid(16), ro: OP, ans: ANS.slice(), ok: ok, u: un, am: am }));
   ss(SDN, String(am));
+  pcWonMark(am);
   pcQzBg();
   pcQr();
 }
@@ -855,7 +861,7 @@ function pcQzBg() {
       if (r.status === 'busy') { setTimeout(pcQzBg, 5000); return; }
       ss(k, null);
       if (r.tk) { ss(STK, String(r.tk)); pcTkShow(); }
-      if (r.tks) { ss('df:erevTks', JSON.stringify(r.tks)); var el = $('tk3pc'); if (el) el.innerHTML = tk3Html(r.tks, 'pc'); }
+      if (r.tks) { var mt = pcTksMerge(r.tks); var el = $('tk3pc'); if (el) el.innerHTML = tk3Html(mt, 'pc'); }
     });
   });
 }
@@ -906,13 +912,39 @@ function tk3Html(t, key) {
   }).join('') + '</div><p class="more">' + esc(UI.evTk3More) + '</p></div>';
 }
 function pcTks() { return sj('df:erevTks') || {}; }
+/* סיום עמוד (8.99.872, אחיאסף): "זכיתם בכרטיס נוסף!" קופץ, והכרטיס מתמלא מיד — בלי לחכות לשרת. */
+function pcWonMark(am) {
+  var t = pcTks(), k = am === 2 ? 'b' : 'a';
+  if (t[k]) return;
+  ss('df:erevPop', JSON.stringify({ was: { i: t.i, a: t.a, b: t.b } }));
+  t[k] = 1;
+  ss('df:erevTks', JSON.stringify(t));
+}
+function pcWonPop() {
+  var p = sj('df:erevPop');
+  if (!p) return;
+  ss('df:erevPop', null);
+  TK3P.pop = p.was || {};
+  var o = document.createElement('div');
+  o.className = 'won-pop';
+  o.innerHTML = '<div class="won-c"><h2>' + esc(UI.evTkWon) + '</h2>' + tk3Html(pcTks(), 'pop') +
+    '<button class="go" type="button">' + esc(UI.evTkWonGo) + '</button></div>';
+  o.onclick = function (e) { if (e.target === o || e.target.tagName === 'BUTTON') o.parentNode.removeChild(o); };
+  document.body.appendChild(o);
+}
 /* במחשב: מה כבר יש למשפחה — קריאה קלה מהשרת (בלי נעילה), כל 20 שניות כשהכרטיסים על המסך. */
+function pcTksMerge(x) {
+  var t = pcTks();
+  ['i', 'a', 'b'].forEach(function (k) { if (x[k]) t[k] = 1; });
+  ss('df:erevTks', JSON.stringify(t));
+  return t;
+}
 var TKST = 0;
 function pcTkPoll() {
   clearTimeout(TKST);
   if (!OP || !document.getElementById('tk3pc')) return;
   get('erev=tks&ro=' + OP + wq()).then(function (r) {
-    if (r && r.status === 'ok' && r.tks) { ss('df:erevTks', JSON.stringify(r.tks)); var el = $('tk3pc'); if (el) el.innerHTML = tk3Html(r.tks, 'pc'); }
+    if (r && r.status === 'ok' && r.tks) { var mt = pcTksMerge(r.tks); var el = $('tk3pc'); if (el) el.innerHTML = tk3Html(mt, 'pc'); }
     TKST = setTimeout(pcTkPoll, 20000);
   }, function () { TKST = setTimeout(pcTkPoll, 20000); });
 }
@@ -942,7 +974,7 @@ function pcQr() {
   if (REGX === 'closed') { card('<p class="lead">' + esc(UI.evClosed) + '</p>'); return; }
   if (!REG) { card('<p class="ev-spin">' + esc(UI.evQrWait) + '</p>'); pcRegWait(pcQr); return; }
   /* סיימו עמוד (חידון או סיום) — הכרטיס, ושורה עדינה: מתקינים בטלפון ומשתתפים בהגרלה. */
-  if (ss(SDN)) { card(pcTkHtml()); pcQzBg(); pcTkPoll(); return; }
+  if (ss(SDN)) { card(pcTkHtml()); pcQzBg(); pcTkPoll(); pcWonPop(); return; }
   card(pcQrHtml());
   pcTkPoll();
 }
