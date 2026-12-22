@@ -194,6 +194,11 @@ var tkP = post({ k: 'sig', o: oid(), ds: ds(80), s: 'sa' });
 ok(tkP.st === 'ins' && tkP.who === 'p' && / · בן$/.test(String(sh().d[sh().d.length - 1][col('הותקן')])), 'parent sees installed (son first)', tkP);
 ok(post({ k: 'code', o: oid(), c: D.code, ds: ds(83), who: 'k' }).who === 'k', 'son rebinds by code (installed app)');
 ok(post({ k: 'code', o: oid(), c: D.code, ds: ds(84), who: 'k' }).message === 'code', 'son code once');
+// 8.99.864 — בלי ישיבה בניהול: לפיד.
+get({ erev: 'cfg', key: 'k', mas: 'taanit', daf: 'יא', q: '[]', inst: '' });
+var E = post({ k: 'reg', o: oid(), fn: 'משפחת דמה ו', ln: 'דמה', kf: 'בן', ph: TP('00000009') });
+ok(post({ k: 'link', o: oid(), t: E.t, ds: ds(90) }).pf.inst === 'lapid', 'default yeshiva lapid');
+ok(get({ erev: 'adm', key: 'k' }).cfg.inst === 'lapid', 'admin shows lapid');
 get({ erev: 'on', key: 'k', v: '0' });
 console.log(n - fails + '/' + n);
 process.exit(fails ? 1 : 0);

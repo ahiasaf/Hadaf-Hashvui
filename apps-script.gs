@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 381;
+var SCRIPT_VERSION = 382;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -27470,9 +27470,12 @@ function erevDraw_(pool) {
     erevSet_(sh, r._r, { 'זכה': erevNow_() + ' · ' + (won + 1) + (pool === 'ins' ? ' · רק מי שהתקין' : ' · כולם') });
     SpreadsheetApp.flush();
     var ln = r['אב - שם משפחה'] || String(r['שם'] || '').split(' ').slice(-1)[0] || '';
-    return { status: 'ok', w: { ln: ln, tk: +r['כרטיס'] || 0, n: won + 1 }, left: P.length - 1, inst: erevCfg_().inst || '' };
+    return { status: 'ok', w: { ln: ln, tk: +r['כרטיס'] || 0, n: won + 1 }, left: P.length - 1, inst: erevInst_(erevCfg_()) };
   } finally { lock.releaseLock(); }
 }
+/* הישיבה של הערב — לפיד, כשלא נבחרה אחרת בניהול (8.99.864, אחיאסף: "הערב הזה הוא כרגע לישיבת לפיד"). */
+var EREV_INST_DEF_ = 'lapid';
+function erevInst_(c) { return (c && c.inst) || EREV_INST_DEF_; }
 /* `pf` — הפרטים שנמסרו במחשב, למילוי ההצטרפות בטלפון המשויך בלבד (8.99.840).
    `who` — מי הטלפון הזה: p = ההורה, k = הבן (8.99.844). */
 function erevMine_(r, who) {
@@ -27480,7 +27483,7 @@ function erevMine_(r, who) {
   /* 8.99.858: `st` — ins מותקן · link עוד לא. הכרטיס (`tk`) מגיע מהחידון, בנפרד. */
   return { status: 'ok', st: r['הותקן'] ? 'ins' : 'link', tk: r['כרטיס'] ? +r['כרטיס'] : 0, who: who === 'k' ? 'k' : 'p',
     pf: { fn: r['אב - שם פרטי'] || '', ln: r['אב - שם משפחה'] || '', ph: r['טלפון'] || '',
-          kf: r['בן - שם פרטי'] || '', kph: r['בן - טלפון'] || '', inst: c.inst || '' } };
+          kf: r['בן - שם פרטי'] || '', kph: r['בן - טלפון'] || '', inst: erevInst_(c) } };
 }
 /* ---- POST ---- */
 function erevPost_(d) {
@@ -27678,7 +27681,7 @@ function erevRoute_(P) {
   if (!READ_KEY || String(P.key || '') !== READ_KEY) return { status: 'denied' };
   if (op === 'adm') {
     var sh = sheet_(EREV_TAB_), rows = sh.getLastRow() >= 2 ? erevRows_(sh) : [];
-    return { status: 'ok', cfg: { on: c.on ? 1 : 0, mas: c.mas || '', daf: c.daf || '', qs: c.qs || [], at: c.at || '', inst: c.inst || '', end: c.end || '' },
+    return { status: 'ok', cfg: { on: c.on ? 1 : 0, mas: c.mas || '', daf: c.daf || '', qs: c.qs || [], at: c.at || '', inst: erevInst_(c), end: c.end || '' },
       list: rows.map(function (r) {
         return { id: r['מזהה'], at: r['נוצר'], n: r['שם'], ph: r['טלפון'], ok: r['מותר ליצור קשר'] === 'כן',
           kf: r['בן - שם פרטי'] || '', kph: r['בן - טלפון'] || '',
@@ -27714,7 +27717,7 @@ function erevRoute_(P) {
       erevCfgPut_(c);
     } finally { lock.releaseLock(); }
     c = erevCfg_();
-    return { status: 'ok', cfg: { on: c.on ? 1 : 0, mas: c.mas, daf: c.daf, qs: c.qs, at: c.at, inst: c.inst || '' } };
+    return { status: 'ok', cfg: { on: c.on ? 1 : 0, mas: c.mas, daf: c.daf, qs: c.qs, at: c.at, inst: erevInst_(c) } };
   }
   /* "לסיים את הערב" (8.99.842): המסכים שבאמצע הלימוד עוברים לקוד הסריקה (pub.end). */
   if (op === 'end') {

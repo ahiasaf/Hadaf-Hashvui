@@ -176,6 +176,7 @@ body.fm{line-height:1.7}
 .tph{margin-inline-start:12px;border:0;border-radius:999px;background:var(--blue);color:#fff;font:inherit;
   font-weight:800;font-size:.95rem;padding:9px 16px;cursor:pointer;flex:none;box-shadow:0 4px 14px rgba(11,37,80,.25)}
 .tph[hidden]{display:none}
+.pre2{position:absolute;left:-10000px;top:0;width:1200px;height:800px;border:0;visibility:hidden;pointer-events:none}
 /* בטלפון, בזמן הלימוד והחידון (8.99.860, אחיאסף): רק כפתור ההתקנה בראש העמוד — בלי הלוגו
    ובלי "ערב אבות ובנים", שלא יצטופפו בשורה אחת. במחשב — הכול נשאר. */
 @media (max-width:760px){
@@ -411,11 +412,37 @@ function pcLrnSrc() {
   return PageUrl('learn') + '?' + LLearnQ(EV.tr) + '&daf=' + encodeURIComponent(EV.daf) + '&amud=' + EV.am + '&erev=1';
 }
 function pcPre() {
+  pcPre2();
   var box = $('lrn'), f = $('lf'), src = pcLrnSrc();
   if (f && f.getAttribute('data-u') === src) return;
   EV.qs = null; EV.u = null;
   box.className = 'pre';
   box.innerHTML = '<iframe id="lf" title="' + esc(UI.evTitle) + '" data-u="' + esc(src) + '" src="' + esc(src) + '"></iframe>';
+}
+/* והמסכת השנייה (8.99.864, אחיאסף: "שגם אם יש בעיות קליטה... הכל יעבוד חלק"): דף השבוע של
+   תענית ושל מגילה נטען כולו ברקע — חלון מוסתר נוסף לכל מסכת שאינה על המסך, שמביא את הטקסט,
+   הפירוש, כל האיורים ושני העמודים (erevPre_ ב-learn.html), ונסגר אחרי שלוש דקות. מתחיל
+   חמש שניות אחרי הדף הראשי, כדי לא להאט את המסך הראשון; פעם אחת לכל מסכת בחלון. */
+var PRE2 = {};
+function pcPre2() {
+  if (PRE2.t || !EV) return;
+  PRE2.t = setTimeout(function () {
+    var wi = Math.max(0, LWeek()), cur = typeof TrackBase === 'function' ? TrackBase(EV.tr) : EV.tr;
+    TRACKS.forEach(function (t) {
+      var b = typeof TrackBase === 'function' ? TrackBase(t.id) : t.id, d = '';
+      if (b !== t.id || b === cur || PRE2[b]) return;
+      try { d = LDaf(b, wi) || ''; } catch (e) {}
+      if (!d) return;
+      PRE2[b] = 1;
+      var f = document.createElement('iframe');
+      f.className = 'pre2';
+      f.setAttribute('aria-hidden', 'true');
+      f.tabIndex = -1;
+      f.src = PageUrl('learn') + '?' + LLearnQ(b) + '&daf=' + encodeURIComponent(d) + '&amud=1&erev=1';
+      document.body.appendChild(f);
+      setTimeout(function () { try { f.parentNode.removeChild(f); } catch (e) {} }, 180000);
+    });
+  }, 5000);
 }
 /* התקנה במחשב — הודעה קטנה בראש עמוד הפתיחה, רק כשהדפדפן מציע התקנה. */
 function pcInst() {
@@ -649,6 +676,8 @@ function pcLearn() {
    מוכן, ושוב כשעוברים בבורר לעמוד אחר. */
 window.addEventListener('message', function (ev) {
   if (ev.origin !== location.origin || !ev.data || !EV || PHONE) return;
+  /* רק מהדף שעל המסך — לא מהחלונות שטוענים מראש את המסכת השנייה (8.99.864). */
+  if (!$('lf') || ev.source !== $('lf').contentWindow) return;
   if (ev.data.erev === 'ready') {
     EV.qs = (ev.data.qs || []).map(function (q) { return { q: q.q, a: q.a, c: q.c }; });
     EV.u = ev.data.u || null;
