@@ -412,6 +412,10 @@ var PHONE = /[?&](t|ph|code)=/.test(location.search);
 document.body.className = PHONE ? 'ph' : 'pc';
 /* עולם הבדיקה (8.99.839): `w=tst` בכתובת, ובטלפון גם מה שנשמר בשיוך. */
 var W = /[?&]w=tst(?:&|$)/.test(location.search) ? 'tst' : '';
+/* הערב נגמר (22.12, אחיאסף: "תפסיק לגמרי"): אין יותר בדיקות חוזרות מהמסכים - לא מצב הערב,
+   לא הכרטיסים, לא הטלפון ולא המקרן. כל בדיקה כזו היא פנייה לאתר, והמכסה החינמית של Vercel
+   (מיליון פניות) הגיעה ל-90%. בדיקה אחת בפתיחת המסך נשארת. לערב הבא - false. */
+var EVQ = true;
 try { if (!W && PHONE && (JSON.parse(localStorage.getItem('df:erevPh') || 'null') || {}).w === 'tst') W = 'tst'; } catch (e) {}
 function wq() { return W ? '&w=tst' : ''; }
 if (W) {
@@ -480,6 +484,7 @@ function pcClosed(r) {
   pcInst();
   try { if (EV.daf) pcPre(); } catch (e) {}
   clearTimeout(CLOSEDT);
+  if (EVQ) return;
   CLOSEDT = setTimeout(function () {
     pubGet().then(function (x) { if (x && x.status === 'ok' && x.on) pcStart(); else pcClosed(x); }, function () { pcClosed(EV); });
   }, 15000 + Math.floor(Math.random() * 10000));
@@ -958,8 +963,8 @@ function pcTkPoll() {
   if (!OP || !document.getElementById('tk3pc')) return;
   get('erev=tks&ro=' + OP + wq()).then(function (r) {
     if (r && r.status === 'ok' && r.tks) { var mt = pcTksMerge(r.tks); var el = $('tk3pc'); if (el) el.innerHTML = tk3Html(mt, 'pc'); }
-    TKST = setTimeout(pcTkPoll, 20000);
-  }, function () { TKST = setTimeout(pcTkPoll, 20000); });
+    if (!EVQ) TKST = setTimeout(pcTkPoll, 20000);
+  }, function () { if (!EVQ) TKST = setTimeout(pcTkPoll, 20000); });
 }
 /* הקוד לטלפון של ההורה, ובטלפון שאין לידו מחשב — אותו קישור, באותו טלפון. */
 function pcGetHtml() {
@@ -1025,6 +1030,7 @@ function pcReg(on) {
 }
 function pcPoll() {
   clearTimeout(POLLT);
+  if (EVQ) return;
   POLLT = setTimeout(function () {
     pubGet().then(function (r) {
       if (r && r.status === 'ok' && r.end) { EV.end = 1; if (pcEndNew()) { ss('df:erevEndSeen', '1'); pcQr(); return; } }
@@ -1182,6 +1188,7 @@ function phInstall() {
 /* אישור ידני של הבעלים — הטלפון רואה אותו בבדיקה הבאה. */
 function phPoll() {
   clearTimeout(POLL);
+  if (EVQ) return;
   POLL = setTimeout(function () {
     if (document.hidden) { phPoll(); return; }
     ask({ action: 'erev', k: 'st', o: rid(16), ds: PH.ds }).then(function (r) {
@@ -1268,7 +1275,7 @@ function pjTop() {
 }
 function pjLoad() {
   clearTimeout(PJ.t);
-  var next = function () { PJ.t = setTimeout(pjLoad, PJ.st === 'draw' ? 2500 : 10000); };
+  var next = function () { if (!EVQ) PJ.t = setTimeout(pjLoad, PJ.st === 'draw' ? 2500 : 10000); };
   pjGet('scr').then(function (r) {
     if (r && r.status === 'ok') {
       /* השמות על המסך: בעלי כרטיס; בהגרלה של "כל מי שנרשם" — כולם (8.99.876). */
