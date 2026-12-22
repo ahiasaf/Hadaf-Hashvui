@@ -450,11 +450,11 @@ function pcStart() {
     var o = ss(SK), q = sj(SQ);
     if (o && /^[0-9a-f]{32}$/.test(o)) {
       OP = o;
-      if (q && q.o === o) { pcRegBg(); if (ss(SP) === 'qr' || EV.end) pcQr(); else pcLearn(); return; }
+      if (q && q.o === o) { pcRegBg(); if (ss(SP) === 'qr' || pcEndNew()) pcQr(); else pcLearn(); return; }
       chk(o, 1).then(function (x) {
         if (!(x && x.status === 'ok' && x.t)) { ss(SK, null); ss(SP, null); OP = ''; pcFresh(); pcWelcome(); return; }
         REG = x;
-        if (ss(SP) === 'qr' || EV.end) pcQr(); else pcLearn();
+        if (ss(SP) === 'qr' || pcEndNew()) pcQr(); else pcLearn();
       });
       return;
     }
@@ -693,7 +693,7 @@ function pcSend() {
   ss(SQ, JSON.stringify({ o: OP, b: { action: 'erev', k: 'reg', o: OP, fn: fn, ln: ln, ph: ph, kf: kf, kph: kph } }));
   /* פותחים את הדף מיד. השמירה בגיליון — ברקע, בזמן הלימוד (8.99.843, אחיאסף: "אין לחץ"). */
   pcRegBg();
-  if (EV.end) pcQr(); else pcHow();
+  pcHow();
 }
 /* מסך קצר ושמח אחרי הפרטים (8.99.858, אחיאסף): לומדים, עונים, זוכים בכרטיס. בלי תנאי
    התקנה — ההזמנה להתקין מחכה בכפתור שבראש העמוד ובסוף החידון. */
@@ -982,17 +982,23 @@ function pcQr() {
 }
 function pcTkHtml() {
   /* 8.99.869: "תודה שלמדתם יחד!", שלושת הכרטיסים, והקוד למי שעוד לא סרק. */
-  var toB = ss(SDN) === '1' && EV.am !== 2 && !EV.end;
+  /* 8.99.878 (אחיאסף, בערב עצמו: "תן להם שליטה"): תמיד אפשר להמשיך לעמוד ב׳ או לחזור לדף, גם אחרי "לסיים את הערב". */
+  var toB = ss(SDN) === '1' && EV.am !== 2;
   return '<div class="ev-tk"><h2>' + esc(UI.evTkH) + '</h2></div>' + pcGetHtml() +
-    (toB ? '<button class="go g" type="button" onclick="pcToB()">' + esc(UI.evToB) + '</button>' : '') + helpLine();
+    (toB ? '<button class="go g" type="button" onclick="pcToB()">' + esc(UI.evToB) + '</button>' : '') +
+    '<button class="go g2" type="button" onclick="pcBack()">' + esc(UI.evBackDaf) + '</button>' + helpLine();
 }
 function pcQrHtml() {
   var r = REG, url = location.origin + location.pathname.replace(/[^\/]*$/, '') + PageUrl('erev') + '?t=' + r.t + wq();
   return '<h2>' + esc(UI.evQrH) + '</h2><p class="lead">' + esc(UI.evQrLead) + '</p>' +
     '<div class="ev-qr">' + QR.svg(url, {}) + '</div>' +
     '<p class="ev-code">' + tp(esc(UI.evQrCode), { code: '<span>' + esc(r.code) + '</span>' }) + '</p>' +
-    '<p class="small" style="text-align:center">' + esc(UI.evQrCodeHint) + '</p>' + helpLine();
+    '<p class="small" style="text-align:center">' + esc(UI.evQrCodeHint) + '</p>' +
+    '<button class="go g2" type="button" onclick="pcBack()">' + esc(UI.evBackDaf) + '</button>' + helpLine();
 }
+/* "לסיים את הערב" מעביר למסך הקוד פעם אחת בלבד; אחר כך כל אחד ממשיך כרצונו. */
+function pcEndNew() { return !!(EV && EV.end) && !ss('df:erevEndSeen'); }
+function pcBack() { ss('df:erevEndSeen', '1'); ss(SP, 'lrn'); pcLearn(); }
 
 /* ---------- "להמשיך בטלפון" ו"לסיים את הערב" (8.99.842) ----------
    מי שלא מגיע לסוף הדף: כפתור קבוע בראש העמוד פותח את קוד הסריקה מעל הדף (והדף
@@ -1010,7 +1016,7 @@ function pcPoll() {
   clearTimeout(POLLT);
   POLLT = setTimeout(function () {
     pubGet().then(function (r) {
-      if (r && r.status === 'ok' && r.end) { EV.end = 1; pcQr(); return; }
+      if (r && r.status === 'ok' && r.end) { EV.end = 1; if (pcEndNew()) { ss('df:erevEndSeen', '1'); pcQr(); return; } }
       pcPoll();
     }, pcPoll);
   }, 15000 + Math.floor(Math.random() * 5000));
