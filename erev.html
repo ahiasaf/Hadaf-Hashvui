@@ -213,12 +213,17 @@ body.fm{line-height:1.7}
 .tk3{margin:16px 0 6px;text-align:center}
 .tk3 h3{margin:0 0 10px;font-size:1.05rem;font-weight:800;color:var(--blue-d)}
 .tk3 .row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.tk3 .t{position:relative;border-radius:14px;padding:14px 8px 12px;border:2px dashed #C9D6EA;background:#F7F9FD;color:var(--ink-2);font-weight:800;font-size:.9rem;line-height:1.35}
-.tk3 .t i{display:block;font-style:normal;font-size:1.5rem;line-height:1;margin-bottom:6px;color:#C9D6EA}
-.tk3 .t.on{border:2px solid #E5B854;background:linear-gradient(160deg,#FFF6DC,#F7E3A8);color:#5A3E00;box-shadow:0 6px 16px rgba(196,145,40,.25)}
-.tk3 .t.on i{color:#467B1A}
-.tk3 .t.pop{animation:tkPop .7s cubic-bezier(.2,1.4,.4,1)}
-@keyframes tkPop{0%{transform:scale(.7);opacity:.3}60%{transform:scale(1.12)}100%{transform:none;opacity:1}}
+.tk3 .t{position:relative;padding:10px 8px 9px;border-radius:10px;background:#EFE6D3;text-align:center;color:#5C687E}
+.tk3 .t i{display:block;font-style:normal;font-size:1.25rem;font-weight:900;line-height:1.2;opacity:.75}
+.tk3 .t span{display:block;margin-top:7px;padding-top:7px;border-top:2px dashed rgba(27,42,69,.18);font-size:.8rem;font-weight:800;line-height:1.3}
+.tk3 .t:before,.tk3 .t:after{content:'';position:absolute;top:41px;width:14px;height:14px;margin-top:-7px;border-radius:50%;background:var(--tk3bg,#fff)}
+.tk3 .t:before{right:-7px}
+.tk3 .t:after{left:-7px}
+.tk3 .t.on{background:linear-gradient(135deg,#E5B854,#C9962E);color:#1B2A45;box-shadow:0 4px 10px rgba(140,104,31,.28)}
+.tk3 .t.on i{opacity:1}
+.tk3 .t.on span{border-top-color:rgba(27,42,69,.3)}
+.tk3 .t.pop{animation:tkPop .9s ease-out 2}
+@keyframes tkPop{0%,100%{transform:scale(1)}40%{transform:scale(1.12)}}
 @media (prefers-reduced-motion:reduce){.tk3 .t.pop{animation:none}}
 .tk3 .more{margin:10px 0 0;font-weight:700;color:var(--ink-2);font-size:.92rem}
 .hw-c .hw-x{margin-top:8px;font-weight:800;color:var(--blue-d)}
@@ -896,7 +901,8 @@ function tk3Html(t, key) {
   TK3P[key] = { i: t.i, a: t.a, b: t.b };
   return '<div class="tk3"><h3>' + esc(UI.evTk3H) + '</h3><div class="row">' + L.map(function (x) {
     var on = !!t[x[0]];
-    return '<div class="t' + (on ? ' on' : '') + (on && !prev[x[0]] && key !== 'x' ? ' pop' : '') + '"><i>' + (on ? '✓' : '◌') + '</i>' + esc(x[1]) + '</div>';
+    /* כמו שלושת הכרטיסים בבית (join.html, tkCardHtml): "+1" כשעוד לא, ✓ בזהב כשהתקבל. */
+    return '<div class="t' + (on ? ' on' : '') + (on && !prev[x[0]] && key !== 'x' ? ' pop' : '') + '"><i dir="ltr">' + (on ? '✓' : '+1') + '</i><span>' + esc(x[1]) + '</span></div>';
   }).join('') + '</div><p class="more">' + esc(UI.evTk3More) + '</p></div>';
 }
 function pcTks() { return sj('df:erevTks') || {}; }
@@ -1206,7 +1212,7 @@ function pjLoad() {
         if (prevAt || (dr.k || 0) === 0) { pjPaint(); pjSpin(dr); }
         else { PJ.k = dr.k; pjPaint(); pjShow(); }
       } else if (dr && !PJ.anim && (dr.k || 0) !== PJ.k && PJ.st === 'draw') { PJ.k = dr.k || 0; pjShow(); }
-      else if (!PJ.anim) pjPaint();
+      else if (!PJ.anim && (PJ.st === 'home' || !dr)) pjPaint();
     } else if (r && r.status === 'denied') {
       try { localStorage.removeItem('df:erevKey'); } catch (e) {}
     }
@@ -1239,7 +1245,7 @@ function pjPaint() {
   }
   el.innerHTML = h;
 }
-function pjTo(st) { PJ.st = st; pjPaint(); clearTimeout(PJ.t); PJ.t = setTimeout(pjLoad, 300); }
+function pjTo(st) { var w = document.querySelector('.pj-wn'); if (w && st === 'home') w.parentNode.removeChild(w); PJ.st = st; pjPaint(); clearTimeout(PJ.t); PJ.t = setTimeout(pjLoad, 300); }
 /* הגרלה מהמקרן עצמו (גם מהטלפון בניהול — אותה פעולה). ברירת המחדל — כל המשפחות עם כרטיס. */
 function pjGo() {
   if (PJ.busy) return;
@@ -1256,7 +1262,7 @@ function pjSpin(dr) {
   PJ.anim = false; pjPaint(); PJ.anim = true;
   try { sumMusPlay(); } catch (e) {}
   var cells = document.querySelectorAll('#pjL .pj-c'), N = cells.length, hot = -1;
-  var idx = function (nm) { for (var i = 0; i < L.length; i++) if (L[i][0] === nm) return i; return 0; };
+  var idx = function (nm) { for (var i = 0; i < L.length; i++) if (L[i][0] === nm && !(cells[i] && cells[i].classList.contains('won'))) return i; return 0; };
   var mark = function (i) { if (hot >= 0 && cells[hot]) cells[hot].classList.remove('hot'); hot = i; if (cells[i]) cells[i].classList.add('hot'); };
   var t0 = Date.now(), wi = 0;
   var spin = function () {
@@ -1318,7 +1324,7 @@ function pjShow() {
     (k > 1 ? '<ol>' + dr.w.slice(0, k - 1).map(function (x, i) { return '<li>' + esc(tp(UI.evScrWinH, { o: pjOrd(i) }) + ': ' + x.nm) + '</li>'; }).join('') + '</ol>' : '') +
     (last ? '<h3>' + esc(UI.evScrEnd) + '</h3>' : '<button class="pj-go" type="button">' + esc(UI.evScrNext) + '</button>');
   o.onclick = function () { pjNext(); };
-  el.appendChild(o);
+  document.body.appendChild(o);
 }
 if (/[?&]scr=1(?:&|$)/.test(location.search)) pjStart();
 else if (PHONE) phStart(); else pcStart();
