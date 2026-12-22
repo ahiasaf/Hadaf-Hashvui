@@ -1265,7 +1265,8 @@ function pjLoad() {
   pjGet('scr').then(function (r) {
     if (r && r.status === 'ok') {
       /* השמות על המסך: בעלי כרטיס; בהגרלה של "כל מי שנרשם" — כולם (8.99.876). */
-      r.L = (r.L || []).filter(function (x) { return x[2] > 0 || (r.dr && r.dr.pool === 'reg'); });
+      /* 8.99.882 (אחיאסף: "שכולם יהיו בהגרלה"): כל מי שנרשם, אלא אם הוגרל מבעלי כרטיס בלבד. */
+      r.L = (r.L || []).filter(function (x) { return x[2] > 0 || !r.dr || r.dr.pool === 'reg'; });
       var prevAt = PJ.d && PJ.d.dr ? PJ.d.dr.at : 0;
       PJ.d = r;
       var dr = r.dr;
@@ -1315,7 +1316,7 @@ function pjGo() {
   if (PJ.busy) return;
   PJ.busy = true; pjPaint();
   try { sumMusPlay(); } catch (e) {}
-  pjGet('draw5', '&n=5&pool=all').then(function () { PJ.busy = false; pjLoad(); }, function () { PJ.busy = false; pjPaint(); });
+  pjGet('draw5', '&n=5&pool=reg').then(function () { PJ.busy = false; pjLoad(); }, function () { PJ.busy = false; pjPaint(); });
 }
 /* האנימציה: מהבהב מהר על כל השמות, מאט, ובוחר את הזוכים "טיק, טיק" — כל אחד בדילוגים אקראיים
    עד שנעצר עליו. אחריה — הזוכה הראשון. */

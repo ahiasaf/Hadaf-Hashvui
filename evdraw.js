@@ -24,7 +24,7 @@ function EvStHtml(S) {
    ============================================================ */
 /* העמוד המארח קובע: call(q) — הבקשה לשרת (בניהול: עם הסיסמה; בעולם הבדיקה: tdraw),
    stats() — המספרים האחרונים, done() — אחרי סגירה. */
-var EVD = { dr: null, pool: 'all', n: 5, won: [], busy: false, done: false, none: false,
+var EVD = { dr: null, pool: 'reg', n: 5, won: [], busy: false, done: false, none: false,
   call: function () { return Promise.reject(new Error('no')); }, stats: function () { return {}; }, after: function () {} };
 function evdOpen() {
   EVD.won = []; EVD.busy = false; EVD.done = false; EVD.none = false;
