@@ -574,17 +574,18 @@ function pcWho(w) {
   try { $(w === 'k' ? 'f-kf' : 'f-fn').focus(); } catch (e) {}
 }
 /* חשיפה הדרגתית, כמו `stage` ב-join.html: מה שנפתח נשאר פתוח. הכרטיס השני נפתח כשהראשון
-   מולא (ההורה — בטלפון; הבן — בשם, הטלפון שלו לא חובה). */
+   מולא — כולל הטלפון. טלפון הבן חובה בערב (8.99.866, אחיאסף: "עכשיו שאבא שלו לידו, אבא שלו
+   ידע מה הטלפון של הבן"); בהצטרפות הרגילה הוא נשאר לא חובה. */
 function pcReveal() {
   if (!WHO) return;
   var has = function (id) { return !!$(id).value.trim(); };
-  var ph = $('f-ph').value.replace(/\D/g, '').length >= 9;
+  var ph = $('f-ph').value.replace(/\D/g, '').length >= 9, kph = $('f-kph').value.replace(/\D/g, '').length >= 9;
   var op = function (id, on) { var e = $(id); if (e && on && e.className.indexOf(' in') < 0) e.className += ' in'; };
   op('w-f-ln', has('f-fn'));
   op('w-f-ph', has('f-ln'));
   op('w-f-kph', has('f-kf'));
-  if (WHO === 'k') { op('w-par', has('f-kf')); op('go', ph); }
-  else { op('w-kid', ph); op('go', has('f-kf')); }
+  if (WHO === 'k') { op('w-par', kph); op('go', ph); }
+  else { op('w-kid', ph); op('go', kph); }
 }
 function pcSend() {
   if (BUSY) return;
@@ -596,9 +597,9 @@ function pcSend() {
   $('f-ln').className = ln ? '' : 'need';
   $('f-kf').className = kf ? '' : 'need';
   $('f-ph').className = okPh(ph) ? '' : 'need';
-  $('f-kph').className = !kph || okPh(kph) ? '' : 'need';
-  if (!fn || !ln || !kf) { err(UI.evFmNeedName); return; }
-  if (!okPh(ph) || (kph && !okPh(kph))) { err(UI.evFmBadPhone); return; }
+  $('f-kph').className = okPh(kph) ? '' : 'need';
+  if (!fn || !ln || !kf || !kph) { err(UI.evFmNeedName); return; }
+  if (!okPh(ph) || !okPh(kph)) { err(UI.evFmBadPhone); return; }
   err('');
   var sig = JSON.stringify([fn, ln, ph, kf, kph]);
   /* אותם פרטים — אותה בקשה: ניסיון חוזר אינו יוצר רישום שני. */
