@@ -267,6 +267,11 @@ body.pjd .pj-bar button{background:transparent;color:#fff;border-color:rgba(255,
 .pj-go{display:block;margin:1vh auto 2vh;padding:2vh 6vw;border:0;border-radius:999px;background:linear-gradient(#FFD86B,#E5A92A);color:#3A2500;font:inherit;font-size:4vh;font-weight:900;cursor:pointer;box-shadow:0 6px 22px rgba(229,169,42,.45)}
 .pj-go[disabled]{opacity:.5;cursor:default}
 .pj-L{flex:1;min-height:0;overflow:hidden;display:grid;grid-template-columns:repeat(auto-fill,minmax(16vw,1fr));gap:1vh;align-content:start}
+.pj-L{grid-auto-rows:max-content}
+/* הרבה משפחות (8.99.883, בערב עצמו: מלבנים בלי שמות) — עמודות צרות וגופן קטן, שכולם ייכנסו. */
+.pj-L.many{grid-template-columns:repeat(auto-fill,minmax(10.5vw,1fr));gap:.6vh}
+.pj-L.many .pj-c{padding:.5vh .5vw;font-size:1.6vh}
+.pj-L.lots .pj-c{font-size:1.35vh;padding:.35vh .4vw}
 .pj-c{padding:1.1vh 1vw;border-radius:1.2vh;background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.12);font-weight:800;font-size:2.3vh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:transform .1s,background .1s}
 .pj-c.hot{background:#F4CE6A;border-color:#fff;color:#2A1A00;transform:scale(1.07);box-shadow:0 0 22px rgba(244,206,106,.9)}
 .pj-c.won{background:#F4CE6A;color:#2A1A00;border-color:#fff}
@@ -1303,7 +1308,7 @@ function pjPaint() {
     if (dr && !PJ.anim) dr.w.forEach(function (x, i) { if (i < (dr.k || 0)) won[x.nm] = 1; });
     h += '<div class="pj-dr">' +
       (dr ? '' : '<button class="pj-go" type="button" onclick="pjGo()"' + (L.length && !PJ.busy ? '' : ' disabled') + '>' + esc(L.length ? UI.evScrGo : UI.evScrNone) + '</button>') +
-      '<div class="pj-L" id="pjL">' + L.map(function (x, i) {
+      '<div class="pj-L' + (L.length > 150 ? ' many lots' : L.length > 40 ? ' many' : '') + '" id="pjL">' + L.map(function (x, i) {
         return '<div class="pj-c' + (won[x[0]] ? ' won' : '') + '" data-i="' + i + '">' + esc(x[0]) + '</div>';
       }).join('') + '</div></div>' +
       '<div class="pj-bar"><button type="button" onclick="pjTo(\'home\')">' + esc(UI.evScrHome) + '</button></div>';
