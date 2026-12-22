@@ -3044,9 +3044,10 @@ function ownSaveNow_() {
    כל חמש דקות, ובחזרה ללשונית) אם `DAF_REV` באתר שונה משלנו —
    ואם כן, השמירה נעצרת ומבקשת רענון. הטקסט כבר בטיוטה במכשיר,
    ולכן הרענון אינו מאבד דבר. בדיקה שנכשלה אינה עוצרת כלום. */
-var OWN_NEWER = false, OWN_VER_AT = 0;
+var OWN_NEWER = false, OWN_VER_AT = Date.now();   // לא בודקים מיד בטעינה — ה-SW כבר בודק עדכון בכל פתיחה
 function ownVerCheck_() {
-  if (OWN_NEWER || !window.DAF_REV || Date.now() - OWN_VER_AT < 60000) return Promise.resolve();
+  /* פעם ברבע שעה לכל היותר (8.99.886) — כל בדיקה היא בקשה לשרת. */
+  if (OWN_NEWER || !window.DAF_REV || Date.now() - OWN_VER_AT < 900000) return Promise.resolve();
   OWN_VER_AT = Date.now();
   return fetch('data.js?v=' + Date.now(), { cache: 'no-store' })
     .then(function (r) { return r.ok ? r.text() : ''; })
@@ -3057,7 +3058,7 @@ function ownVerCheck_() {
 }
 function ownReload_() { ownCatch_(); location.reload(); }
 if (typeof window !== 'undefined') {
-  setInterval(ownVerCheck_, 300000);
+  setInterval(ownVerCheck_, 900000);
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'visible') ownVerCheck_();
   });

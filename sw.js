@@ -25,7 +25,7 @@
    עכשיו הרשת מתחרה בשעון: לא ענתה בזמן — מגישים מיד את העותק
    השמור, והרשת ממשיכה ברקע ומעדכנת את המטמון לפעם הבאה.
    ============================================================ */
-var CACHE_NAME = 'hadaf-v8.99.885';
+var CACHE_NAME = 'hadaf-v8.99.886';
 // learn.html ו-rights.html אינם כאן בכוונה: המערכת האינטראקטיבית
 // אינה מוצגת כרגע מתוך האפליקציה, ואין סיבה שכל מכשיר מותקן
 // יוריד אותה מראש. כשתוחזר — להחזיר גם אותן לרשימה.
@@ -63,10 +63,151 @@ var NET_TIMEOUT = 2500;
 
    `skipWaiting` מוותר על ההמתנה, `clients.claim` שלמטה לוקח
    שליטה מיד, והעמוד מרענן את עצמו פעם אחת (`getapp.js`). */
+/* ============================================================
+   רשימת הקבצים וטביעותיהם (8.99.886) — ראו tools/swfiles.py.
+   ============================================================
+   עד כאן כל גרסה מחקה את כל המטמון, וכל טלפון הוריד מחדש כ-60 קבצים;
+   וכל פתיחה בדקה מול השרת כל קובץ קוד. זה מה שאכל את מכסת הבקשות
+   של Vercel. עכשיו:
+     · בהתקנה מורידים את sw-files.json (קובץ אחד), ומעתיקים מהמטמון
+       הישן כל קובץ שהטביעה שלו לא השתנתה. מורידים רק את מה שהשתנה.
+     · קובץ שברשימה מוגש מהמטמון בלי לפנות לשרת. הוא נכון לגרסה הזו,
+       כי נבדק מול הטביעה שלה — ולכן אין כאן "גרסה מעורבת".
+     · כל קובץ במטמון נושא את הטביעה האמיתית של התוכן שלו (x-df-h),
+       מחושבת כאן ולא נלקחת מהרשימה.
+   הגנה: רשימה שה-ver שלה אינו הגרסה של ה-SW הזה (נוצרה לפני העלאת
+   הגרסה), או שלא הגיעה — לא סומכים עליה, וההתקנה וההגשה חוזרות
+   בדיוק להתנהגות הקודמת. עולה בבקשות, לא שובר. */
+var FILES_REV = '56210b40dcae';
+var VER = CACHE_NAME.replace(/^hadaf-v/, '');
+var FILES_KEY = '/__df-files';
+var FILES = null;          // { 'join.html': 'ab12…', … } — null = לא סומכים / אין
+var FILES_P = null;
+
+function dfKey(url) {
+  /* הנתיב הקנוני ברשימה: '/' → index.html, '/join' → join.html, '/admin' → index.html */
+  var p;
+  try { p = decodeURIComponent(url.pathname); } catch (x) { p = url.pathname; }
+  p = p.replace(/^\/+/, '');
+  if (p === '' || p === 'index' || p === 'admin') return 'index.html';
+  if (!/\.[A-Za-z0-9]+$/.test(p) && p.indexOf('/') < 0) return p + '.html';
+  return p;
+}
+function dfNet(key) {
+  /* כתובת להורדה בלי הפניה: ב-Vercel עם cleanUrls `join.html` מופנה ל-`/join` — שתי בקשות. */
+  if (key === 'index.html') return '/';
+  if (key.indexOf('/') < 0 && /\.html$/.test(key)) return '/' + key.replace(/\.html$/, '');
+  return '/' + key.split('/').map(encodeURIComponent).join('/');
+}
+function dfUrl(key) { return self.location.origin + '/__df/' + encodeURIComponent(key); }
+function hex(buf) {
+  var a = new Uint8Array(buf), s = '', i;
+  for (i = 0; i < 8; i++) s += ('0' + a[i].toString(16)).slice(-2);
+  return s;
+}
+function digest(buf) {
+  if (!self.crypto || !crypto.subtle) return Promise.resolve('');
+  return crypto.subtle.digest('SHA-256', buf).then(hex)['catch'](function () { return ''; });
+}
+/* תשובה מהרשת → תשובה לשמירה, עם הטביעה האמיתית של התוכן. */
+function labeled(res) {
+  return res.arrayBuffer().then(function (buf) {
+    return digest(buf).then(function (h) {
+      var hd = new Headers();
+      /* בלי content-encoding/length: הגוף כאן כבר פרוש, ואורכו אחר. */
+      res.headers.forEach(function (v, k) { if (!/^content-(encoding|length)$/i.test(k)) hd.set(k, v); });
+      hd.set('x-df-h', h);
+      return { h: h, res: new Response(buf, { status: 200, statusText: 'OK', headers: hd }) };
+    });
+  });
+}
+function filesLoad() {
+  if (FILES_P) return FILES_P;
+  FILES_P = caches.open(CACHE_NAME).then(function (c) { return c.match(FILES_KEY); })
+    .then(function (r) { return r ? r.json() : null; })
+    .then(function (m) { FILES = (m && m.ver === VER && m.files) ? m.files : null; return FILES; })
+    ['catch'](function () { FILES = null; return null; });
+  return FILES_P;
+}
+
+/* ההתקנה הקודמת, כמו שהייתה — למקרה שאין רשימה שאפשר לסמוך עליה. */
+function installOld() {
+  return caches.open(CACHE_NAME).then(function (c) { return c.addAll(CORE); });
+}
+
+function installNew(m, c) {
+  var want = m.files;
+  /* 1. מעתיקים מהמטמון הישן כל מה שהטביעה שלו זהה. */
+  return caches.keys().then(function (ks) {
+    var olds = ks.filter(function (k) { return k !== CACHE_NAME && /^hadaf-v/.test(k); });
+    return olds.reduce(function (p, k) {
+      return p.then(function () {
+        return caches.open(k).then(function (oc) {
+          return oc.keys().then(function (reqs) {
+            return Promise.all(reqs.map(function (rq) {
+              var u = new URL(rq.url), key;
+              if (u.pathname.indexOf('/__df/') !== 0) return null;
+              try { key = decodeURIComponent(u.pathname.slice(6)); } catch (x) { return null; }
+              if (!want[key]) return null;
+              return oc.match(rq).then(function (r) {
+                if (!r || r.headers.get('x-df-h') !== want[key]) return null;
+                return c.match(dfUrl(key)).then(function (has) { return has ? null : c.put(dfUrl(key), r); });
+              });
+            }));
+          });
+        });
+      });
+    }, Promise.resolve());
+  }).then(function () {
+    /* 2. מה שחסר מתוך CORE — מורידים, ובודקים שהוא באמת של הגרסה הזו. */
+    var keys = [];
+    CORE.forEach(function (u) {
+      var k = dfKey(new URL(u, self.location.href));
+      if (want[k] && keys.indexOf(k) < 0) keys.push(k);
+    });
+    return Promise.all(keys.map(function (k) {
+      return c.match(dfUrl(k)).then(function (has) {
+        if (has) return null;
+        return fetch(dfNet(k), { cache: 'no-cache' }).then(function (res) {
+          if (!res.ok) throw new Error('core ' + k);
+          return labeled(res);
+        }).then(function (o) {
+          /* תוכן שאינו של הגרסה הזו (פריסה חדשה באמצע) — ההתקנה נכשלת,
+             ה-SW הקודם נשאר, והבדיקה הבאה תביא את הגרסה החדשה. */
+          if (o.h && o.h !== want[k]) throw new Error('mismatch ' + k);
+          return c.put(dfUrl(k), o.res);
+        });
+      });
+    }));
+  }).then(function () {
+    return c.put(FILES_KEY, new Response(JSON.stringify(m), { headers: { 'content-type': 'application/json' } }));
+  });
+}
+
 self.addEventListener('install', function (e) {
-  e.waitUntil(caches.open(CACHE_NAME).then(function (c) {
-    return c.addAll(CORE);
-  }).then(function () { return self.skipWaiting(); }));
+  e.waitUntil(
+    fetch('/sw-files.json?r=' + (FILES_REV || VER), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })['catch'](function () { return null; })
+      .then(function (m) {
+        if (!m || m.ver !== VER || !m.files) return installOld();
+        return caches.open(CACHE_NAME).then(function (c) {
+          return installNew(m, c)['catch'](function (err) {
+            var back = function () { return caches['delete'](CACHE_NAME).then(installOld); };
+            if (!/mismatch/.test(String(err && err.message))) return back();
+            /* אי-התאמה: או שעלתה פריסה חדשה באמצע (הרשימה בשרת כבר של
+               גרסה אחרת — נכשלים, והבדיקה הבאה תביא את החדשה), או שהרשימה
+               עצמה ישנה (אותה גרסה) — ואז ההתקנה הקודמת, כדי לא להיתקע. */
+            return fetch('/sw-files.json?x=' + Date.now(), { cache: 'no-store' })
+              .then(function (r) { return r.ok ? r.json() : null; })['catch'](function () { return null; })
+              .then(function (m2) {
+                if (m2 && m2.ver && m2.ver !== VER) throw err;
+                return back();
+              });
+          });
+        });
+      })
+      .then(function () { return self.skipWaiting(); })
+  );
 });
 
 self.addEventListener('activate', function (e) {
@@ -74,8 +215,9 @@ self.addEventListener('activate', function (e) {
     caches.keys().then(function (ks) {
       /* `df-chan` — הערוץ של המכשיר (ראו CHAN_CACHE ב-data.js), לא קבצים. */
       return Promise.all(ks.filter(function (k) { return k !== CACHE_NAME && k !== 'df-chan'; })
-                           .map(function (k) { return caches.delete(k); }));
-    }).then(function () { return self.clients.claim(); })
+                           .map(function (k) { return caches['delete'](k); }));
+    }).then(function () { FILES_P = null; return filesLoad(); })
+      .then(function () { return self.clients.claim(); })
   );
 });
 
@@ -209,6 +351,44 @@ self.addEventListener('fetch', function (e) {
   /* צורת הדף מטקסט — ניסוי: תמיד מהרשת. */
   if (/\/daf-auto\//.test(url.pathname)) return;
 
+  /* קובץ שברשימה (8.99.886) — מהמטמון של הגרסה, בלי לפנות לשרת.
+     ניווט — בלי קשר לפרמטרים (`/join?app=1` הוא אותו עמוד). בקשה אחרת עם
+     פרמטרים (`data.js?t=…`, `?adm=`) — כמו קודם. */
+  if (!req.headers.get('range') && (req.mode === 'navigate' || !url.search)) {
+    var key = dfKey(url);
+    e.respondWith(filesLoad().then(function (files) {
+      if (!files || !files[key]) return oldFetch(e, req, url);
+      return caches.open(CACHE_NAME).then(function (c) {
+        return c.match(dfUrl(key)).then(function (hit) {
+          if (hit) return hit;
+          return fetch(req.mode === 'navigate' ? req : dfNet(key)).then(function (res) {
+            if (!res || res.status !== 200) return res;
+            return labeled(res).then(function (o) {
+              /* תוכן של גרסה אחרת (פריסה חדשה) — מגישים, לא שומרים,
+                 ומבקשים מהדפדפן לבדוק עדכון. */
+              if (o.h && o.h !== files[key]) {
+                try { self.registration.update(); } catch (x) {}
+                return o.res;
+              }
+              c.put(dfUrl(key), o.res.clone());
+              return o.res;
+            });
+          })['catch'](function () {
+            if (req.mode !== 'navigate') return null;
+            /* בלי רשת, ועמוד שעוד לא נשמר — נופלים לבית (מסך התלמיד או הראשי). */
+            return c.match(dfUrl(/join/.test(url.pathname) ? 'join.html' : 'index.html'))
+              .then(function (h) { return h || oldFetch(e, req, url); });
+          });
+        });
+      });
+    })['catch'](function () { return fetch(req); }));
+    return;
+  }
+  e.respondWith(oldFetch(e, req, url));
+});
+
+/* ההגשה הקודמת, כמו שהייתה — לכל מה שאינו ברשימה. */
+function oldFetch(e, req, url) {
   var save = function (res) {
     if (res && res.status === 200 && !res.redirected) {
       var copy = res.clone();
@@ -224,7 +404,7 @@ self.addEventListener('fetch', function (e) {
        כי אין למה ליפול. */
     var live = fetch(req).then(save).catch(function () { return null; });
 
-    e.respondWith(
+    return (
       caches.match(req).then(function (m) {
         /* הנפילה ל-index.html היא **רק** לניווט — עמוד שנפתח בלי
            רשת. כאן היא חלה על כל בקשה שתואמת ל-CODE, ולכן קובץ
@@ -258,16 +438,15 @@ self.addEventListener('fetch', function (e) {
         });
       }).then(plain)
     );
-    return;
   }
 
-  e.respondWith(
+  return (
     caches.match(req).then(function (cached) {
       var net = fetch(req).then(save).catch(function () { return null; });
       return cached || net;
     }).then(plain)
   );
-});
+}
 
 /* ============================================================
    תשובה שעברה הפניה — לא מגישים אותה כמו שהיא.

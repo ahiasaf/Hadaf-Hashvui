@@ -785,7 +785,14 @@ var APPX = (function () {
     });
 
     navigator.serviceWorker.register('sw.js').then(function (reg) {
-      var poke = function () { try { reg.update(); } catch (e) {} };
+      /* לכל היותר פעם ברבע שעה (8.99.886): כל בדיקה היא בקשה ל-sw.js,
+         והחזרה לאפליקציה קורית עשרות פעמים ביום. */
+      var pokeAt = 0;
+      var poke = function () {
+        if (Date.now() - pokeAt < 900000) return;
+        pokeAt = Date.now();
+        try { reg.update(); } catch (e) {}
+      };
       poke();
       setInterval(poke, 3600000);
       /* חזרה לאפליקציה אחרי שהייתה ברקע — שם רוב הזמן נשמר,

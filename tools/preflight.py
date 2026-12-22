@@ -697,6 +697,28 @@ def check_pts_via():
             OK.append('api/%s — אותה כתובת סקריפט' % f)
 
 
+def check_sw_files():
+    """רשימת הקבצים של ה-SW (sw-files.json) חייבת להיות עדכנית.
+
+    כשהיא ישנה, טלפון עלול להעתיק קובץ ישן מהמטמון במקום להוריד את
+    החדש (ראו tools/swfiles.py). מקומית — מעדכנים אותה כאן; ב-CI — נכשלים.
+    """
+    import subprocess
+    tool = os.path.join(ROOT, 'tools', 'swfiles.py')
+    if os.environ.get('CI'):
+        r = subprocess.run([sys.executable, tool, '--check'], capture_output=True, text=True)
+        (OK if r.returncode == 0 else BAD).append(r.stdout.strip() or r.stderr.strip())
+        return
+    r = subprocess.run([sys.executable, tool], capture_output=True, text=True)
+    out = r.stdout.strip() or r.stderr.strip()
+    if r.returncode != 0:
+        BAD.append(out)
+    elif 'עודכן' in out:
+        WARN.append(out)
+    else:
+        OK.append(out)
+
+
 def main():
     for fn in (check_version, check_font, check_texts,
                check_dupe_vars, check_orphan_classes,
@@ -704,7 +726,7 @@ def main():
                check_share_card,
                check_decks, check_daf_index,
                check_calendar, check_prog_start, check_pii, check_pub_files,
-               check_ov_inst, check_pts_via):
+               check_ov_inst, check_pts_via, check_sw_files):
         try:
             fn()
         except Exception as e:                # noqa: BLE001
