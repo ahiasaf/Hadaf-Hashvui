@@ -532,7 +532,11 @@ function pcPre2() {
 function pcInst() {
   var el = $('inst');
   if (!el) return;
-  var can = !!(window.APPX && APPX.bip && APPX.bip()) && !phStandalone();
+  /* בטלפון (8.99.881, אחיאסף בערב): לא מציעים כאן התקנה כללית — היא לא מחוברת לרישום ואין בה כרטיס.
+     ההתקנה בטלפון — דרך "לקבלת הכרטיס בטלפון הזה". */
+  var touch = false;
+  try { touch = matchMedia('(pointer:coarse)').matches; } catch (e) {}
+  var can = !!(window.APPX && APPX.bip && APPX.bip()) && !phStandalone() && !touch;
   el.hidden = !can;
   if (!can) return;
   el.innerHTML = '<span>' + esc(UI.evInstPc) + '</span><button type="button" id="instgo">' + esc(UI.evInstPcGo) + '</button>';
@@ -1385,6 +1389,11 @@ function pjShow() {
     (last ? '<h3>' + esc(UI.evScrEnd) + '</h3>' : '<button class="pj-go" type="button">' + esc(UI.evScrNext) + '</button>');
   o.onclick = function () { pjNext(); };
   document.body.appendChild(o);
+}
+/* נפתח מהאייקון בטלפון ששויך הערב (8.99.881) — מסך הכרטיסים, לא דף הפתיחה. */
+if (!PHONE && phStandalone() && PH && PH.ok && !PH.off && Date.now() - (+PH.at || 0) < 864e5) {
+  PHONE = true; document.body.className = 'ph';
+  if (PH.w === 'tst') W = 'tst';
 }
 if (/[?&]scr=1(?:&|$)/.test(location.search)) pjStart();
 else if (PHONE) phStart(); else pcStart();
