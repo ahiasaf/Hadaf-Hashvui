@@ -207,7 +207,8 @@ ok(post({ k: 'link', o: oid(), t: D.t, ds: ds(81), who: 'p' }).who === 'k', 'sam
 var tkK = post({ k: 'sig', o: oid(), ds: ds(81), s: 'ai' });
 ok(tkK.st === 'ins' && tkK.who === 'k', 'son install → family installed', tkK);
 var tkP = post({ k: 'sig', o: oid(), ds: ds(80), s: 'sa' });
-ok(tkP.st === 'ins' && tkP.who === 'p' && / · בן$/.test(String(sh().d[sh().d.length - 1][col('הותקן')])), 'parent sees installed (son first)', tkP);
+// 8.99.874: התקנה בטלפון הבן — לא כרטיס ההצטרפות; רק של ההורה.
+ok(/appinstalled/.test(String(sh().d[sh().d.length - 1][col('בן התקין')])) && tkP.st === 'ins' && tkP.who === 'p' && tkP.tks.i === 1 && !/ · בן$/.test(String(sh().d[sh().d.length - 1][col('הותקן')])), 'son install separate, parent gives ticket', tkP);
 ok(post({ k: 'code', o: oid(), c: D.code, ds: ds(83), who: 'k' }).who === 'k', 'son rebinds by code (installed app)');
 ok(post({ k: 'code', o: oid(), c: D.code, ds: ds(84), who: 'k' }).message === 'code', 'son code once');
 // 8.99.864 — בלי ישיבה בניהול: לפיד.

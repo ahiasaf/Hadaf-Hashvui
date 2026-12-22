@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 383;
+var SCRIPT_VERSION = 384;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -27313,7 +27313,9 @@ var EREV_COLS_ = ['מזהה', 'נוצר', 'שם', 'טלפון', 'מותר ליצ
   'מכשיר בן', 'בן שויך ב', 'קוד נוצל',
   /* 8.99.858 (אחיאסף, 22.12): הכרטיס מגיע מהחידון (או מסיום עמוד), ההתקנה נרשמת לחוד —
      בהגרלה בוחרים אם רק מי שהתקין או כולם. ההתקדמות נרשמת מהמחשב ומהטלפון כאחד. */
-  'סיים עמוד א', 'הגיע לעמוד ב', 'סיים עמוד ב', 'הותקן', 'כרטיס מ', 'זכה'];
+  'סיים עמוד א', 'הגיע לעמוד ב', 'סיים עמוד ב', 'הותקן', 'כרטיס מ', 'זכה',
+  /* 8.99.874 (אחיאסף, בערב עצמו): התקנה בטלפון של הבן — נרשמת לחוד, ואינה הכרטיס של ההורה. */
+  'בן התקין'];
 var EREV_ST_ = { wait: 'ממתין לשיוך', link: 'טלפון שויך', tk: 'כרטיס' };
 /* ה-QR מוצג בסוף הלימוד, לא ברגע הרישום — ולכן תקף כמו הקוד, 3 שעות (8.99.840). */
 var EREV_TOK_MS_ = 3 * 3600000, EREV_CODE_MS_ = 3 * 3600000;
@@ -27553,7 +27555,7 @@ function erevNm_(r) {
 function erevMine_(r, who) {
   var c = erevCfg_();
   /* 8.99.858: `st` — ins מותקן · link עוד לא. הכרטיס (`tk`) מגיע מהחידון, בנפרד. */
-  return { status: 'ok', st: r['הותקן'] ? 'ins' : 'link', tk: r['כרטיס'] ? +r['כרטיס'] : 0, who: who === 'k' ? 'k' : 'p', tks: erevTks_(r),
+  return { status: 'ok', st: (who === 'k' ? r['בן התקין'] : r['הותקן']) ? 'ins' : 'link', tk: r['כרטיס'] ? +r['כרטיס'] : 0, who: who === 'k' ? 'k' : 'p', tks: erevTks_(r),
     pf: { fn: r['אב - שם פרטי'] || '', ln: r['אב - שם משפחה'] || '', ph: r['טלפון'] || '',
           kf: r['בן - שם פרטי'] || '', kph: r['בן - טלפון'] || '', inst: erevInst_(c) } };
 }
@@ -27710,8 +27712,9 @@ function erevSig_(d) {
   var sh = erevSheet_(), rows = erevRows_(sh), r = erevByDs_(rows, ds);
   if (!r) return { status: 'error', message: 'nolink' };
   var who = erevWho_(r, erevHash_('d|' + ds));
-  /* 8.99.858: ההתקנה נרשמת (פעם אחת למשפחה); הכרטיס — מהחידון. */
-  erevIns_(sh, r, nm + (who === 'k' ? ' · בן' : ''));
+  /* 8.99.874: רק הטלפון של ההורה נותן את כרטיס ההצטרפות; הבן — נרשם לחוד. */
+  if (who === 'k') erevOnce_(sh, r, { 'בן התקין': erevNow_() + ' · ' + nm });
+  else erevIns_(sh, r, nm);
   return erevMine_(r, who);
 }
 /* "כבר יש לי את האפליקציה" (8.99.869) — מדלגים על ההתקנה, והכרטיס הראשון מגיע בכל זאת. */
@@ -27721,7 +27724,8 @@ function erevHave_(d) {
   var sh = erevSheet_(), rows = erevRows_(sh), r = erevByDs_(rows, ds);
   if (!r) return { status: 'error', message: 'nolink' };
   var who = erevWho_(r, erevHash_('d|' + ds));
-  erevIns_(sh, r, 'כבר יש אפליקציה' + (who === 'k' ? ' · בן' : ''));
+  if (who === 'k') erevOnce_(sh, r, { 'בן התקין': erevNow_() + ' · כבר יש אפליקציה' });
+  else erevIns_(sh, r, 'כבר יש אפליקציה');
   return erevMine_(r, who);
 }
 function erevSt_(d) {

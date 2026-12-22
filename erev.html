@@ -1165,6 +1165,11 @@ function phPoll() {
    ללמוד במחשב. נסגר בניהול — חוזרים לאפליקציה הרגילה (phOff). */
 function phDone(r) {
   if (PH) { PH.ins = 1; phSave(); }
+  /* הבן (8.99.874, אחיאסף): הכרטיסים של ההורה — לבן רק ההזמנה לעזור לו להתקין. */
+  if ((r && r.who === 'k') || (PH && PH.who === 'k')) {
+    card('<div class="ev-tk"><h2>' + esc(UI.evPhKidH) + '</h2><p class="lead">' + esc(UI.evPhKidB) + '</p></div>');
+    return;
+  }
   var t = (r && r.tks) || { i: 1 };
   if ($('pins') && $('pk3')) $('pk3').innerHTML = tk3Html(t, 'ph');
   else card('<div class="ev-tk" id="pins"><h2>' + esc(UI.evPhInsH) + '</h2><p class="lead">' + esc(UI.evPhInsB) + '</p></div>' +
