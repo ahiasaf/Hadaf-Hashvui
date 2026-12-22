@@ -85,6 +85,19 @@ body.lrn #lrn{display:block}
 .ev-tk h2{color:var(--ok)}
 .ev-tk .lead{font-size:1.5rem;font-weight:800;color:var(--blue-d);margin-top:6px}
 .ev-hw .lead{font-size:1.2rem;line-height:1.55}
+/* "איך זה עובד?" בשלבים (8.99.867) */
+.hw-h{text-align:center;font-size:1.5rem;margin:18px 0 12px}
+.hw-s{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;max-width:62rem;margin:0 auto;padding:0 16px}
+@media (max-width:760px){.hw-s{grid-template-columns:1fr;max-width:32rem}}
+.hw-c{position:relative;background:#fff;border:1px solid var(--rule);border-radius:18px;padding:14px 16px 18px;text-align:center;
+  box-shadow:0 2px 6px rgba(20,30,60,.05),0 10px 26px rgba(20,30,60,.06);animation:hw-in .5s ease-out both}
+.hw-a svg{display:block;width:100%;max-width:240px;height:auto;margin:0 auto}
+.hw-n{width:34px;height:34px;border-radius:50%;background:var(--blue-d);color:#fff;font-weight:800;display:flex;
+  align-items:center;justify-content:center;margin:-17px auto 8px;position:relative;box-shadow:0 0 0 4px #fff}
+.hw-c b{display:block;font-size:1.15rem;color:var(--blue-d)}
+.hw-c p{margin-top:6px;color:var(--ink-2);font-weight:600;line-height:1.6}
+@keyframes hw-in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.hw-c{animation:none}}
 .ev-how{margin-top:12px;font-size:.95rem}
 .ev-how ol{padding-inline-start:20px}
 .ev-how li{margin-top:6px}
@@ -543,23 +556,23 @@ function pcForm() {
   document.body.classList.add('fm');
   WHO = '';
   $('main').innerHTML = '<form id="f" autocomplete="off" novalidate>' +
-    '<div class="wzcard"><h2>' + esc(UI.evFmH) + '</h2><p>' + esc(UI.evFmLead) + '</p>' +
-    '<div class="fld"><span class="label">' + esc(UI.evFmWho) + '</span><div class="who">' +
-    '<button type="button" id="wb-k" onclick="pcWho(\'k\')">' + esc(UI.evFmWhoKid) + '</button>' +
-    '<button type="button" id="wb-p" onclick="pcWho(\'p\')">' + esc(UI.evFmWhoPar) + '</button></div></div></div>' +
+    /* 8.99.867 (אחיאסף, 22.12: "ככה אתה משדר סמכות הורית"): אין "מי ממלא" — ההורה ראשון, ואחריו הבן.
+       השאלה "מי אתה" נשארת רק בטלפון אחרי הסריקה. */
+    '<div class="wzcard"><h2>' + esc(UI.evFmH) + '</h2><p>' + esc(UI.evFmLead) + '</p></div>' +
     '<div id="cards"></div>' +
     '<button class="btn stg" id="go" type="submit">' + esc(UI.evFmGo) + '</button>' +
     '<p class="err" id="err" hidden></p><p class="note">' + esc(UI.evFmWhy) + '</p></form>';
   $('f').onsubmit = function (e) { e.preventDefault(); if (WHO) pcSend(); };
   $('f').oninput = pcReveal;
+  pcWho('p');
   window.scrollTo(0, 0);
 }
 function pcWho(w) {
   var keep = {}, ids = ['f-fn', 'f-ln', 'f-ph', 'f-kf', 'f-kph'];
   ids.forEach(function (id) { if ($(id)) keep[id] = $(id).value; });
   WHO = w;
-  $('wb-k').className = w === 'k' ? 'on' : '';
-  $('wb-p').className = w === 'p' ? 'on' : '';
+  if ($('wb-k')) $('wb-k').className = w === 'k' ? 'on' : '';
+  if ($('wb-p')) $('wb-p').className = w === 'p' ? 'on' : '';
   var par = function (first) {
     return '<div class="wzcard' + (first ? '' : ' kid stg') + '" id="w-par"><div class="wzkick">' + esc(UI.evFmDad) + '</div>' +
       fld('f-fn', UI.evFmFirst) + fld('f-ln', UI.evFmLast, 0, 1) + fld('f-ph', UI.evFmPhone, 1, 1) + '</div>';
@@ -617,9 +630,34 @@ function pcHow() {
   document.body.classList.remove('land');
   document.body.classList.remove('fm');
   window.scrollTo(0, 0);
-  card('<div class="ev-tk ev-hw"><h2>' + esc(UI.evHowH) + '</h2><p class="lead">' + esc(UI.evHowB) + '</p></div>' +
-    '<button class="go" id="go" type="button" onclick="pcLearn()">' + esc(UI.evHowGo) + '</button>');
+  /* שלושה שלבים, כל אחד בכרטיס משלו עם איור (8.99.867, אחיאסף: "שזה יהיה מזמין, זה הפנים"). */
+  var st = [[HW_ART[0], UI.evHow1T, UI.evHow1B], [HW_ART[1], UI.evHow2T, UI.evHow2B], [HW_ART[2], UI.evHow3T, UI.evHow3B]];
+  $('main').innerHTML = '<h2 class="hw-h">' + esc(UI.evHowH) + '</h2><div class="hw-s">' + st.map(function (x, i) {
+    return '<div class="hw-c" style="animation-delay:' + (i * 0.18) + 's"><div class="hw-a">' + x[0] + '</div>' +
+      '<div class="hw-n">' + (i + 1) + '</div><b>' + esc(x[1]) + '</b><p>' + esc(x[2]) + '</p></div>';
+  }).join('') + '</div><div class="wrap"><button class="go" id="go" type="button" onclick="pcLearn()">' + esc(UI.evHowGo) + '</button></div>';
 }
+/* האיורים — מקוד, בלי מלל ובלי פנים: הורה ובן ליד מחשב, חידון עם סימני וי, ופיצה משפחתית. */
+var HW_ART = [
+  '<svg viewBox="0 0 160 110" aria-hidden="true"><rect x="0" y="0" width="160" height="110" rx="18" fill="#EAF1FB"/>' +
+    '<rect x="44" y="40" width="72" height="44" rx="5" fill="#17468F"/><rect x="49" y="45" width="62" height="34" rx="2" fill="#fff"/>' +
+    '<rect x="55" y="52" width="40" height="4" rx="2" fill="#C9D6EA"/><rect x="55" y="60" width="48" height="4" rx="2" fill="#C9D6EA"/><rect x="55" y="68" width="32" height="4" rx="2" fill="#E5B854"/>' +
+    '<rect x="36" y="84" width="88" height="5" rx="2.5" fill="#0B2550"/>' +
+    '<circle cx="24" cy="48" r="10" fill="#E9C9A8"/><path d="M15 44a9 6 0 0 1 18 0z" fill="#0B2550"/><path d="M8 96c0-20 8-30 16-30s16 10 16 30z" fill="#467B1A"/>' +
+    '<circle cx="140" cy="60" r="8" fill="#E9C9A8"/><path d="M133 57a7 5 0 0 1 14 0z" fill="#0B2550"/><path d="M127 98c0-16 6-24 13-24s13 8 13 24z" fill="#C08F2B"/></svg>',
+  '<svg viewBox="0 0 160 110" aria-hidden="true"><rect x="0" y="0" width="160" height="110" rx="18" fill="#FBF3E2"/>' +
+    '<rect x="40" y="14" width="80" height="84" rx="8" fill="#fff" stroke="#E3DDD0" stroke-width="2"/>' +
+    '<circle cx="56" cy="36" r="7" fill="#6FA83B"/><path d="M52.5 36l2.5 2.5 4.5-5" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><rect x="68" y="33" width="40" height="5" rx="2.5" fill="#C9D6EA"/>' +
+    '<circle cx="56" cy="56" r="7" fill="#6FA83B"/><path d="M52.5 56l2.5 2.5 4.5-5" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><rect x="68" y="53" width="34" height="5" rx="2.5" fill="#C9D6EA"/>' +
+    '<circle cx="56" cy="76" r="7" fill="#fff" stroke="#17468F" stroke-width="2"/><rect x="68" y="73" width="38" height="5" rx="2.5" fill="#C9D6EA"/>' +
+    '<path d="M118 84l14-30 8 4-14 30-9 3z" fill="#E5B854"/><path d="M117 88l1-4 8 4z" fill="#0B2550"/></svg>',
+  '<svg viewBox="0 0 160 110" aria-hidden="true"><rect x="0" y="0" width="160" height="110" rx="18" fill="#FDEEE6"/>' +
+    '<circle cx="66" cy="58" r="38" fill="#E5B854"/><circle cx="66" cy="58" r="32" fill="#D9534F"/><circle cx="66" cy="58" r="30" fill="#F3C76B"/>' +
+    '<path d="M66 28v60M36 58h60M45 37l42 42M87 37l-42 42" stroke="#E5B854" stroke-width="2.5"/>' +
+    '<circle cx="54" cy="46" r="4" fill="#B33A2B"/><circle cx="78" cy="50" r="4" fill="#B33A2B"/><circle cx="60" cy="70" r="4" fill="#B33A2B"/><circle cx="80" cy="72" r="3.5" fill="#467B1A"/><circle cx="48" cy="62" r="3.5" fill="#467B1A"/>' +
+    '<g transform="rotate(-12 128 66)"><rect x="106" y="50" width="46" height="30" rx="5" fill="#17468F"/><circle cx="106" cy="65" r="5" fill="#FDEEE6"/><circle cx="152" cy="65" r="5" fill="#FDEEE6"/>' +
+    '<path d="M118 65l4 4 8-9" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></g></svg>'
+];
 /* ---------- התור: הפרטים נכתבים לגיליון ברקע ----------
    ניסיון ראשון מיד, ואם הסקריפט עמוס או שהרשת נפלה — עוד ניסיון אחרי 8-20 שניות (אקראי,
    שלא כל המחשבים ינסו יחד), עד שהשרת מאשר. אותו `o` — השרת אינו כותב שורה שנייה.
