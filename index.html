@@ -3378,7 +3378,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.861';
+var APP_VERSION = '8.99.862';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -6846,14 +6846,44 @@ function ringStuSum(rows) {
   }
   return sum;
 }
-function ringStuTxt() { return RING_STU === null ? '-' : String(RING_STU); }
+/* 8.99.862 (אחיאסף, 22.12: "במסך שלי אני לא רואה את מספר התלמידים"):
+   קריאה אחת בעלייה, בלי ניסיון חוזר — רשת איטית או רגע בלי רשת השאירו
+   מקף עד הטעינה הבאה. עכשיו: עד הקריאה התקינה מוצג המספר התקין האחרון
+   שנקרא במכשיר הזה (`ringStuLast`, רק מ-ringStuSum שעבר), ובכישלון
+   קוראים שוב — אחרי כמה שניות, כשהרשת חוזרת וכשחוזרים לאפליקציה.
+   מקף נשאר רק כשמעולם לא הייתה קריאה תקינה במכשיר. */
+function ringStuTxt() {
+  if (RING_STU !== null) return String(RING_STU);
+  var last = Store.get('ringStuLast', null);
+  return (typeof last === 'number' && last >= 0) ? String(last) : '-';
+}
 function ringStuSet(rows) {
   var n = ringStuSum(rows);
-  if (n === null) return;                          /* כישלון אינו אפס */
+  if (n === null) return false;                    /* כישלון אינו אפס */
   RING_STU = n;
+  Store.set('ringStuLast', n);
   var el = document.getElementById('ring-stu-n');
   if (el) el.textContent = ringStuTxt();
+  return true;
 }
+var RING_STU_BUSY = false, RING_STU_TRY = 0;
+function ringStuAgain() {
+  if (RING_STU !== null || RING_STU_BUSY) return;
+  RING_STU_BUSY = true;
+  fetchSheet(CFG.sheetId || SHEET_ID, 'מונים').then(function (rows) {
+    RING_STU_BUSY = false;
+    if (!ringStuSet(rows)) ringStuLater();
+  }, function () { RING_STU_BUSY = false; ringStuLater(); });
+}
+function ringStuLater() {
+  if (RING_STU !== null || RING_STU_TRY >= 4) return;
+  var wait = [3000, 8000, 20000, 45000][RING_STU_TRY++];
+  setTimeout(ringStuAgain, wait);
+}
+window.addEventListener('online', function () { ringStuAgain(); });
+document.addEventListener('visibilitychange', function () {
+  if (document.visibilityState === 'visible') ringStuAgain();
+});
 
 /* שתי הלשוניות הציבוריות של המונים — מספרים בלבד. */
 function loadCounts() {
@@ -6869,7 +6899,7 @@ function loadCounts() {
        להראות שבעה — לא בגלל מטמון תקוע, אלא בגלל שתי שורות
        שאמרו "אל תשמור אפס". */
     fetchSheet(id, 'מונים').then(function (rows) {
-      ringStuSet(rows);
+      if (!ringStuSet(rows)) ringStuLater();
       if (!rows || !rows.length) return;
       var head = rows[0], ix = {}, m = {};
       for (var i = 0; i < head.length; i++) ix[String(head[i]).trim()] = i;
