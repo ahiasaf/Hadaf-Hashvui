@@ -1049,7 +1049,7 @@ function phOut(r) {
   /* 8.99.869: מותקן — "הכרטיס שלך בהגרלה ✓", שלושת הכרטיסים, וממשיכים ללמוד במחשב. */
   if (r.status === 'ok' && r.st === 'ins') { phDone(r); return; }
   if (r.status === 'ok' && r.who) { PH.who = r.who; phSave(); }
-  if (r.status === 'ok' && r.st === 'link') { PH.ok = 1; phSave(); if (!phJoin(r.pf, PH.who)) phInstall(); return; }
+  if (r.status === 'ok' && r.st === 'link') { PH.ok = 1; phSave(); phPick(r); return; }
   var m = r.message;
   if (m === 'exp') phMsg(UI.evPhExp, true);
   else if (m === 'used' || m === 'bad') phMsg(UI.evPhUsed, true);
@@ -1062,6 +1062,19 @@ function phOut(r) {
    ההתקנה נעשית שם, כרגיל, והאייקון שנפתח אחריה חוזר לכאן (?ph=1) — זה הכרטיס. */
 /* הבן (8.99.844) — אל ההצטרפות של התלמידים (קישור הישיבה), עם הפרטים שלו, וההורה
    בכרטיס "מי לומד איתך". */
+/* 8.99.875 (אחיאסף: "אבא שכבר התקין מקודם לא מפסיד"): לפני ההצטרפות — שתי אפשרויות. מי שכבר יש לו
+   את האפליקציה (גם באייפון, שבו הדפדפן אינו יודע עליה) מקבל את הכרטיס בלחיצה, בלי להירשם שוב. */
+function phPick(r) {
+  if (phStandalone()) { phSig('sa'); return; }
+  card('<h2>' + esc(UI.evPhInstH) + '</h2><p class="lead">' + esc(UI.evPhInstLead) + '</p>' +
+    '<button class="go" id="pj1" type="button">' + esc(UI.evPhInstBtn) + '</button>' +
+    '<button class="go g2" id="pj2" type="button">' + esc(UI.evPhHaveBtn) + '</button>' + helpLine());
+  $('pj1').onclick = function () { if (!phJoin(r.pf, PH.who)) phInstall(); };
+  $('pj2').onclick = function () {
+    this.disabled = true;
+    ask({ action: 'erev', k: 'have', o: rid(16), ds: phDs() }).then(phOut);
+  };
+}
 function phJoin(pf, who) {
   var k = who === 'k';
   if (!pf || !(k ? pf.kf : pf.fn) || ls('df:me')) return false;
