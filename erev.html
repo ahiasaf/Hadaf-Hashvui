@@ -618,7 +618,7 @@ function pcForm() {
   $('main').innerHTML = '<form id="f" autocomplete="off" novalidate>' +
     /* 8.99.867 (אחיאסף, 22.12: "ככה אתה משדר סמכות הורית"): אין "מי ממלא" — ההורה ראשון, ואחריו הבן.
        השאלה "מי אתה" נשארת רק בטלפון אחרי הסריקה. */
-    '<div class="wzcard"><h2>' + esc(UI.evFmH) + '</h2><p>' + esc(UI.evFmLead) + '</p></div>' +
+    /* 8.99.870 (אחיאסף: "רק הבאנר השני, ההורה ממלא את הפרטים, וזהו"): בלי כרטיס הפתיחה. */
     '<div id="cards"></div>' +
     '<button class="btn stg" id="go" type="submit">' + esc(UI.evFmGo) + '</button>' +
     '<p class="err" id="err" hidden></p><p class="note">' + esc(UI.evFmWhy) + '</p></form>';

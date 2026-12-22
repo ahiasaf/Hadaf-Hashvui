@@ -8325,6 +8325,36 @@ function erevPhProg_(am, ev) {
     fetch(API, { method: 'POST', mode: 'no-cors', keepalive: true, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(b) })['catch'](function () {});
   } catch (e) {}
 }
+/* ערב אבות ובנים (8.99.870, אחיאסף: "שהבן ידע שכרטיס ההגרלה מגיע דרך אבא שלו"): תלמיד של לפיד
+   שפותח את הלימוד הערב, מ-18:15 ועד שהרישום נסגר — חלון אחד שנסגר, פעם אחת למכשיר. לא להורים,
+   לא לישיבות אחרות. `kidpop=1` בכתובת — מציג תמיד (לבדיקה). */
+function erevKidPop_() {
+  if (EREV) return;
+  var force = /[?&]kidpop=1\b/.test(location.search);
+  try {
+    if (!force) {
+      var now = Date.now();
+      if (now < Date.UTC(2026, 11, 22, 16, 15) || now > Date.UTC(2026, 11, 22, 22, 0)) return;
+      if (localStorage.getItem('df:erevKidPop')) return;
+      var me = JSON.parse(localStorage.getItem('df:me') || 'null');
+      if (!me || me.inst !== 'lapid' || me.role === 'dad' || !API) return;
+    }
+  } catch (e) { return; }
+  var show = function () {
+    try { localStorage.setItem('df:erevKidPop', String(Date.now())); } catch (e) {}
+    var o = document.createElement('div');
+    o.setAttribute('style', 'position:fixed;inset:0;z-index:2147483000;background:rgba(11,37,80,.55);display:flex;align-items:center;justify-content:center;padding:20px');
+    o.innerHTML = '<div style="background:#FFFDF8;border:2px solid #C08F2B;border-radius:18px;padding:24px 22px;max-width:24rem;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.3)">' +
+      '<div style="font-size:1.3rem;font-weight:900;color:#0B2550;margin-bottom:10px">' + esc(UI.evKidPopH) + '</div>' +
+      '<div style="font-size:1.02rem;font-weight:700;color:#1B2A45;line-height:1.7">' + esc(UI.evKidPopB) + '</div>' +
+      '<button type="button" style="margin-top:18px;border:0;border-radius:12px;background:#17468F;color:#fff;font:inherit;font-weight:800;font-size:1.05rem;padding:13px 28px;cursor:pointer">' + esc(UI.evKidPopGo) + '</button></div>';
+    o.onclick = function (e) { if (e.target === o || e.target.tagName === 'BUTTON') o.parentNode.removeChild(o); };
+    document.body.appendChild(o);
+  };
+  if (force) { show(); return; }
+  fetch(API + (API.indexOf('?') < 0 ? '?' : '&') + 'erev=pub&t=' + Date.now()).then(function (r) { return r.json(); })
+    .then(function (d) { if (d && d.on) show(); })['catch'](function () {});
+}
 function erevRid_() {
   var s = '';
   try {
@@ -10068,6 +10098,7 @@ function boot2_() {
         PAGE_READY = true;
         erevTell_();
         if (S.am === 2) erevPhProg_(2, 's');
+        erevKidPop_();
         quizJump_();
         /* אחרי `go(0)`: השיוך נשען על מספרי הקטעים, והם קיימים
            רק אחרי ש-FLAT נבנה. נכשל — הדף ממשיך בדיוק כרגיל.
