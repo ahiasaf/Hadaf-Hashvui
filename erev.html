@@ -176,6 +176,13 @@ body.fm{line-height:1.7}
 .tph{margin-inline-start:12px;border:0;border-radius:999px;background:var(--blue);color:#fff;font:inherit;
   font-weight:800;font-size:.95rem;padding:9px 16px;cursor:pointer;flex:none;box-shadow:0 4px 14px rgba(11,37,80,.25)}
 .tph[hidden]{display:none}
+/* בטלפון, בזמן הלימוד והחידון (8.99.860, אחיאסף): רק כפתור ההתקנה בראש העמוד — בלי הלוגו
+   ובלי "ערב אבות ובנים", שלא יצטופפו בשורה אחת. במחשב — הכול נשאר. */
+@media (max-width:760px){
+  body.tphon .masthead>.m,body.tphon .masthead>div{display:none}
+  body.tphon .masthead{justify-content:center;padding:8px 12px 6px}
+  body.tphon .tph{margin:0}
+}
 .inst{display:flex;align-items:center;gap:12px;max-width:46rem;margin:14px auto 0;padding:12px 14px;border-radius:14px;
   background:#fff;border:1px solid var(--rule);box-shadow:0 2px 6px rgba(20,30,60,.05);font-weight:800;color:var(--blue-d)}
 .inst[hidden]{display:none}
@@ -792,6 +799,7 @@ var POLLT = 0;
 function pcReg(on) {
   var b = $('tph');
   if (b) b.hidden = !on;
+  document.body.classList.toggle('tphon', !!on);
   clearTimeout(POLLT);
   if (on) pcPoll();
 }
