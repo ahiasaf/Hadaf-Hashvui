@@ -8365,6 +8365,7 @@ function erevRid_() {
   return s;
 }
 var EREV_TOLD = false;
+var EREV_TO_B = { 'taanit|יא': ['לפי רבי אלעזר, באיזה מקרה ראוי לאדם לצום?'] };
 function erevTell_() {
   if (!EREV || EREV_TOLD || !Q_READY || !PAGE_READY) return;
   EREV_TOLD = true;
@@ -8381,6 +8382,23 @@ function erevTell_() {
         qs.push({ q: v.q, a: v.a.slice(), c: v.correct });
       }
     });
+  }
+  /* שאלות שאחיאסף העביר בערב לעמוד ב׳ (8.99.880): לא בחידון של עמוד א׳, וכן בחידון של עמוד ב׳. */
+  var mv = EREV_TO_B[S.mas + '|' + dafKey(S.daf)] || [];
+  if (mv.length) {
+    var isMv = function (q) { return mv.indexOf(String(q || '').trim()) >= 0; };
+    qs = qs.filter(function (q) { return !isMv(q.q); });
+    if (erevAmT_() === 2) {
+      var have = {};
+      for (var k = 0; k < FLAT.length; k++) {
+        if (FLAT[k].peek || have[FLAT[k].n]) continue;
+        have[FLAT[k].n] = 1;
+        qPieces_(FLAT[k].n).forEach(function (it) {
+          var v = it.pub;
+          if (v && isMv(v.q) && v.a && v.a.length === 4 && v.correct >= 0 && !qs.some(function (x) { return x.q === v.q; })) qs.push({ q: v.q, a: v.a.slice(), c: v.correct });
+        });
+      }
+    }
   }
   erevPost_({ erev: 'ready', ok: amudIdx(erevAmT_()) >= 0, qs: qs, u: { mas: S.mas, daf: dafKey(S.daf), am: erevAmT_() } });
 }
