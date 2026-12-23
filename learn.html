@@ -2673,7 +2673,8 @@ function chbSet_(box, k, h) {
   if (!CHB_AT.on) {
     CHB_AT.on = true;
     box.addEventListener('scroll', function () {
-      if (!CHB_AT.k || box.firstChild !== CHB_AT.el) return;
+      /* בזמן מעבר עמוד הבמה משנה גודל והגלילה נחתכת — זה לא התלמיד */
+      if (!CHB_AT.k || box.firstChild !== CHB_AT.el || TURNING) return;
       if (CHB_AT.want > 0 && Date.now() - CHB_AT.t < 3000 && box.scrollTop < CHB_AT.want) return;
       CHB_AT.top = box.scrollTop;
     }, { passive: true });
@@ -2687,13 +2688,20 @@ function chbSet_(box, k, h) {
     }).observe(box, { childList: true });
     box.addEventListener('load', function (e) {
       if (!e.target || e.target.tagName !== 'IMG') return;
-      if (CHB_AT.want > 0 && Date.now() - CHB_AT.t < 3000 && box.scrollTop < CHB_AT.want)
-        box.scrollTop = CHB_AT.want;
+      chbAgain_();
     }, true);
   }
   CHB_AT.k = k || ''; CHB_AT.h = k ? h : null; CHB_AT.el = box.firstChild;
   CHB_AT.top = top; CHB_AT.want = keep ? top : -1; CHB_AT.t = Date.now();
   box.scrollTop = top;
+  /* מה שנכנס אחרי הציור (החידה שמתחת לפירוש, איור) מגדיל את הגובה —
+     עד אז הגלילה נחתכת, ולכן מחזירים שוב כשהגובה מספיק */
+  if (keep) [0, 80, 250, 600, 1200].forEach(function (ms) { setTimeout(chbAgain_, ms); });
+}
+function chbAgain_() {
+  var box = $('chb');
+  if (!box || !(CHB_AT.want > 0) || Date.now() - CHB_AT.t > 3000 || box.firstChild !== CHB_AT.el) return;
+  if (box.scrollTop < CHB_AT.want) box.scrollTop = CHB_AT.want;
 }
 function paintChav() {
   var st = FLAT[IDX], box = $('chb');
@@ -2797,6 +2805,7 @@ function qzBelowPaint_() {
   if (!el || !qzIn_()) return;
   paintQuiz(el);
   el.classList.toggle('on', !!el.innerHTML);
+  chbAgain_();
 }
 /* הקטע שבו ביקשו את הפירוש לנוער מכפתור של שאלה (או מהכתובת:
    `seg=<קטע>&yr=1`). -1 = אין בקשה. ראו paintChavArea, qYrGo_. */
