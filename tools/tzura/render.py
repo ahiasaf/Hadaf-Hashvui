@@ -6,7 +6,46 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 def heb(x):
     x = re.sub(r'(?<=[א-ת])"(?=[א-ת])', '״', x)
     return re.sub(r"(?<=[א-ת])'", '׳', x)
-def word(w, b): return ('<b><i>%s</i></b>' if b else '<i>%s</i>') % html.escape(heb(w))
+def word(w, b, c=''):
+    # c: סימון לפי הדפוס (marks) — מחלקה על ה-<b>, והעיצוב ב-tpl.html
+    if c: return '<b class="%s"><i>%s</i></b>' % (c, html.escape(heb(w)))
+    return ('<b><i>%s</i></b>' if b else '<i>%s</i>') % html.escape(heb(w))
+# הבליטות הקבועות של דפוס וילנא (אחיאסף, 23.12: "זה לא כל דף בפני עצמו"). נמדד בסריקות של כל 46 העמודים הבנויים:
+# * מתני׳/גמ׳ שפותחות משנה או גמרא — אותיות מרובעות גבוהות פי 1.39 מאותיות הגמרא (25.7 מול 18.4 נקודות), קו 3 מול 2.
+# * תוספות — המילה הראשונה של כל דיבור המתחיל: אותיות מרובעות גבוהות פי 1.45 מאותיות התוספות (22.3 מול 15.3),
+#   קו 3.1 מול 2.1 — כלומר פי 1.21 מאותיות הגמרא, וקטנות מעט ממתני׳/גמ׳. שאר הדיבור — אותיות מרובעות רגילות
+#   (14.0 נקודות, קו 2.2), לא כתב רש"י. רש"י — הדיבור בכתב רש"י מודגש, כמו שהיה (נמדד: קו 3.0, אותו גובה).
+HM = ("מתני'", "גמ'")
+def _hm(w): return w.replace('׳', "'") in HM
+def _prev_page(mas, daf, amud):
+    if amud == 'b': return daf, 'a'
+    n = tz.gnum(daf) - 1
+    return (tz.heb(n), 'b') if n > 0 else (None, None)
+def marks(d):
+    """{(סוג, שורה, מילה): מחלקה}. hm — מתני׳/גמ׳ בגמרא; t1 — מילה ראשונה בדיבור של תוספות; t2 — שאר הדיבור.
+    לפי המילים כמו בדפוס (לפני הפיסוק), כדי שגם בתמונה המפוסקת יסומנו אותן מילים."""
+    m = {}
+    ws = [(i, j, w) for i, ln in enumerate(d.get('g', [])) for j, (w, b) in enumerate(ln['w'])]
+    for n, (i, j, w) in enumerate(ws):
+        if not _hm(w): continue
+        # גמ׳ — תמיד הכותרת (הגמרא עצמה אומרת "גמרא"). מתני׳ — רק כשהיא פותחת משנה: אחרי סוף קטע (נקודתיים),
+        # אחרי "הדרן עלך...", או בראש העמוד כשהעמוד הקודם נגמר כך / אין עמוד קודם. "מסדר מתני׳", "מני מתני׳" — לא.
+        before = [x[2] for x in ws[max(0, n - 6):n]]
+        if n == 0:
+            pd, pa = _prev_page(d['mas'], d['daf'], d['amud'])
+            pf = os.path.join(HERE, 'build', d['mas'], '%s_%s%s.json' % (d['mas'], pd, pa)) if pd else ''
+            if pf and os.path.exists(pf):
+                pg = json.load(open(pf)).get('g', [])
+                before = [w_ for ln in pg[-2:] for w_, _ in ln['w']][-6:]
+            else: before = None
+        start = before is None or not before or before[-1].endswith(':') or 'הדרן' in before
+        if w.replace('׳', "'") == "גמ'" or start: m[('g', i, j)] = 'hm'
+    prev = 0
+    for i, ln in enumerate(d.get('t', [])):
+        for j, (w, b) in enumerate(ln['w']):
+            if b: m[('t', i, j)] = 't2' if prev else 't1'
+            prev = b
+    return m
 def lines_html(L, col):
     """שורה קצרה (סוף דיבור/סוגיה) — ממלאים את השאר במרווח שקוף ברוחב שבדפוס, כדי שלא תימתח."""
     out = []
@@ -27,6 +66,7 @@ def one(key):
     f = os.path.join(HERE, 'build', key.split('_')[0], key + '.json')
     if not os.path.exists(f): f = os.path.join(tz.OUT, key, 'daf.json')
     d = json.load(open(f))
+    mk = marks(d)
     # הגרסה המפוסקת (TZ_VAR=pisuk, pisuk.py): אותן מילים ואותן שורות, עם סימני הפיסוק
     pf = os.path.join(HERE, 'build', key.split('_')[0], key + '.pisuk.json')
     if os.environ.get('TZ_VAR') == 'pisuk' and os.path.exists(pf):
@@ -56,9 +96,9 @@ def one(key):
     lines = []
     for k in 'grt':
         L = d.get(k, [])
-        for ln in L:
+        for li, ln in enumerate(L):
             a_, b_, x0, x1 = ln['box']
-            lines.append([k, x0 - X0, b_ - Y0, x1 - x0, ' '.join(word(w, bb) for w, bb in ln['w'])])
+            lines.append([k, x0 - X0, b_ - Y0, x1 - x0, ' '.join(word(w, bb, mk.get((k, li, wi), '')) for wi, (w, bb) in enumerate(ln['w']))])
     H = max(l[2] for l in lines) + 14
     im = Image.open(tz.scan_path(d['mas'], d['daf'], d['amud'])).convert('L')
     crop = im.crop((X0, Y0, X1, Y0 + H)).point(lambda v: 255 if v > 205 else v)
