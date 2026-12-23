@@ -87,16 +87,21 @@ var CALLS = [], VIDS = [], NW = 0, OKAT = '2026-12-15T09:00:00Z';
   await p.waitForTimeout(1500);
   await p.evaluate(function () { pplSet('hot-body', admHotHtml()); });
   function cards(sel) { return p.evaluate(function (sel) { var r = document.querySelector(sel); return r ? [].map.call(r.querySelectorAll('.adm-card'), function (c) { return { h: (c.querySelector('h4') || {}).innerText || '', t: c.innerText, b: [].map.call(c.querySelectorAll('button,a'), function (x) { return x.innerText.trim(); }) }; }) : null; }, sel); }
-  var R = await cards('#hot-raf'), raf = (R || []).map(function (c) { return c.t; }).join('\n');
-  var H11 = await p.evaluate(function () { return hotWkLbl('11', '13.12'); }), H10 = await p.evaluate(function () { return hotWkLbl('10', '6.12'); });
-  ok(R && R.length === 2 && R[0].h === H10 && R[1].h === H11, 'regular raffle: two week cards, previous week first', R && R.map(function (c) { return c.h; }));
-  ok(R && R[0].t.indexOf(UI.hotWkOld) >= 0 && R[0].t.indexOf('דמה שבוע קודם') >= 0, 'previous week marked, its voucher inside');
-  ok(R && R[0].t.indexOf(UI.hotAdTask) >= 0 && R[1].t.indexOf(UI.hotAdTask) >= 0, 'both published weeks still have poster tasks');
+  var R = await cards('#hot-wks'), raf = (R || []).map(function (c) { return c.t; }).join('\n');
+  var H11 = await p.evaluate(function () { return hotWkTtl(11, '13.12'); }), H10 = await p.evaluate(function () { return hotWkTtl(10, '6.12'); });
+  /* 23.12: לפי שבועות ולא לפי מבצע — כרטיס לשבוע 10, לשבוע 11, ולשולחן בלי שבוע */
+  ok(R && R.length === 3 && R[0].h === H10 && R[1].h === H11, 'one card per week, oldest first, no campaign split', R && R.map(function (c) { return c.h; }));
+  ok(H10 === UI.hotWkT.replace('{p}', 'וישב').replace('{d}', "ט'") && H11 === UI.hotWkT.replace('{p}', 'מקץ · חנוכה').replace(' · דף {d}', '').replace('{d}', '') || H11 === UI.hotWkTp.replace('{p}', 'מקץ · חנוכה'), 'heading = parsha and daf of the learning week', [H10, H11]);
+  ok(!(await p.evaluate(function () { return document.querySelector('#hot-raf,#hot-tbl') ? 1 : 0; })) && raf.indexOf('הגרלת שולחנות') < 0 && raf.indexOf('הגרלה רגילה') < 0, 'no campaign headers');
+  ok(R && R[0].t.indexOf(UI.hotAgo2) >= 0 && R[0].t.indexOf('דמה שבוע קודם') >= 0 && R[0].t.indexOf('שולחןג') >= 0, 'week 10: two weeks ago, its voucher and its table together');
+  ok(R && R[1].t.indexOf(UI.hotAgo1) >= 0 && R[1].t.indexOf('שולחןא') >= 0 && R[1].t.indexOf('שולחןב') >= 0, 'week 11: last week, both tables inside (incl. one approved 21.12)');
+  ok(R && R[0].t.indexOf(UI.hotAdTaskT.replace('{t}', '6.12')) >= 0 && R[1].t.indexOf(UI.hotAdTaskT.replace('{t}', '13.12')) >= 0, 'both published weeks still have poster tasks, with publication date');
+  ok(await p.evaluate(function () { return hotAgoTx(4, 12) === fill(UI.hotAgoN, { n: 8 }) && hotAgoTx(12, 12) === '' && hotAgoTx(11, 12) === UI.hotAgo1; }), 'age: 8 weeks, this week, last week');
   ok(raf.indexOf('דמה נצפה') >= 0, 'no-app: viewed from shared link → card stays');
   ok(raf.indexOf('דמה הועתק') >= 0, 'no-app: old "sent" mark without an open → card stays');
   ok(raf.indexOf('דמה נפתח') < 0 && raf.indexOf('דמה נמסר') < 0, 'opened in WhatsApp / delivered → not shown');
   ok(raf.indexOf('דמה אפליקציה') >= 0, 'app winner card as before');
-  var row = function (nm) { return p.evaluate(function (nm) { var r = [].filter.call(document.querySelectorAll('#hot-raf .need'), function (x) { return x.innerText.indexOf(nm) >= 0; })[0]; return r ? { t: r.innerText, b: [].map.call(r.querySelectorAll('button,a'), function (x) { return x.innerText.trim(); }), h: [].map.call(r.querySelectorAll('a'), function (x) { return x.getAttribute('href'); }) } : null; }, nm); };
+  var row = function (nm) { return p.evaluate(function (nm) { var r = [].filter.call(document.querySelectorAll('#hot-wks .need'), function (x) { return x.innerText.indexOf(nm) >= 0; })[0]; return r ? { t: r.innerText, b: [].map.call(r.querySelectorAll('button,a'), function (x) { return x.innerText.trim(); }), h: [].map.call(r.querySelectorAll('a'), function (x) { return x.getAttribute('href'); }) } : null; }, nm); };
   var r1 = await row('דמה נצפה'), r2 = await row('דמה הועתק'), r5 = await row('דמה הוחלף'), r7 = await row('דמה אין נמען'), ra = await row('דמה אפליקציה');
   ok(r1 && r1.b.length === 1 && r1.b.indexOf(UI.wmOkBtn) < 0 && r1.b[0].indexOf(UI.wmToS) >= 0, 'no-app: exactly one button (WhatsApp, to the student), no confirm button', r1);
   ok(r1 && r1.h[0] === '#', 'no number / text in the href before verification', r1 && r1.h);
@@ -116,27 +121,27 @@ var CALLS = [], VIDS = [], NW = 0, OKAT = '2026-12-15T09:00:00Z';
   ok(await row('דמה נצפה') && CALLS.filter(function (x) { return /^vwa|^vsent:V1/.test(x); }).length === 0, 'copy → still there, nothing recorded', CALLS);
   /* פתיחה — הכרטיס יורד רק אחרי שהשרת החזיר מועד לאותו שובר */
   await p.evaluate(function () { window.__pend = null; });
-  await p.click('#hot-raf .need:has-text("דמה נצפה") a');
+  await p.click('#hot-wks .need:has-text("דמה נצפה") a');
   ok(await row('דמה נצפה'), 'right after the click (before the server answered) → still there');
   await p.waitForTimeout(900);
   ok(!(await row('דמה נצפה')) && CALLS.indexOf('vwa:n1:s:h1:chk') >= 0 && CALLS.indexOf('vwa:n1:s:h1') > CALLS.indexOf('vwa:n1:s:h1:chk') && VIDS[0] === 'V1', 'open → verify, then vwa for this voucher + recipient, card gone', CALLS);
   ok(await p.evaluate(function () { return VT.send.length; }) === n0 - 1, 'counter -1');
   ok(CALLS.filter(function (x) { return /^vsent|^wmok/.test(x); }).length === 0, 'open → no "sent", no confirmation call', CALLS);
   /* לחיצה כפולה מהירה — קריאה אחת */
-  await p.locator('#hot-raf .need:has-text("דמה הועתק") a').dblclick();
+  await p.locator('#hot-wks .need:has-text("דמה הועתק") a').dblclick();
   await p.waitForTimeout(900);
   ok(!(await row('דמה הועתק')) && CALLS.filter(function (x) { return x === 'vwa:n2:d:h2'; }).length === 1, 'double click → one call, gone', CALLS);
   /* סקריפט ישן (תשובה בלי מועד) ואז כשל — נשאר, עם הודעה מדויקת */
-  await p.click('#hot-raf .need:has-text("דמה נכשל") a');
+  await p.click('#hot-wks .need:has-text("דמה נכשל") a');
   await p.waitForTimeout(900);
   var sayF = await p.evaluate(function () { var e = document.querySelector('[role=status]'); return e ? e.innerText : ''; });
   ok(await row('דמה נכשל') && sayF === UI.wmVWaFail, 'old script (no time) → stays, "not recorded" message', sayF);
-  await p.click('#hot-raf .need:has-text("דמה נכשל") a');
+  await p.click('#hot-wks .need:has-text("דמה נכשל") a');
   await p.waitForTimeout(900);
   ok(await row('דמה נכשל'), 'server error → stays');
   /* כרטיס ישן — השובר הוחלף בשרת: לא נרשם, הודעת רענון, טעינה מחדש, הכרטיס (עם השובר החדש) נשאר */
   var nw0 = NW;
-  await p.click('#hot-raf .need:has-text("דמה הוחלף") a');
+  await p.click('#hot-wks .need:has-text("דמה הוחלף") a');
   await p.waitForTimeout(1500);
   var say = await p.evaluate(function () { var e = document.querySelector('[role=status]'); return e ? e.innerText : ''; });
   await p.evaluate(function () { pplSet('hot-body', admHotHtml()); });
@@ -149,26 +154,21 @@ var CALLS = [], VIDS = [], NW = 0, OKAT = '2026-12-15T09:00:00Z';
   await p.waitForTimeout(700);
   ok(!(await row('דמה אפליקציה')) && CALLS.indexOf('vsent:A1') >= 0, 'app: WhatsApp → leaves (as before)');
 
-  /* הגרלת שולחנות */
-  var TB = await cards('#hot-tbl');
-  ok(TB && TB.length === 3, 'tables: week 10, week 11, one without week', TB && TB.map(function (c) { return c.h; }));
-  var TH10 = UI.hotTblWeek.replace('{w}', '10'), TH11 = UI.hotTblWeek.replace('{w}', '11');
-  ok(TB && TB[0].h === TH10 && TB[0].t.indexOf('שולחןג') >= 0, 'week 10 card with its table');
-  ok(TB && TB[1].h === TH11 && TB[1].t.indexOf('שולחןא') >= 0 && TB[1].t.indexOf('שולחןב') >= 0, 'week 11 — both tables, incl. one approved later (21.12)');
+  /* הגרלת שולחנות — בתוך השבוע */
+  var TB = await cards('#hot-wks');
   ok(TB && TB[1].t.indexOf(UI.hotTblAdTask) >= 0 && TB[0].t.indexOf(UI.hotTblAdTask) >= 0, 'older delivered table keeps its unfinished poster in its draw week');
-  ok(TB && TB[0].t.indexOf(UI.hotWkOld) >= 0, 'older table week is marked');
   var of4 = UI.hotTblOf.replace('{g}', 'שולחןד').replace('{t}', new Date(OK10).getDate() + '.' + (new Date(OK10).getMonth() + 1));
-  ok(TB && TB[2].h === of4, 'no week → previous display (header with approval date)', TB && TB[2].h);
+  ok(TB && TB[2].t.indexOf(of4) >= 0, 'no week → its own card at the end', TB && TB[2].t);
   var of1 = UI.hotTblOf.replace('{g}', 'שולחןא').replace('{t}', '21.12');
   ok(TB && TB[1].t.indexOf(of1) >= 0, 'later approval date still shown on the table line', of1);
   ok(!errs.length, 'no page errors', errs);
   await p.evaluate(function () { if (SAYMSG) SAYMSG.el.click(); pplSet('hot-body', admHotHtml()); window.scrollTo(0, 0); });
   if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT, fullPage: true });
 
-  const week10 = p.locator('#hot-raf button.on[data-week="10"]');
-  const week11 = p.locator('#hot-raf button.on[data-week="11"]');
-  const table3 = p.locator('#hot-tbl button.on[data-table="3"]');
-  const table2 = p.locator('#hot-tbl button.on[data-table="2"]');
+  const week10 = p.locator('#hot-wks button.on[data-week="10"]');
+  const week11 = p.locator('#hot-wks button.on[data-week="11"]');
+  const table3 = p.locator('#hot-wks button.on[data-table="3"]');
+  const table2 = p.locator('#hot-wks button.on[data-table="2"]');
   const preview = p.locator('#adv');
   const close = preview.locator('button.adv-x');
   await table3.click();
@@ -209,10 +209,11 @@ var CALLS = [], VIDS = [], NW = 0, OKAT = '2026-12-15T09:00:00Z';
   ok(await p.evaluate(function () { return AD_CUR.name === 'zochim-10.png' && !hotIsDone('ad10'); }), 'older week opens its own aggregate poster without completing it');
   await close.click();
   ok(await week10.count() === 1 && await week11.count() === 1, 'close keeps both week tasks');
-  await p.locator('#hot-raf button:not(.on)[data-week="10"]').click();
+  await p.locator('#hot-wks button:not(.on)[data-week="10"]').click();
   ok(await week10.count() === 0 && await week11.count() === 1, 'explicit done clears only the selected week');
   await p.evaluate(function () { LNow_ = function () { return new Date('2026-12-20T12:00:00'); }; pplSet('hot-body', admHotHtml()); });
-  ok((await week11.locator('xpath=ancestor::div[contains(@class,"adm-card")]').innerText()).includes(UI.hotWkOld), 'calendar rollover marks an unfinished week overdue even before a newer raffle is published');
+  await p.evaluate(function () { LNow_ = function () { return new Date('2026-12-27T12:00:00'); }; pplSet('hot-body', admHotHtml()); });
+  ok((await week11.locator('xpath=ancestor::div[contains(@class,"adm-card")]').innerText()).includes(UI.hotAgo2), 'calendar rollover: a week later the same week reads two weeks');
   ok(await p.evaluate(function () { return JSON.parse(localStorage.getItem('df:hotDone')).sort().join(',') === 'ad10,tb3'; }), 'completion is stored only for the two completed tasks on this device');
   ok(!errs.length, 'no poster-flow page errors', errs);
   await b.close(); srv.close();

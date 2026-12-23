@@ -3378,7 +3378,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.886';
+var APP_VERSION = '8.99.887';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -15761,8 +15761,8 @@ function admBell() {
 }
 function admHotHtml() {
   var L = admHotList(), h = '<div class="my-top" style="margin:0 0 12px"><b>' + esc(UI.hotH) + '</b></div>';
-  /* בריף 15.12: שתי כותרות — הגרלה רגילה והגרלת שולחנות. */
-  h += hotRafHtml(L) + hotTblHtml(L);
+  /* 23.12: לפי שבועות, לא לפי מבצע — כל מה שפתוח מאותו שבוע בכרטיס אחד. */
+  h += hotTopHtml(L) + hotWkHtml(L);
   if (L.acc.length) {
     h += '<div class="adm-card hot-sec" id="hot-acc" style="margin-bottom:11px"><h4>' + esc(UI.hotAcc) + '</h4>' +
       accHtml('', 1) + '</div>';
@@ -15794,7 +15794,7 @@ function admHotHtml() {
       }).join('') + (needsMsg ? '<div class="cond" style="margin-top:8px">' + esc(needsMsg) + '</div>' : '') + '</div>';
   }
   /* "ההיסטוריה" נשמרת: כאן נשאר הפריט עד שמטופל, וכשאין כלום — אומרים. */
-  if (!L.acc.length && !L.help.length && !L.fail.length && !L.calls.length && !L.ch && !L.vt) h += '<p class="st-ok">✓ ' + esc(UI.hotNone) + '</p>';
+  if (!L.acc.length && !L.help.length && !L.fail.length && !L.calls.length && !L.ch && !L.vt && !L.ads.length && !L.tbl.length) h += '<p class="st-ok">✓ ' + esc(UI.hotNone) + '</p>';
   var subbed = Store.get('rmSub', 0) && window.APPX && APPX.perm() === 'granted';
   if (!subbed) h += '<button class="adm-chip" onclick="rmSubOn()">' + esc(UI.hotSub) + '</button>';
   return h;
@@ -18026,111 +18026,105 @@ function hotWaitTx(t) {
   var n = hotDays(t);
   return n === 0 ? UI.hotWait0 : n === 1 ? UI.hotWait1 : fill(UI.hotWait, { n: n });
 }
-/* הדף של השבוע — כמו במסך הזוכים (wkRow שם). */
-function hotWkLbl(wk, day) {
-  var i = parseInt(wk, 10) - 2, row = i >= 0 && TRACKS[0] ? TRACKS[0].cal[i] : null;
-  if (row && row[2] && row[2] !== 'סיום') {
-    var d = String(row[2]);
-    if (d.indexOf('"') < 0 && d.indexOf("'") < 0) d += "'";
-    return fill(UI.hotWkH, { d: d, p: row[1], t: day || '' });
-  }
-  return fill(UI.hotWkDay, { t: day || '' });
+/* "דחוף" לפי שבועות (23.12, אחיאסף): בלי חלוקה לפי מבצע — כרטיס אחד לכל שבוע, ובו כל מה שפתוח מאותו שבוע
+   (מודעת הזוכים, שוברים, ממתינים לשובר, השולחנות). כותרת — הפרשה והדף של שבוע הלימוד. השבוע הוותיק — למעלה.
+   "כמה זמן נשאר" — לפי מספר השבועות מאז (שבוע שעבר / שבועיים / N שבועות), לא "שבוע קודם" לכולם.
+   wk = שבוע התוכנית שבו נערכה ההגרלה (יום ראשון שאחרי שבוע הלימוד), ולכן שבוע הלימוד הוא cal[wk-2] —
+   אותו מספור בהגרלה הרגילה (rafWadm_) ובשולחנות (chWkOf_ מרגע הבחירה). */
+function hotWkRow(wk) {
+  var i = parseInt(wk, 10) - 2;
+  return i >= 0 && TRACKS[0] ? TRACKS[0].cal[i] || null : null;
+}
+function hotWkTtl(wk, day) {
+  var row = hotWkRow(wk);
+  if (!row) return fill(UI.hotWkDay, { t: day || '' });
+  var d = row[2] && row[2] !== 'סיום' ? String(row[2]) : '';
+  if (d && d.indexOf('"') < 0 && d.indexOf("'") < 0) d += "'";
+  return d ? fill(UI.hotWkT, { p: row[1], d: d }) : fill(UI.hotWkTp, { p: row[1] });
+}
+/* השבוע הנוכחי של התוכנית (1 = השבוע הראשון), כמו progWeek_ בשרת. */
+function hotNowWk() {
+  return typeof LWeek === 'function' ? LWeek() + 1 : 0;
+}
+function hotAgoTx(wk, now) {
+  var n = now - parseInt(wk, 10);
+  if (!(n > 0)) return '';
+  return n === 1 ? UI.hotAgo1 : n === 2 ? UI.hotAgo2 : fill(UI.hotAgoN, { n: n });
 }
 function hotWkLine(x) {
-  if (x.wk === undefined) return '';
   var w = hotWaitTx(hotDayDate(x.day));
-  return '<div class="need-w">' + esc(hotWkLbl(x.wk, x.day) + (w ? ' · ' + w : '')) + '</div>';
+  return w ? '<div class="need-w">' + esc(w) + '</div>' : '';
 }
-function hotOldWeek(wk, latest) {
-  var n = parseInt(wk, 10), now = typeof LWeek === 'function' ? LWeek() + 1 : 0;
-  return n > 0 && n < Math.max(now, latest) ?
-    '<p class="h" style="color:var(--stop);font-weight:800;margin:0 0 6px">' + esc(UI.hotWkOld) + '</p>' : '';
+function hotTopHtml(L) {
+  var h = '';
+  if (L.vt) h += vtHtml({ hg: L.vt.hg, dup: L.vt.dup, send: [], wait: [] });
+  if (L.ch) {
+    h += '<div class="adm-card hot-sec" id="hot-ch" style="margin-bottom:11px"><h4>' + esc(UI.hotCh) + '</h4>' +
+      '<p>' + esc(chDueLine(L.ch)) + '</p><button class="btn p" type="button" onclick="admSubGo(\'chal\')">' + esc(UI.hotChGo) + '</button></div>';
+  }
+  return h;
 }
-function hotRafHtml(L) {
-  var vt = L.vt, h = '', G = {}, ks = [], cur = -1;
-  if (vt) h += vtHtml({ hg: vt.hg, dup: vt.dup, send: [], wait: [] });
+/* שולחן אחד — השורה שלו, משימת המודעה והצעדים שעוד פתוחים. */
+function hotTblBody(m) {
+  var k = esc(String(m.k)), t = +m.okAt ? new Date(+m.okAt) : null;
+  var b = '<div class="need"><div class="need-m"><b>' + esc(fill(UI.hotTblOf, { g: m.sel.by.f || '', t: t ? t.getDate() + '.' + (t.getMonth() + 1) : '' })) + '</b></div>' +
+    (t && m.st === 'אושר' ? '<div class="need-w">' + esc(hotWaitTx(t)) + '</div>' : '') + '</div>';
+  if (!hotIsDone('tb' + m.k)) {
+    b += '<div class="need"><div class="need-m"><b>' + esc(UI.hotTblAdTask) + '</b></div>' +
+      '<div class="yr-ch" style="margin-top:8px"><button class="yr-c on" type="button" data-table="' + k + '" onclick="adTblHot(this.dataset.table)">' + esc(UI.adBtn) + '</button>' +
+      '<button class="yr-c" type="button" data-table="' + k + '" onclick="hotDoneSet(\'tb\' + this.dataset.table)">' + esc(UI.hotTaskDone) + '</button></div></div>';
+  }
+  if (m.st === 'אושר') {
+    /* הצעדים שבמסך חבר מביא חבר: שובר לראש השולחן (כמו כפתור hvch שם), וואטסאפ לארבעה, קוד המסירה. */
+    var st = [];
+    if (!m.code || m.vk) st.push(UI.hotTblStVch);
+    st.push(UI.hotTblStWa, UI.hotTblStCode);
+    b += '<div class="need"><div class="need-m"><b>' + esc(UI.hotTblOpen) + '</b></div>' +
+      '<div class="need-t">' + st.map(function (x) { return '• ' + esc(x); }).join('<br>') + '</div>' +
+      '<div class="yr-ch" style="margin-top:8px"><button class="yr-c on" type="button" onclick="admSubGo(\'chal\')">' + esc(UI.hotTblGo) + '</button></div></div>';
+  }
+  return b;
+}
+function hotWkHtml(L) {
+  var h = '', G = {}, ks = [], solo = [], now = hotNowWk();
   var at = function (wk, day) {
-    var k = String(wk);
-    if (!G[k]) { G[k] = { wk: wk, day: day, send: [], wait: [], ad: null }; ks.push(k); }
+    var n = parseInt(wk, 10), k = n > 0 ? String(n) : '';
+    if (!G[k]) { G[k] = { wk: n > 0 ? n : 0, day: '', send: [], wait: [], ad: null, ms: [] }; ks.push(k); }
+    if (day && !G[k].day) G[k].day = day;
     return G[k];
   };
-  ((VT && VT.list) || []).forEach(function (e) { var n = parseInt(e.wk, 10); if (n > cur) cur = n; });
-  if (vt) {
-    vt.send.forEach(function (x) { at(x.wk, x.day).send.push(x); });
-    vt.wait.forEach(function (x) { at(x.wk, x.day).wait.push(x); });
+  /* השבוע הנוכחי — לפי הלוח, ולא פחות מההגרלה האחרונה שפורסמה. */
+  ((VT && VT.list) || []).forEach(function (e) { var n = parseInt(e.wk, 10); if (n > now) now = n; });
+  if (L.vt) {
+    L.vt.send.forEach(function (x) { at(x.wk, x.day).send.push(x); });
+    L.vt.wait.forEach(function (x) { at(x.wk, x.day).wait.push(x); });
   }
-  L.ads.forEach(function (e) { at(e.wk, e.day).ad = e; });
-  /* שבוע קודם — למעלה, מסומן. */
-  ks.sort(function (a, b) { return (parseInt(a, 10) || 0) - (parseInt(b, 10) || 0); });
+  L.ads.forEach(function (e) { var g = at(e.wk, e.day); g.ad = e; if (e.day) g.day = e.day; });
+  /* שולחן — לפי שבוע הבחירה (wk מהשרת); בלי רגע בחירה — כרטיס לשולחן בסוף, כמו קודם. */
+  L.tbl.forEach(function (m) {
+    if (parseInt(m.wk, 10) > 0) at(m.wk, '').ms.push(m);
+    else solo.push(m);
+  });
+  ks.sort(function (a, b) { return (parseInt(a, 10) || 9999) - (parseInt(b, 10) || 9999); });
   ks.forEach(function (k) {
-    var g = G[k];
-    h += '<div class="adm-card hot-sec" style="margin-bottom:11px"><h4>' + esc(hotWkLbl(g.wk, g.day)) + '</h4>' + hotOldWeek(g.wk, cur);
+    var g = G[k], ago = g.wk ? hotAgoTx(g.wk, now) : '';
+    h += '<div class="adm-card hot-sec" data-wk="' + esc(k) + '" style="margin-bottom:11px"><h4>' + esc(hotWkTtl(g.wk, g.day)) + '</h4>' +
+      (ago ? '<p class="h" style="color:var(--stop);font-weight:800;margin:0 0 6px">' + esc(ago) + '</p>' : '');
     if (g.ad) {
       var wk = esc(String(g.ad.wk));
-      h += '<div class="need"><div class="need-m"><b>' + esc(UI.hotAdTask) + '</b></div>' +
+      h += '<div class="need"><div class="need-m"><b>' + esc(g.ad.day ? fill(UI.hotAdTaskT, { t: g.ad.day }) : UI.hotAdTask) + '</b></div>' +
         '<div class="yr-ch" style="margin-top:8px"><button class="yr-c on" type="button" data-week="' + wk + '" onclick="adHotAll(this.dataset.week)">' + esc(UI.adBtn) + '</button>' +
         '<button class="yr-c" type="button" data-week="' + wk + '" onclick="hotDoneSet(\'ad\' + this.dataset.week)">' + esc(UI.hotTaskDone) + '</button></div></div>';
     }
     if (g.send.length) h += '<div class="label" style="margin-top:8px">' + esc(fill(UI.hotSendSub, { n: g.send.length })) + '</div>' + g.send.map(vtSendRow).join('');
     if (g.wait.length) h += '<div class="label" style="margin-top:8px">' + esc(fill(UI.hotWaitSub, { n: g.wait.length })) + '</div>' + g.wait.map(vtWaitRow).join('');
-    h += '</div>';
-  });
-  return h ? '<div id="hot-raf"><div class="pp-h">' + esc(UI.hotRafH) + '</div>' + h + '</div>' : '';
-}
-function hotTblHtml(L) {
-  var h = '', G = {}, ks = [], solo = [];
-  var cur = chaTbls().reduce(function (n, m) { return Math.max(n, parseInt(m.wk, 10) || 0); }, 0);
-  if (L.ch) {
-    h += '<div class="adm-card hot-sec" id="hot-ch" style="margin-bottom:11px"><h4>' + esc(UI.hotCh) + '</h4>' +
-      '<p>' + esc(chDueLine(L.ch)) + '</p><button class="btn p" type="button" onclick="admSubGo(\'chal\')">' + esc(UI.hotChGo) + '</button></div>';
-  }
-  /* שולחן אחד — משימת המודעה והצעדים שעוד פתוחים (כמו קודם). */
-  var body = function (m) {
-    var k = esc(String(m.k)), b = '';
-    if (!hotIsDone('tb' + m.k)) {
-      b += '<div class="need"><div class="need-m"><b>' + esc(UI.hotTblAdTask) + '</b></div>' +
-        '<div class="yr-ch" style="margin-top:8px"><button class="yr-c on" type="button" data-table="' + k + '" onclick="adTblHot(this.dataset.table)">' + esc(UI.adBtn) + '</button>' +
-        '<button class="yr-c" type="button" data-table="' + k + '" onclick="hotDoneSet(\'tb\' + this.dataset.table)">' + esc(UI.hotTaskDone) + '</button></div></div>';
-    }
-    if (m.st === 'אושר') {
-      /* הצעדים שבמסך חבר מביא חבר: שובר לראש השולחן (כמו כפתור hvch שם), וואטסאפ לארבעה, קוד המסירה. */
-      var st = [];
-      if (!m.code || m.vk) st.push(UI.hotTblStVch);
-      st.push(UI.hotTblStWa, UI.hotTblStCode);
-      b += '<div class="need"><div class="need-m"><b>' + esc(UI.hotTblOpen) + '</b></div>' +
-        '<div class="need-t">' + st.map(function (x) { return '• ' + esc(x); }).join('<br>') + '</div>' +
-        '<div class="yr-ch" style="margin-top:8px"><button class="yr-c on" type="button" onclick="admSubGo(\'chal\')">' + esc(UI.hotTblGo) + '</button></div></div>';
-    }
-    return b;
-  };
-  var of = function (m) {
-    var t = +m.okAt ? new Date(+m.okAt) : null;
-    return { t: t, h: fill(UI.hotTblOf, { g: m.sel.by.f || '', t: t ? t.getDate() + '.' + (t.getMonth() + 1) : '' }) };
-  };
-  /* המשך 15.12: לפי שבוע ההגרלה עצמה (wk/day מהשרת — מרגע הבחירה בפועל, לא מהתכנון ולא מהאישור). בלי שבוע — כרטיס לשולחן, כמו קודם. */
-  L.tbl.forEach(function (m) {
-    var wk = parseInt(m.wk, 10);
-    if (!(wk > 0)) { solo.push(m); return; }
-    if (!G[wk]) { G[wk] = { wk: wk, day: m.day || '', ms: [] }; ks.push(wk); }
-    G[wk].ms.push(m);
-  });
-  ks.sort(function (a, b) { return a - b; });
-  ks.forEach(function (wk) {
-    var g = G[wk];
-    h += '<div class="adm-card hot-sec" style="margin-bottom:11px"><h4>' + esc(fill(UI.hotTblWeek, { w: g.wk })) + '</h4>' + hotOldWeek(g.wk, cur);
-    g.ms.forEach(function (m) {
-      var o = of(m);
-      h += '<div class="need-m" style="margin-top:6px"><b>' + esc(o.h) + '</b></div>' +
-        (o.t && m.st === 'אושר' ? '<div class="need-w" style="margin:0 0 6px">' + esc(hotWaitTx(o.t)) + '</div>' : '') + body(m);
-    });
+    g.ms.forEach(function (m) { h += hotTblBody(m); });
     h += '</div>';
   });
   solo.forEach(function (m) {
-    var o = of(m);
-    h += '<div class="adm-card hot-sec" style="margin-bottom:11px"><h4>' + esc(o.h) + '</h4>' +
-      (o.t && m.st === 'אושר' ? '<div class="need-w" style="margin:0 0 6px">' + esc(hotWaitTx(o.t)) + '</div>' : '') + body(m) + '</div>';
+    h += '<div class="adm-card hot-sec" data-wk="" style="margin-bottom:11px">' + hotTblBody(m) + '</div>';
   });
-  return h ? '<div id="hot-tbl"><div class="pp-h">' + esc(UI.hotTblH) + '</div>' + h + '</div>' : '';
+  return h ? '<div id="hot-wks">' + h + '</div>' : '';
 }
 function rafWaHtml(dis) {
   var W = rafD.rows.filter(function (x) { return x.win; });
