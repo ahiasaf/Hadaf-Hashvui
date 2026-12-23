@@ -2658,6 +2658,43 @@ function chavCache(i, html) {
 function chavNoRefs(html) {
   return String(html || '').replace(/[ \u00a0]*\(\s*\d+\s*\)/g, '');
 }
+/* **קטע שחוצה עמוד — הפירוש נשאר במקום שגללו אליו** (8.99.888, אחיאסף 23.12).
+   קטע שמתחיל בסוף ע״א וממשיך בראש ע״ב הוא שני חלקים של אותו קטע
+   (`cont`, אותו `n`), עם אותו פירוש. במעבר בין החלקים (בשני הכיוונים)
+   המגירה מצוירת מחדש — ועד עכשיו קפצה לראש. עכשיו: אותה לשונית, אותו
+   קטע ואותו תוכן בדיוק — הגלילה נשמרת. כל קטע אחר, לשונית אחרת, או תוכן
+   אחר שהיה במגירה בינתיים (חידה, הודעה) — מהראש, כמו קודם.
+   המקום נרשם בזמן הגלילה (גם כשהמגירה מוסתרת בזמן המעבר הוא לא אובד),
+   ואיור שנטען אחרי הציור מחזיר את המקום אם הגובה עוד לא הספיק. */
+var CHB_AT = { k: '', h: null, el: null, top: 0, want: -1, t: 0, on: false };
+function chbSet_(box, k, h) {
+  var keep = !!k && CHB_AT.k === k && CHB_AT.h === h && CHB_AT.top > 0;
+  var top = keep ? CHB_AT.top : 0;
+  if (!CHB_AT.on) {
+    CHB_AT.on = true;
+    box.addEventListener('scroll', function () {
+      if (!CHB_AT.k || box.firstChild !== CHB_AT.el) return;
+      if (CHB_AT.want > 0 && Date.now() - CHB_AT.t < 3000 && box.scrollTop < CHB_AT.want) return;
+      CHB_AT.top = box.scrollTop;
+    }, { passive: true });
+    var stop = function () { CHB_AT.want = -1; };
+    box.addEventListener('touchstart', stop, { passive: true });
+    box.addEventListener('wheel', stop, { passive: true });
+    box.addEventListener('mousedown', stop);
+    /* תוכן אחר נכנס למגירה (חידה, הודעה) — המקום כבר לא שלנו */
+    if (window.MutationObserver) new MutationObserver(function () {
+      if (box.firstChild !== CHB_AT.el) { CHB_AT.k = ''; CHB_AT.want = -1; }
+    }).observe(box, { childList: true });
+    box.addEventListener('load', function (e) {
+      if (!e.target || e.target.tagName !== 'IMG') return;
+      if (CHB_AT.want > 0 && Date.now() - CHB_AT.t < 3000 && box.scrollTop < CHB_AT.want)
+        box.scrollTop = CHB_AT.want;
+    }, true);
+  }
+  CHB_AT.k = k || ''; CHB_AT.h = k ? h : null; CHB_AT.el = box.firstChild;
+  CHB_AT.top = top; CHB_AT.want = keep ? top : -1; CHB_AT.t = Date.now();
+  box.scrollTop = top;
+}
 function paintChav() {
   var st = FLAT[IDX], box = $('chb');
   $('chnum').textContent = '';       /* אותו מספר, אותה סיבה */
@@ -2694,7 +2731,7 @@ function paintChav() {
       : '<div class="none">לקטע הזה לא צורף ביאור.</div>';
   }
   box.innerHTML = chavNoRefs(html) + (qzIn_() ? QZB_HOLD : '');
-  box.scrollTop = 0;
+  chbSet_(box, 'c|' + st.n, html);
   tzdChavPaint_(box, st);
   qzBelowPaint_();
 }
@@ -3821,7 +3858,7 @@ function paintOwn() {
   if (ownAwayBad_(n)) {
     box.innerHTML = '<div class="own-away">' +
       esc(fillT(UI.ownAwayOld || '', { daf: segDaf_(n) })) + '</div>';
-    box.scrollTop = 0;
+    chbSet_(box, '');
     return;
   }
   ownEditLoad_(n);
@@ -3982,7 +4019,7 @@ function paintOwnRead_(n) {
      CSS מציג אחת מהן, וכך סיבוב המסך לא צריך ציור מחדש. */
   var oiLead = '';
   if (lead && oiOn_()) { lead = lead.replace('class="own-img"', 'class="own-img own-lead"'); oiLead = lead; }
-  if (!pieces.length) { box.innerHTML = lead + '<div class="none">טרם נכתב כאן פירוש.</div>' + (qzIn_() ? QZB_HOLD : ''); box.scrollTop = 0; qzBelowPaint_(); return; }
+  if (!pieces.length) { box.innerHTML = lead + '<div class="none">טרם נכתב כאן פירוש.</div>' + (qzIn_() ? QZB_HOLD : ''); chbSet_(box, ''); qzBelowPaint_(); return; }
   /* הפירוש עצמו — בלי כותרת. כל חלק אחר ("העשרה", "הקדמה"…) — במסגרת
      משלו עם התיוג ככותרת, כהמשך מתחת לפירוש. חלקים באותו תיוג ברצף
      (אחרי איחוד) — כהמשך אחד, באותה מסגרת. */
@@ -4019,7 +4056,7 @@ function paintOwnRead_(n) {
   html += qz;
   if (oiLead) html = '<div class="oi-row"><div class="oi-txt">' + html + '</div><div class="oi-col">' + oiLead + '</div></div>';
   box.innerHTML = html;
-  box.scrollTop = 0;
+  chbSet_(box, 'o|' + n, html);
   qzBelowPaint_();
 }
 /* לקטע יש איור מהמצגת (אותו שיוך שהתלמיד רואה בטלפון)? */
@@ -4141,7 +4178,9 @@ function paintOwnEdit_(n) {
     '</span><button id="own-pub-btn">' + (pubOn ? 'החזרה לטיוטה' : 'פרסום לכל הדף') + '</button></div>';
 
   box.innerHTML = html;
-  box.scrollTop = 0;
+  /* בעורך — אותו קטע (גם החלק השני שלו) נשאר במקום; התוכן משתנה בין
+     החלקים (תוויות השבוע), ולכן בלי השוואת תוכן */
+  chbSet_(box, 'e|' + n, '');
   qzBelowPaint_();
   if (OWN_RESTORED && !OWN_FAIL) OWN_NOTE = 'שוחזר מה שכתבת בקטע הזה ועוד לא נשמר לגיליון.';
   ownBar_();
