@@ -57,7 +57,9 @@ h1{font-size:clamp(30px,3.6vw,42px);line-height:1.08;letter-spacing:-.02em;margi
    של הדיבור במרובע פי 1.21 מאות הגמרא, ושאר הדיבור במרובע פי 0.76. --gf = גודל הגמרא בשורה (go) */
 #daf .ln.kg b.hm{font-weight:inherit;font-size:1.39em;-webkit-text-stroke:calc(var(--sm,0) * 2.6) currentColor}
 #daf .ln.kt b.t1,#daf .ln.kt b.t2{font-family:Vilna,serif;font-weight:var(--gw,400)}
-#daf .ln.kt b.t1{font-size:calc(var(--gf) * 1.21)}
+#daf .ln.kt b.t1{font-size:calc(var(--gf) * 1.21);position:relative;top:.12em}
+/* בדפוס המילה הגדולה בתוספות יורדת מתחת לקו השורה: תחתיתה 4 נקודות מתחת לאותיות התוספות וראשה 3 מעליהן
+   (144 דיבורים, 24.12). בלי זה היא עמדה על הקו ו"ריחפה". מתני׳/גמ׳ — על הקו, כמו בדפוס (נמדד: נקודה אחת). */
 #daf .ln.kt b.t2{font-size:calc(var(--gf) * 0.76)}
 #daf .ln i{font-style:normal;cursor:pointer;border-radius:2px}
 #daf .ln i.on{background:#ffe45c;box-shadow:0 0 0 .08em #ffe45c}
