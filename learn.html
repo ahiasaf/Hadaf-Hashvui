@@ -6198,7 +6198,8 @@ function posWeek() {
   return -1;
 }
 function savePos() {
-  if (quiet() || ALON_ON) return; /* הדגמה ועלון אינם "מקום שעצרתי בו" */
+  /* הדגמה, עלון ומצב הכרעה אינם "מקום שעצרתי בו" ואינם לימוד */
+  if (quiet() || ALON_ON || (window.HKR && HKR.on)) return;
   var wk = posWeek();
   if (wk < 0 || !FLAT.length || (FLAT[IDX] || {}).peek) return;
   try { LPosSet(S.tr, wk, IDX, FLAT.length, FLAT[IDX] && FLAT[IDX].id); } catch (e) {}
@@ -6227,7 +6228,7 @@ function quietMark(wk) {
 /* נשלח ביציאה. `visibilitychange` הוא האירוע היחיד שנורה באמת
    כשסוגרים לשונית בטלפון — `beforeunload` אינו אמין שם. */
 function sendPos() {
-  if (ALON_ON) return;
+  if (ALON_ON || (window.HKR && HKR.on)) return;
   var wk = posWeek();
   if (wk < 0) return;
   try { LPosSend(S.tr, wk); } catch (e) {}
@@ -6284,7 +6285,7 @@ function spotGet() {
 function spotSave() {
   /* קטע מחוץ לשבוע (עריכה בלבד) אינו "מקום שעצרתי בו" — החזרה
      אליו נחתה על הדף הבא, והמצגת של השבוע לא הגיבה שם. */
-  if (quiet() || EMB || ALON_ON || !FLAT.length || !FLAT[IDX] || FLAT[IDX].peek) return;
+  if (quiet() || EMB || ALON_ON || (window.HKR && HKR.on) || !FLAT.length || !FLAT[IDX] || FLAT[IDX].peek) return;
   var pp = PAGES[FLAT[IDX].p] || {};
   try {
     /* `am` — היחידה (ב. או ב:), `pg` — העמוד שעל המסך בתוכה. */
@@ -6468,7 +6469,7 @@ function go(i) {
   }
   /* העלון השבועי: הדף הוא מקום עבודה, לא לימוד — אין מסך סיום,
      אין מעבר לדף הבא, ואין שמירת מקום. ראו alon.js. */
-  if (ALON_ON && i >= FLAT.length) return;
+  if ((ALON_ON || (window.HKR && HKR.on)) && i >= FLAT.length) return;
   if (i >= FLAT.length) { finish(); return; }
   /* מעבר לעמוד אחר שעוד מצויר (TURNING) — לחיצות נוספות בזמן ההמתנה אינן
      נספרות. קודם כל לחיצה כזו קידמה קטע, ובעמוד החדש התלמיד "דילג" קטעים. */
@@ -10093,7 +10094,7 @@ function boot2_() {
   if (quiet()) SIDE_ADM = false;
   document.body.classList.toggle('side-adm', SIDE_ADM);
   alonInit_();
-  HKR.init();
+  if (window.HKR) HKR.init();
   lvInit_();
 
   /* דף שהרכז עוד לא פתח — ראו "פתיחת דפים" ב-deck.js. הרכז עצמו
@@ -10218,10 +10219,10 @@ function boot2_() {
           go(0);
           /* קודם המקום המדויק שבמכשיר; אחריו ההתקדמות של השבוע;
              ואם לא חזרנו לשום מקום — הצעה לדף שבו עצר. */
-          if (!quiet() && !ALON_ON && !AT_START && !QUIZ_Q) try { if (!spotResume()) { resumePos(); spotOffer(); } } catch (e) {}
+          if (!quiet() && !ALON_ON && !(window.HKR && HKR.on) && !AT_START && !QUIZ_Q) try { if (!spotResume()) { resumePos(); spotOffer(); } } catch (e) {}
         }
         PAGE_READY = true;
-        HKR.ready();
+        if (window.HKR) HKR.ready();
         erevTell_();
         if (S.am === 2) erevPhProg_(2, 's');
         erevKidPop_();
