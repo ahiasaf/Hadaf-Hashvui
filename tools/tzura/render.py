@@ -75,7 +75,8 @@ def one(key):
     (l0, l1), (m0, m1), (r0, r1) = d['cols']; X0, X1 = l0, r1
     inner, outer = ('r', 't')
     side = {'r': (r0, r1) if d['amud'] == 'a' else (l0, l1), 't': (l0, l1) if d['amud'] == 'a' else (r0, r1)}
-    gtop = max(ln['box'][0] for ln in d['g'] if ln['box'][2] >= m0 - 12 and ln['box'][3] <= m1 + 12)
+    # בעמוד שהגמרא בראשו רחבה על שני טורים (מגילה טז., מעט תוספות) אין שורה רק בטור האמצעי
+    gtop = max((ln['box'][0] for ln in d['g'] if ln['box'][2] >= m0 - 12 and ln['box'][3] <= m1 + 12), default=None)
     Y0 = min(ln['box'][0] for k in 'grt' for ln in d.get(k, [])) - 10
     import statistics
     def grid(L, p):
