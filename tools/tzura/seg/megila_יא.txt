@@ -47,4 +47,5 @@ b 50 =9 @zbmyt
 b 52 =2 @zpdrn
 b 52 =9 @zxrjf
 b 54 =3 @zhgzn
+b 54 =12 @zxvgut
 end b 54 הוו
