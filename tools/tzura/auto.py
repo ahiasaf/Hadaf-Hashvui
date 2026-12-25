@@ -254,6 +254,10 @@ def auto(mas, daf, amud):
             p_ = l.split()
             if len(p_) >= 2 and p_[0].isdigit(): fixes[int(p_[0]) - 1] = [x for x in p_[1:] if x.startswith('@')]
             if len(p_) == 3 and p_[0] == 'drop': drops.setdefault(p_[1], []).append(p_[2])
+            # סוג שנקבע ביד (מגילה יז., 25.12): `<מספר פריט> =g` — כשהסיווג טועה בשורה שאין לה מקבילה בטקסט
+            # (כותרת "הדרן עלך" באמצע העמוד, שורה ליד מילת פתיחה גדולה של משנה)
+            if len(p_) == 2 and p_[0].isdigit() and p_[1] in ('=g', '=r', '=t', '=x') and int(p_[0]) <= len(typ):
+                typ[int(p_[0]) - 1] = p_[1][1]; why[int(p_[0]) - 1] = 'סוג ביד'
     streams = {kk: tz.stream(kk, data, i, drops.get(kk, ())) for kk, data in (('g', g), ('r', r), ('t', t))}
     HBE, SRC, HBL = {}, {}, None
     hp = hb.ends_path(mas, tz.gnum(daf), amud)
