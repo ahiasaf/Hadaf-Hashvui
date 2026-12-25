@@ -201,7 +201,17 @@ var HKR = (function () {
   }
 
   /* ---------- הציור ---------- */
-  function esc2(t) { return esc(t).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>'); }
+  /* בתצוגה בלבד: בלי מזהי הקטעים שהכותבים שמים בתחילת הנקודה (@zabcd, (zabcd)) — הנקודה עצמה
+     כבר פתוחה על הקטע שלה. הטקסט שבקובץ ובלשונית לא משתנה. */
+  function clean(t) {
+    t = String(t || '');
+    t = t.replace(/\s*\((?:@?[a-z0-9]{5}(?:\s*,\s*)?)+\)/g, '');
+    t = t.replace(/@[a-z0-9]{5}(?:\s*[\/,]\s*@[a-z0-9]{5})*/g, '');
+    t = t.replace(/^[a-z0-9]{5}\s+(?=\()/, '').replace(/^[a-z0-9]{5}\s*:\s*/, '');
+    t = t.replace(/^\s*\((קטע[^)]*)\)/, '$1').replace(/^[\s:·,\-]+/, '');
+    return t.replace(/\s{2,}/g, ' ').trim();
+  }
+  function esc2(t) { return esc(clean(t)).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>'); }
   function opts(list, cur) {
     return list.map(function (o) {
       return '<option value="' + esc(o[0]) + '"' + (o[0] === cur ? ' selected' : '') + '>' + esc(o[1]) + '</option>';
