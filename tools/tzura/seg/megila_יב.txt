@@ -1,5 +1,5 @@
-# חלוקה לקטעים — megila יב. עמוד · שורה (מ-0) · =מילה (מ-0) · @מזהה קבוע · +מזהים שאוחדו לתוכו
-# נכתב מחדש ב-edit_apply.py אחרי עריכה בדף. "end" — המילה האחרונה של הקטע האחרון.
+# חלוקה לקטעים — megila יב. עמוד · שורה (מ-0) · =מילה (מ-0) · @מזהה קבוע
+# 25.12: חלוקה חדשה עם הפירוש בשיטה החדשה (39 קטעים). "end" — המילה האחרונה של הקטע האחרון.
 a 0 =0 @znhvj
 a 1 =3 @zeqtj
 a 4 =3 @zmkev
@@ -9,6 +9,7 @@ a 14 =10 @znqbv
 a 16 =8 @zvygn
 a 20 =11 @zzyrn
 a 24 =0 @zhwyw
+a 24 =12 @zfhvp
 a 26 =6 @zbgcp
 a 30 =0 @zquev
 a 31 =2 @zqwrm
@@ -19,12 +20,12 @@ a 37 =4 @zjwkg
 a 38 =1 @zeqzq
 a 40 =0 @zswuu
 a 41 =1 @zsvge
-a 43 =5 @ztzmh
+a 43 =3 @ztzmh
 a 44 =3 @zskxk
 a 45 =10 @zkfbm
 b 0 =1 @zwnma
 b 5 =3 @zscev
-b 11 =4 @zewzk
+b 10 =5 @zewzk
 b 17 =3 @zkrqy
 b 20 =6 @zdfxu
 b 23 =0 @zrdhh
@@ -35,7 +36,7 @@ b 38 =0 @zwhqg
 b 40 =10 @zbsar
 b 43 =15 @zeybd
 b 46 =10 @zkydn
-b 47 =3 @zrnar
+b 47 =10 @znnmw
 b 48 =6 @zyejh
 b 49 =14 @zdbcs
 end b 50 ימיני
