@@ -82,5 +82,33 @@
 "flags": [],
 "bad": [],
 "at": "25.12.2026 03:41"
+},
+"megila_טזa": {
+"crash": true,
+"src": "g:HB-טקסט · r:HB-טקסט · t:HB-טקסט",
+"flags": [
+[
+"0",
+"-",
+"קריסה",
+"max() iterable argument is empty",
+""
+]
+],
+"bad": null,
+"at": "25.12.2026 05:50"
+},
+"megila_טזb": {
+"crash": false,
+"src": "g:HB-טקסט · r:HB-טקסט · t:HB-טקסט",
+"flags": [],
+"bad": [
+[
+"t",
+"11",
+"0.41"
+]
+],
+"at": "25.12.2026 05:50"
 }
 }
