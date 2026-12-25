@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 385;
+var SCRIPT_VERSION = 386;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -395,7 +395,7 @@ var TM_KEYS_ = ['file', 'help', 'setup', 'fire', 'helpdone', 'conflictdone', 'sa
   'parstat', 'ltime', 'amdaneed', 'test', 'sayCount', 'inbox', 'mark', 'funnel', 'trails', 'arrived', 'push',
   'pairHist', 'pair', 'pairok', 'pairSeen', 'pairFor', 'idFor', 'amdaFor', 'whoIs', 'wid', 'acc', 'accset',
   'netbaks', 'netrun', 'netuni', 'netmarks', 'board', 'ov', 'team', 'recount', 'delrow', 'contactSave', 'archived',
-  'dedupe', 'studioInv', 'sidStep', 'tm', 'read', 'dtime', 'threemin', 'alon', 'amdaok', 'lapid', 'hasaa', 'hlpq', 'acclim', 'chn', 'tzm', 'bus', 'prs', 'mechika', 'limme', 'live', 'hq', 'hqg', 'tavla', 'ghls', 'hnk', 'tzp', 'tzd', 'bmn', 'erev', 'feat'];
+  'dedupe', 'studioInv', 'sidStep', 'tm', 'read', 'dtime', 'threemin', 'alon', 'amdaok', 'lapid', 'hasaa', 'hlpq', 'acclim', 'chn', 'tzm', 'bus', 'prs', 'mechika', 'limme', 'live', 'hq', 'hqg', 'tavla', 'ghls', 'hnk', 'tzp', 'tzd', 'bmn', 'erev', 'feat', 'hkr'];
 /* שם הבקשה — המפתח הראשון ברשימה שקיים, ועם ערכו רק כשהוא מילה קצרה
    באנגלית (op של האתגר/ההגרלה). מזהה או מספר לעולם אינו נכנס. */
 function tmName_(e, post) {
@@ -565,6 +565,8 @@ function doPostMain_(e) {
   if (hd && (hd.action === 'ghput' || hd.action === 'ghdel')) return json_(ghRoute_(hd));
   /* עריכת הדף מטקסט — ביאור ארוך לא נכנס בכתובת, ולכן גם ב-POST (הדף מאמת ב-?tzd=list). ראו tzdRoute_. */
   if (hd && hd.tzd === 'save') return json_(tzdRoute_(hd));
+  /* מצב הכרעה — התגובה של אחיאסף לנקודה פתוחה (ארוכה, ולכן POST; הדף מאמת ב-?hkr=list). ראו hkrRoute_. */
+  if (hd && hd.hkr === 'save') return json_(hkrRoute_(hd));
   /* עלון להורדה — לפני הנעילה: כותב לגיליון נפרד, ומגה-בייטים בתוך הנעילה
      היו מעכבים את שורות הלימוד. ראו aldlPut_. */
   /* הזנת מלאי השוברים — לוקחת את הנעילה בעצמה (vchAdd_). */
@@ -1256,6 +1258,11 @@ function doGetMain_(e) {
   if (e && e.parameter && e.parameter.tzp) {
     try { return reply_(e, tzpRoute_(e.parameter)); }
     catch (eTzp) { return reply_(e, { status: 'error' }); }
+  }
+  /* מצב הכרעה — הרשימה של מה שאחיאסף כבר ענה והכריע (learn.html, index.html). ראו hkrRoute_. */
+  if (e && e.parameter && e.parameter.hkr) {
+    try { return reply_(e, hkrRoute_(e.parameter)); }
+    catch (eHkr) { return reply_(e, { status: 'error' }); }
   }
   /* עריכת הדף מטקסט — איחוד/פיצול קטעים ותיקון הביאור (learn.html, אחיאסף בלבד). ראו tzdRoute_. */
   if (e && e.parameter && e.parameter.tzd) {
@@ -26232,6 +26239,50 @@ function tzdRoute_(P) {
   var ok = read().some(function (r) { return r[0] === kind && r[1] === id && r[3] === ts && r[2] === text; });
   if (!ok) return { status: 'error', message: 'לא נמצא אחרי הכתיבה' };
   return { status: 'ok', at: ts, build: tzpFire_(mas, daf) };
+}
+/* ---------- מצב הכרעה (8.99.897, אחיאסף 25.12) ----------
+   "מקומות שבהם יש לך או ללמדן דברים שאתם רוצים שאני אסתכל עליהם ואקבל הכרעה... ואז אחרי זה,
+   כשאני אתן לך פקודה, אתה תוכל לעבור על כל ההערות שכתבתי."
+   הנקודות עצמן — בריפו (hkr/points.json, tools/hkr/hkr_import.py). מה שאחיאסף עונה ומכריע — כאן,
+   בלשונית "הכרעות": שורה לכל נקודה שנגע בה, נוצרת בשמירה הראשונה עם עותק של ההערה. "טיפול" —
+   לסשן שעובר אחר כך על התגובות; השרת לא נוגע בה. רק עם מפתח הניהול. */
+var HKR_TAB_ = 'הכרעות';
+var HKR_COLS_ = ['מזהה', 'מסכת', 'דף', 'קטע', 'מספר קטע', 'סוג', 'כותב', 'קובץ', 'הערה', 'סטטוס', 'תגובה',
+  'נערך הפירוש', 'עודכן', 'טיפול', 'נוסף'];
+var HKR_ID_RE_ = /^[a-z]{2,12}\d{1,3}-[0-9a-f]{6}$/;
+function hkrRoute_(P) {
+  if (!READ_KEY || String(P.key || '') !== READ_KEY) return { status: 'denied' };
+  var op = String(P.hkr || ''), sh = sheet_(HKR_TAB_), W = HKR_COLS_.length;
+  if (sh.getLastRow() < 1) sh.getRange(1, 1, 1, W).setValues([HKR_COLS_]);
+  var all = function () {
+    var n = sh.getLastRow();
+    return n < 2 ? [] : sh.getRange(2, 1, n - 1, W).getDisplayValues();
+  };
+  if (op === 'list') return { status: 'ok', cols: HKR_COLS_, rows: all().filter(function (r) { return r[0]; }) };
+  if (op !== 'save') return { status: 'error' };
+  var id = String(P.id || '');
+  if (!HKR_ID_RE_.test(id)) return { status: 'error', message: 'מזהה' };
+  var cut = function (v, n) { return String(v == null ? '' : v).slice(0, n); };
+  var lk = LockService.getScriptLock();
+  if (!lk.tryLock(10000)) return { status: 'busy' };
+  var ts = new Date().toISOString(), at = -1, row;
+  try {
+    var rows = all();
+    for (var i = 0; i < rows.length; i++) if (rows[i][0] === id) { at = i; break; }
+    row = at >= 0 ? rows[at].slice() : [id, cut(P.mas, 20), cut(P.daf, 8), cut(P.seg, 12), cut(P.n, 4), cut(P.kind, 30),
+      cut(P.src, 30), cut(P.file, 80), cut(P.text, 6000), 'פתוח', '', '', '', '', cut(P.at, 20)];
+    if (P.st != null && P.st !== '') row[9] = String(P.st) === 'הוכרע' ? 'הוכרע' : 'פתוח';
+    if (P.reply != null) row[10] = cut(P.reply, 20000);
+    if (String(P.edited || '') === '1') row[11] = ts;
+    row[12] = ts;
+    /* גרש בראש כל תא טקסט — תגובה שפותחת ב"-" או ב"=" נשמרת כמו שהיא */
+    var out = row.map(function (v) { return v === '' ? '' : "'" + v; });
+    if (at >= 0) sh.getRange(at + 2, 1, 1, W).setValues([out]);
+    else sh.appendRow(out);
+  } finally { lk.releaseLock(); }
+  var back = all().filter(function (r) { return r[0] === id; })[0];
+  if (!back || back[12] !== ts) return { status: 'error', message: 'לא נמצא אחרי הכתיבה' };
+  return { status: 'ok', row: back };
 }
 function tzpFire_(mas, daf) {
   var tok = prop_('GH_TOKEN', ''), repo = prop_('GH_REPO', '');

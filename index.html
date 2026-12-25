@@ -3378,7 +3378,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.896';
+var APP_VERSION = '8.99.897';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -14216,6 +14216,51 @@ function qbPlace(id) {
   location.href = 'learn.html?mas=' + encodeURIComponent(x.mas) + '&daf=' + encodeURIComponent(x.daf) +
                   '&qb=' + encodeURIComponent(id) + '&from=qbank' + (seg ? '&seg=' + encodeURIComponent(seg) : '');
 }
+/* ============================================================
+   מצב הכרעה (8.99.897, אחיאסף 25.12) — הכניסה, בלשונית "הדף".
+   ============================================================
+   פיצ'ר בבדיקה (FEATS 'hkr'): הכפתור מופיע כשהוא פתוח לכולם, או במכשיר
+   שבו נכנסו כתלמיד הבדיקה ("המסך שלי כתלמיד"). הכפתור פותח את הדף
+   האינטראקטיבי על הנקודה הפתוחה הראשונה — ראו hkr.js. המספר: הנקודות
+   ב-hkr/points.json פחות מה שסומן "הוכרע" בלשונית "הכרעות". */
+var HKR_ENT = { at: 0, pts: null, done: null, ok: null };
+function hkrEntPaint_() {
+  var el = document.getElementById('hkr-ent');
+  if (!el) return;
+  var E = HKR_ENT;
+  if (!E.ok || !E.pts || !E.pts.length) { el.innerHTML = ''; return; }
+  var open = E.pts.filter(function (p) { return !(E.done && E.done[p.id]); }).length;
+  var p0 = E.pts.filter(function (p) { return !(E.done && E.done[p.id]); })[0] || E.pts[0];
+  var u = 'learn.html?mas=' + encodeURIComponent(p0.mas) + '&daf=' + encodeURIComponent(p0.daf) + '&from=hkr&hkr=first';
+  el.innerHTML = '<a class="btn p" style="text-decoration:none;margin:0;padding:8px 12px;font-size:.84rem" href="' + u + '">⚖ ' +
+    esc(UI.hkrEntry || '') + (E.done ? ' · ' + esc(fill(UI.hkrEntryN || '', { n: open })) : '') + '</a>';
+}
+function hkrEnt_() {
+  var E = HKR_ENT;
+  hkrEntPaint_();
+  if (Date.now() - E.at < 60000) return;
+  E.at = Date.now();
+  var k = (CFG.readKey || '').trim();
+  var gate = window.Feat ? Feat.load().then(function (o) {
+    return !!(o && ((o.all || []).indexOf('hkr') >= 0 || o.me));
+  }, function () {
+    var o = LGet('feat', null);
+    return !!(o && ((o.all || []).indexOf('hkr') >= 0 || o.me));
+  }) : Promise.resolve(false);
+  var pts = fetch('hkr/points.json?t=' + Date.now(), { cache: 'no-store' })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (j) { return (j && j.points) || []; }, function () { return null; });
+  var dec = k ? scriptGet({ hkr: 'list', key: k }).then(function (j) {
+    if (!j || j.status !== 'ok') return null;
+    var d = {};
+    (j.rows || []).forEach(function (r) { if (r[9] === HKR_V.done) d[r[0]] = 1; });
+    return d;
+  }, function () { return null; }) : Promise.resolve(null);
+  Promise.all([gate, pts, dec]).then(function (r) {
+    E.ok = r[0]; E.pts = r[1]; E.done = r[2];
+    hkrEntPaint_();
+  });
+}
 function admMoreTitle(leaf) {
   for (var i = 0; i < MORE.length; i++) {
     for (var j = 0; j < MORE[i].items.length; j++) {
@@ -14295,9 +14340,11 @@ function admPane() {
   if (admTab === 'daf') {
     body.innerHTML = '<div style="display:flex;gap:8px;align-items:center;margin-bottom:12px">' +
       '<div style="flex:1;min-width:0">' + admSubBar().replace('margin-bottom:12px', 'margin:0') + '</div>' +
+      '<span id="hkr-ent" style="flex:none"></span>' +
       '<a class="back" style="text-decoration:none;margin:0;flex:none" href="studio.html">' + esc(UI.admStudio) + ' ↗</a></div>' +
       '<div id="daf-body"></div>';
     body = document.getElementById('daf-body');
+    hkrEnt_();
   }
 
   /* "התלמידים": הלוח · כפילויות (8.99.356). */
@@ -30040,6 +30087,8 @@ function admTakeGo() {
         localStorage.removeItem('df:admGo'); } catch (e) {}
   /* חזרה מ"שיבוץ בדף" — אל הכרטיסים, שנטענים מחדש עם הסימון "שובצה". */
   if (g && g.sub === 'qbank') { admTab = 'daf'; admSub.daf = 'qbank'; QB = null; QB_GO = g.id || ''; return; }
+  /* חזרה ממצב הכרעה — ללשונית "הדף", והמספר נטען מחדש. */
+  if (g && g.sub === 'hkr') { admTab = 'daf'; HKR_ENT.at = 0; return; }
   if (!g || g.sub !== 'daf') return;
   admTab = 'daf'; admSub.daf = 'daf';
   if (g.mas && trackById(g.mas) && g.wk > 0) {
