@@ -127,8 +127,51 @@ def items(path, top=120, bottom=None):
             if yo > 0.5 * min(o[1] - o[0], c[1] - c[0]) and xo > 0.5 * min(o[3] - o[2], c[3] - c[2]):
                 o[0] = min(o[0], c[0]); o[1] = max(o[1], c[1]); o[2] = min(o[2], c[2]); o[3] = max(o[3], c[3]); dup = True; break
         if not dup: out.append(c)
+    out = subcols(m, cols, out)
     out.sort(key=lambda o: (round(o[0] / 12), -o[3]))
     return im, cols, out
+
+SUB = []   # המרזבים הפנימיים שנמצאו בדף האחרון: [Y0, Y1, gx0, gx1] (tz.prep שומר ב-geom.json)
+
+def subcols(m, cols, out):
+    """טור הגמרא שמתפצל לשני טורים צרים (מגילה טו:, 25.12): הגמרא נדחקת לחצי השמאלי, והתוספות (שאין להם מקום
+    בצד) יושבים בחצי הימני של אותו טור. בין השניים מרזב פנימי צר (כ-40 נקודות), ולכן כל שורה נקראה פריט אחד
+    שמערב תוספות וגמרא, ושורות גבוהות נבלעו שתיים-שתיים. מזהים מרזב שחוזר באותו מקום בשלוש שורות רצופות
+    לפחות בטור האמצעי, ובונים מחדש את השורות בכל חצי לבד. דף בלי מבנה כזה לא משתנה."""
+    global SUB
+    SUB = []
+    (l0, l1), (m0, m1), (r0, r1) = cols
+    mids = sorted([o for o in out if o[2] >= m0 - 12 and o[3] <= m1 + 12], key=lambda o: o[0])
+    def gaps(o):
+        a, b, x0, x1 = o
+        ink = m[a:b, x0:x1].sum(0) > 0
+        return [(x0 + s, x0 + e) for s, e in runs(~ink, 30) if s > 0 and e < x1 - x0]
+    G = [gaps(o) for o in mids]
+    chains, i = [], 0
+    while i < len(mids):
+        best = None
+        for g0 in G[i]:
+            lo, hi, j = g0[0], g0[1], i + 1
+            while j < len(mids):
+                nx = [(max(lo, a), min(hi, b)) for a, b in G[j] if min(hi, b) - max(lo, a) >= 20]
+                if not nx: break
+                lo, hi = nx[0]; j += 1
+            if j - i >= 3 and (best is None or j > best[0]): best = (j, lo, hi)
+        if best:
+            chains.append((i, best[0], best[1], best[2])); i = best[0]
+        else:
+            i += 1
+    if not chains: return out
+    drop = set(); add = []
+    for i, j, gx0, gx1 in chains:
+        Y0, Y1 = mids[i][0] - 2, max(o[1] for o in mids[i:j]) + 2
+        SUB.append([int(Y0), int(Y1), int(gx0), int(gx1)])
+        for o in mids[i:j]: drop.add(id(o))
+        for x0, x1 in ((m0 - 4, gx0), (gx1, m1 + 4)):
+            for a, b in rows_in(m, x0, x1, Y0, Y1):
+                xs = np.flatnonzero(m[a:b, x0:x1].sum(0) > 0)
+                if len(xs): add.append([a, b, x0 + int(xs[0]), x0 + int(xs[-1]) + 1])
+    return [o for o in out if id(o) not in drop] + add
 
 if __name__ == '__main__':
     import sys, json

@@ -59,7 +59,22 @@ def classify(mas, daf, amud, G, ocr, streams):
     gwords = set(tz.norm(w) for w, _, _ in sum(streams['g'], []))
     nextfirst = {k: tz.norm(streams[k][2][0][0]) if streams[k][2] else '' for k in streams}
     typ, why = [], []
+    # טור הגמרא שהתפצל (geom.subcols, מגילה טו:): חצי אחד גמרא וחצי פירוש. החצי עם יותר מילים מהגמרא הוא הגמרא,
+    # כל פריטיו גמרא; בחצי השני — רק פירוש, גם כשהוא מצטט את לשון הגמרא ("זה הדן דין אמת לאמתו. נראה").
+    def ghits(n):
+        ow = [tz.norm(w) for w in ocr_words(ocr[n]) if len(tz.norm(w)) >= 3]
+        return sum(1 for w in ow if w in gwords) / max(1, len(ow))
+    subg, subc = set(), set()
+    for Y0, Y1, gx0, gx1 in G.get('sub', []):
+        inside = [n for n, (a, b, x0, x1) in enumerate(its) if a >= Y0 - 4 and b <= Y1 + 4 and x0 >= m0 - 12 and x1 <= m1 + 12]
+        halves = [[n for n in inside if its[n][3] <= gx0 + 4], [n for n in inside if its[n][2] >= gx1 - 4]]
+        if not halves[0] or not halves[1]: continue
+        sc = [sum(ghits(n) for n in h) / len(h) for h in halves]
+        gi = 0 if sc[0] >= sc[1] else 1
+        subg.update(halves[gi]); subc.update(halves[1 - gi])
     for n, (a, b, x0, x1) in enumerate(its):
+        if n in subg:
+            typ.append('g'); why.append('טור גמרא מפוצל'); continue
         ow = [tz.norm(w) for w in ocr_words(ocr[n])]
         inL, inR, inM = x1 <= l1 + 12, x0 >= r0 - 12, x0 >= m0 - 12 and x1 <= m1 + 12
         # מילת קשר: מילה אחת קצרה = המילה הראשונה של העמוד הבא, ואין מתחתיה דבר באותו רוחב
@@ -69,7 +84,8 @@ def classify(mas, daf, amud, G, ocr, streams):
         if x1 - x0 < 170 and a > H * 0.5 and len(ow) == 1 and any(nextfirst[k] and min(wed(nextfirst[k], ow[0]), wed(nextfirst[k], raw)) <= 1 for k in 'grt'):
             typ.append('x'); why.append('מילת קשר'); continue
         hits = sum(1 for w in ow if len(w) >= 3 and w in gwords) / max(1, len([w for w in ow if len(w) >= 3]))
-        if inL and not inM: cand = [sideL, 'g']
+        if n in subc: cand = [sideL, sideR]
+        elif inL and not inM: cand = [sideL, 'g']
         elif inR and not inM: cand = [sideR, 'g']
         elif inM: cand = ['g', sideL, sideR]
         else: cand = ['g', 'r', 't']
@@ -117,7 +133,7 @@ def width_bad(L, boxes):
     m = sorted(D)[len(D) // 2] if D else 0
     return [i + 1 for i, x in enumerate(D) if m and x / m > 1.6]
 
-def rematch(typ, why, ocr, HBL, G):
+def rematch(typ, why, ocr, HBL, G, force=False):
     """רש"י ותוספות לפי הטקסט של HebrewBooks, לא לפי הצד.
     כשהפירוש הקצר תופס רק תיבה, השני ממלא את שני הצדדים (מגילה י:) — ואז "צד ימין = תוספות" שגוי.
     מופעל רק כשמספר השורות לפי הצד אינו תואם ל-HebrewBooks. כל שורת צד מותאמת לשורת דפוס אחת
@@ -125,7 +141,7 @@ def rematch(typ, why, ocr, HBL, G):
     Ls = {kk: hb_lines(HBL, kk) for kk in 'rt'}
     if not Ls['r'] and not Ls['t']: return {}   # בלי תוספות בכלל (מגילה יא:) — רש"י בשני הצדדים
     side = [n for n, t in enumerate(typ) if t in 'rt']
-    if all(typ.count(kk) == len(Ls[kk]) for kk in 'rt'): return {}
+    if not force and all(typ.count(kk) == len(Ls[kk]) for kk in 'rt'): return {}
     # שורה שה-OCR קרא כמה פריטים באותו גובה ובאותו טור (מגילה יא. — שלוש מילים מרווחות) — פריט אחד:
     # הרחב נשאר עם תיבה שמקיפה את כולם, והשאר 'x'
     its = G['items']
@@ -246,6 +262,13 @@ def auto(mas, daf, amud):
         HBE = {kk: e[kk] for kk in ('g', 'r') if e.get(kk)}
         HBL = e.get('L') if os.environ.get('TZ_HBTEXT', '1') == '1' else None
     hbord = rematch(typ, why, ocr, HBL, G) if HBL else {}
+    # מספר השורות תואם, אבל לפי סדר הגובה השורות לא נכנסות לתיבות (מגילה טו:, 25.12: רש"י ממלא את שני הצדדים
+    # ועוד שתי פסקאות רחבות למעלה, ובדפוס הוא קורא טור אחרי טור). אז — התאמה לפי HebrewBooks בכל זאת.
+    if HBL and not hbord:
+        for kk in 'rt':
+            L = hb_lines(HBL, kk); sel = [n for n in range(len(typ)) if typ[n] == kk]
+            if L and len(L) == len(sel) and width_bad(L, [G['items'][n] for n in sel]):
+                hbord = rematch(typ, why, ocr, HBL, G, force=True); break
     ends = [None] * len(typ); starts = {}; flags = []
     res = {'mas': mas, 'daf': daf, 'amud': amud, 'size': G['size'], 'cols': G['cols'], 'auto': True}
     for kk in 'grt':

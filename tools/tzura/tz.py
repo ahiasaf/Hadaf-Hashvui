@@ -108,7 +108,7 @@ def prep(mas, daf, amud):
         else: k = 'g' if b - a >= 18 else side['R']
         prop.append(k)
     d = os.path.join(OUT, key(mas, daf, amud)); os.makedirs(d, exist_ok=True)
-    json.dump({'cols': cols, 'items': its, 'prop': prop, 'size': im.size}, open(d + '/geom.json', 'w'))
+    json.dump({'cols': cols, 'items': its, 'prop': prop, 'size': im.size, 'sub': geom.SUB}, open(d + '/geom.json', 'w'))
     # דפי קריאה: כל פריט בשורה משלו, ממוספר, עם הסוג המוצע
     font = ImageFont.load_default()
     per = 16; n = 0
