@@ -378,6 +378,26 @@ button.clsgrp{width:100%;background:none;border:0;border-bottom:1px solid var(--
 /* וואטסאפ להורה — צבע אחר (8.99.528, החלטת אחיאסף): סגול. שניהם באותו גודל קטן. */
 .kudo.wa.wap{border-color:#6B3FA0;background:#6B3FA0;color:#fff}
 .was .kudo,.kudo.wa{padding:5px 10px;font-size:.72rem;line-height:1.2;white-space:nowrap}
+/* 8.99.891 — וואטסאפ כאייקון עגול (ירוק לתלמיד, סגול להורה), והשניים זה לצד זה: שורה אחת לתלמיד. */
+.kudo.wa{width:30px;height:30px;padding:0!important;border-radius:50%;display:inline-flex;
+  align-items:center;justify-content:center;flex:none;margin-inline-start:4px}
+.kudo.wa svg{width:18px;height:18px;fill:#fff;display:block}
+/* מקרא בראש הרשימה (8.99.891). */
+.lgd{margin:0 0 12px;padding:9px 12px;border:1px solid var(--rule);border-radius:10px;
+  font-size:.76rem;font-weight:700;color:var(--ink-2)}
+.lgd>b{display:block;font-size:.8rem;font-weight:800;color:var(--ink);margin-bottom:6px}
+.lg-g{display:flex;flex-wrap:wrap;gap:7px 14px}
+.lg-i{display:inline-flex;align-items:center;gap:6px;line-height:1.35}
+.lg-i .wdot{margin:0}
+.lgd .lg-ic{font-style:normal;cursor:default;margin:0!important;flex:none}
+.lgd .kudo.wa.lg-ic{width:24px;height:24px}
+.lgd .kudo.wa.lg-ic svg{width:14px;height:14px}
+.lgd .lg-env,.lgd .pts.lg-ic{padding:3px 8px;font-size:.72rem}
+.lg-tk{flex:none;width:20px;height:20px;border-radius:50%;background:var(--green);color:#fff;
+  display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:.72rem;font-weight:800}
+.lg-bar{flex:none;display:inline-block;width:26px;height:5px;border-radius:5px;background:var(--sunk);overflow:hidden}
+.lg-bar i{display:block;width:45%;height:100%;border-radius:5px;background:linear-gradient(90deg,var(--gold-l, #E3B44A),var(--gold, #C08F2B))}
+.lg-tx{flex:none;font-style:normal;font-weight:800;color:var(--ink-3)}
 /* הסבר הכפתורים — מסגרת קטנה מעל הרשימה, ✕ מסיר (8.99.528). */
 .bdhelp{position:relative;margin:0 0 12px;padding:9px 12px 9px 34px;border:1px solid var(--rule);
   border-radius:10px;font-size:.78rem;font-weight:600;color:var(--ink-2);line-height:1.6}
@@ -385,7 +405,7 @@ button.clsgrp{width:100%;background:none;border:0;border-bottom:1px solid var(--
 .bdhelp .x{position:absolute;top:4px;left:4px;width:26px;height:26px;border:0;background:none;
   font:inherit;font-size:.9rem;color:var(--ink-3);cursor:pointer}
 /* שני כפתורי וואטסאפ — זה מתחת לזה, שהשורה לא תיחתך בטלפון. */
-.was{flex:none;display:flex;flex-direction:column;gap:4px;margin-inline-start:4px}
+.was{flex:none;display:flex;flex-direction:row;gap:3px;margin-inline-start:4px}
 .was .kudo{margin-inline-start:0!important;text-align:center}
 .prow.sel{cursor:pointer}
 .prow.sel .tick{font-size:1.1rem}
@@ -1273,32 +1293,48 @@ function srchHit(p) {
   for (var i = 0; i < hay.length; i++) if (srchKey(hay[i]).indexOf(q) >= 0) return true;
   return false;
 }
-/* הסבר קצר על הכפתורים בשורה — עד שלוחצים ✕ (במכשיר). נוסח: ui.bdHelp, שורה לכל כפתור;
-   *מודגש* עד המקף. ריק = לא מוצג. */
-function helpHtml() {
-  var t = UI.bdHelp || '';
-  if (!t || SELMODE || LGet('bdHelpX', 0)) return '';
-  return '<div class="bdhelp" id="bdhelp"><button class="x" type="button" id="bdhelp-x">✕</button>' +
-    t.split('\n').map(function (l) {
-      var m = l.match(/^\*([^*]+)\*(.*)$/);
-      return m ? '<i>' + esc(m[1]) + '</i>' + esc(m[2]) : esc(l);
-    }).join('<br>') + '</div>';
+/* ============================================================
+   מקרא בראש הרשימה (8.99.891, במקום מסגרת ההסבר של 8.99.528).
+   ============================================================
+   "שימי מקרא מלא — מה זה כל סמל, תסביר הכול." הסמל עצמו מצויר
+   כאן, כמו בשורה, והנוסח — ui.bdLg*. מה שאינו מופיע ברשימה הזו
+   (נקודות, דקות היום, לא התקין, עם אבא השבוע) — רק כשיש לפחות
+   תלמיד אחד שמוצג לו. נוסח ריק = השורה לא מוצגת. */
+function lgHtml(list) {
+  if (SELMODE || !UI.bdLgH) return '';
+  var has = function (f) { for (var i = 0; i < list.length; i++) if (f(list[i])) return true; return false; };
+  var wk = LWeek(), it = [];
+  /* *מודגש* בתחילת הנוסח — מוצג כסמל (כשהסמל עצמו הוא מלל, כמו "עם …"). */
+  var add = function (ic, k) {
+    var t = UI[k] || '', m = t.match(/^\*([^*]+)\*\s*(.*)$/);
+    if (m) { ic = '<i class="lg-tx">' + esc(m[1]) + '</i>'; t = m[2]; }
+    if (t) it.push('<span class="lg-i">' + ic + '<span>' + esc(t) + '</span></span>');
+  };
+  add('<i class="kudo wa lg-ic">' + WA_SVG + '</i>', 'bdLgWa');
+  add('<i class="kudo wa wap lg-ic">' + WA_SVG + '</i>', 'bdLgWaP');
+  if (ALL) add('<i class="kudo lg-ic lg-env">✉</i>', 'bdLgMail');
+  if (has(function (p) { return p.tk; })) add('<i class="pts lg-ic">🎟</i>', 'bdLgTk');
+  if (has(function (p) { return p.pts; })) add('<i class="pts lg-ic">' + esc(tp(UI.ptsN, { n: '' }).trim()) + '</i>', 'bdLgPts');
+  add('<i class="tick lg-tk">✓</i>', 'bdLgDone');
+  add('<i class="lg-bar"><i></i></i>', 'bdLgBar');
+  add('<i class="wdot" style="background:' + WAY_C['לימוד עצמי'] + '"></i>', 'bdLgSelf');
+  add('<i class="wdot" style="background:' + WAY_C['חבורת לימוד'] + '"></i>', 'bdLgGrp');
+  add('<i class="wdot" style="background:' + WAY_C['אבות ובנים'] + '"></i>', 'bdLgDad');
+  if (has(function (p) { return p['with']; })) add('', 'bdLgWith');
+  if (UI.bdDad && wk >= 0 && has(function (p) { return (p.fw || []).indexOf(wk + 1) >= 0; })) add('<i class="lg-tx">' + esc(UI.bdDad) + '</i>', 'bdLgDadWk');
+  if (has(function (p) { return p.dt > 0 && p.dtd === LDtDay(); })) add('<i class="lg-tx">' + esc(tp(UI.dtToday, { n: '' }).replace(/\s+/g, ' ').trim()) + '</i>', 'bdLgDt');
+  if (ALL && has(function (p) { return p.nodev; })) add('<i class="lg-tx">📵</i>', 'bdLgNoDev');
+  return '<div class="lgd"><b>' + esc(UI.bdLgH) + '</b><div class="lg-g">' + it.join('') + '</div></div>';
 }
 function classesHtml() {
   var list = shown();
   if (!list.length) return '';
   return '<div class="card"><h2>' +
     (mineRam ? 'הכיתה שלך' : ALL && !FILT ? 'התלמידים לפי ישיבה' : 'התלמידים לפי כיתה') + '</h2>' +
-    helpHtml() +
+    lgHtml(list) +
     '<input class="srch" id="cls-q" type="search" value="' + esc(SRCH) + '" placeholder="' +
     (ALL ? 'חיפוש - שם, ישיבה או טלפון' : 'חיפוש לפי שם') + '">' +
-    '<div id="cls-list">' + classesList() + '</div>' +
-    /* מקרא אחד, בתחתית, פעם אחת. */
-    '<div class="legend">' +
-      '<span><i class="wdot" style="background:#17468F"></i>לבד</span>' +
-      '<span><i class="wdot" style="background:#4A821C"></i>חבורה</span>' +
-      '<span><i class="wdot" style="background:#C08F2B"></i>אב ובן</span>' +
-    '</div></div>';
+    '<div id="cls-list">' + classesList() + '</div></div>';
 }
 /* ============================================================
    קבוצות מתקפלות, ושורות במנות.
@@ -1576,12 +1612,6 @@ function ptsWire() {
   if (!body || body.getAttribute('data-pw')) return;
   body.setAttribute('data-pw', '1');
   body.addEventListener('click', function (e) {
-    if (e.target && e.target.id === 'bdhelp-x') {
-      LSet('bdHelpX', 1);
-      var h = $('bdhelp'); if (h && h.parentNode) h.parentNode.removeChild(h);
-    }
-  });
-  body.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-pts]');
     if (!b) return;
     var id = b.getAttribute('data-pts');
@@ -1689,11 +1719,14 @@ var KUDO_OPEN = '', KUDO_TXT = '', KUDO_BUSY = false, KUDO_SENT = {}, KUDO_ERR =
 /* למי — 'k' התלמיד · 'p' ההורה המחובר · 'pk' שניהם. */
 var KUDO_TO = 'k';
 function kt(k) { return (window.HEAD_ASK && HEAD_ASK[k]) || ''; }
-/* קישורי וואטסאפ ישירים, בלי נוסח: לתלמיד (ירוק) ולהורה (כחול). */
+/* קישורי וואטסאפ ישירים, בלי נוסח: לתלמיד (ירוק) ולהורה (סגול).
+   8.99.891 — אייקון וואטסאפ בלבד, שהשורה תישאר אחת; הנוסח — לקורא מסך ולמקרא. */
+var WA_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2A9.7 9.7 0 0 0 3.7 16.9L2.3 21.7l4.9-1.3A9.7 9.7 0 1 0 12 2.2zm0 17.7c-1.5 0-2.9-.4-4.1-1.1l-.3-.2-2.9.8.8-2.8-.2-.3A8 8 0 1 1 12 19.9zm4.4-6c-.2-.1-1.4-.7-1.7-.8-.2-.1-.4-.1-.5.1l-.8 1c-.1.2-.3.2-.5.1a6.6 6.6 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.5-.4h-.5a.9.9 0 0 0-.7.3 2.8 2.8 0 0 0-.9 2.1c0 1.2.9 2.4 1 2.6.1.2 1.8 2.7 4.3 3.8 1.6.7 2.2.7 3 .6.5-.1 1.4-.6 1.6-1.2.2-.6.2-1.1.1-1.2l-.5-.5z"/></svg>';
+function waLbl(par) { var t = esc(kt(par ? 'kudoWaPar' : 'kudoWa')); return ' title="' + t + '" aria-label="' + t + '"'; }
 function waA(ph, par) {
   var n = waNum(ph);
-  return n ? '<a class="kudo wa' + (par ? ' wap' : '') + '" style="margin-inline-start:4px" target="_blank" rel="noopener" href="https://wa.me/' +
-    n + '">' + esc(kt(par ? 'kudoWaPar' : 'kudoWa')) + '</a>' : '';
+  return n ? '<a class="kudo wa' + (par ? ' wap' : '') + '"' + waLbl(par) + ' target="_blank" rel="noopener" href="https://wa.me/' +
+    n + '">' + WA_SVG + '</a>' : '';
 }
 function waTwo(a, b) { return a && b ? '<span class="was">' + a + b + '</span>' : a + b; }
 function kudoBtn(p, did) {
@@ -1710,12 +1743,11 @@ function kudoBtn(p, did) {
     if (KUDO_SENT[p.id]) return '<span class="kudo sent">' + esc(kt('kudoQueued')) + '</span>';
     /* מקבל התראות — ✉, ולצידו וואטסאפ ישיר בלי נוסח (8.99.376). */
     if (p.push || p.parPush) return '<button class="kudo" data-kudo="' + esc(p.id) + '" title="התראה אישית">✉</button>' +
-      waTwo(waNum(p.phone) ? '<a class="kudo wa" style="text-decoration:none;margin-inline-start:4px" target="_blank" rel="noopener" href="https://wa.me/' +
-                        waNum(p.phone) + '">' + esc(kt('kudoWa')) + '</a>' : '', waA(p.parPh, 1));
+      waTwo(waA(p.phone), waA(p.parPh, 1));
     /* **בלי טלפון — "אין מספר", לא כפתור שבור.** עם טלפון — תיבה עם
        נוסח מוכן וקישור להחזרת ההתראות (waBoxHtml). פתיחת וואטסאפ
        אינה שליחה, ולכן אינה מסומנת "נשלח". */
-    if (waNum(p.phone)) return waTwo('<button class="kudo wa" data-wa="' + esc(p.id) + '">וואטסאפ</button>', waA(p.parPh, 1));
+    if (waNum(p.phone)) return waTwo('<button class="kudo wa" data-wa="' + esc(p.id) + '"' + waLbl(0) + '>' + WA_SVG + '</button>', waA(p.parPh, 1));
     return waA(p.parPh, 1) || '<span class="kudo off" title="אין מספר טלפון">אין מספר</span>';
   }
   /* הלוח של הישיבה (8.99.470): וואטסאפ לתלמיד ולהורה, לצוות המאושר. */
