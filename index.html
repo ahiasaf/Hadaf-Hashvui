@@ -3378,7 +3378,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.899';
+var APP_VERSION = '8.99.900';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -14219,8 +14219,8 @@ function qbPlace(id) {
 /* ============================================================
    מצב הכרעה (8.99.897, אחיאסף 25.12) — הכניסה, בלשונית "הדף".
    ============================================================
-   פיצ'ר בבדיקה (FEATS 'hkr'): הכפתור מופיע כשהוא פתוח לכולם, או במכשיר
-   שבו נכנסו כתלמיד הבדיקה ("המסך שלי כתלמיד"). הכפתור פותח את הדף
+   כלי ניהול (8.99.900, אחיאסף 26.12): הכפתור מופיע לכל מי שבניהול, בכל
+   מכשיר, בלי תלות בתלמיד הבדיקה. הכפתור פותח את הדף
    האינטראקטיבי על הנקודה הפתוחה הראשונה — ראו hkr.js. המספר: הנקודות
    ב-hkr/points.json פחות מה שסומן "הוכרע" בלשונית "הכרעות". */
 var HKR_ENT = { at: 0, pts: null, done: null, ok: null };
@@ -14241,12 +14241,7 @@ function hkrEnt_() {
   if (Date.now() - E.at < 60000) return;
   E.at = Date.now();
   var k = (CFG.readKey || '').trim();
-  var gate = window.Feat ? Feat.load().then(function (o) {
-    return !!(o && ((o.all || []).indexOf('hkr') >= 0 || o.me));
-  }, function () {
-    var o = LGet('feat', null);
-    return !!(o && ((o.all || []).indexOf('hkr') >= 0 || o.me));
-  }) : Promise.resolve(false);
+  var gate = Promise.resolve(true);
   var pts = fetch('hkr/points.json?t=' + Date.now(), { cache: 'no-store' })
     .then(function (r) { return r.ok ? r.json() : null; })
     .then(function (j) { return (j && j.points) || []; }, function () { return null; });
