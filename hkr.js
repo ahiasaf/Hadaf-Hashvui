@@ -412,7 +412,10 @@ var HKR = (function () {
         om(cls, txt);
         if (cls !== 'ok' || !CUR) return;
         var v = typeof vOfN_ === 'function' ? vOfN_(window.OWN_EDIT_N) : null;
-        if (CUR.seg && v && v.id && v.id !== CUR.seg) return;
+        /* קטע לפי מזהה, או לפי מספר (נקודות שבאו בלי מזהה — segIdx_ מכיר גם מספר) */
+        var ei = -1;
+        for (var k = 0; k < FLAT.length; k++) if (FLAT[k].n === window.OWN_EDIT_N) { ei = k; break; }
+        if (CUR.seg && v && v.id && v.id !== CUR.seg && !(ei >= 0 && segIdx_(CUR.seg) === ei)) return;
         var p = CUR;
         save(p, { edited: '1' }).then(function () { if (CUR === p) paint(); });
       };
