@@ -58,6 +58,14 @@ header{padding:calc(env(safe-area-inset-top) + 4px) 0 0}
   background:var(--blue);color:#fff;font-size:1rem;font-weight:800;cursor:pointer}
 .go[disabled]{opacity:.55}
 .ok{margin-top:14px;font-size:1rem;font-weight:800;color:var(--green-d)}
+/* שליחות שממתינות (8.99.902) */
+.rpq-r{display:flex;align-items:center;gap:10px;margin-top:10px;padding:10px 12px;
+  background:var(--sunk);border-radius:12px}
+.rpq-r div{flex:1;min-width:0;font-size:.9rem;font-weight:800;color:var(--ink)}
+.rpq-r small{display:block;margin-top:2px;font-size:.78rem;font-weight:700;color:var(--ink-2)}
+.rpq-x{flex:none;padding:8px 12px;border:1px solid var(--rule);border-radius:10px;
+  background:var(--surface);color:var(--stop);font-family:inherit;font-size:.82rem;
+  font-weight:800;cursor:pointer}
 </style>
 </head>
 <body>
@@ -117,8 +125,45 @@ function nowTxt() {
   return bits.length ? bits.join(' · ') : UI.rstNone;
 }
 
+/* ============================================================
+   כרטיסים שממתינים לשליחה (8.99.902) — התור של pair.js (df:pair-q).
+   ============================================================
+   הורה שכרטיס שנתן נשאר "בשליחה…": כאן רואים מה עוד במכשיר, כמה ניסיונות
+   היו, ואפשר להסיר פריט אחד. כל פתיחה של האפליקציה שולחת את כולם שוב,
+   ולכן הסרה נדרשת רק לפריט שאין טעם לשלוח. `/reset?pq=1` — רק החלק הזה,
+   בלי כפתור הניקוי (לשלוח להורה בלי לסכן את ההרשמה שלו). */
+var PQ_ONLY = /[?&]pq=1/.test(location.search);
+function pqGet() { try { return JSON.parse(ls('df:pair-q') || '[]') || []; } catch (e) { return []; } }
+function pqCols(it) {
+  var c = {};
+  try { (JSON.parse(it.cols || '[]') || []).forEach(function (x) { c[x[0]] = x[1]; }); } catch (e) {}
+  return c;
+}
+function pqHtml() {
+  var q = pqGet();
+  if (!q.length && !PQ_ONLY) return '';
+  var h = '<h2>' + esc(UI.rstPqT) + '</h2>';
+  if (!q.length) return h + '<p>' + esc(UI.rstPqNone) + '</p>';
+  h += '<p>' + esc(UI.rstPqB) + '</p>';
+  q.forEach(function (it, i) {
+    var c = pqCols(it || {});
+    h += '<div class="rpq-r"><div>' + esc(tp(UI.rstPqRow, { daf: c['דף'] || '', who: c['שם השותף'] || '' })) +
+      '<small>' + esc(tp(UI.rstPqTry, { n: +(it && it.n) || 0 })) + '</small></div>' +
+      '<button type="button" class="rpq-x" onclick="pqDel(' + i + ')">' + esc(UI.rstPqDel) + '</button></div>';
+  });
+  return h;
+}
+function pqDel(i) {
+  if (!SureLater(pqDel, this, arguments)) return;
+  var q = pqGet();
+  q.splice(i, 1);
+  try { localStorage.setItem('df:pair-q', JSON.stringify(q)); } catch (e) {}
+  paint();
+}
+
 var DONE = false, BUSY = false;
 function paint() {
+  if (PQ_ONLY) { $('box').innerHTML = pqHtml(); return; }
   var adm = ls('df:admOk') === '1';
   var h = '<h2>' + esc(UI.rstT) + '</h2><p>' + esc(UI.rstB) + '</p>' +
     '<div class="now">' + esc(UI.rstNow) + ' ' + esc(nowTxt()) + '</div>';
@@ -130,6 +175,12 @@ function paint() {
       esc(BUSY ? UI.rstBusy : UI.rstGo) + '</button>';
   }
   $('box').innerHTML = h;
+  var pq = DONE ? '' : pqHtml(), pb = $('pqbox');
+  if (pq && !pb) {
+    pb = document.createElement('div'); pb.className = 'card'; pb.id = 'pqbox';
+    $('box').parentNode.appendChild(pb);
+  }
+  if (pb) { pb.innerHTML = pq; pb.hidden = !pq; }
   if ($('go')) $('go').onclick = wipe;
 }
 

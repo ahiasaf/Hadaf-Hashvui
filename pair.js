@@ -159,53 +159,131 @@ var PAIR_UI = (function () {
          tools/pair-send.js מדלג עליה. */
       ['בלי התראה', mute ? 'כן' : '']
     ].concat(home ? [['השלמה', 'כן']] : [])) };
-    var q = [];
-    try { q = JSON.parse(localStorage.getItem('df:pair-q') || '[]') || []; }
-    catch (e) {}
+    /* `k` — מזהה הפריט בתור: יוצא מהתור לפיו ולא "הראשון" (שתי שליחות במקביל
+       מחקו פעם פריט שעוד לא נשלח). */
+    row.k = Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
+    var q = qGet();
     q.push(row);
-    try { localStorage.setItem('df:pair-q', JSON.stringify(q)); } catch (e) {}
+    qPut(q);
     flush();
   }
 
-  var TRIES = 0, BUSY = 0;
-  function flush() {
-    var q = [];
-    try { q = JSON.parse(localStorage.getItem('df:pair-q') || '[]') || []; }
-    catch (e) { return; }
-    var url = api();
-    if (!q.length || !url || !navigator.onLine || TRIES >= 3) return;
-    var item = q[0], c = {};
-    (JSON.parse(item.cols || '[]') || []).forEach(function (p) { c[p[0]] = p[1]; });
-    var m = me(); if (!m || !m.id) return;
+  /* ============================================================
+     התור (8.99.902) — פריט שלא אומת אינו עוצר את מי שאחריו.
+     ============================================================
+     עד עכשיו נשלח רק הראשון בתור, והבא חיכה שהוא יאומת. בדיקת "הגיע?" בשרת
+     (?pair=) לקחה 11–21 שניות להענקה של הורה, והאפליקציה ויתרה אחרי 8 — ולכן
+     הראשון לא אומת לעולם, ושום הענקה חדשה לא יצאה מהמכשיר ("בשליחה…").
+     מכאן: כל פריט לעצמו, לפי הסדר. כישלון — `n` עולה והפריט מחכה (`nx`) ולא
+     חוסם; אחרי 3 כישלונות — המתנה ארוכה יותר, אבל **לעולם לא נמחק בשקט**:
+     בכל פתיחה של האפליקציה ובכל "לנסות שוב" — כולם מנסים שוב. בניסיון חוזר
+     קודם שואלים אם כבר הגיע, ורק אז שולחים (בלי שורות כפולות). את התור רואים
+     ומנקים ב-/reset ("שליחות שממתינות").
+     ============================================================ */
+  var BUSY = 0, AGAIN = 0;
+  function qGet() {
+    try { return JSON.parse(localStorage.getItem('df:pair-q') || '[]') || []; } catch (e) { return []; }
+  }
+  function qPut(q) { try { localStorage.setItem('df:pair-q', JSON.stringify(q)); } catch (e) {} }
+  /* פריט ישן (לפני 8.99.902) — בלי מזהה: מקבל אחד, פעם אחת. */
+  function qKeys(q) {
+    var ch = false;
+    q.forEach(function (it, i) {
+      if (it && !it.k) { it.k = 'o' + i + Date.now().toString(36); ch = true; }
+    });
+    if (ch) qPut(q);
+    return q;
+  }
+  function qEdit(k, f) {
+    var q = qGet();
+    for (var i = 0; i < q.length; i++) if (q[i] && q[i].k === k) { f(q, i); break; }
+    qPut(q);
+  }
+  /* כמה לחכות אחרי n כישלונות. שלושה ראשונים — כבר בסבב הבא. */
+  function qWait(n) { return n < 3 ? 0 : n < 5 ? 60000 : n < 8 ? 10 * 60000 : 60 * 60000; }
+  function cols(it) {
+    var c = {};
+    try { (JSON.parse(it.cols || '[]') || []).forEach(function (p) { c[p[0]] = p[1]; }); } catch (e) {}
+    return c;
+  }
+  /* `fresh` — פתיחה / "לנסות שוב": כל הממתינים נכנסים לסבב, גם מי שבהמתנה. */
+  function flush(fresh) {
+    if (fresh) {
+      var q0 = qGet();
+      q0.forEach(function (it) { if (it) it.nx = 0; });
+      qPut(q0);
+    }
+    if (BUSY) { AGAIN = 1; return; }
+    var url = api(), m = me();
+    if (!url || !navigator.onLine || !m || !m.id) return;
+    var q = qKeys(qGet()), now = Date.now(), done = {};
+    var next = function () {
+      var cur = qGet(), it = null;
+      for (var i = 0; i < cur.length; i++) {
+        var x = cur[i];
+        if (x && x.k && !done[x.k] && !(+x.nx > now)) { it = x; break; }
+      }
+      if (!it) {
+        BUSY = 0; okFire();
+        if (AGAIN) { AGAIN = 0; flush(); }
+        return;
+      }
+      done[it.k] = 1;
+      one(url, m, it).then(function (r) {
+        if (r && r.has) {
+          qEdit(it.k, function (qq, i) { qq.splice(i, 1); });
+          var c = cols(it);
+          /* החידון נדרש רק כשהשרת אומר (`qz`): הבן לא למד את הדף ואף אחד לא ענה
+             (8.99.722). מהבית — הבית מציג בעצמו לפי ?pairHist. */
+          if (r.qz && c['דיווח'] === 'ההורה' && c['השלמה'] !== 'כן') qzShow();
+        } else {
+          qEdit(it.k, function (qq, i) {
+            var n = (+qq[i].n || 0) + 1;
+            qq[i].n = n; qq[i].nx = Date.now() + qWait(n);
+            qq[i].e = r === null ? 'to' : 'no'; qq[i].at = new Date().toISOString();
+          });
+        }
+        okFire();
+        next();
+      });
+    };
+    if (!q.length) return;
+    BUSY = 1;
+    next();
+  }
+  /* שליחה ואימות של פריט אחד. מחזיר { has, qz } או null (לא ענה). */
+  function one(url, m, it) {
+    var c = cols(it);
+    /* המזהה שבשורה עצמה — לא של המכשיר עכשיו: מכשיר ששוחזר (restoreAs_)
+       מקבל מזהה אחר, והשורה הישנה נכתבה בשם הקודם. */
+    var id = c['מזהה'] || m.id;
     var tag = c['מסלול'] + '|' + c['שבוע'];
     var ph = c['דיווח'] === 'ההורה' ? c['טלפון השותף'] || '' : '';
     /* מהבית — "הגיעה" גם כשהשרת לא כתב כי לבן כבר יש הענקה (pairHome_). */
     var any = c['השלמה'] === 'כן' ? c['שם השותף'] || '' : null;
-
-    BUSY++;
-    fetch(url, { method:'POST', mode:'no-cors',
-                 headers:{ 'Content-Type':'text/plain;charset=utf-8' },
-                 body: JSON.stringify(item) })
-      /* רגע לפני הבדיקה — הכתיבה בשרת עוברת דרך נעילה. */
-      .then(function () {
-        return new Promise(function (ok) { setTimeout(ok, 1500); });
-      })
-      .then(function () { return arrived(m.id, tag, ph, any); })
-      .then(function (r) {
-        BUSY--;
-        if (!r || !r.has) { TRIES++; okFire(); return; }
-        var rest = [];
-        try { rest = JSON.parse(localStorage.getItem('df:pair-q') || '[]') || []; }
-        catch (e) { return; }
-        rest.shift();
-        try { localStorage.setItem('df:pair-q', JSON.stringify(rest)); } catch (e) {}
-        /* החידון נדרש רק כשהשרת אומר (`qz`): הבן לא למד את הדף ואף אחד לא ענה
-           (8.99.722). מהבית — הבית מציג בעצמו לפי ?pairHist. */
-        if (r.qz && c['דיווח'] === 'ההורה' && c['השלמה'] !== 'כן') qzShow();
-        okFire();
-        flush();
-      })
-      .catch(function () { BUSY = Math.max(0, BUSY - 1); okFire(); });
+    /* הבדיקה הכבדה של החידון — רק בפעם הראשונה של סיום דף אצל ההורה. */
+    var nq = any != null || (+it.n || 0) > 0;
+    var check = function () { return arrived(id, tag, ph, any, nq); };
+    var post = function () {
+      var body = JSON.stringify({ action: it.action, tab: it.tab, cols: it.cols });
+      return within(fetch(url, { method:'POST', mode:'no-cors',
+                                 headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: body }), 30000)
+        ['catch'](function () {})
+        /* רגע לפני הבדיקה — הכתיבה בשרת עוברת דרך נעילה. */
+        .then(function () { return new Promise(function (ok) { setTimeout(ok, 1500); }); })
+        .then(check);
+    };
+    /* ניסיון חוזר — אולי הגיע כבר בפעם הקודמת (והבדיקה רק איחרה). */
+    return ((+it.n || 0) > 0 ? check() : Promise.resolve(null))
+      .then(function (r) { return r && r.has ? r : post(); })
+      ['catch'](function () { return null; });
+  }
+  /* הבטחה שלא נתקעת לנצח (fetch בלי תשובה השאיר את "בשליחה" לתמיד). */
+  function within(p, ms) {
+    return new Promise(function (ok, no) {
+      var t = setTimeout(function () { no(new Error('to')); }, ms);
+      p.then(function (v) { clearTimeout(t); ok(v); }, function (e) { clearTimeout(t); no(e); });
+    });
   }
   /* מי שמחכה לאימות (הבית של ההורה) — נקרא אחרי כל ניסיון, הצליח או לא. */
   var OKS = [];
@@ -215,26 +293,26 @@ var PAIR_UI = (function () {
   function onOk(f) { if (OKS.indexOf(f) < 0) OKS.push(f); }
   /* מה שעוד בתור במכשיר: 'מסלול|שבוע|טלפון הבן' → 1. */
   function queued() {
-    var q = [], o = {};
-    try { q = JSON.parse(localStorage.getItem('df:pair-q') || '[]') || []; } catch (e) {}
-    q.forEach(function (it) {
-      var c = {};
-      try { (JSON.parse(it.cols || '[]') || []).forEach(function (p) { c[p[0]] = p[1]; }); } catch (e) {}
+    var o = {};
+    qGet().forEach(function (it) {
+      var c = cols(it || {});
       o[c['מסלול'] + '|' + c['שבוע'] + '|' + (c['טלפון השותף'] || '')] = 1;
     });
     return o;
   }
-  /* "לנסות שוב" — עוד שלושה ניסיונות. `busy` — שליחה שעוד לא חזרה. */
-  function retry() { TRIES = 0; flush(); }
+  /* "לנסות שוב" — כל הממתינים, עכשיו. `busy` — סבב שליחה שעוד לא הסתיים. */
+  function retry() { flush(true); }
   function busy() { return BUSY > 0; }
   /* JSONP, כמו ב-learned.js: הסקריפט של גוגל אינו מחזיר
      כותרות CORS לקריאה רגילה מהדפדפן. `ph` — הטלפון של הבן, כשאבא
-     נותן לכמה בנים על אותו שבוע. מחזיר { has, late } או null. */
-  function arrived(id, tag, ph, any) {
+     נותן לכמה בנים על אותו שבוע. מחזיר { has, late } או null.
+     25 שניות ולא 8: בעומס השרת עונה כאן ב-10–20 (8.99.902). `nq` — בלי
+     בדיקת החידון (הכבדה), כשהתשובה עליה לא תשמש. */
+  function arrived(id, tag, ph, any, nq) {
     return new Promise(function (ok) {
       var cb = 'pr' + Date.now() + Math.floor(Math.random() * 1000);
       var sc = document.createElement('script');
-      var t0 = setTimeout(function () { GsB(sc); clean(); ok(null); }, 8000);
+      var t0 = setTimeout(function () { GsB(sc); clean(); ok(null); }, 25000);
       function clean() {
         clearTimeout(t0);
         try { delete window[cb]; } catch (e) { window[cb] = undefined; }
@@ -247,7 +325,7 @@ var PAIR_UI = (function () {
       sc.onerror = function () { GsB(sc); clean(); ok(null); };
       sc.src = GsS(api() + '?pair=' + encodeURIComponent(id) +
                '&wk=' + encodeURIComponent(tag) + (ph ? '&ph=' + encodeURIComponent(ph) : '') +
-               (any != null ? '&any=1&nm=' + encodeURIComponent(any) : '') + '&cb=' + cb);
+               (any != null ? '&any=1&nm=' + encodeURIComponent(any) : '') + (nq ? '&nq=1' : '') + '&cb=' + cb);
       document.body.appendChild(sc);
     });
   }
@@ -728,7 +806,7 @@ var PAIR_UI = (function () {
 
   /* התור מנסה שוב בכל פתיחה — אותו דפוס של `learn-q`. */
   function boot() {
-    TRIES = 0; flush();
+    flush(true);
     /* מי שהגיע מההתראה — מקבל את מסך האישור מיד. מי שלא, ואצלו
        יש דיווח ממתין, מקבל אותו בכל זאת — רגע אחרי, כדי לא
        להתחרות עם קריאות הרשת שכבר יצאו בעליית האפליקציה. */

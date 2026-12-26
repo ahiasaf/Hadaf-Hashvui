@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 386;
+var SCRIPT_VERSION = 387;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -1993,8 +1993,12 @@ function doGetMain_(e) {
     try { pLate = pHas && rafLate_(ptag.split('|')[1]); } catch (ple) {}
     /* `qz` — הסימון של ההורה עדיין לא נספר: הבן לא למד את הדף, ואף אחד לא ענה
        על החידון (dadQzOk_, 8.99.722). רק אז ההורה רואה את התזכורת לחידון. */
+    /* הבדיקה הזו כבדה (כל "לימוד" ו"חידות", 10–20 שניות בעומס) — והלקוח
+       משתמש בה רק בסיום דף אצל ההורה, בפעם הראשונה. מהבית (`any`) או בניסיון
+       חוזר (`nq`) — בלעדיה (8.99.902): בגללה האימות איחר, והתור במכשיר נתקע. */
     var pQz = 0;
-    try { if (pRow) pQz = pairQzNeed_(pRow, pix); } catch (pqe) {}
+    var pNq = e.parameter.any === '1' || e.parameter.nq === '1';
+    try { if (pRow && !pNq) pQz = pairQzNeed_(pRow, pix); } catch (pqe) {}
     return reply_(e, { status: 'ok', has: pHas, late: pLate ? 1 : 0, qz: pQz });
   }
 
