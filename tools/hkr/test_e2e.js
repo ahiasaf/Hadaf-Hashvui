@@ -4,12 +4,21 @@
 var vm = require('vm'), fs = require('fs'), R = require('path').resolve(__dirname, '..', '..') + '/';
 var Mk = require(R + 'tools/snaptest/mock.js'), W = Mk.makeWorld(), G = W.ctx; G.READ_KEY = 'K';
 var ok = true; function t(l, c, x) { if (!c) { ok = false; console.log('FAIL', l, x === undefined ? '' : JSON.stringify(x)); } else console.log('ok  ', l); }
-var els = {}, root = null, nav = [];
-function mkEl(id) { return els[id] || (els[id] = { id: id, value: '', onclick: null, oninput: null, onchange: null }); }
-function el() { return { classList: { add: function () {}, toggle: function () {} }, setAttribute: function () {}, style: {},
-  set innerHTML(h) { this._h = h; els = {}; var m, re = /id="([^"]+)"/g; while ((m = re.exec(h))) mkEl(m[1]);
-    var ta = /<textarea id="hkr-rep"[^>]*>([\s\S]*?)<\/textarea>/.exec(h); if (ta) els['hkr-rep'].value = ta[1]; },
+var root = null, inj = null, nav = [];
+/* כל אלמנט מחזיק את המזהים שבתוכו; getElementById מחפש בשורה העליונה ובגוף שבמגירה (8.99.902) */
+function el() { return { ids: {}, classList: { add: function () {}, toggle: function () {} }, setAttribute: function () {}, style: {},
+  set innerHTML(h) { this._h = h; var ids = this.ids = {}, m, re = /id="([^"]+)"/g;
+    while ((m = re.exec(h))) ids[m[1]] = { id: m[1], value: '', onclick: null, oninput: null, onchange: null };
+    var ta = /<textarea id="hkr-rep"[^>]*>([\s\S]*?)<\/textarea>/.exec(h); if (ta) ids['hkr-rep'].value = ta[1]; },
   get innerHTML() { return this._h; } }; }
+var CHB = { appendChild: function (c) { inj = c; c.parentNode = CHB; }, removeChild: function (c) { if (inj === c) inj = null; }, contains: function () { return false; } };
+function byId(id) {
+  if (id === 'chb') return CHB;
+  if (id === 'hkr-in') return inj;
+  return (root && root.ids[id]) || (inj && inj.ids[id]) || null;
+}
+var els = new Proxy({}, { get: function (o, k) { return byId(k); } });
+function allHtml() { return (root ? root.innerHTML : '') + (inj ? inj.innerHTML : ''); }
 var timers = [];
 var C = {
   console: console, Promise: Promise, JSON: JSON, Date: Date, encodeURIComponent: encodeURIComponent, decodeURIComponent: decodeURIComponent,
@@ -17,8 +26,8 @@ var C = {
   location: { search: '?mas=megila&daf=%D7%99%D7%96&from=hkr&hkr=first', pathname: '/learn.html', replace: function (u) { nav.push(u); } },
   history: { replaceState: function () {} },
   localStorage: { m: {}, getItem: function (k) { return this.m[k] || null; }, setItem: function (k, v) { this.m[k] = String(v); } },
-  document: { body: Object.assign(el(), { insertBefore: function () {} }), createElement: function () { root = el(); return root; },
-    querySelector: function () { return {}; }, getElementById: function (id) { return els[id] || null; } },
+  document: { body: Object.assign(el(), { insertBefore: function () {} }), createElement: function () { var e = el(); if (!root) root = e; return e; },
+    querySelector: function () { return {}; }, getElementById: byId },
   addEventListener: function () {},
   fetch: function (u, o) {
     if (o && o.method === 'POST') { var r = G.hkrRoute_(JSON.parse(o.body)); C.lastPost = r; return Promise.resolve({}); }
@@ -35,7 +44,7 @@ vm.runInContext([
   "function isAdminView(){return true;} function cfgReadKey_(){return 'K';}",
   "function tzpUrl_(o){var q=[];for(var k in o)q.push(k+'='+encodeURIComponent(o[k]));return 'https://x?'+q.join('&');}",
   "function jsonp(u){var p={};u.split('?')[1].split('&').forEach(function(kv){var a=kv.split('=');p[a[0]]=decodeURIComponent(a[1]);});return Promise.resolve(SRV(p));}",
-  "function segIdx_(s){for(var i=0;i<FLAT.length;i++)if(FLAT[i].id===s)return i;return -1;} function go(i){JUMP.push(FLAT[i].id);} function drawer(){} function chavPick_(){}",
+  "function segIdx_(s){for(var i=0;i<FLAT.length;i++)if(FLAT[i].id===s)return i;return -1;} function go(i){IDX=i;JUMP.push(FLAT[i].id);} function drawer(){} function chavPick_(){} function paintChavArea(){} var IDX=-1;",
   "function vOfN_(n){return {id:'zyugp'};} function ownMsg(c,t){OWNMSG.push(c);} var YR_N, CHAV_TAB, QUIZ_OPEN, JUMP=[], OWNMSG=[];"
 ].join('\n'), C);
 C.SRV = function (p) { return G.hkrRoute_(p); };
@@ -54,7 +63,8 @@ async function run(n) { for (var i = 0; i < (n || 12); i++) { flush(); await tic
   els['hkr-save'].onclick(); await run(20);
   var row = G.hkrRoute_({ hkr: 'list', key: 'K' }).rows[0];
   t('reply saved in sheet', row && row[0] === first.id && row[10] === 'לבדוק בבראשית כח' && row[9] === 'פתוח' && row[8] === first.text, row);
-  t('saved message', /נשמר/.test(root.innerHTML));
+  t('saved message', /נשמר/.test(allHtml()));
+  t('note + reply under the commentary, not in the top band', inj && /hkr-rep/.test(inj.innerHTML) && !/hkr-rep/.test(root.innerHTML));
   // נערך הפירוש — ownMsg('ok') בזמן שהנקודה על המסך (OWN_EDIT_N → zyugp אינו הקטע) → לא נרשם
   C.ownMsg('ok', ''); await run(20);
   row = G.hkrRoute_({ hkr: 'list', key: 'K' }).rows[0];
@@ -68,7 +78,7 @@ async function run(n) { for (var i = 0; i < (n || 12); i++) { flush(); await tic
   row = G.hkrRoute_({ hkr: 'list', key: 'K' }).rows[0];
   t('done saved, reply kept', row[9] === 'הוכרע' && row[10] === 'לבדוק בבראשית כח', row);
   t('moved to next open point', C.JUMP[C.JUMP.length - 1] === pts[1].seg && root.innerHTML.indexOf('קטע 4') >= 0, C.JUMP.slice(-2));
-  t('left count dropped', /נשארו 167 פתוחות|נשארו \d+ פתוחות/.test(root.innerHTML));
+  t('left count dropped', /נשארו \d+ פתוחות/.test(allHtml()));
   var m = /נשארו (\d+) פתוחות/.exec(root.innerHTML); console.log('   left:', m && m[1]);
   // מעבר לדף אחר: הקודמת פעמיים → אל הדף הקודם ברשימה
   els['hkr-prev'].onclick(); await run(); 
