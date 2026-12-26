@@ -30,6 +30,15 @@ var HKR = (function () {
     REP = JSON.parse(localStorage.getItem('df:hkrRep') || '{}') || {};
   } catch (e) {}
   if (FLT.show !== 'all') FLT.show = 'open';
+  /* מהכרטיס "המצגת של השבוע" (8.99.901): הרשימה של הדף הזה בלבד —
+     "זה מפרק לי את העבודה לחלקים קטנים". הסינון נשמר, ואפשר לשנות אותו. */
+  if (ON && /[?&]hkrd=1\b/.test(location.search)) {
+    var qm = /[?&]mas=([^&#]*)/.exec(location.search), qd = /[?&]daf=([^&#]*)/.exec(location.search);
+    FLT.mas = qm ? decodeURIComponent(qm[1]) : '';
+    FLT.daf = qd ? decodeURIComponent(qd[1]).replace(/["'׳״\s]/g, '') : '';
+    FLT.show = 'open'; FLT.kind = '';
+    try { localStorage.setItem('df:hkrFlt', JSON.stringify(FLT)); } catch (e) {}
+  }
 
   function u(k, o) { return fillT((window.UI && UI[k]) || '', o || {}); }
   function $id(id) { return document.getElementById(id); }

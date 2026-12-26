@@ -2686,6 +2686,7 @@ footer i{display:block;width:34px;height:1px;background:var(--rule);margin:0 aut
 .dk-top{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 6px}
 .dk-top .btn{margin:0;width:100%}
 .dk-top a.btn{grid-column:1/-1;text-decoration:none;text-align:center}
+.dk-top #hkr-ent .btn{grid-column:1/-1;text-align:center}
 .dk-open .btn{margin-top:4px}
 /* מוקד השיחות — שורה פתוחה לכל ישיבה */
 .yr-list{display:grid;gap:9px;margin-top:10px}
@@ -3378,7 +3379,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.900';
+var APP_VERSION = '8.99.901';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -14220,20 +14221,31 @@ function qbPlace(id) {
    מצב הכרעה (8.99.897, אחיאסף 25.12) — הכניסה, בלשונית "הדף".
    ============================================================
    כלי ניהול (8.99.900, אחיאסף 26.12): הכפתור מופיע לכל מי שבניהול, בכל
-   מכשיר, בלי תלות בתלמיד הבדיקה. הכפתור פותח את הדף
+   מכשיר. מ-8.99.901 הוא בכרטיס "המצגת של השבוע", במקום העלון, לדף שנבחר,
+   ופותח את הדף
    האינטראקטיבי על הנקודה הפתוחה הראשונה — ראו hkr.js. המספר: הנקודות
    ב-hkr/points.json פחות מה שסומן "הוכרע" בלשונית "הכרעות". */
 var HKR_ENT = { at: 0, pts: null, done: null, ok: null };
+function hkrEntHtml_() {
+  var E = HKR_ENT;
+  if (!E.ok || !E.pts || typeof dkSel === 'undefined' || !dkSel || !dkSel.mas) return '';
+  var tr = trackById(dkSel.mas), row = tr && tr.cal[dkSel.wk - 1];
+  if (!row || !row[2]) return '';
+  var dk = dafKey(row[2]);
+  var mine = E.pts.filter(function (p) { return p.mas === dkSel.mas && dafKey(p.daf) === dk; });
+  var open = mine.filter(function (p) { return !(E.done && E.done[p.id]); }).length;
+  var lbl = '⚖ ' + esc(UI.hkrEntry || '');
+  if (!mine.length || (E.done && !open)) {
+    return '<span class="btn g" style="opacity:.55;cursor:default">' + lbl + ' · ' +
+      esc(mine.length ? (UI.hkrEntryDone || '') : (UI.hkrEntryNone || '')) + '</span>';
+  }
+  var u = 'learn.html?mas=' + dkSel.mas + '&' + LDafQ(dkSel.mas, dkSel.wk - 1) + '&from=hkr&hkr=first&hkrd=1';
+  return '<a class="btn g" href="' + u + '">' + lbl + ' · ' +
+    esc(fill(UI.hkrEntryN || '', { n: E.done ? open : mine.length })) + '</a>';
+}
 function hkrEntPaint_() {
   var el = document.getElementById('hkr-ent');
-  if (!el) return;
-  var E = HKR_ENT;
-  if (!E.ok || !E.pts || !E.pts.length) { el.innerHTML = ''; return; }
-  var open = E.pts.filter(function (p) { return !(E.done && E.done[p.id]); }).length;
-  var p0 = E.pts.filter(function (p) { return !(E.done && E.done[p.id]); })[0] || E.pts[0];
-  var u = 'learn.html?mas=' + encodeURIComponent(p0.mas) + '&daf=' + encodeURIComponent(p0.daf) + '&from=hkr&hkr=first';
-  el.innerHTML = '<a class="btn p" style="text-decoration:none;margin:0;padding:8px 12px;font-size:.84rem" href="' + u + '">⚖ ' +
-    esc(UI.hkrEntry || '') + (E.done ? ' · ' + esc(fill(UI.hkrEntryN || '', { n: open })) : '') + '</a>';
+  if (el) el.innerHTML = hkrEntHtml_();
 }
 function hkrEnt_() {
   var E = HKR_ENT;
@@ -14241,7 +14253,6 @@ function hkrEnt_() {
   if (Date.now() - E.at < 60000) return;
   E.at = Date.now();
   var k = (CFG.readKey || '').trim();
-  var gate = Promise.resolve(true);
   var pts = fetch('hkr/points.json?t=' + Date.now(), { cache: 'no-store' })
     .then(function (r) { return r.ok ? r.json() : null; })
     .then(function (j) { return (j && j.points) || []; }, function () { return null; });
@@ -14251,8 +14262,8 @@ function hkrEnt_() {
     (j.rows || []).forEach(function (r) { if (r[9] === HKR_V.done) d[r[0]] = 1; });
     return d;
   }, function () { return null; }) : Promise.resolve(null);
-  Promise.all([gate, pts, dec]).then(function (r) {
-    E.ok = r[0]; E.pts = r[1]; E.done = r[2];
+  Promise.all([pts, dec]).then(function (r) {
+    E.ok = true; E.pts = r[0]; E.done = r[1];
     hkrEntPaint_();
   });
 }
@@ -14335,7 +14346,6 @@ function admPane() {
   if (admTab === 'daf') {
     body.innerHTML = '<div style="display:flex;gap:8px;align-items:center;margin-bottom:12px">' +
       '<div style="flex:1;min-width:0">' + admSubBar().replace('margin-bottom:12px', 'margin:0') + '</div>' +
-      '<span id="hkr-ent" style="flex:none"></span>' +
       '<a class="back" style="text-decoration:none;margin:0;flex:none" href="studio.html">' + esc(UI.admStudio) + ' ↗</a></div>' +
       '<div id="daf-body"></div>';
     body = document.getElementById('daf-body');
@@ -23522,10 +23532,10 @@ function admDecks(el) {
        השקפים והחצים לשיוך. */
     '<a class="btn g" href="learn.html?mas=' + dkSel.mas + '&' +
     LDafQ(dkSel.mas, dkSel.wk - 1) + '&from=home&at=start&hop=1&ret=dk-' + dkSel.mas + '-' + dkSel.wk + '">↗ ' + esc(UI.dkmLearn) + '</a>' +
-    /* העלון השבועי — אותו דף, במצב הבחירה לעלון. רק מכאן; לתלמיד
-       ולדף במצב רגיל אין כניסה. ראו alon.js. */
-    '<a class="btn g" href="learn.html?mas=' + dkSel.mas + '&' +
-    LDafQ(dkSel.mas, dkSel.wk - 1) + '&from=home&at=start&hop=1&alon=1&ret=dk-' + dkSel.mas + '-' + dkSel.wk + '">📰 ' + esc(UI.dkmAlon) + '</a></div>' +
+    /* מצב הכרעה לדף הזה (8.99.901, אחיאסף 26.12: "במקום הכפתור של העלון
+       השבועי... פר הדף... בכל דף כמה נקודות"). העלון עצמו — alon.js, בלי
+       כניסה מכאן. */
+    '<span id="hkr-ent" style="display:contents">' + hkrEntHtml_() + '</span></div>' +
     '<input type="file" id="dk-img" accept="image/*" multiple hidden onchange="dkImgPick(this)">' +
     '<input type="file" id="dk-pdf" accept="application/pdf,.pdf" hidden onchange="dkPdfPick(this)">' +
     '<div class="dk-msg"></div>' +
