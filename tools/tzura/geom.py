@@ -110,11 +110,12 @@ def items(path, top=120, bottom=None):
             if len(xs) == 0: continue
             parts = [(x0 + int(xs[0]), x0 + int(xs[-1]) + 1)]
             if lo == 0 and hi == 2:
-                # שתי שורות צד שנפגשות מעל הגמרא: מפרידים ברווח הגדול באמצע
+                # שתי שורות צד שנפגשות מעל הגמרא: מפרידים ברווח הגדול באמצע (31 ומעלה; שם תמיד 33-35. רווח של 24-30 הוא רווח מילים
+                # בשורת פירוש רחבה מתחת לגמרא, ליד מילת פתיחה גדולה — מגילה כה. וכו.)
                 mx = np.flatnonzero(m[a:b, cols[1][0]:cols[1][1]].sum(0) > 0) + cols[1][0]
                 if len(mx) > 1:
                     d = np.diff(mx); k = int(d.argmax())
-                    if d[k] >= 24: parts = [(parts[0][0], int(mx[k]) + 1), (int(mx[k + 1]), parts[0][1])]
+                    if d[k] >= 31: parts = [(parts[0][0], int(mx[k]) + 1), (int(mx[k + 1]), parts[0][1])]
             # רווח של 50 ומעלה בתוך שורה = שני פריטים (למשל מילת הקשר שליד שורת פירוש)
             fin = []
             for p0, p1 in parts:
