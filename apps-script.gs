@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 395;
+var SCRIPT_VERSION = 396;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -194,6 +194,8 @@ var PRIVATE_TABS = ['HappyGift — הזמנות', 'HappyGift — קטלוג', '�
                     'בקשות מחיקה',
                     /* סקר בית המדרש הנודד (bmn.html) — רק מפתחות מגובבים למניעת כפילות, בלי הבחירה. ראו bmnVote_. */
                     'בית מדרש נודד - מפתחות',
+                    /* סקר בית המדרש הנודד, מ-27.12 - שם, שכבה, כיתה והאזורים שבחר. ראו bmnAns_. */
+                    'בית מדרש נודד - תשובות',
                     /* ערב אבות ובנים (erev.html) — שם, טלפון של הורה, מכשיר וכרטיס. ראו erevRoute_. */
                     'ערב אבות ובנים',
                     /* ערב אבות ובנים - עולם הבדיקה (w=tst). */
@@ -26044,15 +26046,102 @@ function bmnVote_(P) {
     return { status: 'ok', saved: true };
   } finally { lk.releaseLock(); }
 }
+/* ============================================================
+   הסקר מחדש (8.99.924 · SCRIPT_VERSION 396, אחיאסף 27.12).
+   ============================================================
+   "כל תלמיד יצביע על השם שלו, כמו בסימון נוכחות, ואז מפה של מודיעין
+   ויבחר את האזורים שמתאימים לו". רואים מי כבר ענה, ושם אחד עונה פעם אחת.
+   · הרשימה - תלמידי לפיד מהמאגר של הנוכחות (netRosterRead_('lapid')):
+     שכבה, כיתה ושם בלבד. רק עם המפתח שבקישור (`k`, מאפיין BMN_KEY) - הריפו
+     ציבורי, ובלי מפתח כל אחד היה מושך את שמות התלמידים.
+   · ?bmn=list&k= - הרשימה ומי כבר ענה (שכבה|כיתה|שם).
+     ?bmn=ans&k=&gr=&cl=&n=&a= - התשובה. `a` - האזורים, מופרדים ב-|.
+     **הכיתה ב-`cl`** - `c` שמור בגוגל.
+   · לשונית פרטית "בית מדרש נודד - תשובות": מתי · שכבה · כיתה · שם · אזורים.
+     שם שכבר ענה - dup, בלי שורה. קריאה חוזרת אחרי כל כתיבה.
+   · ?bmn=res&key= - הספירה לפי אזור, כמה ענו, והמפתח לקישור (נוצר בפעם הראשונה).
+   · ההצבעה האנונימית הקודמת (bmnVote_, BMN_COUNTS) - נשארת בצד, לא מוצגת.
+   ============================================================ */
+var BMN_ANS_TAB_ = 'בית מדרש נודד - תשובות';
+var BMN_ANS_COLS_ = ['מתי', 'שכבה', 'כיתה', 'שם', 'אזורים'];
+var BMN_INST_ = 'lapid';
+function bmnKeyOf_(make) {
+  var P = PropertiesService.getScriptProperties(), k = P.getProperty('BMN_KEY') || '';
+  if (!k && make) { k = Utilities.getUuid().replace(/-/g, '').slice(0, 20); P.setProperty('BMN_KEY', k); }
+  return k;
+}
+function bmnKOk_(k) { var m = bmnKeyOf_(false); return !!m && String(k || '') === m; }
+function bmnNm_(v) { return String(v == null ? '' : v).replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 80); }
+function bmnRk_(g, c, n) { return bmnNm_(g) + '|' + bmnNm_(c) + '|' + bmnNm_(n); }
+/* הרשימה - 10 דקות במטמון (קריאת שתי לשוניות המאגר). */
+function bmnRoster_() {
+  var rc = CacheService.getScriptCache(), ck = 'bmnR1:' + BMN_INST_;
+  var hit = bigGet_(rc, ck);
+  if (hit && hit.rows) return hit.rows;
+  var rows = netRosterRead_(BMN_INST_).rows.map(function (x) { return [x[0], bmnNm_(x[1]), bmnNm_(x[2])]; });
+  bigPut_(rc, ck, { rows: rows }, 600);
+  return rows;
+}
+function bmnAnsSheet_() {
+  var sh = sheet_(BMN_ANS_TAB_);
+  if (sh.getLastRow() < 1) sh.getRange(1, 1, 1, BMN_ANS_COLS_.length).setValues([BMN_ANS_COLS_]);
+  return sh;
+}
+/* כל השורות: [{g, c, n, a:[...]}]. */
+function bmnAnsAll_(sh) {
+  var n = sh.getLastRow(), out = [];
+  if (n < 2) return out;
+  var v = sh.getRange(2, 1, n - 1, BMN_ANS_COLS_.length).getDisplayValues();
+  for (var i = 0; i < v.length; i++) {
+    var nm = bmnNm_(v[i][3]);
+    if (!nm) continue;
+    out.push({ g: bmnNm_(v[i][1]), c: bmnNm_(v[i][2]), n: nm,
+               a: String(v[i][4] || '').split(' · ').map(bmnNm_).filter(function (x) { return x; }) });
+  }
+  return out;
+}
+function bmnList_(P) {
+  if (!bmnKOk_(P.k)) return { status: 'nokey' };
+  var rows = bmnRoster_(), done = [];
+  bmnAnsAll_(bmnAnsSheet_()).forEach(function (r) { done.push(bmnRk_(r.g, r.c, r.n)); });
+  return { status: 'ok', rows: rows, done: done };
+}
+function bmnAns_(P) {
+  if (!bmnKOk_(P.k)) return { status: 'nokey' };
+  var g = bmnNm_(P.gr), c = bmnNm_(P.cl), nm = bmnNm_(P.n), seen = {}, A = [];
+  String(P.a || '').split('|').forEach(function (x) {
+    x = bmnPl_(x);
+    if (x && !seen[x] && A.length < 20) { seen[x] = 1; A.push(x); }
+  });
+  if (!g || !c || !nm || !A.length) return { status: 'error', message: 'bad' };
+  var me = bmnRk_(g, c, nm), inR = bmnRoster_().some(function (x) { return bmnRk_(x[0], x[1], x[2]) === me; });
+  if (!inR) return { status: 'error', message: 'noname' };
+  var lk = LockService.getDocumentLock() || LockService.getUserLock();
+  if (!lk.tryLock(20000)) return { status: 'busy' };
+  try {
+    var sh = bmnAnsSheet_();
+    var has = function () { return bmnAnsAll_(sh).some(function (r) { return bmnRk_(r.g, r.c, r.n) === me; }); };
+    if (has()) return { status: 'ok', dup: true };
+    var r = sh.getLastRow() + 1, rg = sh.getRange(r, 1, 1, BMN_ANS_COLS_.length);
+    rg.setNumberFormat('@');
+    rg.setValues([[Utilities.formatDate(new Date(), 'Asia/Jerusalem', 'dd.MM.yyyy HH:mm'), g, c, nm, A.join(' · ')]]);
+    SpreadsheetApp.flush();
+    if (!has()) return { status: 'error', message: 'nosave' };
+    return { status: 'ok', saved: true };
+  } finally { lk.releaseLock(); }
+}
 function bmnRoute_(P) {
   var op = String(P.bmn || '');
+  if (op === 'list') return bmnList_(P);
+  if (op === 'ans') return bmnAns_(P);
   if (op === 'vote') return bmnVote_(P);
   if (op === 'res') {
     if (!READ_KEY || String(P.key || '') !== READ_KEY) return { status: 'denied' };
-    var C = bmnCounts_(), L = [], tot = 0;
-    for (var p in C) { var n = +C[p] || 0; if (n > 0) { L.push({ p: p, n: n }); tot += n; } }
+    var C = {}, L = [], all = bmnAnsAll_(bmnAnsSheet_());
+    all.forEach(function (r) { r.a.forEach(function (x) { C[x] = (C[x] || 0) + 1; }); });
+    for (var p in C) L.push({ p: p, n: C[p] });
     L.sort(function (a, b) { return b.n - a.n || (a.p < b.p ? -1 : a.p > b.p ? 1 : 0); });
-    return { status: 'ok', list: L, total: tot };
+    return { status: 'ok', list: L, total: all.length, k: bmnKeyOf_(true) };
   }
   return { status: 'error' };
 }
