@@ -96,6 +96,8 @@ function page(kind, gate, eligible) {
   vm.createContext(C);
   C.Promise = vm.runInContext('Promise', C);
   SRC.forEach(function (s) { vm.runInContext(s[1], C, { filename:s[0] }); });
+  /* חלון ההכרזה דורש DOM אמיתי - נבדק בדפדפן, לא כאן. */
+  C.UI.tm3PopH = '';
   var host = { hidden:true, innerHTML:'', querySelector:function () { return {}; } };
   if (kind === 'home') C.TM3.home(host, gate || function () { return true; }, function () {}, function () { return { has:false, done:false }; });
   else if (kind === 'study') C.TM3.study(gate || function () { return true; }, eligible || function () { return true; });
@@ -153,7 +155,7 @@ async function main() {
   /* מכאן - פעיל */
   W.props.TM3_CAMPAIGN = JSON.stringify(cfg); store['df:tm3-cfg'] = 'null';
   await home();
-  ok(!cur.host.hidden && card().indexOf('dir="ltr">0/5<') >= 0, 'פעיל: הכרטיס מוצג, 0/5');
+  ok(!cur.host.hidden && (/tm3-home/.test(card()) && !/tm3-won/.test(card())), 'פעיל: הכרטיס מוצג, היום עוד לא הושלם');
 
   /* לא נספר: הורה/צוות (gate), חידון פתוח (eligible), חלון ברקע */
   cur.close(); cur = page('study', function () { return false; }); await flush(); await advance(200000); cur.close(); cur = null;
@@ -176,7 +178,7 @@ async function main() {
   as(B); down = false;
   await home(); await advance(60000);
   ok(!rowsOf().length && posts.length === 0, "ב' מחובר עם רשת: שום דבר לא נשלח ולא נרשם");
-  ok(card().indexOf('dir="ltr">0/5<') >= 0, "הכרטיס של ב' בלי היום של א' (0/5)");
+  ok((/tm3-home/.test(card()) && !/tm3-won/.test(card())), "הכרטיס של ב' בלי היום של א' (0/5)");
   ok(ent(B.id, D[2]).ms === 0 && pend().length === 1, "אין לב' זמן או השלמה של א', והרשומה של א' עדיין ממתינה");
 
   /* 2. חוזרים לא': נקלט פעם אחת, גם כשהתשובה אבדה ואחרי ניסיון חוזר */
@@ -186,7 +188,7 @@ async function main() {
   await home(); await advance(60000);
   ok(JSON.stringify(rowsOf()) === JSON.stringify([A.id + '|' + D[2]]) && !pend().length && ent(A.id, D[2]).sent === true,
     'אחרי ניסיון חוזר - שורה אחת בלבד, התור ריק והיום מסומן כנשלח');
-  ok(card().indexOf('dir="ltr">1/5<') >= 0, "הכרטיס של א': 1/5");
+  ok(/tm3-won/.test(card()), "הכרטיס של א': 1/5");
 
   /* 3. בכיוון ההפוך: ב' משלים בלי רשת, עוברים לא' */
   down = true; as(B);
@@ -194,7 +196,7 @@ async function main() {
   as(A); down = false; posts = [];
   await home(); await advance(60000);
   ok(posts.length === 0 && rowsOf().length === 1, "א' מחובר: ההשלמה של ב' לא נשלחה ולא נרשמה על שם א'");
-  ok(card().indexOf('dir="ltr">1/5<') >= 0, "הכרטיס של א' נשאר 1/5 (רק היום שלו)");
+  ok(/tm3-won/.test(card()), "הכרטיס של א' נשאר 1/5 (רק היום שלו)");
   as(B);
   await home(); await advance(60000);
   ok(JSON.stringify(rowsOf()) === JSON.stringify([A.id + '|' + D[2], B.id + '|' + D[2]].sort()) && ent(B.id, D[2]).sent === true,
@@ -280,10 +282,10 @@ async function main() {
   ok(JSON.parse(S.doPost({ postData:{ contents:JSON.stringify({ action:'threemin', camp:'tm3-self', day:'2026-12-27', id:B.id, dev:B.id }) }, parameter:{} }).t).status === 'off',
     "ב' ששולח בעצמו בשם המבצע של הבדיקה - נדחה");
   as(A); await home();
-  ok(!cur.host.hidden && card().indexOf('dir="ltr">0/5<') >= 0, "א' (תלמיד הבדיקה) באותו מכשיר: הכרטיס מופיע מיד אחרי ההחלפה");
+  ok(!cur.host.hidden && (/tm3-home/.test(card()) && !/tm3-won/.test(card())), "א' (תלמיד הבדיקה) באותו מכשיר: הכרטיס מופיע מיד אחרי ההחלפה");
   cur.close(); cur = page('study'); await flush(); await advance(190000); cur.close(); cur = null;
   await home(); await advance(30000);
-  ok(JSON.stringify(rowsCamp('tm3-self')) === JSON.stringify([A.id + '|2026-12-27']) && card().indexOf('dir="ltr">1/5<') >= 0,
+  ok(JSON.stringify(rowsCamp('tm3-self')) === JSON.stringify([A.id + '|2026-12-27']) && /tm3-won/.test(card()),
     "א' השלים: נרשם פעם אחת, בשם הבדיקה, והכרטיס 1/5");
   var ad = G({ threemin:'admin', key:'k', me:A.id });
   ok(ad.state === 'self' && ad.total === 1 && G({ threemin:'admin', key:'k', me:B.id }).state === 'off', 'ניהול: "פעיל רק אצלך" ומספר אחד; ממכשיר אחר - כבוי');

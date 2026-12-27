@@ -6729,7 +6729,7 @@ function showDone(me, how) {
     /* "הדף השבועי הושלם" - הסיום הרגיל של השבוע במסלול (גם כשהדף מפוצל לעמודים). */
     var wk = LWeek(), tr = myTrack();
     return { has: wk >= 0 && !!LDaf(tr, wk), done: wk >= 0 && !!LDaf(tr, wk) && LDone(tr, wk) };
-  });
+  }, { again: asStuOn() });
   drawApp();
   drawPhNag();
   /* בזמן מבצע חנוכה — בלי השולחן (hnkHome, 8.99.673). */

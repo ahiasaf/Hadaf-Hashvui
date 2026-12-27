@@ -71,6 +71,8 @@
 </script>
 <meta name="apple-mobile-web-app-title" content="הדף השבועי">
 <meta name="theme-color" content="#0E2E63">
+<!-- המונה של "שלוש דקות לפחות" בפס הכחול (three-min.js). -->
+<link rel="stylesheet" href="three-min.css">
 <style>
 /* ============================================================
    לימוד אינטראקטיבי — המסך של התלמיד.
@@ -1691,6 +1693,10 @@ html .hrow::after{content:'';flex:none;width:36px}
 html .hrow:has(.lv-b:not([hidden]))::after{display:none}
 html .hrow:has(#count:not(:empty))::after{display:none}
 html #count:not(:empty){flex:none;min-width:36px;text-align:center}
+/* שלוש דקות לפחות (27.12): המונה תופס את המקום של הרווח המאזן משמאל. */
+#tm3-spot{flex:none;width:36px}
+#tm3-spot:empty{display:none}
+html .hrow:has(#tm3-spot:not(:empty))::after{display:none}
 html .ttl{text-align:center}
 html .ttl h1{display:inline-flex;align-items:center;gap:8px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html #t-daf::after{content:'\25BE';flex:none;display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;
@@ -1714,6 +1720,9 @@ html .prog i{border-radius:99px}
   html .ttl h1{font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   html .lv-b{font-size:.72rem;padding:2px 9px}
   html #count:empty{display:none}
+  html #tm3-spot{width:30px}
+  html #tm3-spot .tm3-ring{width:30px;height:30px}
+  html #tm3-spot .tm3-ring b{font-size:.85rem}
   html .prog{position:fixed;top:0;left:0;right:0;height:3px;z-index:13}
   html header .back.ic{width:30px;height:30px;padding:0;border-radius:50%}
   html .hrow::after{display:none}
@@ -1803,6 +1812,8 @@ html.erev #back{visibility:hidden}
          את הדף ולא של מי שלומד אותו, ופס ההתקדמות שמתחת אומר
          את אותו דבר בלי מספר. המקום נשמר. -->
     <span id="count"></span>
+    <!-- המונה של "שלוש דקות לפחות" (three-min.js): ריק כשהמבצע אינו פעיל לתלמיד. -->
+    <span id="tm3-spot"></span>
     <button class="lv-b" id="lvb" type="button" hidden></button>
   </div>
   <div class="prog"><i id="bar"></i></div>
@@ -10507,14 +10518,14 @@ window.addEventListener('DOMContentLoaded', function () {
     window.visualViewport.addEventListener('scroll', refocus);
   }
   boot();
-  /* שלוש דקות לפחות - מדידה בלבד, בלי רכיב על המסך (three-min.js). */
+  /* שלוש דקות לפחות (three-min.js): מדידה, ומונה בעיגול בפינה השמאלית של הפס הכחול (#tm3-spot). עיצוב 27.12. */
   if (window.TM3) TM3.study(function () {
     return !quiet() && !EMB && !InterOn() && !stuDad() && !staffDev() && !/[?&]show=1\b/.test(location.search);
   }, function () {
     return READY_AT > 0 && !LEAVING && !TURNING && !ALON_ON && !SIDE_ADM && !QUIZ_OPEN &&
       FLAT[IDX] && !FLAT[IDX].peek && posWeek() >= 0 &&
       $('veil').classList.contains('off') && !document.querySelector('.sheet.on, #pick.on, #gate.on');
-  });
+  }, $('tm3-spot'));
 });
 </script>
 </body>

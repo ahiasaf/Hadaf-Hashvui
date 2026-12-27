@@ -1,30 +1,77 @@
-/* שלוש דקות לפחות - 5 מתוך 7. צבעי הדף השבועי (כחול, ירוק, זהב, נייר). */
+/* שלוש דקות לפחות. צבעי הדף השבועי (כחול, זהב, נייר) וצהוב אחד לדקות שמתמלאות.
+   עיצוב 27.12 (אחיאסף): מבצע ולא הוראות - סמל "3 דקות", היום בלבד, מונה בעיגול בדף. */
 .tm3-card{box-sizing:border-box;color:var(--ink,#1B2A45);background:var(--surface,#FFFDF8);border:1px solid var(--rule,#E5DAC3);border-radius:var(--r,16px);padding:16px 14px 14px;margin:12px 0 16px;box-shadow:0 2px 10px #17468f14;text-align:start;overflow:hidden}
 .tm3-card h2{color:var(--blue,#17468F);font-size:1.32rem;line-height:1.2;margin:0 0 4px;font-weight:800}
 .tm3-card p{font-size:.9rem;line-height:1.45;color:var(--ink-2,#5A6780);margin:0 0 12px}
-.tm3-glance{display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:6px;margin:0 0 12px}
-.tm3-g{position:relative;min-width:0;background:var(--paper,#F6F1E6);border-radius:var(--r-s,12px);padding:8px 6px 9px;display:grid;justify-items:center;gap:2px;text-align:center;overflow:hidden}
-.tm3-g span{font-size:.74rem;font-weight:700;color:var(--ink-3,#5C687E);white-space:nowrap}
-.tm3-g b{font-size:1.08rem;font-weight:800;color:var(--blue,#17468F);white-space:nowrap;font-variant-numeric:tabular-nums}
-.tm3-g.tm3-g-ok b{color:var(--green-d,#467B1A)}
-.tm3-g.tm3-g-off b{color:var(--ink-3,#5C687E)}
-.tm3-bar{position:absolute;inset-inline:0;bottom:0;height:4px;background:#17468f1f}
-.tm3-bar i{display:block;height:100%;background:var(--blue,#17468F);transition:width .25s ease}
-.tm3-g-ok .tm3-bar i{background:var(--green,#6FA83B)}
-.tm3-days{margin:0 0 12px;padding:0;list-style:none;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
-.tm3-d{position:relative;min-width:0;min-height:50px;box-sizing:border-box;display:grid;place-items:center;border-radius:10px;border:1.5px solid var(--rule,#E5DAC3);background:#fff;color:var(--ink-2,#5A6780);line-height:1}
-.tm3-d span{font-size:.76rem;font-weight:800;letter-spacing:-.01em;white-space:nowrap}
-.tm3-d svg{width:24px;height:24px;color:var(--gold,#C08F2B)}
-.tm3-d i{position:absolute;bottom:3px;font-style:normal;font-weight:900;font-size:.8rem;color:var(--green-d,#467B1A);line-height:1}
-.tm3-d.tm3-done{background:#EEF6E4;border-color:var(--green,#6FA83B);color:var(--green-2,#3A6615)}
-.tm3-d.tm3-done span,.tm3-d.tm3-done svg{transform:translateY(-6px)}
-.tm3-d.tm3-now{border-color:var(--blue,#17468F);box-shadow:inset 0 0 0 1px var(--blue,#17468F);color:var(--blue,#17468F)}
-.tm3-d.tm3-wait{background:var(--paper,#F6F1E6);opacity:.72}
-.tm3-d.tm3-sat.tm3-wait svg .tm3-fl{opacity:.25}
-.tm3-marks{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:0 0 12px}
-.tm3-mk{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:5px 11px;background:#EEF6E4;color:var(--green-2,#3A6615);font-size:.82rem;font-weight:800;border:1px solid #6FA83B66}
-.tm3-allok{flex-basis:100%;text-align:center;border-radius:var(--r-s,12px);padding:9px 10px;background:linear-gradient(135deg,#FFF6DD,#F7E7B8);color:var(--gold-t,#8C681F);font-size:1rem;font-weight:800;border:1px solid var(--gold-l,#E5B854)}
-.tm3-card.tm3-all{border-color:var(--gold-l,#E5B854)}
+
+/* העיגול שמתמלא: רקע לבן, "עוגה" צהובה. */
+.tm3-pb{fill:#fff;stroke:#17468f26;stroke-width:1}
+.tm3-pf{fill:none;stroke:#FFC928;stroke-width:17;transition:stroke-dashoffset 1s linear}
+.tm3-pf.tm3-snap{transition:none}
+
+/* הסמל "3 דקות" - עיגול כחול, הספרה בצהוב. */
+.tm3-em{position:relative;flex:none;width:64px;height:64px;border-radius:50%;display:grid;align-content:center;justify-items:center;gap:0;
+  background:radial-gradient(circle at 35% 28%,#2A62B8 0%,#17468F 55%,#0E2F66 100%);box-shadow:0 0 0 3px #FFC92866,0 6px 14px #0e2f6633;color:#fff;line-height:1}
+.tm3-em b{font-size:1.95rem;font-weight:900;color:#FFC928;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.tm3-em span{font-size:.68rem;font-weight:800;margin-top:1px;opacity:.92}
+.tm3-em i,.tm3-ring i,.tm3-pop-em i{position:absolute;display:grid;place-items:center;border-radius:50%;background:#3E9B4F;color:#fff;font-style:normal;font-weight:900;line-height:1;box-shadow:0 0 0 2px #fff}
+.tm3-em i{width:22px;height:22px;font-size:.78rem;top:-3px;inset-inline-end:-3px;animation:tm3-pop .5s cubic-bezier(.3,1.6,.5,1) both}
+
+/* הכרטיס בבית - כרטיס מבצע: היום בלבד. */
+.tm3-card.tm3-home{display:flex;align-items:center;gap:14px;padding:14px 16px;border:1px solid #EBCB7A;border-radius:18px;
+  background:radial-gradient(130% 140% at 0% 100%,#FFE7A3 0%,#FFF4D6 42%,#FFFCF2 100%);box-shadow:0 4px 16px #c08f2b26}
+.tm3-mid{flex:1;min-width:0;display:grid;gap:8px;justify-items:center}
+.tm3-k{font-size:.86rem;font-weight:800;color:var(--gold-t,#8C681F);letter-spacing:.01em}
+.tm3-pips{margin:0;padding:0;list-style:none;display:flex;gap:12px}
+.tm3-pip{position:relative;width:40px;height:40px;flex:none}
+.tm3-pip svg,.tm3-ring svg,.tm3-pop-em svg{position:absolute;top:0;left:0;width:100%;height:100%;display:block}
+.tm3-pip b{position:absolute;top:0;left:0;right:0;bottom:0;display:grid;place-items:center;font-size:1.02rem;font-weight:900;color:var(--blue-d,#0E2F66);font-variant-numeric:tabular-nums}
+.tm3-pip .tm3-pf{transition:none}
+.tm3-pip:not(.tm3-full):not(.tm3-part) b{color:#17468f66}
+.tm3-more{flex:none;display:grid;justify-items:center;line-height:1;color:var(--gold-t,#8C681F)}
+.tm3-more b{font-size:1.25rem;font-weight:900}
+.tm3-more span{font-size:.68rem;font-weight:800}
+.tm3-card.tm3-won{border-color:#E5B854;background:radial-gradient(130% 140% at 0% 100%,#FFD86B 0%,#FFEDB5 45%,#FFF8E2 100%)}
+.tm3-won .tm3-k{color:#2F7A3D}
+.tm3-won .tm3-pb{stroke:#E5B854}
+
+/* המונה בדף האינטראקטיבי - בפינה השמאלית של הפס הכחול (#tm3-spot ב-learn.html). */
+.tm3-ring{position:relative;display:block;width:36px;height:36px;margin:0 auto;transition:opacity .3s ease}
+.tm3-ring .tm3-pb{stroke:#ffffff59;stroke-width:1.5}
+.tm3-ring b{position:absolute;top:0;left:0;right:0;bottom:0;display:grid;place-items:center;font-size:.98rem;font-weight:900;color:#0E2F66;font-variant-numeric:tabular-nums}
+.tm3-ring i{width:16px;height:16px;font-size:.6rem;bottom:-3px;inset-inline-end:-4px;box-shadow:0 0 0 2px #17468F;transform:scale(0);opacity:0;transition:transform .35s cubic-bezier(.3,1.6,.5,1),opacity .2s}
+.tm3-ring.tm3-ok i{transform:scale(1);opacity:1}
+.tm3-ring.tm3-idle{opacity:.5}
+.tm3-ring.tm3-tick b{animation:tm3-tick .6s ease}
+.tm3-ring.tm3-wow{animation:tm3-wow .9s ease}
+
+/* ההכרזה - חלון אחד, בעיצוב המבצע. */
+.tm3-pop .tm3-pop-in{position:relative;width:100%;max-width:22rem;max-height:100%;overflow:auto;box-sizing:border-box;border-radius:24px;padding:22px 20px 18px;text-align:center;color:#fff;
+  background:radial-gradient(120% 90% at 50% 0%,#2A62B8 0%,#17468F 48%,#0B2550 100%);box-shadow:0 18px 50px rgba(0,0,0,.35),inset 0 0 0 1px #FFC92855}
+.tm3-pop-chip{display:inline-block;border-radius:999px;padding:4px 12px;background:#FFC928;color:#0B2550;font-size:.8rem;font-weight:900;margin:0 0 12px}
+.tm3-pop-em{position:relative;width:118px;height:118px;margin:2px auto 14px;display:grid;align-content:center;justify-items:center;line-height:1}
+.tm3-pop-em .tm3-pb{fill:#fff;stroke:#FFC928;stroke-width:1.2}
+.tm3-pop-em .tm3-pop-run{animation:tm3-fill 2.4s .3s cubic-bezier(.45,.05,.4,1) both}
+.tm3-pop-em b{position:relative;font-size:3.1rem;font-weight:900;color:#0B2550;letter-spacing:-.02em}
+.tm3-pop-em span{position:relative;font-size:.9rem;font-weight:900;color:#0B2550;margin-top:2px}
+.tm3-pop-em i{width:34px;height:34px;font-size:1.05rem;bottom:2px;inset-inline-end:2px;box-shadow:0 0 0 3px #17468F;animation:tm3-pop .5s 2.7s cubic-bezier(.3,1.6,.5,1) both}
+.tm3-pop-in h2{margin:0 0 8px;font-size:1.6rem;line-height:1.15;font-weight:900;color:#fff}
+.tm3-pop-in p{margin:0 0 18px;font-size:.98rem;line-height:1.5;color:#E4ECFA}
+.tm3-pop-go{display:block;width:100%;min-height:50px;border:0;border-radius:14px;background:linear-gradient(180deg,#FFD24A,#F2B705);color:#0B2550;font:inherit;font-size:1.08rem;font-weight:900;cursor:pointer;box-shadow:0 4px 0 #C08F2B}
+.tm3-pop-go:active{transform:translateY(2px);box-shadow:0 2px 0 #C08F2B}
+.tm3-pop-go:focus-visible{outline:2px solid #ffffff99;outline-offset:3px}
+
+@keyframes tm3-pop{0%{transform:scale(0);opacity:0}100%{transform:scale(1);opacity:1}}
+@keyframes tm3-tick{0%{transform:scale(1)}40%{transform:scale(1.28)}100%{transform:scale(1)}}
+@keyframes tm3-wow{0%{transform:scale(1)}30%{transform:scale(1.22)}55%{transform:scale(.94)}100%{transform:scale(1)}}
+@keyframes tm3-fill{0%{stroke-dashoffset:53.41}100%{stroke-dashoffset:0}}
+
+/* ניהול: מצב ומספרים בלבד. */
+.tm3-ahead{display:flex;align-items:center;gap:12px;margin:0 0 10px}
+.tm3-ahead .tm3-em{width:54px;height:54px}
+.tm3-ahead .tm3-em b{font-size:1.6rem}
+.tm3-ahead h2{margin:0 0 2px}
+.tm3-ahead p{margin:0}
 .tm3-go{display:flex;width:100%;min-height:46px;justify-content:center;align-items:center;border-radius:var(--r-s,12px);background:var(--blue,#17468F);color:#fff;border:0;font:inherit;font-size:.98rem;font-weight:800;cursor:pointer}
 .tm3-go:focus-visible{outline:3px solid var(--cyan,#29ABE2);outline-offset:2px}
 .tm3-state{display:inline-block;border-radius:999px;padding:4px 12px;font-size:.86rem;font-weight:800;margin:0 0 10px}
@@ -35,7 +82,12 @@
 .tm3-totals b{font-size:1.35rem;color:var(--blue,#17468F)}
 .tm3-totals span{font-size:.74rem;color:var(--ink-2,#5A6780);line-height:1.25}
 .tm3-sub{font-size:.8rem;font-weight:800;color:var(--ink-3,#5C687E);margin:0 0 6px}
+.tm3-days{margin:0 0 12px;padding:0;list-style:none;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.tm3-d{position:relative;min-width:0;min-height:50px;box-sizing:border-box;display:grid;place-items:center;border-radius:10px;border:1.5px solid var(--rule,#E5DAC3);background:#fff;color:var(--ink-2,#5A6780);line-height:1}
+.tm3-d span{font-size:.76rem;font-weight:800;letter-spacing:-.01em;white-space:nowrap}
+.tm3-d svg{width:24px;height:24px;color:var(--gold,#C08F2B)}
 .tm3-adays .tm3-d{min-height:56px;align-content:center;gap:4px}
 .tm3-adays .tm3-d b{font-size:.95rem;color:var(--blue,#17468F)}
-@media (max-width:359px){.tm3-card{padding:13px 10px 11px}.tm3-days{gap:3px}.tm3-d span{font-size:.68rem;letter-spacing:-.03em}.tm3-g b{font-size:.96rem}.tm3-g span{font-size:.68rem}}
-@media (prefers-reduced-motion:reduce){.tm3-bar i{transition:none}}
+
+@media (max-width:359px){.tm3-card.tm3-home{gap:10px;padding:12px}.tm3-em{width:56px;height:56px}.tm3-em b{font-size:1.7rem}.tm3-pips{gap:6px}.tm3-pip{width:32px;height:32px}.tm3-d span{font-size:.68rem;letter-spacing:-.03em}}
+@media (prefers-reduced-motion:reduce){.tm3-pf{transition:none}.tm3-ring.tm3-tick b,.tm3-ring.tm3-wow,.tm3-em i,.tm3-pop-em i{animation:none}.tm3-pop-em .tm3-pop-run{animation:none;stroke-dashoffset:0}}

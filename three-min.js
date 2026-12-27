@@ -11,8 +11,8 @@
 (function (w, doc) {
   'use strict';
   var GOAL = 180000, STEP = 1000, IDLE = 5 * 60000, ACTIVE_TTL = 5 * 60000,
-      OFF_TTL = 60 * 60000, GRACE = 48 * 3600000;
-  var cfg = null, loading = false, sending = false, host, allow, read, go, dafOf, tickId, started = false;
+      OFF_TTL = 60 * 60000, GRACE = 48 * 3600000, MIN = 60000, MAX_T = 6 * 3600000;
+  var cfg = null, loading = false, sending = false, host, allow, read, go, dafOf, tickId, started = false, ring = null, popOpt = null;
   var last = 0, lastKey = '', lastDay = null, touched = Date.now(), nextSend = 0, nextLoad = 0, stamp = '', gen = 0;
   function safe(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (x) {
@@ -20,10 +20,6 @@
     });
   }
   function fill(t, n) { return String(t || '').replace('{n}', n); }
-  function time(ms) {
-    var n = Math.max(0, Math.floor(ms / 1000));
-    return Math.floor(n / 60) + ':' + (n % 60 < 10 ? '0' : '') + n % 60;
-  }
   function person() {
     var m = LMe();
     return m && m.id && m.inst && m.role === 'kid' && !LTester() &&
@@ -34,6 +30,7 @@
     var p = LGet(k, null);
     return p && typeof p === 'object' ? p : { ms: 0, end: 0, sent: false };
   }
+  function total(e) { return Math.max(+e.t || 0, +e.ms || 0); }
   /* תשובת ?threemin=status. שבע משבצות בסדר, בלי חפיפה. */
   function payload(r, now) {
     if (!r || r.status !== 'ok') return null;
@@ -127,65 +124,143 @@
     '<rect x="7.4" y="10" width="4.2" height="13" rx="1.2" fill="currentColor"/>' +
     '<rect x="16.4" y="10" width="4.2" height="13" rx="1.2" fill="currentColor"/>' +
     '<rect x="4.5" y="23" width="19" height="2.4" rx="1.2" fill="currentColor"/></svg>';
-  function dafNow() {
-    var r = null;
-    try { r = dafOf ? dafOf() : null; } catch (e) {}
-    return r || { has: false, done: false };
+  /* עיגול שמתמלא בצהוב: r=8.5 וקו ברוחב 17 - "עוגה" מלאה מהמרכז ועד השפה. */
+  var PIE = 2 * Math.PI * 8.5;
+  function pie(f, cls) {
+    f = Math.max(0, Math.min(1, f));
+    return '<svg viewBox="0 0 36 36" aria-hidden="true"><circle class="tm3-pb" cx="18" cy="18" r="17"/>' +
+      '<circle class="tm3-pf' + (cls ? ' ' + cls : '') + '" cx="18" cy="18" r="8.5" transform="rotate(-90 18 18)" stroke-dasharray="' +
+      PIE.toFixed(2) + ' ' + PIE.toFixed(2) + '" stroke-dashoffset="' + (PIE * (1 - f)).toFixed(2) + '"/></svg>';
   }
+  /* הכרטיס בבית: היום בלבד. הסמל "3 דקות", שלוש דקות שמתמלאות בצהוב, וסימון כשהושלם.
+     בלי כפתור (בבית כבר יש כפתור לדף) ובלי שבעת ימי השבוע. */
   function paint(node, c, m, now) {
-    var cur = dayAt(now), names = String(UI.tm3Days || '').split('|'), n = 0, goal = c.goal || 5;
-    var cells = c.days.map(function (dd, i) {
-      var done = entry(key(c, m, dd)).ms >= GOAL, today = cur && dd.d === cur.d, wait = now < +dd.a;
-      if (done) n++;
-      var cls = 'tm3-d' + (done ? ' tm3-done' : '') + (today ? ' tm3-now' : '') + (wait ? ' tm3-wait' : '') + (i === 6 ? ' tm3-sat' : '');
-      var lbl = (i === 6 ? UI.tm3Sat : names[i] || '') + (done ? ' - ' + UI.tm3DayOk : '');
-      return '<li class="' + cls + '"' + (today ? ' aria-current="date"' : '') + ' aria-label="' + safe(lbl) + '">' +
-        (i === 6 ? CANDLES : '<span aria-hidden="true">' + safe(names[i] || '') + '</span>') +
-        (done ? '<i aria-hidden="true">✓</i>' : '') + '</li>';
-    });
-    var v = cur ? entry(key(c, m, cur)).ms : 0, left = Math.max(0, goal - n), daf = dafNow();
-    var daysOk = n >= goal, dafOk = daf.has && daf.done, all = daysOk && (dafOk || !daf.has);
+    var cur = dayAt(now), e = cur ? entry(key(c, m, cur)) : { ms: 0 }, t = total(e), won = e.ms >= GOAL;
+    var mins = Math.floor(t / MIN), pips = '';
+    for (var i = 0; i < GOAL / MIN; i++) {
+      var f = (t - i * MIN) / MIN;
+      pips += '<li class="tm3-pip' + (f >= 1 ? ' tm3-full' : f > 0 ? ' tm3-part' : '') + '">' + pie(f) + '<b>' + (i + 1) + '</b></li>';
+    }
+    var more = won && mins > GOAL / MIN ? mins - GOAL / MIN : 0;
     node.hidden = false;
-    node.innerHTML = '<section class="tm3-card' + (all ? ' tm3-all' : '') + '" aria-label="' + safe(UI.tm3Title) + '">' +
-      '<h2>' + safe(UI.tm3Title) + '</h2><p>' + safe(UI.tm3Line) + '</p>' +
-      '<div class="tm3-glance">' +
-        '<div class="tm3-g' + (cur ? '' : ' tm3-g-off') + (v >= GOAL ? ' tm3-g-ok' : '') + '"><span>' + safe(UI.tm3Today) + '</span>' +
-          '<b dir="ltr">' + (cur ? (v >= GOAL ? '3:00 ✓' : time(v) + ' / 3:00') : '-') + '</b>' +
-          '<em class="tm3-bar" aria-hidden="true"><i style="width:' + Math.min(100, v * 100 / GOAL) + '%"></i></em></div>' +
-        '<div class="tm3-g' + (daysOk ? ' tm3-g-ok' : '') + '"><span>' + safe(UI.tm3WeekLbl) + '</span><b dir="ltr">' + Math.min(n, 7) + '/' + goal + '</b></div>' +
-        '<div class="tm3-g' + (daysOk ? ' tm3-g-ok' : '') + '"><span>' + safe(UI.tm3LeftLbl) + '</span><b>' +
-          (left ? safe(left === 1 ? UI.tm3Left1 : fill(UI.tm3LeftN, left)) : '✓') + '</b></div>' +
-      '</div>' +
-      '<ol class="tm3-days">' + cells.join('') + '</ol>' +
-      (daysOk || dafOk ? '<div class="tm3-marks">' +
-        (all ? '<div class="tm3-allok">' + safe(UI.tm3GoalAll) + '</div>' : '') +
-        (daysOk ? '<span class="tm3-mk">✓ ' + safe(UI.tm3GoalDays) + '</span>' : '') +
-        (dafOk ? '<span class="tm3-mk">✓ ' + safe(UI.tm3GoalDaf) + '</span>' : '') + '</div>' : '') +
-      /* בשבת עצמה (ובשישי אחרי השקיעה) - בלי כפתור ללימוד. */
-      (cur ? '<button type="button" class="tm3-go" data-tm3-go>' + safe(v >= GOAL ? UI.tm3Keep : UI.tm3Go) + '</button>' : '') + '</section>';
-    if (cur) node.querySelector('[data-tm3-go]').onclick = go;
+    node.innerHTML = '<section class="tm3-card tm3-home' + (won ? ' tm3-won' : '') + '" aria-label="' +
+        safe(UI.tm3Mark + ' - ' + fill(won ? UI.tm3AriaDone : UI.tm3AriaNow, mins)) + '">' +
+      '<div class="tm3-em" aria-hidden="true"><b>' + GOAL / MIN + '</b><span>' + safe(UI.tm3Unit) + '</span>' +
+        (won ? '<i>✓</i>' : '') + '</div>' +
+      '<div class="tm3-mid" aria-hidden="true"><div class="tm3-k">' + safe(won ? UI.tm3DoneK : UI.tm3TodayK) + '</div>' +
+        '<ol class="tm3-pips">' + pips + '</ol></div>' +
+      (more ? '<div class="tm3-more" aria-hidden="true"><b dir="ltr">+' + more + '</b><span>' + safe(UI.tm3Unit) + '</span></div>' : '') +
+      '</section>';
+  }
+  /* המונה בדף האינטראקטיבי: מספר הדקה שבה הוא נמצא, ועיגול צהוב שמתמלא במשך דקה.
+     אחרי שלוש דקות - ✓ קטן, והספירה ממשיכה (4, 5...). בלי מלל ובלי הודעה ביציאה. */
+  function ringPaint() {
+    if (!ring) return;
+    var now = Date.now(), m = person(), d = good(now, m) && dayAt(now);
+    if (!d || !UI.tm3Title) { if (ring.innerHTML) ring.innerHTML = ''; ring.removeAttribute('data-tm3'); return; }
+    var e = entry(key(cfg, m, d)), t = total(e), n = Math.floor(t / MIN), f = (t - n * MIN) / MIN;
+    var el = ring.querySelector('.tm3-ring');
+    if (!el) {
+      ring.innerHTML = '<span class="tm3-ring" aria-hidden="true">' + pie(0) + '<b>1</b><i>✓</i></span>';
+      ring.removeAttribute('data-tm3');
+      el = ring.querySelector('.tm3-ring');
+    }
+    var num = el.querySelector('b'), fillEl = el.querySelector('.tm3-pf'), prev = +(ring.getAttribute('data-tm3') || -1);
+    if (n !== prev) {
+      /* דקה חדשה: העיגול מתרוקן בלי אנימציה לאחור, והמספר קופץ קלות. */
+      fillEl.setAttribute('class', 'tm3-pf tm3-snap');
+      fillEl.setAttribute('stroke-dashoffset', PIE.toFixed(2));
+      if (fillEl.getBoundingClientRect) fillEl.getBoundingClientRect();
+      num.textContent = String(n + 1);
+      if (prev >= 0) {
+        el.className = el.className.replace(/ tm3-tick| tm3-wow/g, '');
+        if (el.offsetWidth >= 0) el.className += n === GOAL / MIN ? ' tm3-wow' : ' tm3-tick';
+      }
+      ring.setAttribute('data-tm3', String(n));
+    }
+    fillEl.setAttribute('class', 'tm3-pf');
+    fillEl.setAttribute('stroke-dashoffset', (PIE * (1 - f)).toFixed(2));
+    var ok = e.ms >= GOAL, idle = !(read && read());
+    if ((el.className.indexOf('tm3-ok') >= 0) !== ok) el.className = ok ? el.className + ' tm3-ok' : el.className.replace(/ tm3-ok/g, '');
+    if ((el.className.indexOf('tm3-idle') >= 0) !== idle) el.className = idle ? el.className + ' tm3-idle' : el.className.replace(/ tm3-idle/g, '');
+  }
+  /* ההכרזה: חלון אחד לכל תלמיד בכל מבצע (ב"המסך שלי כתלמיד" - פעם בכל כניסה). */
+  function popKey(c, m) { return c.id + '|' + m.id; }
+  function popSeen(c, m) {
+    if (popOpt && popOpt.again) { try { return sessionStorage.getItem('df:tm3-pop') === popKey(c, m); } catch (x) { return true; } }
+    return String(LGet('tm3-pop', '')) === popKey(c, m);
+  }
+  function popMark(c, m) {
+    if (popOpt && popOpt.again) { try { sessionStorage.setItem('df:tm3-pop', popKey(c, m)); } catch (x) {} }
+    else LSet('tm3-pop', popKey(c, m));
+  }
+  var popWait = 0;
+  function popMaybe(c, m) {
+    if (popWait || !UI.tm3PopH || popSeen(c, m)) return;
+    popWait = setTimeout(function () {
+      popWait = 0;
+      var now = Date.now(), mm = person();
+      if (!host || host.hidden || !good(now, mm) || !dayAt(now) || popSeen(cfg, mm) || doc.querySelector('.ch-promo')) return;
+      popMark(cfg, mm);
+      popShow();
+    }, 900);
+  }
+  function popShow() {
+    var el = doc.createElement('div'), back = doc.activeElement;
+    el.className = 'ch-promo tm3-pop';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    el.setAttribute('aria-labelledby', 'tm3-pop-h');
+    el.innerHTML = '<div class="tm3-pop-in">' +
+      (UI.tm3PopChip ? '<span class="tm3-pop-chip">' + safe(UI.tm3PopChip) + '</span>' : '') +
+      '<div class="tm3-pop-em" aria-hidden="true">' + pie(1, 'tm3-pop-run') + '<b>' + GOAL / MIN + '</b><span>' + safe(UI.tm3Unit) + '</span><i>✓</i></div>' +
+      '<h2 id="tm3-pop-h">' + safe(UI.tm3PopH) + '</h2>' +
+      (UI.tm3PopP ? '<p>' + safe(UI.tm3PopP) + '</p>' : '') +
+      '<button type="button" class="tm3-pop-go">' + safe(UI.tm3PopGo) + '</button></div>';
+    doc.body.appendChild(el);
+    var close = function (stay) {
+      doc.removeEventListener('keydown', esc);
+      if (el.parentNode) el.parentNode.removeChild(el);
+      try { if (!stay && back && back !== doc.body && back.focus) back.focus(); } catch (x) {}
+    };
+    var esc = function (ev) { if (ev.key === 'Escape' || ev.keyCode === 27) close(); };
+    doc.addEventListener('keydown', esc);
+    el.onclick = function (ev) { if (ev.target === el) close(); };
+    var b = el.querySelector('.tm3-pop-go');
+    b.onclick = function () {
+      close(true);
+      if (host && host.scrollIntoView) { try { host.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (x) { host.scrollIntoView(); } }
+    };
+    try { b.focus(); } catch (x) {}
   }
   function render() {
+    ringPaint();
     if (!host) return;
-    var now = Date.now(), m = person();
-    if (!good(now, m) || !UI.tm3Title) { host.hidden = true; host.innerHTML = ''; stamp = ''; return; }
-    var cur = dayAt(now), daf = dafNow(), mark = cfg.id + '|' + m.id + '|' + (cur ? cur.d : '-') + '|' + daf.has + daf.done;
-    cfg.days.forEach(function (dd) { mark += '|' + entry(key(cfg, m, dd)).ms + (now < +dd.a ? 'w' : ''); });
+    var now = Date.now(), m = person(), cur = good(now, m) && dayAt(now);
+    /* בשבת עצמה (ובשישי אחרי השקיעה) אין "היום" - אין כרטיס. */
+    if (!cur || !UI.tm3Title) { host.hidden = true; host.innerHTML = ''; stamp = ''; return; }
+    var e = entry(key(cfg, m, cur)), mark = cfg.id + '|' + m.id + '|' + cur.d + '|' + Math.floor(total(e) / 6000) + '|' + (e.ms >= GOAL);
     if (mark !== stamp) { stamp = mark; paint(host, cfg, m, now); }
+    popMaybe(cfg, m);
   }
   function sample() {
     var now = Date.now(), m = person(), d = good(now, m) && dayAt(now), k = d ? key(cfg, m, d) : '';
     var elapsed = now - last;
     if (last && lastDay && m && cfg && key(cfg, m, lastDay) === lastKey && elapsed > 0 && elapsed <= 3500) {
       var end = Math.min(now, +lastDay.b), e = entry(lastKey), start = Math.max(+lastDay.a, last, e.end || 0);
-      if (end > start && e.ms < GOAL) {
-        e.ms = Math.min(GOAL, e.ms + end - start); e.end = end;
+      /* ms - עד שלוש דקות (ההשלמה). t - כל הזמן של היום, למונה שממשיך 4, 5... */
+      if (end > start && total(e) < MAX_T) {
+        var was = e.ms;
+        e.t = Math.min(MAX_T, total(e) + end - start);
+        if (was < GOAL) e.ms = Math.min(GOAL, was + end - start);
+        e.end = end;
         LSet(lastKey, e);
-        if (e.ms >= GOAL) { queue(cfg, lastDay, m.id); sync(); }
+        if (was < GOAL && e.ms >= GOAL) { queue(cfg, lastDay, m.id); sync(); }
       }
     }
     last = k && !doc.hidden && (!doc.hasFocus || doc.hasFocus()) && now - touched < IDLE && read() ? now : 0;
     lastKey = k; lastDay = d;
+    ringPaint();
   }
   function run() {
     var on = cfg && cfg.id && person();
@@ -224,7 +299,9 @@
   /* בניהול: מצב ומספרים בלבד - בלי שמות ובלי מזהים. */
   function admin(node, getReport) {
     node.innerHTML = '<section class="tm3-card tm3-admin" aria-label="' + safe(UI.tm3Title) + '">' +
-      '<h2>' + safe(UI.tm3Title) + '</h2><p>' + safe(UI.tm3AdminInfo) + '</p><div data-tm3-admin aria-live="polite">' + safe(UI.tm3Loading) + '</div></section>';
+      '<div class="tm3-ahead"><div class="tm3-em" aria-hidden="true"><b>' + GOAL / MIN + '</b><span>' + safe(UI.tm3Unit) + '</span></div>' +
+      '<div><h2>' + safe(UI.tm3Title) + '</h2><p>' + safe(UI.tm3AdminInfo) + '</p></div></div>' +
+      '<div data-tm3-admin aria-live="polite">' + safe(UI.tm3Loading) + '</div></section>';
     var box = node.querySelector('[data-tm3-admin]'), names = String(UI.tm3Days || '').split('|');
     function fail() {
       box.innerHTML = '<p>' + safe(UI.tm3ReadError) + '</p><button type="button" class="tm3-go" data-tm3-retry>' + safe(UI.tm3Retry) + '</button>';
@@ -247,8 +324,10 @@
     }, fail);
   }
   w.TM3 = {
-    home: function (node, gate, act, daf) { host = node; allow = gate; go = act; dafOf = daf; start(); },
-    study: function (gate, eligible) { allow = gate; read = eligible; start(); },
+    /* opt.again - ההכרזה בכל כניסה (ב"המסך שלי כתלמיד"), ולא פעם אחת במכשיר. */
+    home: function (node, gate, act, daf, opt) { host = node; allow = gate; go = act; dafOf = daf; popOpt = opt || null; start(); },
+    /* spot - המקום בפס הכחול של הדף (#tm3-spot), שבו יושב המונה. */
+    study: function (gate, eligible, spot) { allow = gate; read = eligible; ring = spot || null; start(); },
     admin: admin,
     /* אחרי שינוי בפיצ'רים בבדיקה (feat.js) - שואלים את השרת מחדש עכשיו. */
     refresh: function () { gen++; loading = false; cfg = null; LSet('tm3-cfg', null); stamp = ''; last = nextLoad = 0; render(); load(); run(); }
