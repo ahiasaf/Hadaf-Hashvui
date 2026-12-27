@@ -1,0 +1,38 @@
+# ============================================================
+# כמה זכאים להגרלה יש עכשיו בכל מוסד — קריאה בלבד (raffle=pic).
+# לא שומר בחירת מוסדות ולא מגריל. מדפיס רק מספרים לפי קוד מוסד,
+# בלי שמות (הריפו ציבורי, וגם הלוג).
+# ============================================================
+name: זכאים להגרלה לפי מוסד
+
+on:
+  workflow_dispatch:
+
+jobs:
+  elig:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: ספירה
+        env:
+          READ_KEY: ${{ secrets.READ_KEY }}
+        run: |
+          API=$(grep -oE "https://script.google.com/macros/s/[A-Za-z0-9_-]+/exec" data.js | head -1)
+          [ -z "${READ_KEY:-}" ] && { echo "אין READ_KEY"; exit 0; }
+          curl -sS -L --max-time 300 "$API?raffle=pic&key=$READ_KEY" -o out.json
+          python3 - <<'PY'
+          import json
+          d = json.load(open('out.json'))
+          if d.get('status') != 'ok':
+              print('status:', d.get('status'), d.get('message', '')); raise SystemExit
+          print('שבוע', d.get('wk'), '· דף', d.get('daf'), '· חיתוך', d.get('cut'))
+          tot = 0
+          for c, b in sorted(d['by'].items(), key=lambda kv: -kv[1].get('e', 0)):
+              nt = sum(1 for z in b.get('L', []) if len(z) > 7 and z[7])
+              tot += b.get('e', 0)
+              print('%s · משתתפים %d · זכאים %d · כרטיסים %d%s' % (c, b.get('n', 0), b.get('e', 0), b.get('t', 0),
+                    (' · בחוץ בלי לימוד באפליקציה %d' % nt) if nt else ''))
+          print('סה"כ זכאים', tot)
+          for x in d.get('ex') or []:
+              if x.get('kind') in ('ntapp', 'out', 'other', 'lapid'): print('חריג:', x.get('text'))
+          PY
