@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 387;
+var SCRIPT_VERSION = 388;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -14806,8 +14806,9 @@ function vchPub_(V, r, adm) {
   var o = { id: V.c(r, 'מזהה'), p: V.c(r, 'פרס'), t: V.c(r, 'סוג פרס'), x: V.c(r, 'תפוגה'),
             at: V.c(r, 'תאריך שיוך'), sn: V.c(r, 'נצפה'),
             st: st === 'מומש' ? 'used' : st === 'בוטל' ? 'void' : vchExp_(V, r) ? 'exp' : 'in' };
-  /* קוד וקישור — רק לשובר שאפשר לממש (או לרכז). */
-  if (o.st === 'in' || adm) { o.c = V.c(r, 'קוד'); o.u = V.c(r, 'קישור מימוש'); }
+  /* קוד וקישור — לשובר שאפשר לממש, וגם לשובר שהתלמיד סימן "מימשתי" (8.99.906: המתג —
+     הכרטיס נשאר אצלו עם הקוד והתוקף, ואפשר לכבות). פג/בוטל — רק לרכז. */
+  if (o.st === 'in' || o.st === 'used' || adm) { o.c = V.c(r, 'קוד'); o.u = V.c(r, 'קישור מימוש'); }
   if (adm) { o.how = V.c(r, 'אופן'); o.used = V.c(r, 'מומש'); o.snt = V.c(r, 'נשלח'); }
   return o;
 }
@@ -14905,9 +14906,10 @@ function rafVPick_(P) {
     return v ? { status: 'ok', v: v, p: p } : { status: 'ok', v: null, p: p, wait: 1 };
   } finally { lock.releaseLock(); }
 }
-/* ?raffle=vused&id=&role=&vid= — "מימשתי". רק שובר של זכייה שלי. */
+/* ?raffle=vused&id=&role=&vid=[&on=0] — "מימשתי". רק שובר של זכייה שלי.
+   מתג (8.99.906): on=0 — כיבוי: "מומש" ← "שויך" ועמודת "מומש" מתרוקנת. בלי on — הדלקה (כמו קודם). */
 function rafVUsed_(P) {
-  var vid = String(P.vid || '');
+  var vid = String(P.vid || ''), off = String(P.on || '') === '0';
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) return { status: 'busy' };
   try {
@@ -14917,12 +14919,22 @@ function rafVUsed_(P) {
     if (T.rows.length) rafWinsOf_(P, T).forEach(function (o) { var q = vchWin_(V, o.rid, o.ids); if (q > 0 && V.c(q, 'מזהה') === vid) r = q; });
     chVchWins_(P, V).forEach(function (o) { if (V.c(o.r, 'מזהה') === vid) r = o.r; });
     if (r < 0) return { status: 'denied' };
-    if (V.c(r, 'סטטוס') !== 'מומש') {
+    if (off) {
+      if (V.c(r, 'סטטוס') === 'מומש') {
+        vchPut_(V, r, 'סטטוס', 'שויך');
+        vchPut_(V, r, 'מומש', '');
+        SpreadsheetApp.flush();
+        rafPrzBump_();
+      }
+    } else if (V.c(r, 'סטטוס') !== 'מומש') {
       vchPut_(V, r, 'סטטוס', 'מומש');
       vchPut_(V, r, 'מומש', new Date().toISOString());
       SpreadsheetApp.flush();
       rafPrzBump_();
     }
+    /* קריאה חוזרת — מה שבגיליון. */
+    var st2 = String(V.sh.getRange(r + 1, V.ix['סטטוס'] + 1).getValue()).trim();
+    if ((st2 === 'מומש') === off) return { status: 'error' };
     return { status: 'ok', v: vchPub_(V, r) };
   } finally { lock.releaseLock(); }
 }

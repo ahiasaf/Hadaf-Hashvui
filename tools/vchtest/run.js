@@ -70,7 +70,15 @@ ok(!dupl, 'no code assigned twice');
 // מימשתי — רק שלי
 ok(raf({ raffle: 'vused', id: 'DWINBBB2', vid: K1.v.id }).status === 'denied', 'used: not mine denied');
 var U = raf({ raffle: 'vused', id: 'DWINAAA1', vid: K1.v.id });
-ok(U.status === 'ok' && U.v.st === 'used' && !U.v.c, 'used → מומש, code hidden', U);
+ok(U.status === 'ok' && U.v.st === 'used' && U.v.c === 'PZ-1', 'used → מומש, code stays (8.99.906)', U);
+// המתג (8.99.906): on=0 — חוזר ל"שויך", "מומש" מתרוקן; ושוב הדלקה
+var U0 = raf({ raffle: 'vused', id: 'DWINAAA1', vid: K1.v.id, on: '0' });
+var VR = V.d.filter(function (r) { return r[V.d[0].indexOf('מזהה')] === K1.v.id; })[0];
+ok(U0.status === 'ok' && U0.v.st === 'in' && U0.v.c === 'PZ-1' && VR[V.d[0].indexOf('סטטוס')] === 'שויך' &&
+   !VR[V.d[0].indexOf('מומש')], 'toggle off → שויך, מומש cleared', [U0, VR]);
+ok(raf({ raffle: 'vused', id: 'DWINBBB2', vid: K1.v.id, on: '0' }).status === 'denied', 'toggle off: not mine denied');
+var U1 = raf({ raffle: 'vused', id: 'DWINAAA1', vid: K1.v.id });
+ok(U1.status === 'ok' && U1.v.st === 'used', 'toggle on again', U1);
 // הרכז (זוכה בלי אפליקציה): prizeset משייך שובר
 var S = raf({ raffle: 'prizeset', key: 'k', rid: 'R1', code: 'nertamid', p: 'burger' });
 ok(S.status === 'error', 'coordinator: winner already has a voucher', S);

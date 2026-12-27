@@ -158,8 +158,17 @@ main.wait{visibility:hidden}
 .vch .mo .sp{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin:4px 0;font-size:.9rem;color:var(--ink-2)}
 .vch .mo .sp b{color:var(--ink)}
 .vch .mo .sp a{color:var(--blue-d);font-weight:700}
-.vch .us{margin-top:10px;background:none;border:0;font:inherit;font-size:.86rem;font-weight:700;
-  color:var(--ink-2);text-decoration:underline;cursor:pointer;padding:6px}
+.vch .us{margin-top:10px;background:none;border:0;font:inherit;font-size:.95rem;font-weight:800;
+  color:var(--ink-2);cursor:pointer;padding:6px;display:inline-flex;align-items:center;gap:10px}
+/* "מימשתי" כמתג (8.99.906): דלוק — הכרטיס אפור, הקוד והתוקף נשארים. */
+.vch .us .vsw{position:relative;display:inline-block;width:44px;height:24px;border-radius:999px;background:#C9CDD6;transition:background .15s}
+.vch .us .vsw::after{content:'';position:absolute;top:3px;right:3px;width:18px;height:18px;border-radius:50%;background:#fff;
+  box-shadow:0 1px 2px rgba(0,0,0,.25);transition:right .15s}
+.vch .us[aria-checked="true"] .vsw{background:#1E7A46}
+.vch .us[aria-checked="true"] .vsw::after{right:23px}
+.vch .us[disabled]{opacity:.6;cursor:default}
+.vch.vusd{background:#F1F1F1;border-color:#B9B9B9}
+.vch.vusd h3,.vch.vusd .pn,.vch.vusd .im,.vch.vusd .cl,.vch.vusd .cd,.vch.vusd .dd,.vch.vusd .mo{filter:grayscale(1);opacity:.7}
 </style>
 </head>
 <body>
@@ -371,11 +380,17 @@ function vinfoMore(i) {
     (sup ? '<h4>' + esc(UI.vchWhereL) + '</h4>' + sup : '') + sec(UI.vchSmallL, i.sp);
   return body ? '<details class="mo"><summary>' + esc(UI.vchMore) + '</summary>' + body + '</details>' : '';
 }
+/* הכרטיסים שעל המסך, לפי מזהה השובר — כדי שהמתג יצייר רק את הכרטיס שלו, במקום. */
+var VCH_M = {};
 function vchHtml(v, p, kid, h3) {
-  var n = vchDaysLeft(v.x), gone = v.st !== 'in' || n === null || n < 0, pk = p || v.p;
+  /* "מומש" (8.99.906) — לא "גון": הכרטיס המלא, אפור, עם המתג דלוק. פג/בוטל — כמו קודם. */
+  var n = vchDaysLeft(v.x), usd = v.st === 'used' && !!v.c && n !== null && n >= 0,
+      gone = (v.st !== 'in' && !usd) || n === null || n < 0, pk = p || v.p;
+  if (v.id) VCH_M[v.id] = { v: v, p: p, kid: kid, h3: h3 };
   var I = !gone && VINFO && VINFO[pk];
   if (!gone && !VINFO) setTimeout(vinfoGet, 0);
-  var h = '<div class="vch' + (gone ? ' gone' : '') + '"' + (gone ? '' : ' data-p="' + esc(pk) + '"' + (I ? ' data-vi="1"' : '')) + '>' +
+  var h = '<div class="vch' + (gone ? ' gone' : usd ? ' vusd' : '') + '"' + (v.id ? ' data-vid="' + esc(v.id) + '"' : '') +
+    (gone ? '' : ' data-p="' + esc(pk) + '"' + (I ? ' data-vi="1"' : '')) + '>' +
     (h3 ? '<h3>' + esc(kid ? tp(UI.vchHDad, { name: kid }) : UI.vchH) + '</h3>' : '') +
     '<div class="pn">' + esc(przName(pk)) + ' · ' + esc(UI['przS_' + pk] || '') + '</div>';
   if (gone) return h + (v.c ? '<div class="cd">' + esc(v.c) + '</div>' : '') +
@@ -386,9 +401,9 @@ function vchHtml(v, p, kid, h3) {
     '<div class="cd">' + esc(v.c) + '</div>' +
     '<div class="dd">' + esc(n === 0 ? UI.vchDays0 : n === 1 ? UI.vchDays1 : tp(UI.vchDays, { n: n })) +
     (dmy && UI.vchUntil ? '<b>' + esc(tp(UI.vchUntil, { d: dmy })) + '</b>' : '') + '</div>' +
-    (v.u ? '<a class="vbt ok" target="_blank" rel="noopener" href="' + esc(v.u) + '">' + esc(UI.vchGo) + '</a>' : '') +
     (I ? vinfoMore(I) : '<i class="vimo"></i>') +
-    '<button type="button" class="us" onclick="vchUsed(\'' + esc(v.id) + '\')">' + esc(UI.vchUsedBtn) + '</button></div>';
+    '<div><button type="button" class="us" role="switch" aria-checked="' + (usd ? 'true' : 'false') + '" onclick="vchUsed(\'' + esc(v.id) + '\')">' +
+    '<span class="vsw" aria-hidden="true"></span>' + esc(UI.vchUsedBtn) + '</button></div></div>';
 }
 function vchAsk(k) {
   var el = $('vask');
@@ -454,18 +469,40 @@ function vchGo() {
       lost();
     })['catch'](lost);
 }
+/* המתג "מימשתי" (8.99.906): לחיצה מדליקה/מכבה מיד על המסך, והשרת מתעדכן (on=0 — כיבוי).
+   נכשל — הכרטיס חוזר למצבו והודעה. רק הכרטיס הזה מצטייר מחדש, במקומו. */
+var VCH_SW = {};
+function vchCard(vid) {
+  var M = VCH_M[vid], el = document.querySelector('.vch[data-vid="' + vid + '"]');
+  if (!M || !el) return;
+  var w = document.createElement('div');
+  w.innerHTML = vchHtml(M.v, M.p, M.kid, M.h3);
+  if (w.firstChild) el.parentNode.replaceChild(w.firstChild, el);
+}
 function vchUsed(vid) {
-  var u = api();
-  if (!u || !ME || !ME.id || !SureLater(vchUsed, this, arguments)) return;
+  var u = api(), M = VCH_M[vid];
+  if (!u || !ME || !ME.id || !M || VCH_SW[vid]) return;
+  var was = M.v.st, on = was !== 'used';
+  VCH_SW[vid] = 1;
+  M.v.st = on ? 'used' : 'in';
+  vchCard(vid);
+  var b0 = document.querySelector('.vch[data-vid="' + vid + '"] .us');
+  if (b0) b0.disabled = true;
+  var back = function () {
+    VCH_SW[vid] = 0; M.v.st = was; vchCard(vid); SayMsg(UI.przFail);
+  };
   fetch(u + (u.indexOf('?') < 0 ? '?' : '&') + 'raffle=vused&id=' + encodeURIComponent(ME.id) +
-        (ME.role === 'dad' ? '&role=dad' : '') + ctq() + '&vid=' + encodeURIComponent(vid) + '&t=' + Date.now())
+        (ME.role === 'dad' ? '&role=dad' : '') + ctq() + '&vid=' + encodeURIComponent(vid) + (on ? '' : '&on=0') + '&t=' + Date.now())
     .then(function (r) { return r.json(); })
     .then(function (d) {
-      if (!d || d.status !== 'ok' || !d.v) { SayMsg(UI.przFail); return; }
+      if (!d || d.status !== 'ok' || !d.v || (d.v.st === 'used') !== on) { back(); return; }
       try { localStorage.removeItem('df:przMe'); } catch (e) {}
-      if (VCH_ALL) { vchAll(); return; }
-      if (PRZ_Z) { PRZ_Z.v = d.v; przDraw(PRZ_Z, false); }
-    })['catch'](function () { SayMsg(UI.przFail); });
+      VCH_SW[vid] = 0;
+      if (!d.v.c && M.v.c) d.v.c = M.v.c;
+      M.v = d.v;
+      if (PRZ_Z && PRZ_Z.v && PRZ_Z.v.id === vid) PRZ_Z.v = d.v;
+      vchCard(vid);
+    })['catch'](back);
 }
 /* "נצפה" (8.99.485) — אחרי שכרטיס השובר באמת על המסך: ?raffle=vseen עם
    מזהי השוברים שעוד לא נרשמו. השרת כותב רק כשריק (פתיחה חוזרת — כלום).
