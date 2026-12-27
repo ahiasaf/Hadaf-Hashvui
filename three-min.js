@@ -171,9 +171,10 @@
     el.innerHTML = '<div class="tm3-rules-in">' +
       '<div class="tm3-em" aria-hidden="true"><b>' + GOAL / MIN + '</b><span>' + safe(UI.tm3Unit) + '</span></div>' +
       '<h2 id="tm3-rules-h">' + safe(UI.tm3RulesH) + '</h2>' +
-      String(UI.tm3RulesP || '').split('\n').filter(function (x) { return x.replace(/\s/g, ''); }).map(function (x) { return '<p>' + safe(x) + '</p>'; }).join('') +
+      /* שורה ריקה - פסקה חדשה; שורה אחת - ירידת שורה (נוסח של אחיאסף, 27.12). */
+      String(UI.tm3RulesP || '').split(/\n\s*\n/).filter(function (x) { return x.replace(/\s/g, ''); }).map(function (x) {
+        return '<p>' + x.replace(/^\s+|\s+$/g, '').split('\n').map(safe).join('<br>') + '</p>'; }).join('') +
       (items.length ? '<ul>' + items.map(function (x) { return '<li>' + safe(x) + '</li>'; }).join('') + '</ul>' : '') +
-      (cfg && cfg.daily && UI.tm3RulesDaily ? '<p class="tm3-rd"><span aria-hidden="true">🎁</span> ' + safe(UI.tm3RulesDaily) + '</p>' : '') +
       '<button type="button" class="tm3-pop-go">' + safe(UI.tm3RulesOk) + '</button></div>';
     doc.body.appendChild(el);
     var close = function () {
