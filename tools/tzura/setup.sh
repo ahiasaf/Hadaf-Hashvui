@@ -11,7 +11,12 @@ if [ ! -f daf-renderer.umd.js ]; then
 fi
 if [ ! -f gersh.ttf ]; then
   python3 -c "import fontTools" 2>/dev/null || pip install -q fonttools
-  curl -sL -o DavidLibre.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/davidlibre/DavidLibre-Regular.ttf
+  # הורדה עם ניסיונות חוזרים: פעם הגיע דף שגיאה במקום הגופן ו-pyftsubset נפל (27.12, מגילה כה)
+  for i in 1 2 3 4 5; do
+    curl -sfL --retry 3 --retry-delay 5 -o DavidLibre.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/davidlibre/DavidLibre-Regular.ttf \
+      && python3 -c "from fontTools.ttLib import TTFont; TTFont('DavidLibre.ttf')" 2>/dev/null && break
+    rm -f DavidLibre.ttf; sleep 10
+  done
   pyftsubset DavidLibre.ttf --unicodes=U+05F3,U+05F4 --output-file=gersh.ttf --no-hinting
   rm DavidLibre.ttf
 fi
