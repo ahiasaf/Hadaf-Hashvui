@@ -132,25 +132,57 @@
       '<circle class="tm3-pf' + (cls ? ' ' + cls : '') + '" cx="18" cy="18" r="8.5" transform="rotate(-90 18 18)" stroke-dasharray="' +
       PIE.toFixed(2) + ' ' + PIE.toFixed(2) + '" stroke-dashoffset="' + (PIE * (1 - f)).toFixed(2) + '"/></svg>';
   }
-  /* הכרטיס בבית: היום בלבד. הסמל "3 דקות", שלוש דקות שמתמלאות בצהוב, וסימון כשהושלם.
-     בלי כפתור (בבית כבר יש כפתור לדף) ובלי שבעת ימי השבוע. */
+  /* הכרטיס בבית (אחיאסף 27.12, סבב 2): ימי השבוע א׳-ו׳, כל יום מתמלא בשלישים (דקה = שליש),
+     "{n} מתוך 5 ימים", וקישור קטן לכללי המבצע. מוצאי שבת לא מוצג - רק כשכבר למדו בו או שהוא "היום".
+     בלי כפתור ללימוד (בבית כבר יש כפתור לדף). */
   function paint(node, c, m, now) {
-    var cur = dayAt(now), e = cur ? entry(key(c, m, cur)) : { ms: 0 }, t = total(e), won = e.ms >= GOAL;
-    var mins = Math.floor(t / MIN), pips = '';
-    for (var i = 0; i < GOAL / MIN; i++) {
-      var f = (t - i * MIN) / MIN;
-      pips += '<li class="tm3-pip' + (f >= 1 ? ' tm3-full' : f > 0 ? ' tm3-part' : '') + '">' + pie(f) + '<b>' + (i + 1) + '</b></li>';
-    }
-    var more = won && mins > GOAL / MIN ? mins - GOAL / MIN : 0;
+    var cur = dayAt(now), goal = c.goal || 5, names = String(UI.tm3DayLetters || '').split('|'), n = 0, cells = '';
+    c.days.forEach(function (dd, i) {
+      var e = entry(key(c, m, dd)), f = Math.min(1, (+e.ms || 0) / GOAL), today = cur && dd.d === cur.d, wait = now < +dd.a;
+      if (f >= 1) n++;
+      if (i === 6 && !today && !e.ms) return;
+      cells += '<li class="tm3-day' + (f >= 1 ? ' tm3-full' : f > 0 ? ' tm3-part' : '') + (today ? ' tm3-now' : '') + (wait ? ' tm3-wait' : '') + '">' +
+        pie(f) + (i === 6 ? CANDLES : '<b>' + safe(names[i] || '') + '</b>') + '</li>';
+    });
+    var won = n >= goal;
     node.hidden = false;
     node.innerHTML = '<section class="tm3-card tm3-home' + (won ? ' tm3-won' : '') + '" aria-label="' +
-        safe(UI.tm3Mark + ' - ' + fill(won ? UI.tm3AriaDone : UI.tm3AriaNow, mins)) + '">' +
-      '<div class="tm3-em" aria-hidden="true"><b>' + GOAL / MIN + '</b><span>' + safe(UI.tm3Unit) + '</span>' +
+        safe(UI.tm3Mark + ' - ' + fill(String(UI.tm3AriaWeek || '').replace('{g}', goal), Math.min(n, 7))) + '">' +
+      '<div class="tm3-top"><div class="tm3-em" aria-hidden="true"><b>' + GOAL / MIN + '</b><span>' + safe(UI.tm3Unit) + '</span>' +
         (won ? '<i>✓</i>' : '') + '</div>' +
-      '<div class="tm3-mid" aria-hidden="true"><div class="tm3-k">' + safe(won ? UI.tm3DoneK : UI.tm3TodayK) + '</div>' +
-        '<ol class="tm3-pips">' + pips + '</ol></div>' +
-      (more ? '<div class="tm3-more" aria-hidden="true"><b dir="ltr">+' + more + '</b><span>' + safe(UI.tm3Unit) + '</span></div>' : '') +
-      '</section>';
+        '<div class="tm3-k" aria-hidden="true">' + (won ? safe(UI.tm3WeekDone) :
+          safe(String(UI.tm3WeekK || '').replace('{g}', goal)).replace('{n}', '<b>' + Math.min(n, 7) + '</b>')) + '</div>' +
+        (UI.tm3RulesLink ? '<button type="button" class="tm3-rl" data-tm3-rules>' + safe(UI.tm3RulesLink) + '</button>' : '') + '</div>' +
+      '<ol class="tm3-week" aria-hidden="true">' + cells + '</ol></section>';
+    var rl = node.querySelector('[data-tm3-rules]');
+    if (rl) rl.onclick = rulesShow;
+  }
+  /* כללי המבצע - חלון פשוט: הרעיון, ושלושה כללים. */
+  function rulesShow() {
+    var el = doc.createElement('div'), back = doc.activeElement;
+    var items = String(UI.tm3RulesList || '').split('\n').filter(function (x) { return x.replace(/\s/g, ''); });
+    el.className = 'ch-promo tm3-pop tm3-rules';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    el.setAttribute('aria-labelledby', 'tm3-rules-h');
+    el.innerHTML = '<div class="tm3-rules-in">' +
+      '<div class="tm3-em" aria-hidden="true"><b>' + GOAL / MIN + '</b><span>' + safe(UI.tm3Unit) + '</span></div>' +
+      '<h2 id="tm3-rules-h">' + safe(UI.tm3RulesH) + '</h2>' +
+      String(UI.tm3RulesP || '').split('\n').filter(function (x) { return x.replace(/\s/g, ''); }).map(function (x) { return '<p>' + safe(x) + '</p>'; }).join('') +
+      (items.length ? '<ul>' + items.map(function (x) { return '<li>' + safe(x) + '</li>'; }).join('') + '</ul>' : '') +
+      '<button type="button" class="tm3-pop-go">' + safe(UI.tm3RulesOk) + '</button></div>';
+    doc.body.appendChild(el);
+    var close = function () {
+      doc.removeEventListener('keydown', esc);
+      if (el.parentNode) el.parentNode.removeChild(el);
+      try { if (back && back !== doc.body && back.focus) back.focus(); } catch (x) {}
+    };
+    var esc = function (ev) { if (ev.key === 'Escape' || ev.keyCode === 27) close(); };
+    doc.addEventListener('keydown', esc);
+    el.onclick = function (ev) { if (ev.target === el) close(); };
+    var b = el.querySelector('.tm3-pop-go');
+    b.onclick = close;
+    try { b.focus(); } catch (x) {}
   }
   /* המונה בדף האינטראקטיבי: מספר הדקה שבה הוא נמצא, ועיגול צהוב שמתמלא במשך דקה.
      אחרי שלוש דקות - ✓ קטן, והספירה ממשיכה (4, 5...). בלי מלל ובלי הודעה ביציאה. */
@@ -239,7 +271,8 @@
     var now = Date.now(), m = person(), cur = good(now, m) && dayAt(now);
     /* בשבת עצמה (ובשישי אחרי השקיעה) אין "היום" - אין כרטיס. */
     if (!cur || !UI.tm3Title) { host.hidden = true; host.innerHTML = ''; stamp = ''; return; }
-    var e = entry(key(cfg, m, cur)), mark = cfg.id + '|' + m.id + '|' + cur.d + '|' + Math.floor(total(e) / 6000) + '|' + (e.ms >= GOAL);
+    var mark = cfg.id + '|' + m.id + '|' + cur.d;
+    cfg.days.forEach(function (dd) { mark += '|' + Math.floor((+entry(key(cfg, m, dd)).ms || 0) / 6000) + (now < +dd.a ? 'w' : ''); });
     if (mark !== stamp) { stamp = mark; paint(host, cfg, m, now); }
     popMaybe(cfg, m);
   }
