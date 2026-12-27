@@ -2994,7 +2994,23 @@ function segDaf_(n) {
 }
 function segAway_(n) { return dafKey(segDaf_(n)) !== dafKey(S.daf); }
 function ownRec_(n) {
-  return segAway_(n) ? (OMAP[dmKey(S.mas, segDaf_(n))] || null) : OWN;
+  if (!segAway_(n)) return OWN;
+  var d = segDaf_(n), r = OMAP[dmKey(S.mas, d)] || null;
+  return TzOn(S.mas, d) ? tzAwayOwn_(d, r) : r;
+}
+/* קטע מדף מטקסט אחר (שבוע שחוצה שני דפים מטקסט, tzNbFiles_): הפירוש שלו בקובץ של הדף שלו, ועליו מה
+   שנערך בלשונית "פירוש" לאותו דף — כמו tzBase_ לדף שעל המסך. */
+var TZ_AWAY = {};
+function tzAwayOwn_(d, r) {
+  var f = TZF[dafKey(d)];
+  if (!f || !f.own || (r && (r.__full || r.__bad))) return r;
+  var k = dafKey(d), out, q;
+  if (TZ_AWAY[k] && TZ_AWAY[k].r === r) return TZ_AWAY[k].v;
+  out = {};
+  for (q in f.own) if (f.own.hasOwnProperty(q)) out[q] = f.own[q];
+  if (r && typeof r === 'object') for (q in r) if (r.hasOwnProperty(q)) out[q] = r[q];
+  TZ_AWAY[k] = { r: r, v: out };
+  return out;
 }
 /* קטע מדף אחר נמצא רק לפי מזהה — המספר שלו כאן אינו המספר שלו
    בדף שלו. רשומה שעוד לא הוסבה למזהים (או קטע בלי מזהה) — אין
@@ -9448,6 +9464,21 @@ function tzFile_(daf) {
     .catch(function () { return null; });
   return TZF_P[dk];
 }
+/* **שני דפים מטקסט זה אחר זה** (8.99.911, אחיאסף 27.12: "החלוקה שהוא מביא תהיה בעצם נקודת המעבר השבועית").
+   הפירוש של השותף נגמר בסוף סוגיה, לא בסוף הדף. בדף מטקסט נטען גם הדף מטקסט שלפניו, כשהשבוע שלו נגמר אצלו
+   (`tzEnd` שמצביע עלינו) — היתרה שלו פותחת את השבוע שלנו; והדף מטקסט שאחריו, כשהראש שלו שייך לשבוע שלנו
+   (`tzPrev` שמצביע עלינו). בלי סימון — כמו קודם, בלי טעינה נוספת. */
+function tzNbFiles_(rows) {
+  var me = SidDaf(S.daf), b = otherBefore(S.daf), a = otherAfter(S.daf), want = {}, ps = [];
+  SidParse(rows || []).forEach(function (R) {
+    if (R.mas !== S.mas || R.src !== '0' || R.pg !== 1 || !R.d) return;
+    if (b && R.d.tzEnd && SidDaf(R.daf) === SidDaf(b) && SidDaf(R.d.tzEndDaf || '') === me) want.b = 1;
+    if (a && R.d.tzPrev && SidDaf(R.daf) === SidDaf(a) && SidDaf(R.d.tzPrevDaf || '') === me) want.a = 1;
+  });
+  if (want.b && TzOn(S.mas, b)) ps.push(tzFile_(b));
+  if (want.a && TzOn(S.mas, a)) ps.push(tzFile_(a));
+  return Promise.all(ps);
+}
 function tzFileBefore_() {
   var b = otherBefore(S.daf);
   return b && TzOn(S.mas, b) ? tzFile_(b) : Promise.resolve(null);
@@ -9535,6 +9566,9 @@ function tzMergeRecs_(recs) {
   var use = [S.daf, bf];
   /* דף מטקסט אחרי דף סרוק — הזנב שהשבוע שלנו גולש אליו (ובעריכה — כולו, לסימון) */
   if (!TZA_ON && af && tz[SidDaf(af)] && TZF[dafKey(af)] && (SIDE_ADM || starts[SidDaf(af)])) use.push(af);
+  /* דף מטקסט אחרי דף מטקסט — הראש שלו שייך לשבוע שלנו (tzPrev שמצביע עלינו, tzNbFiles_) */
+  else if (TZA_ON && af && tz[SidDaf(af)] && TZF[dafKey(af)] && starts[SidDaf(af)] &&
+           SidDaf(starts[SidDaf(af)].from) === me) use.push(af);
   use.forEach(function (d) {
     if (!d || !tz[SidDaf(d)]) return;
     var a = TZF[dafKey(d)];
@@ -9564,7 +9598,7 @@ function loadMarks() {
     return rows;
   }).then(function (rows) {
     /* דף מטקסט לפני הדף שלנו — היתרה שלו אחרי סוף השבוע שלו פותחת את השבוע שלנו */
-    return TZA_ON ? rows : Promise.all([tzFileBefore_(), tzFileAfter_(rows)]).then(function () { return rows; });
+    return Promise.all(TZA_ON ? [tzNbFiles_(rows)] : [tzFileBefore_(), tzFileAfter_(rows)]).then(function () { return rows; });
   }).then(function (rows) {
     if (TZA_ON) {
       if (!TZF[dafKey(S.daf)]) return 0;
