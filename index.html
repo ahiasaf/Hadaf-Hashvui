@@ -3379,7 +3379,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.907';
+var APP_VERSION = '8.99.908';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -19527,7 +19527,8 @@ function rafPicHtml(dis) {
         return '<div style="padding:6px 0;border-top:1px solid var(--rule)">' +
           '<b style="font-size:.85rem">' + esc((z[4] ? '✓ ' : '') + z[0]) + '</b>' +
           '<span style="font-size:.76rem;color:var(--ink-3)">' +
-          esc([z[1], src[z[2]] || '', ln(z), z[4] ? UI.rafIn : '', z[5] ? rafTkTxt(z) : ''].filter(Boolean).join(' · ')) +
+          /* z[7] — למה בחוץ, מהשרת (נר תמיד בלי לימוד באפליקציה, 8.99.908). */
+          esc([z[1], src[z[2]] || '', ln(z), z[4] ? UI.rafIn : '', z[5] ? rafTkTxt(z) : '', z[7] || ''].filter(Boolean).join(' · ')) +
           '</span></div>';
       }).join('') + '</details></div></div>';
   });

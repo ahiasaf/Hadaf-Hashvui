@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 388;
+var SCRIPT_VERSION = 389;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -11664,6 +11664,13 @@ function rafCalc_(hsAdd) {
   };
   /* חידון שעבר (לא נוכחות) — לחריג מוצ"ש. */
   var qp = {};
+  /* **למד באפליקציה** (`app`, 8.99.908, החלטת אחיאסף 27.12): כרטיס לימוד לפי
+     הדקות בדף (כולל חריג מוצ"ש), או חידון שעבר. נוכחות בשיעור והענקה של אבא
+     לבדן — לא. בהגרלה של נר תמיד נכנס רק מי שלמד באפליקציה (rafWhy_);
+     הכרטיסים עצמם נספרים כרגיל. */
+  var appOn = function (id) {
+    (done[id] = done[id] || { l: 0, q: 0, f: 0, t: 0, tr: {} }).app = 1;
+  };
   /* נוכחות בדף בשיעור — כרטיס לימוד וגם כרטיס חידון במסלול שלה
      (8.99.330, החלטת אחיאסף; כמו quizOk_ בנקודות: נוכחות היא הדף כולו
      עם החידון). עד אז רק "אישור חידון" נתן את החידון — והעמדה אינה מסמנת אותו. */
@@ -11686,7 +11693,7 @@ function rafCalc_(hsAdd) {
     var qt = ppl[who] ? trOf(who, pr[1], d0, false) : '';
     if (!qt) return;
     var x = quizDaf_(Q, who, pr[1], d0);
-    if (quizPass_(x) || quizHalves_(Q, who, pr[1], d0)) { tk(who, qt).q = 1; qp[who + '|' + qt] = 1; }
+    if (quizPass_(x) || quizHalves_(Q, who, pr[1], d0)) { tk(who, qt).q = 1; qp[who + '|' + qt] = 1; appOn(who); }
   });
   /* **הענקה מאושרת מאבא — שלושת הכרטיסים** (8.99.338, החלטת אחיאסף).
      האישור של אבא הוא העדות ללימוד: לימוד, חידון ואבא — גם בלי עשר דקות
@@ -11712,9 +11719,11 @@ function rafCalc_(hsAdd) {
     var pr = k.split('|');
     if (!(side[k].a && side[k].b)) return;
     var cur = done[pr[0]] && done[pr[0]].tr[pr[1]];
+    var satOk = !!(sat[k] && sat[k].a && sat[k].b && qp[k]), tmOk = rafTmOk_(tm[k]);
+    /* למד באפליקציה — גם כשכרטיס הלימוד כבר ניתן מנוכחות או מאבא. */
+    if (tmOk || satOk) appOn(pr[0]);
     if (cur && cur.l) return;
-    var satOk = !!(sat[k] && sat[k].a && sat[k].b && qp[k]);
-    if (rafTmOk_(tm[k]) || satOk) { tk(pr[0], pr[1]).l = 1; return; }
+    if (tmOk || satOk) { tk(pr[0], pr[1]).l = 1; return; }
     /* המכשיר הכריע "לא נספר" — התלמיד אינו רואה ✓ (8.99.688). */
     if (rafTmSeg_(tm[k]) === 0) return;
     lack[k] = Math.max(1, Math.ceil(RAF_MIN - rafTmSum_(tm[k])));
@@ -13220,12 +13229,17 @@ function ptsMe_(P) {
   if (hs >= 0) o.hs = hs;
   return o;
 }
-/* למה אדם שסיים אינו בהגרלה — '' = בפנים (לפני בחירת המוסדות). */
-function rafWhy_(p) {
+/* למה אדם שסיים אינו בהגרלה — '' = בפנים (לפני בחירת המוסדות).
+   `d` — הכרטיסים שלו (rafCalc_ `done`), כשידועים: בנר תמיד נכנס להגרלה רק מי
+   שלמד באפליקציה (`app`, 8.99.908) — 'ntapp'. בלי `d` — כמו קודם. */
+var RAF_APP_ONLY_ = ['nertamid'];
+var RAF_NTAPP_TXT_ = 'נר תמיד · בלי לימוד באפליקציה';
+function rafWhy_(p, d) {
   if (p.test) return 'test';
   if (p.role === 'הורה') return 'par';
   if (p.code === 'lapid') return 'lapid';
   if (!p.code || p.code === 'other') return 'other';
+  if (d && !d.app && RAF_APP_ONLY_.indexOf(p.code) >= 0) return 'ntapp';
   return '';
 }
 /* הזכאים — כל מי שיש לו לפחות כרטיס (`t`), מחושבים עכשיו מהגיליון
@@ -13237,10 +13251,12 @@ function raffleElig_(codes, C0) {
     if (p.dup) ex.push({ kind: 'dup', text: (p.name + ' ' + p.last).trim() + ' · ' + p.dup +
                          ' חשבונות - היעד הוא האחרון שנרשם' });
   });
-  var by = {}, skip = { other: 0, lapid: 0, out: 0, par: 0, test: 0 };
+  var by = {}, skip = { other: 0, lapid: 0, out: 0, par: 0, test: 0, ntapp: 0 };
   codes.forEach(function (cd) { by[cd] = []; });
   Object.keys(done).forEach(function (id) {
-    var p = ppl[id], why = rafWhy_(p);
+    var p = ppl[id], why = rafWhy_(p, done[id]);
+    /* נר תמיד בלי לימוד באפליקציה — רק כשהמוסד נבחר להגרלה. */
+    if (why === 'ntapp' && !by[p.code]) why = '';
     if (why) { skip[why]++; return; }
     if (!by[p.code]) { skip.out++; return; }
     by[p.code].push({ id: p.id, ids: p.ids, name: p.name, last: p.last,
@@ -13252,6 +13268,7 @@ function raffleElig_(codes, C0) {
   if (skip.lapid) ex.push({ kind: 'lapid', text: skip.lapid + ' מלפיד - מסלול נפרד, בחוץ' });
   if (skip.out) ex.push({ kind: 'out', text: skip.out + ' ממוסד שלא נבחר להגרלה' });
   if (skip.par) ex.push({ kind: 'par', text: skip.par + ' הורים שסיימו - ההגרלה לתלמידים' });
+  if (skip.ntapp) ex.push({ kind: 'ntapp', text: skip.ntapp + ' ' + RAF_NTAPP_TXT_ });
   if (!C.daf) ex.push({ kind: 'nodaf', text: 'אין דף לשבוע שלפני ההגרלה (חופשה) - אין כרטיסים' });
   return { status: 'ok', wk: progWeek_(), cut: new Date().toISOString(), daf: C.daf, dafs: C.dafs, by: by, ex: ex };
 }
@@ -13334,10 +13351,11 @@ function rafPic_() {
     if (!b.inst && q.inst) b.inst = q.inst;
     var e = to && inn[to] ? 1 : 0, tk = e ? C.done[to] : null;
     b.n++; b.full += full; b.half += full ? 0 : half; b.e += e; b.t += tk ? tk.t : 0;
-    /* [שם, כיתה, מקור, עמודים, זכאי, כרטיסים, "לימוד,חידון,אבא"] */
+    /* [שם, כיתה, מקור, עמודים, זכאי, כרטיסים, "לימוד,חידון,אבא", למה בחוץ] */
+    var why = !e && to && C.done[to] && rafWhy_(q, C.done[to]) === 'ntapp' ? RAF_NTAPP_TXT_ : '';
     b.L.push([(q.name + ' ' + q.last).trim(), (q.grade || '') + (q.klass || ''),
               (o.reg ? 'r' : '') + (o.rep ? 'd' : ''), ln, e,
-              tk ? tk.t : 0, tk ? [tk.l, tk.q, tk.f].join(',') : '']);
+              tk ? tk.t : 0, tk ? [tk.l, tk.q, tk.f].join(',') : ''].concat(why ? [why] : []));
   };
   Object.keys(P).forEach(function (to) { put(to, P[to]); });
   Object.keys(only).forEach(function (k) { put('', only[k]); });
@@ -16972,8 +16990,10 @@ function rafMeBuild_(w) {
     /* '+'/'~' — לתלמיד (rafMe_, "בהגרלה"): גם כרטיס לימוד שחסר לו רק זמן
        (`m:`), כמו שהוא רואה אותו (rafTk_ עם `stu`, 8.99.355). */
     var has = tk || lk.length;
+    /* נר תמיד (8.99.908): "בהגרלה" רק עם לימוד באפליקציה — או כרטיס לימוד שחסר לו רק זמן. */
+    var wy = rafWhy_(q, lk.length ? null : tk);
     var v = q.code + '|' + (a ? 'a' : '') + (b ? 'b' : '') +
-            (has && !rafWhy_(q) ? '+' : has && rafWhy_(q) === 'test' ? '~' : '') +
+            (has && !wy ? '+' : has && wy === 'test' ? '~' : '') +
             '|' + (tk ? [tk.l, tk.q, tk.f].join(',') : '0,0,0') +
             '|' + (tk ? Object.keys(tk.tr).map(function (tr) {
               var x = tk.tr[tr];
