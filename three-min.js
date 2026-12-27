@@ -347,7 +347,7 @@
       if (on && r.nextD) nx = '<p class="tm3d-next">' + safe(String(UI.tm3dNext || '').replace('{d}', dayLbl(r.nextD))) + '</p>';
       var rows = (r.days || []).map(function (x) {
         var t = '';
-        if (x.w) t = '<b>' + safe(x.w.name) + '</b> · ' + safe(x.w.inst) + '<span class="tm3d-prz">' + safe(x.w.prz || UI.tm3dNoPrz) + '</span>' +
+        if (x.w) t = '<b>' + safe(x.w.name) + '</b> · ' + safe(x.w.inst) + '<span class="tm3d-prz">' + safe(x.w.prz ? UI['przN_' + x.w.prz] || x.w.prz : UI.tm3dNoPrz) + '</span>' +
           (x.push && x.push !== 'sent' ? '<span class="tm3d-bad">' + safe(UI.tm3dPushFail) + '</span>' : '');
         else if (x.st === 'none') t = '<span class="tm3d-dim">' + safe(UI.tm3dNone) + '</span>';
         else t = '<span class="tm3d-bad">' + safe(String(UI.tm3dFail || '').replace('{why}', x.why || '')) + '</span>';

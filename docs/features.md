@@ -4481,4 +4481,4 @@
   או "אין משתתפים"/נכשלה. `?threemin=daily&key=&op=st|set|dry`.
 * **מסך התלמיד:** שורה בכרטיס הבית (`ui.tm3DailyLine`) ופסקה בכללי המבצע (`ui.tm3RulesDaily`) - כשהמתג דלוק, ותמיד אצל
   תלמיד הבדיקה (`daily` ב-?threemin=status). נוסח הכללים עצמו לא השתנה.
-* בדיקה: `node tools/tm3test/daily.js` (61).
+* בדיקה: `node tools/tm3test/daily.js` (61). 8.99.915 - שם הפרס ברשימה בניהול, ונוסח "ההגרלה הבאה".
