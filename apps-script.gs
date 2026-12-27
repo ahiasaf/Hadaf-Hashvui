@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 393;
+var SCRIPT_VERSION = 394;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -1177,6 +1177,7 @@ function doGetMain_(e) {
   if (tm3 === 'admin') return reply_(e, tm3Admin_(e.parameter.key, e.parameter.me));
   if (tm3 === 'daily') return reply_(e, tm3dRoute_(e.parameter));
   if (tm3 === 'weekly') return reply_(e, tm3wRoute_(e.parameter));
+  if (tm3 === 'przcat') return reply_(e, tm3PrzCat_());
   if (e && e.parameter && e.parameter.feat) return reply_(e, featRoute_(e.parameter));
   if (e && e.parameter && e.parameter.alr) return reply_(e, alrRoute_(e.parameter));
   /* פעם אחת — ראו moveOutOfPublic_. כאן ולא רק ב-doPost, כי
@@ -5172,6 +5173,25 @@ function tm3wSt_() {
   });
   var nd = tm3wNext_(now), c = tm3wCfg_();
   return { status: 'ok', on: tm3wOn_() ? 1 : 0, dow: c.dow, h: c.h, next: nd ? tm3wAt_(nd) : 0, nextD: nd, weeks: rows };
+}
+
+/* ?threemin=przcat — ציבורי: אילו שוברים של פרסי המבצע (ג'טלק, גולדה, פיקאבוק, פיצה שמש, סטימצקי) יש בקטלוג
+   של HappyGift — מזהה, שם ותיאור קצר בלבד, **בלי מחירים**. כדי לדעת מה מונפק אוטומטית. */
+function tm3PrzCat_() {
+  var out = { status: 'ok', n: 0, at: hgProp_('HG_CAT_AT') || '', hits: [] }, sh;
+  try { sh = SpreadsheetApp.openById(String(privId_(HG_CAT_TAB_))).getSheetByName(HG_CAT_TAB_); } catch (e) { sh = null; }
+  if (!sh || sh.getLastRow() < 2) return out;
+  var re = /ג.?טלק|גולדה|פיקאבוק|פיקא בוק|פיצה שמש|סטימצקי|jetlak|golda|pikabook|steimatzky/i;
+  sh.getRange(2, 1, sh.getLastRow() - 1, 3).getValues().forEach(function (x) {
+    out.n++;
+    var o = null;
+    try { o = JSON.parse(x[2]); } catch (e2) {}
+    if (!o) return;
+    var sup = (o.sup || []).map(function (s) { return s.n; }).join(' · ');
+    if (!re.test((o.n || '') + ' ' + sup)) return;
+    out.hits.push({ cid: String(x[0]).replace(/^'/, ''), n: o.n || '', sd: String(o.sd || '').slice(0, 200), sup: sup.slice(0, 200) });
+  });
+  return out;
 }
 
 /* השורות האחרונות בלבד. לשונית ריקה — []; כישלון קריאה — זורק. */
