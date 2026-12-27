@@ -1750,6 +1750,21 @@ html.land2 nav button.p{min-height:36px}
   html:root body.side-on:not(.side-adm) #side .sd-b{flex:1 1 auto;min-height:0;align-items:center;padding:6px 14px 10px}
   html:root body.side-on:not(.side-adm) #side .sd-b img{max-height:100%;object-fit:contain}
 }
+/* ---- טלפון לרוחב: חלונית האיור לצד הפירוש, לא מעליו (8.99.905) ----
+   אחיאסף, 27.12: "האיור מופיע לבדו, הפירוש לנוער בכלל לא מופיע". מי שלחץ פעם
+   "איור" בטלפון — החלונית נפתחת מעצמה בכל כניסה (df:side='1'), ולרוחב היא ישבה
+   באותה משבצת של הפירוש ומעליו (כך תוכנן לאורך, שם אין מקום לשניהם). לרוחב יש
+   מקום: הפירוש מימין, האיור משמאל ברוחב של oi-col (38%), כמו הפריסה שסוכמה.
+   כשהחלונית פתוחה אין איור בראש הפירוש (ownLeadImg_), כך שאין כפילות.
+   הפירוש סגור — החלונית לבדה, כמו קודם. הניהול (side-adm) — ללא שינוי. */
+@media (orientation:landscape) and (max-height:500px){
+  html:root body.chav-on.side-on:not(.side-adm) main{grid-template-columns:minmax(0,1fr) minmax(0,38%)}
+  html:root body.chav-on.side-on:not(.side-adm) .stage{grid-row:1;grid-column:1 / -1}
+  html:root body.chav-on.side-on:not(.side-adm) .chav{grid-row:2;grid-column:1;contain:none;
+    border-radius:0;border-start-start-radius:22px}
+  html:root body.chav-on.side-on:not(.side-adm) #side{grid-row:2;grid-column:2;
+    border-radius:0;border-start-end-radius:22px;border-inline-start:1px solid var(--rule);box-shadow:none}
+}
 /* ✕ של הפירוש ירד בכל מצב (8.99.783, אחיאסף: "מי שרוצה לכבות מכבה דרך הכפתורים למטה") */
 html .chd button#chclose{display:none}
 /* ---------- מחשב: שלושה חלקים (אחיאסף, 20.12) ----------
