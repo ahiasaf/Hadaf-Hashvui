@@ -81,14 +81,14 @@ def one(key):
     import statistics
     def grid(L, p):
         """רשת לכל רצף בנפרד: רווח שאינו כפולה שלמה של המרווח (כותרת "הדרן עלך" ופתיחת משנה באמצע העמוד,
-        מגילה כא.) פותח רשת חדשה. רשת אחת על שני הצדדים הזיזה חצי מהשורות ב-12 עד 17 נקודות (27.12)."""
+        מגילה כא.) פותח רשת חדשה. סף 0.2 (כותרת "הדרן עלך" בשתי שורות בתוספות, מגילה כה:). רשת אחת על שני הצדדים הזיזה חצי מהשורות ב-12 עד 17 נקודות (27.12)."""
         if not L or not p: return [l['box'][1] for l in L]
         ys = grid1(L, p)
         b = [l['box'][1] for l in L]
         # רק כשהרשת האחת מזיזה שורה יותר מבדיקת העימוד (layout, 12 נקודות) — עמוד תקין נשאר כמו שהיה
         if max(abs(y - x) for y, x in zip(ys, b)) <= 12: return ys
         cut = [0] + [i for i in range(1, len(b)) if b[i] - b[i - 1] > p / 2 and
-                     abs((b[i] - b[i - 1]) / p - round((b[i] - b[i - 1]) / p)) > 0.35] + [len(b)]
+                     abs((b[i] - b[i - 1]) / p - round((b[i] - b[i - 1]) / p)) > 0.2] + [len(b)]
         if len(cut) == 2: return ys
         return [y for s, e in zip(cut, cut[1:]) for y in grid1(L[s:e], p)]
     def grid1(L, p):
