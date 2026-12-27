@@ -99,9 +99,26 @@ def items(path, top=120, bottom=None):
     gut = [(cols[0][1] + 2, cols[1][0] - 2), (cols[1][1] + 2, cols[2][0] - 2)]
     def inked(a, b, g):
         return int((m[a:b, g[0]:g[1]].sum(0) > 0).sum()) >= 6
+    def short_centered(cx0, cx1, rows):
+        # שורה קצרה ממורכזת בטור צד (סוף דיבור: "אחד מכר:", "ד' אמות:" בתוספות, מגילה כז:) — דלילה, ולכן נקראת רק
+        # בשורות הפיקסלים הכהות שלה (6-7 פיקסלים) ו-prep מוחק אותה (פחות מ-12). מגדלים אותה לפי סף נמוך.
+        prof = m[:, cx0:cx1][:, ::2].sum(1); cc = (cx0 + cx1) / 2.0; out_ = []
+        for n, (a, b) in enumerate(rows):
+            if b - a < 12:
+                xs = np.flatnonzero(m[a:b, cx0:cx1].sum(0) > 0)
+                if len(xs) and xs[-1] - xs[0] < 0.4 * (cx1 - cx0) and abs(cx0 + (xs[0] + xs[-1]) / 2.0 - cc) < 30:
+                    lo = rows[n - 1][1] if n else top
+                    hi = rows[n + 1][0] if n + 1 < len(rows) else bottom
+                    while a - 1 > lo and prof[a - 1] > 2 and b - a < 22: a -= 1
+                    while b < hi - 1 and prof[b] > 2 and b - a < 22: b += 1
+                    if out_ and a <= out_[-1][1] + 2 and b - out_[-1][0] <= 22: out_[-1] = (out_[-1][0], b); continue
+            out_.append((a, b))
+        return out_
     cand = []
     for ci, (cx0, cx1) in enumerate(cols):
-        for (a, b) in rows_in(m, cx0, cx1, top, bottom):
+        rr = rows_in(m, cx0, cx1, top, bottom)
+        if ci != 1: rr = short_centered(cx0, cx1, rr)
+        for (a, b) in rr:
             lo, hi = ci, ci
             while lo > 0 and inked(a, b, gut[lo - 1]): lo -= 1
             while hi < 2 and inked(a, b, gut[hi]): hi += 1
