@@ -40,8 +40,9 @@
           return /^20\d\d-\d\d-\d\d$/.test(d.d) && +d.a > 0 && +d.b > +d.a && (!i || +d.a >= +r.days[i - 1].b);
         })) return null;
     /* only - "רק אצלי" (פיצ'רים בבדיקה): הכרטיס והמדידה רק לתלמיד הבדיקה הזה. */
+    /* daily - ההגרלה היומית דלוקה (או תלמיד הבדיקה): "יש זוכה כל יום" בכרטיס ובכללים. */
     return { id: r.id, days: r.days, insts: r.insts, goal: +r.goal || 5, at: now,
-      only: typeof r.only === 'string' && r.only ? r.only : '' };
+      only: typeof r.only === 'string' && r.only ? r.only : '', daily: r.daily === 1 };
   }
   /* תקף לשבוע שבו נמצא הרגע - אחרי מוצאי שבת צריך את השבוע הבא מהשרת. */
   function good(now, m) {
@@ -153,7 +154,9 @@
         '<div class="tm3-k" aria-hidden="true">' + (won ? safe(UI.tm3WeekDone) :
           safe(String(UI.tm3WeekK || '').replace('{g}', goal)).replace('{n}', '<b>' + Math.min(n, 7) + '</b>')) + '</div>' +
         (UI.tm3RulesLink ? '<button type="button" class="tm3-rl" data-tm3-rules>' + safe(UI.tm3RulesLink) + '</button>' : '') + '</div>' +
-      '<ol class="tm3-week" aria-hidden="true">' + cells + '</ol></section>';
+      '<ol class="tm3-week" aria-hidden="true">' + cells + '</ol>' +
+      (c.daily && UI.tm3DailyLine ? '<p class="tm3-daily"><span aria-hidden="true">🎁</span> ' + safe(UI.tm3DailyLine) + '</p>' : '') +
+      '</section>';
     var rl = node.querySelector('[data-tm3-rules]');
     if (rl) rl.onclick = rulesShow;
   }
@@ -170,6 +173,7 @@
       '<h2 id="tm3-rules-h">' + safe(UI.tm3RulesH) + '</h2>' +
       String(UI.tm3RulesP || '').split('\n').filter(function (x) { return x.replace(/\s/g, ''); }).map(function (x) { return '<p>' + safe(x) + '</p>'; }).join('') +
       (items.length ? '<ul>' + items.map(function (x) { return '<li>' + safe(x) + '</li>'; }).join('') + '</ul>' : '') +
+      (cfg && cfg.daily && UI.tm3RulesDaily ? '<p class="tm3-rd"><span aria-hidden="true">🎁</span> ' + safe(UI.tm3RulesDaily) + '</p>' : '') +
       '<button type="button" class="tm3-pop-go">' + safe(UI.tm3RulesOk) + '</button></div>';
     doc.body.appendChild(el);
     var close = function () {
@@ -271,7 +275,7 @@
     var now = Date.now(), m = person(), cur = good(now, m) && dayAt(now);
     /* בשבת עצמה (ובשישי אחרי השקיעה) אין "היום" - אין כרטיס. */
     if (!cur || !UI.tm3Title) { host.hidden = true; host.innerHTML = ''; stamp = ''; return; }
-    var mark = cfg.id + '|' + m.id + '|' + cur.d;
+    var mark = cfg.id + '|' + m.id + '|' + cur.d + (cfg.daily ? '|g' : '');
     cfg.days.forEach(function (dd) { mark += '|' + Math.floor((+entry(key(cfg, m, dd)).ms || 0) / 6000) + (now < +dd.a ? 'w' : ''); });
     if (mark !== stamp) { stamp = mark; paint(host, cfg, m, now); }
     popMaybe(cfg, m);
@@ -329,16 +333,68 @@
     }
     render(); load(); run(); sync();
   }
-  /* בניהול: מצב ומספרים בלבד - בלי שמות ובלי מזהים. */
-  function admin(node, getReport) {
+  /* ההגרלה היומית בניהול (27.12): מתג (כבוי עד שאחיאסף מדליק), ההגרלה הבאה, בדיקה בלי הגרלה,
+     ורשימת הימים - זוכה, מוסד ופרס, או למה לא הוגרל. call(params) -> ?threemin=daily&key=... */
+  function dayLbl(d) {
+    var dt = new Date(d + 'T12:00:00Z'), names = String(UI.tm3DayLetters || '').split('|');
+    return (names[dt.getUTCDay()] || '') + ' ' + dt.getUTCDate() + '.' + (dt.getUTCMonth() + 1);
+  }
+  function daily(box, call) {
+    box.innerHTML = '<p>' + safe(UI.tm3Loading) + '</p>';
+    var draw = function (r) {
+      if (!r || r.status !== 'ok') { box.innerHTML = '<p>' + safe(UI.tm3dErr) + '</p>'; return; }
+      var on = r.on === 1, nx = '';
+      if (on && r.nextD) nx = '<p class="tm3d-next">' + safe(String(UI.tm3dNext || '').replace('{d}', dayLbl(r.nextD))) + '</p>';
+      var rows = (r.days || []).map(function (x) {
+        var t = '';
+        if (x.w) t = '<b>' + safe(x.w.name) + '</b> · ' + safe(x.w.inst) + '<span class="tm3d-prz">' + safe(x.w.prz || UI.tm3dNoPrz) + '</span>' +
+          (x.push && x.push !== 'sent' ? '<span class="tm3d-bad">' + safe(UI.tm3dPushFail) + '</span>' : '');
+        else if (x.st === 'none') t = '<span class="tm3d-dim">' + safe(UI.tm3dNone) + '</span>';
+        else t = '<span class="tm3d-bad">' + safe(String(UI.tm3dFail || '').replace('{why}', x.why || '')) + '</span>';
+        return '<li><span class="tm3d-day">' + safe(dayLbl(x.d)) + '</span><span class="tm3d-w">' + t + '</span></li>';
+      }).join('');
+      box.innerHTML = '<div class="tm3d-top"><span class="tm3d-st' + (on ? ' tm3d-on' : '') + '">' + safe(on ? UI.tm3dOn : UI.tm3dOff) + '</span>' +
+          '<button type="button" class="ft-sw' + (on ? ' ft-sw-on' : '') + '" role="switch" aria-checked="' + on + '" aria-label="' + safe(UI.tm3dH) + '" data-tm3d-sw><i></i></button></div>' +
+        nx + '<button type="button" class="btn g tm3d-dry" data-tm3d-dry>' + safe(UI.tm3dDry) + '</button><p class="tm3d-dres" data-tm3d-dres hidden></p>' +
+        (rows ? '<ol class="tm3d-list">' + rows + '</ol>' : '<p class="tm3d-dim">' + safe(UI.tm3dEmpty) + '</p>');
+      var sw = box.querySelector('[data-tm3d-sw]');
+      sw.onclick = function () {
+        var to = on ? '0' : '1';
+        SureThen(function () {
+          sw.disabled = true;
+          call({ op:'set', on:to }).then(function (x) {
+            if (!x || x.status !== 'ok' || String(x.on) !== to) throw new Error('tm3d');
+            draw(x);
+          }).catch(function () { sw.disabled = false; if (typeof SayMsg === 'function') SayMsg(UI.tm3dErr); });
+        });
+      };
+      var dry = box.querySelector('[data-tm3d-dry]'), res = box.querySelector('[data-tm3d-dres]');
+      dry.onclick = function () {
+        dry.disabled = true;
+        call({ op:'dry' }).then(function (x) {
+          dry.disabled = false;
+          if (!x || x.status !== 'ok') throw new Error('tm3d');
+          res.hidden = false;
+          res.textContent = String(UI.tm3dDryRes || '').replace('{n}', +x.n || 0) +
+            (x.pick ? '\n' + String(UI.tm3dDryPick || '').replace('{w}', x.pick.name + (x.pick.inst ? ' · ' + x.pick.inst : '')) : '');
+        }).catch(function () { dry.disabled = false; if (typeof SayMsg === 'function') SayMsg(UI.tm3dErr); });
+      };
+    };
+    call({ op:'st' }).then(draw, function () { draw(null); });
+  }
+  /* בניהול: מצב ומספרים בלבד - בלי שמות ובלי מזהים. ההגרלה היומית - בחלק נפרד מתחת (dcall). */
+  function admin(node, getReport, dcall) {
     node.innerHTML = '<section class="tm3-card tm3-admin" aria-label="' + safe(UI.tm3Title) + '">' +
       '<div class="tm3-ahead"><div class="tm3-em" aria-hidden="true"><b>' + GOAL / MIN + '</b><span>' + safe(UI.tm3Unit) + '</span></div>' +
       '<div><h2>' + safe(UI.tm3Title) + '</h2><p>' + safe(UI.tm3AdminInfo) + '</p></div></div>' +
-      '<div data-tm3-admin aria-live="polite">' + safe(UI.tm3Loading) + '</div></section>';
+      '<div data-tm3-admin aria-live="polite">' + safe(UI.tm3Loading) + '</div></section>' +
+      (dcall && UI.tm3dH ? '<section class="tm3-card tm3-admin tm3d" aria-label="' + safe(UI.tm3dH) + '"><h2>🎁 ' + safe(UI.tm3dH) + '</h2>' +
+        '<p>' + safe(UI.tm3dInfo) + '</p><div data-tm3d aria-live="polite"></div></section>' : '');
+    if (dcall && UI.tm3dH) daily(node.querySelector('[data-tm3d]'), dcall);
     var box = node.querySelector('[data-tm3-admin]'), names = String(UI.tm3Days || '').split('|');
     function fail() {
       box.innerHTML = '<p>' + safe(UI.tm3ReadError) + '</p><button type="button" class="tm3-go" data-tm3-retry>' + safe(UI.tm3Retry) + '</button>';
-      box.querySelector('[data-tm3-retry]').onclick = function () { admin(node, getReport); };
+      box.querySelector('[data-tm3-retry]').onclick = function () { admin(node, getReport, dcall); };
     }
     getReport().then(function (r) {
       if (!r || r.status !== 'ok' || !r.days || r.days.length !== 7) { fail(); return; }

@@ -3379,7 +3379,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.913';
+var APP_VERSION = '8.99.914';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -14336,6 +14336,10 @@ function admPane() {
     return TM3.admin(body, function () {
       var me = typeof LMe === 'function' && LMe();
       return scriptGet({ threemin:'admin', key:(CFG.readKey || '').trim(), me:(me && me.id) || '' });
+    }, function (p) {
+      /* ההגרלה היומית (27.12): op=st|set|dry. */
+      p.threemin = 'daily'; p.key = (CFG.readKey || '').trim();
+      return scriptGet(p);
     });
   }
   if (admTab === 'hot') {
