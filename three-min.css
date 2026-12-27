@@ -124,3 +124,15 @@
 .tm3d-prz{display:block;font-size:.78rem;color:var(--ink-2,#5A6780)}
 .tm3d-dim{color:var(--ink-3,#7A8496)}
 .tm3d-bad{display:block;color:#B23A2A;font-weight:700}
+/* ניהול בלשוניות (27.12): סיכום / הגרלות / נוסחים. */
+.tm3-tabs{display:flex;gap:6px;margin:0 0 12px;padding:4px;border-radius:12px;background:var(--paper,#F6F1E6)}
+.tm3-tab{flex:1;border:0;border-radius:9px;padding:8px 6px;font:inherit;font-weight:800;font-size:.9rem;background:transparent;color:var(--ink-2,#5A6780);cursor:pointer}
+.tm3-tab.tm3-tab-on{background:#fff;color:#0A6466;box-shadow:0 1px 4px rgba(15,139,141,.18)}
+.tm3-ainfo{margin:0 0 10px;font-size:.84rem;color:var(--ink-2,#5A6780)}
+.tm3w-when{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 8px;font-size:.86rem;font-weight:700;color:var(--ink-2,#5A6780)}
+.tm3w-when select{font:inherit;padding:4px 6px;border-radius:8px;border:1px solid #BFE3E0;background:#fff;color:#083F40}
+.tm3-txinfo{margin:0 0 10px;font-size:.86rem;color:var(--ink-2,#5A6780);line-height:1.45}
+.tm3-tx{margin-top:12px}
+.tm3-tx h2{margin:0 0 8px;font-size:1.05rem;color:#0A6466}
+.tm3-tx summary{cursor:pointer;font-weight:800;color:#0A6466}
+.tm3-tx textarea{min-height:5.5em}

@@ -3379,7 +3379,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.920';
+var APP_VERSION = '8.99.921';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -14340,6 +14340,16 @@ function admPane() {
       /* ההגרלה היומית (27.12): op=st|set|dry. */
       p.threemin = 'daily'; p.key = (CFG.readKey || '').trim();
       return scriptGet(p);
+    }, {
+      /* ההגרלה השבועית (27.12): op=st|set|cfg|dry. */
+      wcall: function (p) { p.threemin = 'weekly'; p.key = (CFG.readKey || '').trim(); return scriptGet(p); },
+      /* לשונית הנוסחים: שדה העריכה הרגיל של "טקסטים" לכל נוסח של המבצע. */
+      field: function (k) {
+        var f = null;
+        TEXT_FIELDS.forEach(function (x) { if (x.k === 'ui.' + k) f = x; });
+        return f ? textBox({ k:f.k, lbl:String(f.lbl || '').replace(/^שלוש דקות לפחות - /, ''), ml:f.ml }) : '';
+      },
+      all: TEXT_FIELDS.filter(function (x) { return /^ui\.tm3/.test(x.k); }).map(function (x) { return x.k.slice(3); })
     });
   }
   if (admTab === 'hot') {

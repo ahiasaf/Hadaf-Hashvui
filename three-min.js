@@ -383,19 +383,129 @@
     };
     call({ op:'st' }).then(draw, function () { draw(null); });
   }
-  /* בניהול: מצב ומספרים בלבד - בלי שמות ובלי מזהים. ההגרלה היומית - בחלק נפרד מתחת (dcall). */
-  function admin(node, getReport, dcall) {
-    node.innerHTML = '<section class="tm3-card tm3-admin" aria-label="' + safe(UI.tm3Title) + '">' +
-      '<div class="tm3-ahead"><div class="tm3-em" aria-hidden="true"><b>' + GOAL / MIN + '</b><span>' + safe(UI.tm3Unit) + '</span></div>' +
-      '<div><h2>' + safe(UI.tm3Title) + '</h2><p>' + safe(UI.tm3AdminInfo) + '</p></div></div>' +
-      '<div data-tm3-admin aria-live="polite">' + safe(UI.tm3Loading) + '</div></section>' +
-      (dcall && UI.tm3dH ? '<section class="tm3-card tm3-admin tm3d" aria-label="' + safe(UI.tm3dH) + '"><h2>🎁 ' + safe(UI.tm3dH) + '</h2>' +
-        '<p>' + safe(UI.tm3dInfo) + '</p><div data-tm3d aria-live="polite"></div></section>' : '');
-    if (dcall && UI.tm3dH) daily(node.querySelector('[data-tm3d]'), dcall);
-    var box = node.querySelector('[data-tm3-admin]'), names = String(UI.tm3Days || '').split('|');
+  /* ההגרלה השבועית בניהול (27.12): מתג (כבוי), יום ושעה, ההגרלה הבאה, בדיקה בלי הגרלה,
+     ורשימת השבועות. call(params) -> ?threemin=weekly&key=... */
+  function hh(h) { return (h < 10 ? '0' : '') + h + ':00'; }
+  function weekly(box, call) {
+    box.innerHTML = '<p>' + safe(UI.tm3Loading) + '</p>';
+    var names = String(UI.tm3wDays || '').split('|');
+    var draw = function (r) {
+      if (!r || r.status !== 'ok') { box.innerHTML = '<p>' + safe(UI.tm3dErr) + '</p>'; return; }
+      var on = r.on === 1, dow = +r.dow || 0, h = +r.h, nx = '', i, dOpt = '', hOpt = '';
+      if (on && r.nextD) {
+        var nd = new Date(r.nextD + 'T12:00:00Z');
+        nx = '<p class="tm3d-next">' + safe(String(UI.tm3wNext || '').replace('{d}', (names[nd.getUTCDay()] || '') + ' ' + nd.getUTCDate() + '.' + (nd.getUTCMonth() + 1))
+          .replace('{h}', hh(h))) + '</p>';
+      }
+      for (i = 0; i < 7; i++) dOpt += '<option value="' + i + '"' + (i === dow ? ' selected' : '') + '>' + safe(names[i] || i) + '</option>';
+      /* לא בשבת: שישי עד 12:00, ומוצאי שבת מ-21:00 (גם השרת בודק). */
+      var hs = function (d) { var o = [], x; for (x = 0; x < 24; x++) if (!((d === 5 && x > 12) || (d === 6 && x < 21))) o.push(x); return o; };
+      hs(dow).forEach(function (x) { hOpt += '<option value="' + x + '"' + (x === h ? ' selected' : '') + '>' + hh(x) + '</option>'; });
+      var rows = (r.weeks || []).map(function (x) {
+        var t = '';
+        if (x.win) t = '<b>' + safe(x.win.name) + '</b> · ' + safe(x.win.inst) + '<span class="tm3d-prz">' + safe(x.win.prz ? UI['przN_' + x.win.prz] || x.win.prz : UI.tm3dNoPrz) + '</span>' +
+          (x.push && x.push !== 'sent' ? '<span class="tm3d-bad">' + safe(UI.tm3dPushFail) + '</span>' : '');
+        else if (x.st === 'none') t = '<span class="tm3d-dim">' + safe(UI.tm3wNone) + '</span>';
+        else t = '<span class="tm3d-bad">' + safe(String(UI.tm3dFail || '').replace('{why}', x.why || '')) + '</span>';
+        var wd = String(x.w || '').split('-');
+        return '<li><span class="tm3d-day">' + safe(String(UI.tm3wWeek || '').replace('{d}', wd.length === 3 ? +wd[2] + '.' + +wd[1] : x.w)) + '</span><span class="tm3d-w">' + t + '</span></li>';
+      }).join('');
+      box.innerHTML = '<div class="tm3d-top"><span class="tm3d-st' + (on ? ' tm3d-on' : '') + '">' + safe(on ? UI.tm3dOn : UI.tm3dOff) + '</span>' +
+          '<button type="button" class="ft-sw' + (on ? ' ft-sw-on' : '') + '" role="switch" aria-checked="' + on + '" aria-label="' + safe(UI.tm3wH) + '" data-tm3w-sw><i></i></button></div>' +
+        '<div class="tm3w-when"><span>' + safe(UI.tm3wWhen) + '</span>' +
+          '<label>' + safe(UI.tm3wDayLbl) + ' <select data-tm3w-dow>' + dOpt + '</select></label>' +
+          '<label>' + safe(UI.tm3wHourLbl) + ' <select data-tm3w-h>' + hOpt + '</select></label></div>' +
+        nx + '<button type="button" class="btn g tm3d-dry" data-tm3w-dry>' + safe(UI.tm3wDry) + '</button><p class="tm3d-dres" data-tm3w-dres hidden></p>' +
+        (rows ? '<ol class="tm3d-list">' + rows + '</ol>' : '<p class="tm3d-dim">' + safe(UI.tm3wEmpty) + '</p>');
+      var err = function () { if (typeof SayMsg === 'function') SayMsg(UI.tm3dErr); };
+      var sw = box.querySelector('[data-tm3w-sw]');
+      sw.onclick = function () {
+        var to = on ? '0' : '1';
+        SureThen(function () {
+          sw.disabled = true;
+          call({ op:'set', on:to }).then(function (x) {
+            if (!x || x.status !== 'ok' || String(x.on) !== to) throw new Error('tm3w');
+            draw(x);
+          }).catch(function () { sw.disabled = false; err(); });
+        });
+      };
+      var sd = box.querySelector('[data-tm3w-dow]'), sh = box.querySelector('[data-tm3w-h]');
+      var save = function () {
+        var d = +sd.value, x = +sh.value, ok = hs(d);
+        if (ok.indexOf(x) < 0) x = ok[0];
+        sd.disabled = sh.disabled = true;
+        call({ op:'cfg', dow:d, h:x }).then(function (y) {
+          if (!y || y.status !== 'ok' || +y.dow !== d || +y.h !== x) throw new Error('tm3w');
+          draw(y);
+        }).catch(function () { sd.disabled = sh.disabled = false; err(); call({ op:'st' }).then(draw); });
+      };
+      sd.onchange = save; sh.onchange = save;
+      var dry = box.querySelector('[data-tm3w-dry]'), res = box.querySelector('[data-tm3w-dres]');
+      dry.onclick = function () {
+        dry.disabled = true;
+        call({ op:'dry' }).then(function (x) {
+          dry.disabled = false;
+          if (!x || x.status !== 'ok') throw new Error('tm3w');
+          res.hidden = false;
+          res.textContent = String(UI.tm3wDryRes || '').replace('{n}', +x.n || 0) +
+            (x.pick ? '\n' + String(UI.tm3dDryPick || '').replace('{w}', x.pick.name + (x.pick.inst ? ' · ' + x.pick.inst : '')) : '');
+        }).catch(function () { dry.disabled = false; err(); });
+      };
+    };
+    call({ op:'st' }).then(draw, function () { draw(null); });
+  }
+  /* לשונית הנוסחים: כל נוסחי המבצע, בקבוצות. field(k) - שדה העריכה של הניהול (textBox) לפי המפתח. */
+  var TX_GROUPS = [
+    ['tm3TxPop', 'tm3PopChip tm3PopH tm3PopP tm3PopGo'],
+    ['tm3TxRules', 'tm3RulesH tm3RulesP tm3RulesList tm3RulesOk'],
+    ['tm3TxCard', 'tm3WeekK tm3WeekDone tm3DailyLine tm3RulesLink tm3DayLetters'],
+    ['tm3TxPush', 'tm3LaunchT tm3LaunchB tm3dWinT tm3dWinB tm3wWinT tm3wWinB'],
+    ['tm3TxStudy', 'tm3Mark tm3Unit tm3AriaWeek']
+  ];
+  function texts(node, field, all) {
+    var used = {}, out = '<p class="tm3-txinfo">' + safe(UI.tm3TxInfo) + '</p>';
+    TX_GROUPS.forEach(function (g) {
+      var f = g[1].split(' ').map(function (k) { used[k] = 1; return field(k) || ''; }).join('');
+      if (f) out += '<section class="tm3-card tm3-admin tm3-tx"><h2>' + safe(UI[g[0]]) + '</h2>' + f + '</section>';
+    });
+    var rest = (all || []).filter(function (k) { return !used[k]; }).map(function (k) { return field(k) || ''; }).join('');
+    if (rest) out += '<details class="tm3-card tm3-admin tm3-tx"><summary>' + safe(UI.tm3TxAdm) + '</summary>' + rest + '</details>';
+    node.innerHTML = out;
+  }
+  /* בניהול, בשלוש לשוניות: סיכום (מצב ומספרים בלבד - בלי שמות ובלי מזהים), הגרלות (יומית - dcall,
+     שבועית - opt.wcall), ונוסחים (opt.field). הלשונית נשמרת, כי שינוי נוסח מצייר את המסך מחדש. */
+  var admSel = 'sum';
+  function admin(node, getReport, dcall, opt) {
+    opt = opt || {};
+    var tabs = [['sum', UI.tm3TabSum]];
+    if ((dcall && UI.tm3dH) || (opt.wcall && UI.tm3wH)) tabs.push(['raf', UI.tm3TabRaf]);
+    if (opt.field && UI.tm3TabTx) tabs.push(['tx', UI.tm3TabTx]);
+    if (!tabs.some(function (t) { return t[0] === admSel; })) admSel = 'sum';
+    node.innerHTML = '<div class="tm3-ahead"><div class="tm3-em" aria-hidden="true"><b>' + GOAL / MIN + '</b><span>' + safe(UI.tm3Unit) + '</span></div>' +
+        '<div><h2>' + safe(UI.tm3Title) + '</h2></div></div>' +
+      (tabs.length > 1 ? '<div class="tm3-tabs" role="tablist">' + tabs.map(function (t) {
+        return '<button type="button" role="tab" aria-selected="' + (t[0] === admSel) + '" class="tm3-tab' + (t[0] === admSel ? ' tm3-tab-on' : '') + '" data-tm3-tab="' + t[0] + '">' + safe(t[1] || t[0]) + '</button>';
+      }).join('') + '</div>' : '') + '<div data-tm3-pane></div>';
+    [].forEach.call(node.querySelectorAll('[data-tm3-tab]'), function (b) {
+      b.onclick = function () { admSel = b.getAttribute('data-tm3-tab'); admin(node, getReport, dcall, opt); };
+    });
+    var pane = node.querySelector('[data-tm3-pane]');
+    if (admSel === 'tx') { texts(pane, opt.field, opt.all); return; }
+    if (admSel === 'raf') {
+      pane.innerHTML = (dcall && UI.tm3dH ? '<section class="tm3-card tm3-admin tm3d" aria-label="' + safe(UI.tm3dH) + '"><h2>🎁 ' + safe(UI.tm3dH) + '</h2>' +
+          '<p>' + safe(UI.tm3dInfo) + '</p><div data-tm3d aria-live="polite"></div></section>' : '') +
+        (opt.wcall && UI.tm3wH ? '<section class="tm3-card tm3-admin tm3d" aria-label="' + safe(UI.tm3wH) + '"><h2>🏆 ' + safe(UI.tm3wH) + '</h2>' +
+          '<p>' + safe(UI.tm3wInfo) + '</p><div data-tm3w aria-live="polite"></div></section>' : '');
+      if (dcall && UI.tm3dH) daily(pane.querySelector('[data-tm3d]'), dcall);
+      if (opt.wcall && UI.tm3wH) weekly(pane.querySelector('[data-tm3w]'), opt.wcall);
+      return;
+    }
+    pane.innerHTML = '<section class="tm3-card tm3-admin" aria-label="' + safe(UI.tm3Title) + '"><p class="tm3-ainfo">' + safe(UI.tm3AdminInfo) + '</p>' +
+      '<div data-tm3-admin aria-live="polite">' + safe(UI.tm3Loading) + '</div></section>';
+    var box = pane.querySelector('[data-tm3-admin]'), names = String(UI.tm3Days || '').split('|');
     function fail() {
       box.innerHTML = '<p>' + safe(UI.tm3ReadError) + '</p><button type="button" class="tm3-go" data-tm3-retry>' + safe(UI.tm3Retry) + '</button>';
-      box.querySelector('[data-tm3-retry]').onclick = function () { admin(node, getReport, dcall); };
+      box.querySelector('[data-tm3-retry]').onclick = function () { admin(node, getReport, dcall, opt); };
     }
     getReport().then(function (r) {
       if (!r || r.status !== 'ok' || !r.days || r.days.length !== 7) { fail(); return; }
