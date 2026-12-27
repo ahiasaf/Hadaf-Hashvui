@@ -183,14 +183,14 @@ var LIST = null;
 var KEY = '';
 try { KEY = String((JSON.parse(ls('df:cfg') || '{}')).readKey || '').trim(); } catch (e) {}
 var CO = /[?&]r=1(&|$)/.test(location.search) && !!KEY, VS = {};
-var PRZK = ['burger', 'maafe', 'pretzel', 'pizza', 'book'];
+var PRZK = ['burger', 'maafe', 'pretzel', 'pizza', 'book', 'jetlak', 'golda', 'pikabook', 'shemesh', 'stbook'];   /* האחרונים - פרסי מבצע "שלוש דקות" (27.12) */
 function digits(p) { return String(p || '').replace(/[^0-9]/g, ''); }
 function waNum(p) { var d = digits(p); return d.indexOf('972') === 0 ? d : '972' + d.replace(/^0/, ''); }
 function when(iso) {
   var t = new Date(iso), two = function (n) { return (n < 10 ? '0' : '') + n; };
   return isNaN(t.getTime()) ? '' : t.getDate() + '.' + (t.getMonth() + 1) + ' · ' + two(t.getHours()) + ':' + two(t.getMinutes());
 }
-function przNm(k) { return UI['przN_' + k] || k; }
+function przNm(k) { return (/^(jetlak|golda|pikabook|shemesh|stbook)$/.test(k) && UI['przS_' + k] ? UI['przS_' + k] + ' - ' : '') + (UI['przN_' + k] || k); }
 /* הוואטסאפ — לזוכה, או לרכז (`na`) בשם התלמיד. ההודעה לפי השלב (8.99.514):
    אין פרס — הזמנה לבחור; יש שובר — השובר עצמו; פרס בלי שובר — בלי כפתור.
    כפתור שנלחץ מסומן במכשיר (`df:zchWa`) לפי הזוכה וההגרלה והשלב —

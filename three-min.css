@@ -44,6 +44,7 @@
 .tm3-rules .tm3-rules-in{position:relative;width:100%;max-width:22rem;max-height:100%;overflow:auto;box-sizing:border-box;border-radius:22px;padding:20px 20px 16px;text-align:start;
   color:var(--ink,#1B2A45);background:radial-gradient(120% 80% at 50% 0%,#D3F3F0 0%,#F3FFFD 55%,#FFFFFF 100%);box-shadow:0 18px 50px rgba(0,0,0,.3)}
 .tm3-rules-in .tm3-em{margin:0 auto 10px}
+.tm3-rules-top{display:table;margin:0 auto 10px;padding:6px 16px;border-radius:999px;background:#E76F51;color:#fff;font-size:1.05rem;font-weight:900;letter-spacing:.01em;box-shadow:0 3px 0 #B4513A}
 .tm3-rules-in h2{margin:0 0 10px;text-align:center;font-size:1.4rem;font-weight:900;color:#0A6466}
 .tm3-rules-in p{margin:0 0 8px;font-size:.98rem;line-height:1.55;color:var(--ink-2,#3E4B63)}
 .tm3-rules-in ul{margin:10px 0 16px;padding:10px 12px;list-style:none;background:#fff;border:1px solid #8AD3CE;border-radius:14px;display:grid;gap:8px}
@@ -129,10 +130,19 @@
 .tm3-tab{flex:1;border:0;border-radius:9px;padding:8px 6px;font:inherit;font-weight:800;font-size:.9rem;background:transparent;color:var(--ink-2,#5A6780);cursor:pointer}
 .tm3-tab.tm3-tab-on{background:#fff;color:#0A6466;box-shadow:0 1px 4px rgba(15,139,141,.18)}
 .tm3-ainfo{margin:0 0 10px;font-size:.84rem;color:var(--ink-2,#5A6780)}
-.tm3w-when{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 8px;font-size:.86rem;font-weight:700;color:var(--ink-2,#5A6780)}
-.tm3w-when select{font:inherit;padding:4px 6px;border-radius:8px;border:1px solid #BFE3E0;background:#fff;color:#083F40}
+.tm3d-with{font-size:.8rem;color:var(--ink-3,#7A8496)}
+.tm3r-ext{display:flex;gap:8px;align-items:center;margin:4px 0 0}
+.tm3r-ext select{font:inherit;padding:6px 8px;border-radius:10px;border:1px solid #BFE3E0;background:#fff;color:#083F40}
+.tm3r-ext .btn{width:auto;margin:0;padding:7px 16px}
 .tm3-txinfo{margin:0 0 10px;font-size:.86rem;color:var(--ink-2,#5A6780);line-height:1.45}
 .tm3-tx{margin-top:12px}
 .tm3-tx h2{margin:0 0 8px;font-size:1.05rem;color:#0A6466}
 .tm3-tx summary{cursor:pointer;font-weight:800;color:#0A6466}
 .tm3-tx textarea{min-height:5.5em}
+.tm3p-list{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.tm3p-list li{display:flex;gap:10px;align-items:baseline;padding:8px 10px;border-radius:10px;background:var(--paper,#F6F1E6);font-size:.88rem;line-height:1.4}
+.tm3p-list b{flex:none;font-size:1rem}
+.tm3p-ok b{color:var(--green,#4E8A22)}
+.tm3p-miss b{color:#B23A2A}
+.tm3p-miss span{color:var(--ink-2,#5A6780)}
+.tm3p-list small{display:block;font-size:.78rem;color:var(--ink-3,#7A8496)}

@@ -3379,7 +3379,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.921';
+var APP_VERSION = '8.99.922';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -14343,6 +14343,10 @@ function admPane() {
     }, {
       /* ההגרלה השבועית (27.12): op=st|set|cfg|dry. */
       wcall: function (p) { p.threemin = 'weekly'; p.key = (CFG.readKey || '').trim(); return scriptGet(p); },
+      /* המתג האחד של המבצע (27.12): op=st|on|off|ext. */
+      rcall: function (p) { p.threemin = 'run'; p.key = (CFG.readKey || '').trim(); return scriptGet(p); },
+      /* פרסי המבצע: זמין/חסר. */
+      pcall: function (p) { p.threemin = 'prz'; p.key = (CFG.readKey || '').trim(); return scriptGet(p); },
       /* לשונית הנוסחים: שדה העריכה הרגיל של "טקסטים" לכל נוסח של המבצע. */
       field: function (k) {
         var f = null;
@@ -15589,7 +15593,7 @@ function vtLoad() {
   if (!key) return;
   /* בחירה אוטומטית (8.99.551): "זכית {p}" — הנוסח ושמות הפרסים נשמרים בשרת להתראה. */
   var pn = {};
-  RAF_PRZ.forEach(function (k) { pn[k] = UI['przN_' + k] || k; });
+  RAF_PRZ.concat(['jetlak', 'golda', 'pikabook', 'shemesh', 'stbook']).forEach(function (k) { pn[k] = UI['przN_' + k] || k; });
   scriptGet({ raffle: 'wadm', key: key, vt: UI.vchGotT || '', vb: UI.vchGotB || '',
               vat: UI.vchAutoT || '', vab: UI.vchAutoB || '', vpn: JSON.stringify(pn),
               /* ההגרלות האוטומטיות של יום ראשון (8.99.552) — אותם נוסחים של הפרסום בלחיצה. */
@@ -17940,7 +17944,9 @@ function rafRedo(code) {
    הטלפונים מגיעים רק במצב ההגרלה, בסיסמה (rafPrzAdm_). הנוסח — במכשיר. */
 var RAF_PRZ = ['burger', 'maafe', 'pretzel', 'pizza', 'book'];
 /* סוגי השוברים במלאי (8.99.561): + "ארוחה לארבעה" — רק לשולחן הזוכה בחבר מביא חבר. */
-var VCH_PRZ = RAF_PRZ.concat(['meal4']);
+/* פרסי מבצע "שלוש דקות" (27.12) - לזוכי ההגרלה היומית והשבועית; השובר נטען כאן ידנית. */
+var TM3_PRZ = ['jetlak', 'golda', 'pikabook', 'shemesh', 'stbook'];
+var VCH_PRZ = RAF_PRZ.concat(TM3_PRZ, ['meal4']);
 /* שני נוסחים: לזוכה, ולהורה ("{שם} זכה"). */
 function rafWaTx(k) { var v = Store.get(k === 'd' ? 'rafWaDadTx' : 'rafWaTx', ''); return v || (k === 'd' ? UI.rafWaDadTx : UI.rafWaTx); }
 function rafWaSet(k, v) { Store.set(k === 'd' ? 'rafWaDadTx' : 'rafWaTx', v); }
@@ -17977,7 +17983,7 @@ function adRaf(code) {
   var z = W[0].pz, p = z && z.p ? (UI['przN_' + z.p] || z.p) + (UI['przS_' + z.p] ? ' · ' + UI['przS_' + z.p] : '') : '';
   adMake({
     ppl: W.map(function (x) { return { name: x.name || '', code: x.code, inst: rafInstName(x.code), app: !x.na }; }),
-    won: W.length > 1 ? UI.adWonN : UI.adWon1, prize: p, pk: z && RAF_PRZ.indexOf(z.p) >= 0 ? z.p : ''
+    won: W.length > 1 ? UI.adWonN : UI.adWon1, prize: p, pk: z && VCH_PRZ.indexOf(z.p) >= 0 && z.p !== 'meal4' ? z.p : ''
   }, 'zocheh-' + code, function () {
     /* נשלחה (8.99.556) — נרשם בשרת, ומוצג גם במסך הזוכים. */
     rafCall({ raffle: 'cosent', rid: rafD.rid, code: code, k: 'ad' }, function (d) {
@@ -18211,7 +18217,7 @@ function rafWaHtml(dis) {
           esc(x.cad ? fill(UI.adBtnSent, { t: rafWhen(x.cad) }) : UI.adBtn) + '</button>' +
         (z && !z.p ? '<select class="ct-sel"' + dis + ' onchange="rafPrzSet(\'' + esc(x.key || x.code) + '\',this)">' +
           '<option value="">' + esc(UI.rafPrzSet) + '</option>' +
-          RAF_PRZ.map(function (k) { return '<option value="' + k + '">' + esc(UI['przN_' + k] || k) + '</option>'; }).join('') +
+          RAF_PRZ.concat(TM3_PRZ).map(function (k) { return '<option value="' + k + '">' + esc((TM3_PRZ.indexOf(k) >= 0 ? (UI['przS_' + k] || '') + ' - ' : '') + (UI['przN_' + k] || k)) + '</option>'; }).join('') +
           '</select>' : '') +
         '</div></div></div>';
     }).join('') + '</div>';
@@ -18241,7 +18247,7 @@ function vchLoad() {
   VCH.busy = true; admPane();
   vchCall({ raffle: 'vadm' }).then(vchGot, function () { VCH.busy = false; VCH.msg = UI.vchFail; admPane(); });
 }
-function vchPz(k) { return UI['przN_' + k] || k; }
+function vchPz(k) { return (/^(jetlak|golda|pikabook|shemesh|stbook)$/.test(k) && UI['przS_' + k] ? UI['przS_' + k] + ' - ' : '') + (UI['przN_' + k] || k); }
 function vchDmy(iso) {
   var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
   if (m && iso.length === 10) return (+m[3]) + '.' + (+m[2]) + '.' + m[1];
@@ -18320,7 +18326,9 @@ function vchParse(rows) {
   return { rows: out, bad: bad, hasT: col.t !== undefined };
 }
 function vchGuess(t) {
-  var G = [['meal4', /קומבינ|לארבע|ל-?4|four/i], ['burger', /בורגר|burger|ארוחת ילדים/i], ['maafe', /מאפה|נאמן|קפה/i], ['pretzel', /פרצל|pretzel/i],
+  var G = [['jetlak', /ג.?טלק|jetlak/i], ['golda', /גולדה|golda/i], ['pikabook', /פיקא ?בוק|pikabook/i], ['shemesh', /פיצה שמש/i],
+           ['stbook', /המבצע המרכזי|ספרי המבצע/i],
+           ['meal4', /קומבינ|לארבע|ל-?4|four/i], ['burger', /בורגר|burger|ארוחת ילדים/i], ['maafe', /מאפה|נאמן|קפה/i], ['pretzel', /פרצל|pretzel/i],
            ['pizza', /פיצה|pizza/i], ['book', /ספר|סטימצקי|steimatzky|book/i]];
   for (var i = 0; i < G.length; i++) if (G[i][1].test(t)) return G[i][0];
   return '';

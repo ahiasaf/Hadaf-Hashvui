@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 394;
+var SCRIPT_VERSION = 395;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -1177,7 +1177,8 @@ function doGetMain_(e) {
   if (tm3 === 'admin') return reply_(e, tm3Admin_(e.parameter.key, e.parameter.me));
   if (tm3 === 'daily') return reply_(e, tm3dRoute_(e.parameter));
   if (tm3 === 'weekly') return reply_(e, tm3wRoute_(e.parameter));
-  if (tm3 === 'przcat') return reply_(e, tm3PrzCat_());
+  if (tm3 === 'prz') return reply_(e, tm3PrzRoute_(e.parameter));
+  if (tm3 === 'run') return reply_(e, tm3RunRoute_(e.parameter));
   if (e && e.parameter && e.parameter.feat) return reply_(e, featRoute_(e.parameter));
   if (e && e.parameter && e.parameter.alr) return reply_(e, alrRoute_(e.parameter));
   /* פעם אחת — ראו moveOutOfPublic_. כאן ולא רק ב-doPost, כי
@@ -4343,7 +4344,10 @@ function featRoute_(p) {
       if (!FEAT_RE_.test(f) || (to !== 'all' && to !== 'me')) return { status: 'denied' };
       var cur = featOpen_();
       if (to === 'all') cur[f] = 'all'; else delete cur[f];
+      /* מבצע "שלוש דקות": ההדלקה מתחילה חודש, והכיבוי סוגר אותו (tm3RunOn_). */
+      if (f === 'tm3') { if (to === 'all') tm3RunOn_(); else tm3RunOff_(); }
       P.setProperty('FEAT_OPEN', JSON.stringify(cur));
+      if (f === 'tm3') { try { tm3dArm_(); } catch (eA) {} try { tm3wArm_(); } catch (eB) {} }
       return { status: 'ok', f: f, to: featOpen_()[f] === 'all' ? 'all' : 'me' };
     }
     if (op === 'tester') {
@@ -4488,11 +4492,88 @@ function tm3Live_(c, ms) { return !!(c && c.on && ms >= c.a && ms < c.b); }
    (פיצ'רים בבדיקה, tm3) · רק תלמיד הבדיקה. מבצע לפי "פתוח לכולם" או
    "רק אצלי" - בלי חלון תאריכים, השבוע הנוכחי, ובשם נפרד בגיליון. */
 var TM3_OPEN_ = 'tm3-open', TM3_SELF_ = 'tm3-self';
+/* ============================================================
+   מתג אחד, חודש אחד (אחיאסף 27.12): "המבצע, כולל ההגרלה היומית, פועל לחודש מיום ההדלקה ואז נסגר
+   לבד. בניהול יש לי אפשרות להאריך, ומתג אחד מדליק את המבצע וההגרלות יחד."
+   ההדלקה - FEAT_OPEN tm3=all (מהניהול, מהמתג שמעל הכרטיס, או ?threemin=run&op=on). ברגע ההדלקה
+   נרשם TM3_RUN {from, until = from + TM3_RUN_DAYS_}. אחרי until - המבצע כבוי (גם אם FEAT_OPEN
+   עוד אומר all; ההרצה השעתית מכבה אותו). ההגרלות עוקבות: היומית - כל עוד המבצע פועל, ועוד הגרלה
+   אחת אחרונה על הלימוד שעד הסגירה; השבועית - על כל שבוע שהמבצע פעל בו, גם האחרון.
+   ============================================================ */
+var TM3_RUN_DAYS_ = 30;
+function tm3Run_() {
+  try { var o = JSON.parse(PropertiesService.getScriptProperties().getProperty('TM3_RUN') || 'null');
+        return o && +o.from > 0 && +o.until > +o.from ? { from: +o.from, until: +o.until } : null; }
+  catch (e) { return null; }
+}
+function tm3RunPut_(o) {
+  var pr = PropertiesService.getScriptProperties();
+  if (o) pr.setProperty('TM3_RUN', JSON.stringify({ from: o.from, until: o.until })); else pr.deleteProperty('TM3_RUN');
+}
+/* המבצע פועל עכשיו (פתוח לכולם ובתוך החודש). */
+function tm3Running_(now) {
+  var R = tm3Run_();
+  now = now || Date.now();
+  if (!featAll_('tm3')) return false;
+  /* נפתח בלי רישום (מהמתג לפני שהקוד הזה עלה) - החודש מתחיל עכשיו. */
+  if (!R) { try { tm3RunOn_(now); } catch (e) {} R = tm3Run_(); if (!R) return true; }
+  return now >= R.from && now < R.until;
+}
+/* הדלקה: חודש מעכשיו - אלא אם כבר רץ (אז נשאר המועד). כיבוי: הסוף עכשיו (השבוע האחרון עוד מוגרל). */
+function tm3RunOn_(now) {
+  now = now || Date.now();
+  var R = tm3Run_();
+  if (!R || now >= R.until) tm3RunPut_({ from: now, until: now + TM3_RUN_DAYS_ * 864e5 });
+}
+function tm3RunOff_(now) {
+  now = now || Date.now();
+  var R = tm3Run_();
+  if (R && now < R.until) tm3RunPut_({ from: R.from, until: Math.max(R.from + 1, now) });
+}
+/* בהרצה השעתית: הסתיים - סוגרים גם את FEAT_OPEN; נפתח בלי רישום (לפני הקוד הזה) - חודש מעכשיו. */
+function tm3RunTick_() {
+  var R = tm3Run_(), now = Date.now();
+  if (!featAll_('tm3')) return 'off';
+  if (!R) { tm3RunOn_(now); return 'start'; }
+  if (now < R.until) return 'on';
+  var cur = featOpen_();
+  delete cur.tm3;
+  PropertiesService.getScriptProperties().setProperty('FEAT_OPEN', JSON.stringify(cur));
+  return 'closed';
+}
+/* ?threemin=run&key=&op=st|on|off|ext&days=N — ניהול בלבד. */
+function tm3RunRoute_(P) {
+  if (!READ_KEY || String(P.key || '') !== READ_KEY) return { status: 'denied' };
+  var op = String(P.op || 'st'), pr = PropertiesService.getScriptProperties(), now = Date.now();
+  if (op === 'on' || op === 'off' || op === 'ext') {
+    var lock = LockService.getScriptLock();
+    if (!lock.tryLock(10000)) return { status: 'busy' };
+    try {
+      var cur = featOpen_();
+      if (op === 'on') { tm3RunOn_(now); cur.tm3 = 'all'; pr.setProperty('FEAT_OPEN', JSON.stringify(cur)); }
+      if (op === 'off') { tm3RunOff_(now); delete cur.tm3; pr.setProperty('FEAT_OPEN', JSON.stringify(cur)); }
+      if (op === 'ext') {
+        var n = parseInt(P.days, 10), R = tm3Run_();
+        if (!(n >= 1 && n <= 60)) return { status: 'error', message: 'מספר ימים לא תקין' };
+        if (!R || !tm3Running_(now)) return { status: 'error', message: 'המבצע לא פועל' };
+        tm3RunPut_({ from: R.from, until: R.until + n * 864e5 });
+      }
+    } finally { lock.releaseLock(); }
+    try { tm3dArm_(); } catch (e1) {}
+    try { tm3wArm_(); } catch (e2) {}
+  }
+  return tm3RunSt_();
+}
+function tm3RunSt_() {
+  var R = tm3Run_(), now = Date.now();
+  return { status: 'ok', on: tm3Running_(now) ? 1 : 0, from: R ? R.from : 0, until: R ? R.until : 0,
+           ended: R && now >= R.until ? 1 : 0, days: TM3_RUN_DAYS_ };
+}
 function tm3Mode_(me) {
   var c = tm3Cfg_();
   if (tm3Live_(c, Date.now())) return c;
   if (!PRIVATE_ID) return null;
-  if (featAll_('tm3')) return { id: TM3_OPEN_, insts: ['*'], open: true };
+  if (featAll_('tm3') && tm3Running_()) return { id: TM3_OPEN_, insts: ['*'], open: true };
   var t = featMe_(me);
   return t ? { id: TM3_SELF_, insts: [t.inst], only: String(me), self: t } : null;
 }
@@ -4505,6 +4586,9 @@ function tm3Status_(me) {
   if (c.only) out.only = c.only;
   /* ההגרלה היומית: "יש זוכה כל יום" - כשהמתג דלוק, ותמיד אצל תלמיד הבדיקה (לראות לפני ההדלקה). */
   if (c.self || tm3dOn_()) out.daily = 1;
+  /* עד מתי המבצע (לכרטיס ולכללים). */
+  var R0 = tm3Run_();
+  if (c.open && R0) out.until = R0.until;
   return out;
 }
 function tm3Rows_() {
@@ -4564,7 +4648,7 @@ function tm3PutFeat_(p) {
   if (!PRIVATE_ID) return { status: 'off' };
   if (typeof p.id !== 'string' || typeof p.dev !== 'string' || !FEAT_ID_RE_.test(p.id) || !FEAT_ID_RE_.test(p.dev)) return { status: 'denied' };
   var open = p.camp === TM3_OPEN_;
-  if (open ? !featAll_('tm3') : !featMe_(p.id)) return { status: 'off' };
+  if (open ? !tm3Running_() : !featMe_(p.id)) return { status: 'off' };
   var day = tm3Slot_(String(p.day || ''));
   if (!day || now < day.a + TM3_GOAL_MS_ || now > day.b + TM3_GRACE_) return { status: 'closed' };
   var lock = LockService.getScriptLock();
@@ -4654,8 +4738,15 @@ var TM3D_CHAG_ = ['2027-04-22', '2027-04-28', '2027-06-11', '2027-10-02', '2027-
   '2029-03-31', '2029-04-06', '2029-05-20', '2029-09-10', '2029-09-11', '2029-09-19', '2029-09-24', '2029-10-01',
   '2030-04-18', '2030-04-24', '2030-06-07', '2030-09-28', '2030-09-29', '2030-10-07', '2030-10-12', '2030-10-19',
   '2031-04-08', '2031-04-14', '2031-05-28', '2031-09-18', '2031-09-19', '2031-09-27', '2031-10-02', '2031-10-09'];
+/* דלוקה כשהמבצע פועל (מתג אחד, 27.12). אחרי הסגירה - עוד הגרלה אחת על הלימוד שעד הסגירה (tm3dDue_). */
 function tm3dOn_() {
-  try { return PropertiesService.getScriptProperties().getProperty('TM3D_ON') === '1'; } catch (e) { return false; }
+  try { return tm3Running_(); } catch (e) { return false; }
+}
+function tm3dLast_(d) {
+  var R = tm3Run_();
+  if (!R || Date.now() < R.until) return false;
+  var at = tm3dAt_(d);
+  return at > R.until && at - R.until < 7 * 864e5 && tm3dFrom_(d) < R.until;
 }
 /* שורה של ההגרלה היומית ב"הגרלות" - ההגרלות האחרות מדלגות עליה. */
 function tm3dRow_(T, r) { return T.c(r, 'מבצע') === TM3D_WHO_; }
@@ -4821,7 +4912,8 @@ function tm3dDraw_(d, dry) {
 }
 /* ההגרלה של היום, אם הגיע המועד ועוד לא נעשתה - עד חצות (שלוש שעות אחרי המועד). */
 function tm3dDue_() {
-  if (!tm3dOn_()) return null;
+  var now0 = Date.now(), d0 = tm3dToday_(now0);
+  if (!tm3dOn_() && !tm3dLast_(d0)) return null;
   var now = Date.now(), d = tm3dToday_(now), at = tm3dAt_(d);
   if (!tm3dIsDay_(d) || now < at || now > at + TM3D_LATE_) return null;
   var e = tm3dLogOf_(d) || {};
@@ -4851,6 +4943,8 @@ function tm3dDue_() {
 /* טריגר חד-פעמי למועד הבא (חצי דקה אחריו). כבוי - בלי טריגר. */
 function tm3dArm_() {
   var pr = PropertiesService.getScriptProperties(), on = tm3dOn_();
+  /* אחרי הסגירה - גם ההגרלה האחרונה. */
+  if (!on) { var nl = tm3dNext_(Date.now() + 60000); on = !!(nl && tm3dLast_(nl)); }
   var mine = ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === 'tm3dTick'; });
   if (!on) {
     mine.forEach(function (t) { ScriptApp.deleteTrigger(t); });
@@ -4873,12 +4967,8 @@ function tm3dTick() {
 function tm3dRoute_(P) {
   if (!READ_KEY || String(P.key || '') !== READ_KEY) return { status: 'denied' };
   var op = String(P.op || 'st');
-  if (op === 'set') {
-    var on = String(P.on || '') === '1', pr = PropertiesService.getScriptProperties();
-    if (on) pr.setProperty('TM3D_ON', '1'); else pr.deleteProperty('TM3D_ON');
-    try { tm3dArm_(); } catch (e) {}
-    if (tm3dOn_() !== on) return { status: 'error' };
-  }
+  /* אין מתג נפרד: ההגרלה דלוקה כשהמבצע פועל (?threemin=run). */
+  if (op === 'set') return { status: 'error', message: 'ההגרלות נדלקות עם המבצע' };
   if (op === 'dry') {
     var now = Date.now(), nd = tm3dNext_(now);
     try { return tm3dDraw_(nd || tm3dToday_(now), true); } catch (e1) { return { status: 'error', message: String(e1).slice(0, 200) }; }
@@ -4917,19 +5007,27 @@ function tm3dSt_() {
    בהגרלה השבועית ב-30 הימים האחרונים. זוכה אחד - שורה ב"הגרלות" (`מבצע` =
    TM3W_WHO_), פרסום עם התראה לזוכה בלבד, ובחירת פרס ושובר כמו בהגרלה היומית.
    ההגרלות האחרות מדלגות על השורות האלה (tm3xRow_).
-   **כבוי עד שאחיאסף מדליק** (TM3W_ON). המועד - יום ושעה מהניהול (TM3W_CFG,
-   ברירת מחדל ראשון 20:00). הגרלה או פרסום שנכשלו - התראה לאחיאסף, ושוב עד
-   שש שעות אחרי המועד. טריגר חד-פעמי (tm3wTick), ו-autoRecount כרשת ביטחון. */
+   **דלוקה עם המבצע** (מתג אחד, tm3Run_): על כל שבוע שהמבצע פעל בו, גם האחרון אחרי
+   הסגירה. המועד (בריף 27.12): יום ראשון 21:00, ובחג - ביום ההגרלה הבא (tm3dIsDay_).
+   הגרלה או פרסום שנכשלו - התראה לאחיאסף, ושוב עד שש שעות אחרי המועד. טריגר
+   חד-פעמי (tm3wTick), ו-autoRecount כרשת ביטחון. */
 var TM3W_WHO_ = 'שבועית - שלוש דקות', TM3W_LOG_ = 'TM3W_LOG', TM3W_TRG_ = 'TM3W_TRG', TM3W_TRIES_ = 6, TM3W_LATE_ = 6 * 3600000;
+/* יש מבצע שרץ, או שנסגר בשבועיים האחרונים (השבוע האחרון עוד מוגרל). */
 function tm3wOn_() {
-  try { return PropertiesService.getScriptProperties().getProperty('TM3W_ON') === '1'; } catch (e) { return false; }
+  var R = tm3Run_();
+  return !!(R && (tm3Running_() || Date.now() - R.until < 14 * 864e5));
 }
-/* היום בשבוע (0 = ראשון) והשעה של ההגרלה. */
-function tm3wCfg_() {
-  var o = null;
-  try { o = JSON.parse(PropertiesService.getScriptProperties().getProperty('TM3W_CFG') || 'null'); } catch (e) {}
-  var dow = o && +o.dow >= 0 && +o.dow <= 6 ? Math.floor(+o.dow) : 0, h = o && +o.h >= 0 && +o.h <= 23 ? Math.floor(+o.h) : 20;
-  return { dow: dow, h: h };
+/* השבוע W חופף לתקופת המבצע. */
+function tm3wInRun_(W) {
+  var R = tm3Run_();
+  return !!(R && W[0] && W[6] && +W[0].a < R.until && +W[6].b > R.from);
+}
+/* יום ראשון 21:00 (קבוע, בריף 27.12). */
+function tm3wCfg_() { return { dow: 0, h: 21 }; }
+/* יום ההגרלה של השבוע שמתחיל ב-sun: ראשון, ובחג - יום ההגרלה הבא. */
+function tm3wDrawDay_(sun) {
+  for (var i = 0, d = sun; i < 7; i++, d = tm3Add_(d, 1)) if (tm3dIsDay_(d)) return d;
+  return sun;
 }
 function tm3wRow_(T, r) { return T.c(r, 'מבצע') === TM3W_WHO_; }
 /* שורה של אחת מהגרלות "שלוש דקות" - ההגרלות האחרות מדלגות עליה. */
@@ -4944,8 +5042,8 @@ function tm3wAt_(d) {
 }
 /* ההגרלה הבאה (התאריך) שהמועד שלה אחרי ms. */
 function tm3wNext_(ms) {
-  var c = tm3wCfg_(), d = tm3dToday_(ms);
-  for (var i = 0; i < 15; i++, d = tm3Add_(d, 1)) if (tm3Dow_(d) === c.dow && tm3wAt_(d) > ms) return d;
+  var t = tm3dToday_(ms), sun = tm3Add_(t, -tm3Dow_(t));
+  for (var i = 0; i < 3; i++, sun = tm3Add_(sun, 7)) { var d = tm3wDrawDay_(sun); if (tm3wAt_(d) > ms) return d; }
   return '';
 }
 /* השבוע שמוגרל במועד at: השבוע האחרון שהגיע למוצאי שבת עד המועד. הגרלה במוצאי שבת
@@ -5084,7 +5182,9 @@ function tm3wDraw_(d, dry) {
 function tm3wDue_() {
   if (!tm3wOn_()) return null;
   var now = Date.now(), d = tm3dToday_(now), at = tm3wAt_(d);
-  if (tm3Dow_(d) !== tm3wCfg_().dow || now < at || now > at + TM3W_LATE_) return null;
+  if (tm3wDrawDay_(tm3Add_(d, -tm3Dow_(d))) !== d || now < at || now > at + TM3W_LATE_) return null;
+  /* רק שבוע שהמבצע פעל בו. */
+  if (!tm3wInRun_(tm3wWeek_(at))) return null;
   var e = tm3wLogOf_(d) || {};
   if (e.st === 'won' || e.st === 'none' || (+e.tries || 0) >= TM3W_TRIES_) return null;
   var rc = CacheService.getScriptCache();
@@ -5127,26 +5227,12 @@ function tm3wArm_() {
 function tm3wTick() {
   try { tm3wDue_(); } finally { try { tm3wArm_(); } catch (e) {} }
 }
-/* ?threemin=weekly&key=&op=st|set|cfg|dry — ניהול בלבד. cfg: dow (0-6), h (0-23). */
+/* ?threemin=weekly&key=&op=st|dry — ניהול בלבד. */
 function tm3wRoute_(P) {
   if (!READ_KEY || String(P.key || '') !== READ_KEY) return { status: 'denied' };
   var op = String(P.op || 'st'), pr = PropertiesService.getScriptProperties();
-  if (op === 'set') {
-    var on = String(P.on || '') === '1';
-    if (on) pr.setProperty('TM3W_ON', '1'); else pr.deleteProperty('TM3W_ON');
-    try { tm3wArm_(); } catch (e) {}
-    if (tm3wOn_() !== on) return { status: 'error' };
-  }
-  if (op === 'cfg') {
-    var dow = parseInt(P.dow, 10), h = parseInt(P.h, 10);
-    if (!(dow >= 0 && dow <= 6) || !(h >= 0 && h <= 23)) return { status: 'error', message: 'יום או שעה לא תקינים' };
-    /* לא בשבת: שישי עד 12:00, ובמוצאי שבת מ-21:00. */
-    if ((dow === 5 && h > 12) || (dow === 6 && h < 21)) return { status: 'error', message: 'לא בשבת' };
-    pr.setProperty('TM3W_CFG', JSON.stringify({ dow: dow, h: h }));
-    try { tm3wArm_(); } catch (e2) {}
-    var c = tm3wCfg_();
-    if (c.dow !== dow || c.h !== h) return { status: 'error' };
-  }
+  /* אין מתג ואין מועד נפרדים: דלוקה עם המבצע, ראשון 21:00 (בריף 27.12). */
+  if (op === 'set' || op === 'cfg') return { status: 'error', message: 'ההגרלות נדלקות עם המבצע' };
   if (op === 'dry') {
     var now = Date.now(), nd = tm3wNext_(now);
     try { return tm3wDraw_(nd || tm3dToday_(now), true); } catch (e1) { return { status: 'error', message: String(e1).slice(0, 200) }; }
@@ -5175,23 +5261,38 @@ function tm3wSt_() {
   return { status: 'ok', on: tm3wOn_() ? 1 : 0, dow: c.dow, h: c.h, next: nd ? tm3wAt_(nd) : 0, nextD: nd, weeks: rows };
 }
 
-/* ?threemin=przcat — ציבורי: אילו שוברים של פרסי המבצע (ג'טלק, גולדה, פיקאבוק, פיצה שמש, סטימצקי) יש בקטלוג
-   של HappyGift — מזהה, שם ותיאור קצר בלבד, **בלי מחירים**. כדי לדעת מה מונפק אוטומטית. */
-function tm3PrzCat_() {
-  var out = { status: 'ok', n: 0, at: hgProp_('HG_CAT_AT') || '', hits: [] }, sh;
-  try { sh = SpreadsheetApp.openById(String(privId_(HG_CAT_TAB_))).getSheetByName(HG_CAT_TAB_); } catch (e) { sh = null; }
-  if (!sh || sh.getLastRow() < 2) return out;
-  var re = /ג.?טלק|גולדה|פיקאבוק|פיקא בוק|פיצה שמש|סטימצקי|jetlak|golda|pikabook|steimatzky/i;
-  sh.getRange(2, 1, sh.getLastRow() - 1, 3).getValues().forEach(function (x) {
-    out.n++;
-    var o = null;
-    try { o = JSON.parse(x[2]); } catch (e2) {}
-    if (!o) return;
-    var sup = (o.sup || []).map(function (s) { return s.n; }).join(' · ');
-    if (!re.test((o.n || '') + ' ' + sup)) return;
-    out.hits.push({ cid: String(x[0]).replace(/^'/, ''), n: o.n || '', sd: String(o.sd || '').slice(0, 200), sup: sup.slice(0, 200) });
+/* זוכה במבצע שבחר פרס שאין לו הנפקה אוטומטית (אין HG_MAP_) ועוד אין לו שובר - התראה לאחיאסף, פעם לזכייה.
+   רץ אחרי בחירה (rafVPick_) ובהרצה השעתית (גם לבחירה בלי שוברים, מ"בחירת פרס"). */
+function tm3PrzAlr_() {
+  var pr = PropertiesService.getScriptProperties(), seen = [];
+  try { seen = JSON.parse(pr.getProperty('TM3_PRZ_ALR') || '[]') || []; } catch (e) {}
+  var T = rafRead_(), picks = null, V = null, hit = [];
+  for (var r = 1; r < T.rows.length; r++) {
+    if (!tm3xRow_(T, r) || T.c(r, 'סטטוס') !== 'פורסם') continue;
+    var rid = T.c(r, 'מזהה הגרלה');
+    if (!rid || seen.indexOf(rid) >= 0) continue;
+    if (!picks) { picks = rafPrzPicks_(); V = vchTbl_(false); }
+    var z = rafPrzRow_(T, r, picks);
+    if (!z.p || hgMap_()[z.p] || z.st === 'dlv') continue;
+    var ws = (T.c(r, 'מזהי הזוכה') || T.c(r, 'זוכה')).split(/\s+/);
+    if (V && vchWin_(V, rid, ws) > 0) continue;
+    hit.push({ rid: rid, p: z.p, who: T.c(r, 'שם הזוכה'), inst: T.c(r, 'ישיבה'), w: tm3wRow_(T, r) });
+  }
+  if (!hit.length) return 0;
+  var N = autoTxMap_(TM3_PRIZES_.map(function (k) { return 'przN_' + k; }).concat(TM3_PRIZES_.map(function (k) { return 'przS_' + k; })));
+  hit.forEach(function (h) {
+    coordPing_('⚠ ' + (h.w ? 'הגרלה שבועית' : 'הגרלה יומית') + ': פרס בלי שובר אוטומטי',
+               h.who + (h.inst ? ' · ' + h.inst : '') + '\nבחר: ' + (N['przS_' + h.p] || h.p) + ' - ' + (N['przN_' + h.p] || '') +
+               '\nאת השובר צריך לטעון ידנית (ניהול ← ההגרלה ← שוברים), והוא יגיע אליו לבד.', 'zochim');
+    seen.push(h.rid);
   });
-  return out;
+  pr.setProperty('TM3_PRZ_ALR', JSON.stringify(seen.slice(-200)));
+  return hit.length;
+}
+/* ?threemin=prz&key= — ניהול: אילו מפרסי המבצע זמינים לתלמיד (בקטלוג של HappyGift או במלאי) ואילו חסרים. בלי מחירים. */
+function tm3PrzRoute_(P) {
+  if (!READ_KEY || String(P.key || '') !== READ_KEY) return { status: 'denied' };
+  return { status: 'ok', at: hgProp_('HG_CAT_AT') || '', prz: tm3PrzAvail_().all };
 }
 
 /* השורות האחרונות בלבד. לשונית ריקה — []; כישלון קריאה — זורק. */
@@ -9635,11 +9736,13 @@ function autoRecount() {
   /* ההגרלות של יום ראשון 16:00 (8.99.552) — השבועית והשולחנות. */
   try { autoTry_('rafsun', rafAutoSun_); } catch (se) {}
   /* ההגרלה היומית של שלוש דקות - הטריגר למועד הבא, וההגרלה עצמה אם הטריגר פספס. */
+  try { autoTry_('tm3run', tm3RunTick_); } catch (dr) {}
   try { autoTry_('tm3arm', tm3dArm_); } catch (da) {}
   try { autoTry_('tm3due', tm3dDue_); } catch (de) {}
   /* ההגרלה השבועית של שלוש דקות (5 ימים) - אותו דבר. */
   try { autoTry_('tm3warm', tm3wArm_); } catch (wa) {}
   try { autoTry_('tm3wdue', tm3wDue_); } catch (wd) {}
+  try { autoTry_('tm3przalr', tm3PrzAlr_); } catch (wp) {}
   /* מבצע חנוכה — ההגרלה של כל ערב (8.99.673), ליתר ביטחון לצד הטריגר החד-פעמי. */
   try { autoTry_('hnkset', hnkSetup_); } catch (he0) {}
   try { autoTry_('hnkdue', hnkDue_); } catch (he) {}
@@ -14677,9 +14780,37 @@ function rafRedo_(P) {
        אחד מחמשת הפרסים וכותב "הוגרל" (rafPrzAuto_, בכל קריאה).
    "מצב פרס" = "הגיע" — הפרס נמסר (המנגנון ייבנה בהמשך). */
 var RAF_PRIZES = ['burger', 'maafe', 'pretzel', 'pizza', 'book'];
+/* פרסי מבצע "שלוש דקות" (בריף 27.12) - לזוכי ההגרלה היומית והשבועית בלבד (tm3xRow_). השאר בוחרים מ-RAF_PRIZES.
+   "מוצג לתלמיד רק שובר שהמערכת יכולה להנפיק עכשיו" - ספר דיגיטלי בסטימצקי (book) ועוד חמישה שיופיעו לבד כשיתווספו
+   לחשבון השוברים (hgMap_ מוצא אותם בקטלוג). זמין = יש לו קופון בקטלוג, או שובר במלאי (tm3PrzAvail_). */
+var TM3_PRIZES_ = ['jetlak', 'golda', 'pikabook', 'shemesh', 'stbook'];
+var TM3_CAND_ = ['book'].concat(TM3_PRIZES_);
+var RAF_ALL_PRZ_ = RAF_PRIZES.concat(TM3_PRIZES_);
+/* אילו מפרסי המבצע זמינים עכשיו: list - לתלמיד; all - לניהול (זמין/חסר, ומאיפה). */
+var TM3_AV_ = null;
+function tm3PrzAvail_() {
+  if (TM3_AV_) return TM3_AV_;
+  var M = hgMap_(), cat = {}, A = {};
+  try {
+    var sh = SpreadsheetApp.openById(String(privId_(HG_CAT_TAB_))).getSheetByName(HG_CAT_TAB_);
+    if (sh && sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 3).getValues().forEach(function (x) {
+      var n = ''; try { n = JSON.parse(x[2]).n || ''; } catch (e) {}
+      cat[String(x[0]).replace(/^'/, '')] = n || '1';
+    });
+  } catch (e1) {}
+  try { A = vchStock_(vchTbl_(false)).a || {}; } catch (e2) {}
+  var all = TM3_CAND_.map(function (k) {
+    var cid = M[k] ? String(M[k].cid) : '', inCat = !!(cid && cat[cid]);
+    return { k: k, ok: inCat || (A[k] || 0) > 0 ? 1 : 0, src: inCat ? 'hg' : (A[k] || 0) > 0 ? 'stock' : '', cn: inCat && cat[cid] !== '1' ? cat[cid] : '', n: A[k] || 0 };
+  });
+  TM3_AV_ = { list: all.filter(function (x) { return x.ok; }).map(function (x) { return x.k; }), all: all };
+  return TM3_AV_;
+}
+/* הפרסים שזוכה בשורה הזו בוחר מהם. */
+function tm3PrzOf_(T, r) { return tm3xRow_(T, r) ? tm3PrzAvail_().list : RAF_PRIZES; }
 /* סוגי השוברים במלאי (8.99.561): הפרסים לבחירה + "ארוחה לארבעה" — רק לראש השולחן הזוכה
    בחבר מביא חבר (CH_VCH_P_). אינו מוצע בבחירת פרס ואינו מוגרל לזוכה רגיל. */
-var VCH_PRIZES_ = RAF_PRIZES.concat(['meal4']);
+var VCH_PRIZES_ = RAF_ALL_PRZ_.concat(['meal4']);
 /* **שבועיים לבחור** (8.99.546, אחיאסף 20.11 — היה יומיים), ו**אין בחירה אוטומטית**: מי שלא בחר
    עד המועד — הבחירה נסגרת, והמערכת לא מגרילה לו פרס (rafPrzAuto_ כבר לא נקרא). */
 var RAF_PRZ_MS = 14 * 24 * 3600 * 1000;
@@ -14718,7 +14849,7 @@ function rafPrzPicks_() {
     for (var i = 0; i < v[0].length; i++) h[String(v[0][i]).trim()] = i;
     if (h['מזהה'] !== undefined && h['הגרלה'] !== undefined && h['פרס'] !== undefined) for (var r = 1; r < v.length; r++) {
       var rid = String(v[r][h['הגרלה']] || '').trim(), p = String(v[r][h['פרס']] || '').trim();
-      if (!rid || RAF_PRIZES.indexOf(p) < 0) continue;
+      if (!rid || RAF_ALL_PRZ_.indexOf(p) < 0) continue;
       (out[rid] = out[rid] || []).push([String(v[r][h['מזהה']] || '').trim(), p]);
     }
   } catch (e) {}
@@ -14728,7 +14859,7 @@ function rafPrzPicks_() {
     if (V) for (var q = 1; q < V.rows.length; q++) {
       var vr = V.c(q, 'הגרלה'), vp = V.c(q, 'פרס'), vw = V.c(q, 'שויך לתלמיד');
       if (!vr && vchRes_(V, q)) vr = VCH_HELD_MAP_[V.c(q, 'מזהה')];   /* שובר שמור לזכייה (8.99.487) */
-      if (vr && vw && RAF_PRIZES.indexOf(vp) >= 0 && V.c(q, 'סטטוס') !== 'זמין' && V.c(q, 'סטטוס') !== 'בוטל') (out[vr] = out[vr] || []).unshift([vw, vp]);
+      if (vr && vw && RAF_ALL_PRZ_.indexOf(vp) >= 0 && V.c(q, 'סטטוס') !== 'זמין' && V.c(q, 'סטטוס') !== 'בוטל') (out[vr] = out[vr] || []).unshift([vw, vp]);
     }
   } catch (e2) {}
   return out;
@@ -14749,7 +14880,7 @@ function rafDue_(T, r) {
 function rafPrzRow_(T, r, picks) {
   var rid = T.c(r, 'מזהה הגרלה'), ids = (T.c(r, 'מזהי הזוכה') || T.c(r, 'זוכה')).split(/\s+/);
   var p = T.c(r, 'פרס'), how = T.c(r, 'פרס — איך');
-  if (RAF_PRIZES.indexOf(p) < 0) {
+  if (RAF_ALL_PRZ_.indexOf(p) < 0) {
     p = ''; how = '';
     (picks[rid] || []).some(function (x) { if (x[0] && ids.indexOf(x[0]) >= 0) { p = x[1]; how = 'בחר'; return true; } return false; });
   }
@@ -14771,11 +14902,11 @@ function rafPrzAuto_(T, rows) {
       if (T2.c(r, 'מזהה הגרלה') !== T.c(r, 'מזהה הגרלה')) return;
       var z = rafPrzRow_(T2, r, picks);
       if (!z.late) return;
-      var p = RAF_PRIZES[rafPick_(RAF_PRIZES.length)];
+      var PS = tm3PrzOf_(T2, r), p = PS[rafPick_(PS.length)];
       /* שוברים דלוקים (8.99.471): ההגרלה רק בין הפרסים שיש להם שובר, והשובר
          משויך באותה נעילה. אין מלאי בכלל — כמו קודם (פרס, ומסירה ידנית). */
       if (vchOn_()) {
-        var V = vchTbl_(true), A = vchStock_(V).a, has = RAF_PRIZES.filter(function (k) { return A[k] > 0; });
+        var V = vchTbl_(true), A = vchStock_(V).a, has = PS.filter(function (k) { return A[k] > 0; });
         var wsA = (T2.c(r, 'מזהי הזוכה') || T2.c(r, 'זוכה')).split(/\s+/);
         /* לזכייה כבר יש שובר (מקושר או שמור לה) — לא מגרילים ולא מנפיקים. */
         if (vchWin_(V, T2.c(r, 'מזהה הגרלה'), wsA) > 0) return;
@@ -15114,6 +15245,7 @@ function rafPrize_(P) {
   var V = vchTbl_(false), on = vchOn_();
   var res = { status: 'ok', list: out.map(function (o) {
     var x = { rid: o.rid, wk: o.wk, wid: o.wid, kid: o.kid, p: o.z.p, how: o.z.how, due: o.z.due, st: o.z.st };
+    if (tm3xRow_(T, o.r)) { x.ps = 'tm3'; x.pz = tm3PrzAvail_().list; }   /* פרסי המבצע - רק מה שזמין (hagrala.html) */
     if (o.z.over) x.ov = 1;
     if (T.c(o.r, 'ראה שזכה')) x.ws = 1;
     var vr = V ? vchWin_(V, o.rid, o.ids) : -1;
@@ -15190,7 +15322,7 @@ function rafCoords_() {
 /* ?raffle=prizeset — הרכז מסמן את בחירת הזוכה (שענה בוואטסאפ). */
 function rafPrzSet_(P) {
   var p = String(P.p || ''), vid = String(P.vid || '').trim();
-  if (RAF_PRIZES.indexOf(p) < 0) return { status: 'error', message: 'פרס לא מוכר' };
+  if (RAF_ALL_PRZ_.indexOf(p) < 0) return { status: 'error', message: 'פרס לא מוכר' };
   var T = rafRead_(), d = rafById_(T, String(P.rid || ''));
   if (!d || d.st !== 'פורסם') return { status: 'error', message: 'ההגרלה לא נמצאה או עוד לא פורסמה' };
   /* שוברים דלוקים (8.99.471): גם בדרך הרכז השובר משויך לזוכה — כך המלאי מדויק,
@@ -15485,7 +15617,7 @@ function issueVoucher_(studentId, prizeType, ctx) {
 function rafVPick_(P) {
   var p = String(P.p || ''), rid = String(P.rid || '');
   if (!vchOn_()) return { status: 'off' };
-  if (RAF_PRIZES.indexOf(p) < 0) return { status: 'error', message: 'פרס לא מוכר' };
+  if (RAF_ALL_PRZ_.indexOf(p) < 0) return { status: 'error', message: 'פרס לא מוכר' };
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) return { status: 'busy' };
   try {
@@ -15494,6 +15626,8 @@ function rafVPick_(P) {
     var w = null;
     rafWinsOf_(P, T).forEach(function (o) { if (o.rid === rid) w = o; });
     if (!w) return { status: 'denied' };
+    /* זוכה המבצע בוחר רק מפרסי המבצע, וזוכה רגיל - רק מהרגילים. */
+    if (tm3PrzOf_(T, w.r).indexOf(p) < 0) return { status: 'error', message: 'פרס לא מוכר' };
     var V = vchTbl_(true), have = vchWin_(V, rid, w.ids);
     if (have > 0) return { status: 'ok', v: vchPub_(V, have), p: V.c(have, 'פרס') };
     var z = rafPrzRow_(T, w.r, rafPrzPicks_());
@@ -15516,13 +15650,15 @@ function rafVPick_(P) {
       }
       throw ev;
     }
-    if (day3 && !v && !cx.have) coordPing_('⚠ ' + lbl3 + ': אין שובר זמין', T.c(w.r, 'שם הזוכה') + ' בחר ' + p + ' - השובר ממתין למלאי.', 'zochim');
+    /* שובר שלא מונפק אוטומטית - ההתראה מ-tm3PrzAlr_ (פעם לזכייה), אחרי שהבחירה נשמרת. */
+    if (day3 && !v && !cx.have && hgMap_()[p]) coordPing_('⚠ ' + lbl3 + ': אין שובר זמין', T.c(w.r, 'שם הזוכה') + ' בחר ' + p + ' - השובר ממתין למלאי.', 'zochim');
     if (cx.have) return { status: 'ok', v: vchPub_(V, cx.have), p: V.c(cx.have, 'פרס') };
     /* אין במלאי (8.99.546) — הבחירה נשמרת, והשובר יגיע מהמלאי (vchFill_) עם התראה. */
     rafSet_(T, { lines: [w.r] }, [['פרס', p], ['פרס — איך', 'בחר'], ['פרס — מתי', new Date().toISOString()]]);
     SpreadsheetApp.flush();
     rafPrzBump_();
     if (!v) { try { hgSoon_(); } catch (eh) {} }
+    if (day3 && !v) { try { tm3PrzAlr_(); } catch (ea2) {} }
     return v ? { status: 'ok', v: v, p: p } : { status: 'ok', v: null, p: p, wait: 1 };
   } finally { lock.releaseLock(); }
 }
@@ -15709,7 +15845,7 @@ function vchPushDue_() {
    ובלעדיו — ממתין, וחלוקה מהמלאי תיתן לו. שובר שמומש / שנמסר ולא קושר — לא מחליפים. */
 function rafVSwap_(P) {
   var p = String(P.p || '');
-  if (RAF_PRIZES.indexOf(p) < 0) return { status: 'error', message: 'פרס לא מוכר' };
+  if (RAF_ALL_PRZ_.indexOf(p) < 0) return { status: 'error', message: 'פרס לא מוכר' };
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) return { status: 'error', message: 'פעולה אחרת רצה כרגע - נסו שוב בעוד דקה' };
   try {
@@ -16443,7 +16579,45 @@ function hgProp_(k, v) {
   if (v === undefined) { try { return JSON.parse(pr.getProperty(k) || 'null'); } catch (e) { return null; } }
   if (v === null) pr.deleteProperty(k); else pr.setProperty(k, JSON.stringify(v));
 }
-function hgCidP_(cid) { for (var k in HG_MAP_) if (String(HG_MAP_[k].cid) === String(cid)) return k; return ''; }
+function hgCidP_(cid) { var M = hgMap_(); for (var k in M) if (String(M[k].cid) === String(cid)) return k; return ''; }
+/* פרסי מבצע "שלוש דקות" (בריף 27.12): "כל אחד מאלה יופיע לבד ברגע שיתווסף לחשבון השוברים". הקופון של כל אחד
+   נמצא בקטלוג לפי השם (מה שה-API מחזיר לחשבון הזה - לשונית "HappyGift — קטלוג", מתעדכנת פעם ביום), ונוסף
+   ל-HG_MAP_ לריצה הזו. מה שכבר ממופה (ספר דיגיטלי 3234) אינו נלקח. שם עם המוצר המדויק קודם, אחרת הרשת. */
+var TM3_HG_RX_ = {
+  jetlak:   [/ג.?טלק|jetle?ak|jetlek/i, /חצי|1\/2|500/],
+  golda:    [/גולדה|golda/i, /קילו|(^|[^\/\d.])1 ?ק"?ג/],
+  pikabook: [/פיקא ?בוק|picabook|pikabook/i, /אלבום/],
+  shemesh:  [/פיצה שמש|pizza shemesh/i, /משפחתית/],
+  stbook:   [/סטימצקי|steimatzky/i, /המבצע|מבצע/]
+};
+var HG_MAP_FULL_ = false;
+function hgMap_() {
+  if (HG_MAP_FULL_) return HG_MAP_;
+  HG_MAP_FULL_ = true;
+  var add = null, cc = null;
+  try { cc = CacheService.getScriptCache(); var h = cc.get('hg:tm3map'); if (h) add = JSON.parse(h); } catch (e) {}
+  if (!add) {
+    add = {};
+    try {
+      var sh = SpreadsheetApp.openById(String(privId_(HG_CAT_TAB_))).getSheetByName(HG_CAT_TAB_), used = {}, cat = [];
+      Object.keys(HG_MAP_).forEach(function (k) { used[String(HG_MAP_[k].cid)] = 1; });
+      if (sh && sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 3).getValues().forEach(function (x) {
+        var cid = String(x[0]).replace(/^'/, ''), o = null;
+        try { o = JSON.parse(x[2]); } catch (e2) {}
+        if (o && /^\d+$/.test(cid) && !used[cid]) cat.push({ cid: cid, t: (o.n || '') + ' ' + (o.sup || []).map(function (q) { return q.n; }).join(' ') });
+      });
+      Object.keys(TM3_HG_RX_).forEach(function (k) {
+        var R = TM3_HG_RX_[k], hit = null;
+        cat.forEach(function (c) { if (!hit && !used[c.cid] && R[0].test(c.t) && R[1].test(c.t)) hit = c; });
+        cat.forEach(function (c) { if (!hit && !used[c.cid] && R[0].test(c.t)) hit = c; });
+        if (hit) { add[k] = { cid: +hit.cid }; used[hit.cid] = 1; }
+      });
+      if (cc) cc.put('hg:tm3map', JSON.stringify(add), 600);
+    } catch (e3) {}
+  }
+  Object.keys(add).forEach(function (k) { if (!HG_MAP_[k] && add[k] && add[k].cid) HG_MAP_[k] = { cid: add[k].cid }; });
+  return HG_MAP_;
+}
 /* הזמנות שבדרך, לפי פרס: נשלחה (פחות משלוש שעות) או הופקה ועוד לא נכנסה למלאי. */
 function hgPend_(T) {
   var P = {}, fix = [], retry = [], stop = '', now = Date.now();
@@ -16467,7 +16641,7 @@ function hgPend_(T) {
 function hgNeed_(T) {
   var R = rafRead_(), V = vchTbl_(true), A = vchStock_(V).a, W = {}, need = {}, D = hgPend_(T);
   if (R.rows.length) vchWaiting_(R, rafPrzPicks_(), V).forEach(function (w) { W[w.p] = (W[w.p] || 0) + 1; });
-  Object.keys(HG_MAP_).forEach(function (p) {
+  Object.keys(hgMap_()).forEach(function (p) {
     var n = (W[p] || 0) + (HG_MIN_[p] || 0) - (A[p] || 0) - (D.P[p] || 0);
     if (n > 0) need[p] = n;
   });
@@ -16504,7 +16678,7 @@ function apSrc_(p, X) {
   }
   if (best > 0) return { src: 'stock', vid: V.c(best, 'מזהה') };
   var rv = function (why) { return { src: 'review', why: why }; };
-  var m = HG_MAP_[p];
+  var m = hgMap_()[p];
   if (!m) return rv('nomap');
   if (X.stop) return rv('stop');
   if (X.nobud) return rv('nobud');
@@ -16532,7 +16706,7 @@ function apCands_(X) {
 }
 /* המצב לניהול ולדחוף. */
 function hgAutoSt_(T) {
-  return { stop: hgProp_('HG_STOP'), nobud: hgNoBud_(), bud: hgBud_(T), last: hgProp_('HG_AUTO_ST'), map: HG_MAP_ };
+  return { stop: hgProp_('HG_STOP'), nobud: hgNoBud_(), bud: hgBud_(T), last: hgProp_('HG_AUTO_ST'), map: hgMap_() };
 }
 /* הקטלוג → לשונית פרטית (שורה לכל שובר) + מטמון. וגם מחיר לשורות שהופקו בלי מחיר. */
 function hgCatPut_(cat, T) {
@@ -16551,7 +16725,9 @@ function hgCatPut_(cat, T) {
     if (c && c.price !== '' && c.price != null && !isNaN(+c.price)) hgPut_(T, r, 'מחיר', String(+c.price));
   }
   SpreadsheetApp.flush();
-  try { CacheService.getScriptCache().remove('hg:vinfo'); } catch (e) {}
+  try { CacheService.getScriptCache().removeAll(['hg:vinfo', 'hg:tm3map']); } catch (e) {}
+  rafPrzBump_();
+  HG_MAP_FULL_ = false;
   hgProp_('HG_CAT_AT', now);
   return ids.length;
 }
@@ -16799,7 +16975,7 @@ function hgRoute_(d) {
       var NN = hgNeed_(T), A0 = hgAutoSt_(T);
       if (NN.D.stop && !A0.stop) { A0.stop = { at: now, why: NN.D.stop }; hgProp_('HG_STOP', A0.stop); }
       return { status: 'ok', need: NN.need, wait: NN.wait, fix: NN.D.fix, retry: NN.D.retry,
-               stop: A0.stop, nobud: A0.nobud, bud: A0.bud, map: HG_MAP_ };
+               stop: A0.stop, nobud: A0.nobud, bud: A0.bud, map: hgMap_() };
     }
     if (op === 'cat') return { status: 'ok', n: hgCatPut_(d.cat, T) };
     if (op === 'nobud') { hgProp_('HG_NOBUD', { at: now, m: hgTx_(d.m, 200) }); return { status: 'ok' }; }
@@ -16819,7 +16995,7 @@ function hgRoute_(d) {
       if (how === HG_AUTO_) {
         /* הבדיקה שעליה הכול נשען: תחת הנעילה, לפני שהשורה נכתבת — עדיין חסר? */
         if (hgProp_('HG_STOP') || hgNoBud_()) return { status: 'noneed' };
-        if (!pz || String((HG_MAP_[pz] || {}).cid) !== String(d.cid)) return { status: 'error', message: 'קופון לא תואם לפרס' };
+        if (!pz || String((hgMap_()[pz] || {}).cid) !== String(d.cid)) return { status: 'error', message: 'קופון לא תואם לפרס' };
         if (!(hgNeed_(T).need[pz] > 0)) return { status: 'noneed' };
       }
       var row = [];
@@ -17306,7 +17482,7 @@ function rafSubIds_() {
 var RAF_DLV_ = 'נמסר';
 function rafPDlv_(P) {
   var p = String(P.p || '');
-  if (RAF_PRIZES.indexOf(p) < 0) return { status: 'error', message: 'פרס לא מוכר' };
+  if (RAF_ALL_PRZ_.indexOf(p) < 0) return { status: 'error', message: 'פרס לא מוכר' };
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) return { status: 'error', message: 'פעולה אחרת רצה כרגע - נסו שוב בעוד דקה' };
   try {
