@@ -17,33 +17,16 @@ function addD(p, k) { var rows = []; for (var i = 0; i < k; i++) rows.push({ c: 
 // 1. הרצה ראשונה, בלי כלום — בלי התראות
 ok(sweep().length === 0, 'first run, nothing → no ping', PING);
 
-// 2. מלאי: 5 פיצות → אין התראה; יורד ל-3 → "נמוך" פעם אחת; ל-0 → "נגמר" פעם אחת
+// 2. מלאי: אין התראה בכלל (8.99.919, אחיאסף: "המלאי לא מטריד אותי") — גם כשנמוך וגם כשנגמר
+function take(p, k) { var V = c.vchTbl_(true); for (var r = 1; r < V.rows.length && k; r++) if (V.c(r, 'פרס') === p && V.c(r, 'סטטוס') === 'זמין') { c.vchPut_(V, r, 'סטטוס', 'שויך'); k--; } }
 ok(addD('pizza', 5).status === 'ok', 'add 5 pizza');
 ok(sweep().length === 0, 'stock 5 → no ping', PING);
-function take(p, k) { var V = c.vchTbl_(true); for (var r = 1; r < V.rows.length && k; r++) if (V.c(r, 'פרס') === p && V.c(r, 'סטטוס') === 'זמין') { c.vchPut_(V, r, 'סטטוס', 'שויך'); k--; } }
 take('pizza', 2);
-var P = sweep();
-ok(P.length === 1 && /נמוך/.test(P[0].t) && /נשארו 3/.test(P[0].b), 'stock 3 → low ping', P);
-ok(sweep().length === 0, 'again → no ping', PING);
-take('pizza', 1);
-ok(sweep().length === 0, 'stock 2 (still low) → no ping', PING);
-take('pizza', 2);
-P = sweep();
-ok(P.length === 1 && /נגמר/.test(P[0].t) && /נגמר/.test(P[0].b), 'stock 0 → out ping', P);
-ok(sweep().length === 0, 'out again → no ping', PING);
-addD('pizza', 1);
-ok(sweep().length === 0, 'out → 1 → no ping', PING);
-take('pizza', 1);
-ok(sweep().length === 0, 'back to 0 (same event) → no ping', PING);
-addD('pizza', 4);
-ok(sweep().length === 0, 'refilled to 4 → no ping (re-armed)', PING);
-take('pizza', 1);
-P = sweep();
-ok(P.length === 1 && /נשארו 3/.test(P[0].b), 'after refill, low again → ping', P);
-// שני פרסים באותה הרצה → הודעה אחת
-addD('book', 1); addD('burger', 2);
-P = sweep();
-ok(P.length === 1 && /נגמר|נשאר/.test(P[0].b) && P[0].b.split('\n').length >= 2, 'two prizes → one ping', P);
+ok(sweep().length === 0, 'stock 3 → no ping', PING);
+take('pizza', 3);
+ok(sweep().length === 0, 'stock 0 → no ping', PING);
+addD('book', 1);
+ok(sweep().length === 0, 'another prize low → no ping', PING);
 
 // 3. עצירה של HappyGift → פעם אחת; עצירה חדשה → שוב; ידנית → בלי
 c.hgProp_('HG_STOP', { at: '2026-12-27T10:00:00.000Z', why: 'שלוש הזמנות אוטומטיות נכשלו ברצף: x' });
