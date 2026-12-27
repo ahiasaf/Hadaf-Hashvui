@@ -7,7 +7,7 @@ function ok(cond, label, x) { n++; if (!cond) { fails++; console.log('FAIL', lab
 function raf(p) { return JSON.parse(c.raffleRoute_({ parameter: p }).t); }
 function post(d) { return JSON.parse(c.doPost({ postData: { contents: JSON.stringify(d) } }).t); }
 var PUSH = [];
-c.ghFire_ = function (t, b, o, g, k, who, link, role, wait, flt) { PUSH.push({ t: t, b: b, link: link, flt: flt }); return { status: 'ok' }; };
+c.ghFire_ = function (t, b, o, g, k, who, link, role, wait, flt, quiet) { if (quiet && role === 'רכז') return { status: 'ok' }; /* התראות מערכת לרכז (8.99.917) - לא נספרות כאן */ PUSH.push({ t: t, b: b, link: link, flt: flt }); return { status: 'ok' }; };
 // 1. חמישי 19:00 שעון ישראל
 var iso = function (ms) { return new Date(ms).toISOString(); };
 ok(iso(c.rafThu_(Date.parse('2026-11-29T08:00:00Z'))) === '2026-12-03T17:00:00.000Z', 'Sunday → Thu 19:00 (winter +2)', iso(c.rafThu_(Date.parse('2026-11-29T08:00:00Z'))));

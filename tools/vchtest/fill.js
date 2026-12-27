@@ -7,7 +7,7 @@ function ok(cond, label, x) { n++; if (!cond) { fails++; console.log('FAIL', lab
 function raf(p) { return JSON.parse(c.raffleRoute_({ parameter: p }).t); }
 function post(d) { return JSON.parse(c.doPost({ postData: { contents: JSON.stringify(d) } }).t); }
 var PUSH = [];
-c.ghFire_ = function (t, b, o, g, k, who, link, role, wait, flt) { PUSH.push({ t: t, b: b, link: link, flt: flt }); return { status: 'ok' }; };
+c.ghFire_ = function (t, b, o, g, k, who, link, role, wait, flt, quiet) { if (quiet && role === 'רכז') return { status: 'ok' }; /* התראות מערכת לרכז (8.99.917) - לא נספרות כאן */ PUSH.push({ t: t, b: b, link: link, flt: flt }); return { status: 'ok' }; };
 var now = new Date().toISOString(), old = new Date(Date.now() - 20 * 864e5).toISOString();
 ['DWINAAA1', 'DWINBBB2', 'DWINCCC3', 'DWINDDD4'].forEach(function (id, i) {
   c.appendCols_('לומדים', [['מזהה', id], ['שם', 'ש' + i], ['משפחה', 'מ'], ['קוד ישיבה', ['givat', 'rishon', 'nertamid', 'lapid'][i]], ['תפקיד', 'תלמיד']]);

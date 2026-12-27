@@ -1,0 +1,35 @@
+# ============================================================
+# התראות לאחיאסף על תקלות בשוברים ובאוטומציות (8.99.917).
+# st — המצב (מספרים בלבד: הריפו והלוג ציבוריים).
+# test — התראת בדיקה אחת למכשירי הרכז.
+# ============================================================
+name: התראות על תקלות
+
+on:
+  workflow_dispatch:
+    inputs:
+      op:
+        description: 'st או test'
+        required: true
+        default: 'st'
+
+jobs:
+  alr:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: קריאה
+        env:
+          READ_KEY: ${{ secrets.READ_KEY }}
+          OP: ${{ github.event.inputs.op }}
+        run: |
+          API=$(grep -oE "https://script.google.com/macros/s/[A-Za-z0-9_-]+/exec" data.js | head -1)
+          [ -z "${READ_KEY:-}" ] && { echo "אין READ_KEY"; exit 0; }
+          case "$OP" in st|test) ;; *) echo "op לא מוכר"; exit 1;; esac
+          curl -sS -L --max-time 120 "$API?alr=$OP&key=$READ_KEY" -o out.json
+          python3 - <<'PY'
+          import json
+          d = json.load(open('out.json'))
+          keep = ('status', 'ver', 'init', 'stop', 'nobud', 'run', 'low', 'hgf', 'vpf', 'steps', 'sent')
+          print({k: d.get(k) for k in keep if k in d})
+          PY

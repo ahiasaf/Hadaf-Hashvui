@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 390;
+var SCRIPT_VERSION = 391;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -395,7 +395,7 @@ var TM_KEYS_ = ['file', 'help', 'setup', 'fire', 'helpdone', 'conflictdone', 'sa
   'parstat', 'ltime', 'amdaneed', 'test', 'sayCount', 'inbox', 'mark', 'funnel', 'trails', 'arrived', 'push',
   'pairHist', 'pair', 'pairok', 'pairSeen', 'pairFor', 'idFor', 'amdaFor', 'whoIs', 'wid', 'acc', 'accset',
   'netbaks', 'netrun', 'netuni', 'netmarks', 'board', 'ov', 'team', 'recount', 'delrow', 'contactSave', 'archived',
-  'dedupe', 'studioInv', 'sidStep', 'tm', 'read', 'dtime', 'threemin', 'alon', 'amdaok', 'lapid', 'hasaa', 'hlpq', 'acclim', 'chn', 'tzm', 'bus', 'prs', 'mechika', 'limme', 'live', 'hq', 'hqg', 'tavla', 'ghls', 'hnk', 'tzp', 'tzd', 'bmn', 'erev', 'feat', 'hkr'];
+  'dedupe', 'studioInv', 'sidStep', 'tm', 'read', 'dtime', 'threemin', 'alon', 'amdaok', 'lapid', 'hasaa', 'hlpq', 'acclim', 'chn', 'tzm', 'bus', 'prs', 'mechika', 'limme', 'live', 'hq', 'hqg', 'tavla', 'ghls', 'hnk', 'tzp', 'tzd', 'bmn', 'erev', 'feat', 'hkr', 'alr'];
 /* שם הבקשה — המפתח הראשון ברשימה שקיים, ועם ערכו רק כשהוא מילה קצרה
    באנגלית (op של האתגר/ההגרלה). מזהה או מספר לעולם אינו נכנס. */
 function tmName_(e, post) {
@@ -1177,6 +1177,7 @@ function doGetMain_(e) {
   if (tm3 === 'admin') return reply_(e, tm3Admin_(e.parameter.key, e.parameter.me));
   if (tm3 === 'daily') return reply_(e, tm3dRoute_(e.parameter));
   if (e && e.parameter && e.parameter.feat) return reply_(e, featRoute_(e.parameter));
+  if (e && e.parameter && e.parameter.alr) return reply_(e, alrRoute_(e.parameter));
   /* פעם אחת — ראו moveOutOfPublic_. כאן ולא רק ב-doPost, כי
      המוקד קורא ב-GET, ואחרי הפריסה הקריאה הראשונה שלו כבר
      הולכת לגיליון הפרטי. */
@@ -9333,31 +9334,33 @@ var AUTO_NIGHT_FROM_ = 1, AUTO_NIGHT_TO_ = 6;     /* שעון ישראל: 01:00�
 var AUTO_NIGHT_KEY_ = 'AUTO_NIGHT_DONE';
 function autoRecount() {
   /* תלמיד שנרשם לאפליקציה אחרי שלמד בעמדה — משויך כאן. */
-  try { amdaSyncLocked_(); } catch (ae) {}
+  try { autoTry_('amda', amdaSyncLocked_); } catch (ae) {}
   /* ההורה והבן למדו שניהם — כרטיס אבא אוטומטי (8.99.512). */
   /* בן שרק ההורה רשם — שורת תלמיד משלו (8.99.670). לפני הכרטיס האוטומטי. */
-  try { parKidSync_(); } catch (ke) {}
-  try { pairAuto_(); } catch (pe) {}
+  try { autoTry_('par', parKidSync_); } catch (ke) {}
+  try { autoTry_('pair', pairAuto_); } catch (pe) {}
   /* שיעור חי שלא נסגר — נסגר לבד אחרי LIVE_MAX_H_ שעות, והחידון נכתב. */
-  try { liveAutoEnd_(); } catch (le) {}
+  try { autoTry_('live', liveAutoEnd_); } catch (le) {}
   /* הנוסחים שחסרים — מהגיליון/מהאתר (8.99.555). */
-  try { autoTxFill_(); } catch (fe) {}
+  try { autoTry_('tx', autoTxFill_); } catch (fe) {}
   /* ההגרלות של יום ראשון 16:00 (8.99.552) — השבועית והשולחנות. */
-  try { rafAutoSun_(); } catch (se) {}
+  try { autoTry_('rafsun', rafAutoSun_); } catch (se) {}
   /* ההגרלה היומית של שלוש דקות - הטריגר למועד הבא, וההגרלה עצמה אם הטריגר פספס. */
-  try { tm3dArm_(); } catch (da) {}
-  try { tm3dDue_(); } catch (de) {}
+  try { autoTry_('tm3arm', tm3dArm_); } catch (da) {}
+  try { autoTry_('tm3due', tm3dDue_); } catch (de) {}
   /* מבצע חנוכה — ההגרלה של כל ערב (8.99.673), ליתר ביטחון לצד הטריגר החד-פעמי. */
-  try { hnkSetup_(); } catch (he0) {}
-  try { hnkDue_(); } catch (he) {}
+  try { autoTry_('hnkset', hnkSetup_); } catch (he0) {}
+  try { autoTry_('hnkdue', hnkDue_); } catch (he) {}
   /* בחירה אוטומטית אחרי חמישי 19:00 (8.99.551), ואז שוברים מהמלאי לממתינים וההתראות (8.99.546). */
   /* בלי מועד ובלי בחירה אוטומטית לאף זוכה (8.99.572, אחיאסף): בלי אפליקציה — הרכז בוחר איתו בקישור. */
-  try { vchFill_(); } catch (ve) {}
+  try { autoTry_('vfill', vchFill_); } catch (ve) {}
   /* HappyGift מזמינה לבד את מה שחסר (8.99.704) — בלי נעילת הסקריפט (הקריאה חוזרת לכאן). */
-  try { hgAuto_(); } catch (hge) {}
+  try { autoTry_('hg', function () { hgAuto_(); }); } catch (hge) {}
+  /* התראות לאחיאסף על תקלות בשוברים ובאוטומציות (8.99.917) — פעם לכל ארוע. */
+  try { alrSweep_(); } catch (ale) {}
   /* חידון חנוכה — שורה לכל משחק שהסתיים (8.99.739). */
-  try { hqgSweep_(false); } catch (hqe) {}
-  try { tmFlush_(); } catch (te) {}
+  try { autoTry_('hqg', function () { hqgSweep_(false); }); } catch (hqe) {}
+  try { autoTry_('tm', tmFlush_); } catch (te) {}
   if (autoNightOk_()) autoNight();
 }
 function autoNightOk_() {
@@ -9372,13 +9375,13 @@ function autoNightOk_() {
 function autoNight() {
   var day = Utilities.formatDate(new Date(), 'Asia/Jerusalem', 'yyyy-MM-dd');
   PropertiesService.getScriptProperties().setProperty(AUTO_NIGHT_KEY_, day);
-  try { taanitShift_(); } catch (e) {}
-  try { megilaShift_(); } catch (e) {}
-  try { wholeB_(); } catch (e) {}
-  try { recount_(); } catch (e) {}
-  try { recountLearn_(true); } catch (e) {}
-  try { backupDaily_(); } catch (e) {}
-  try { ovSync_(true); } catch (oe) {}
+  try { autoTry_('taanit', taanitShift_); } catch (e) {}
+  try { autoTry_('megila', megilaShift_); } catch (e) {}
+  try { autoTry_('whole', wholeB_); } catch (e) {}
+  try { autoTry_('recount', recount_); } catch (e) {}
+  try { autoTry_('rclearn', function () { recountLearn_(true); }); } catch (e) {}
+  try { autoTry_('backup', backupDaily_); } catch (e) {}
+  try { autoTry_('ov', function () { ovSync_(true); }); } catch (oe) {}
 }
 
 /* ============================================================
@@ -15212,6 +15215,13 @@ function rafVPick_(P) {
     try { v = issueVoucher_(w.wid, p, cx); }
     catch (ev) {
       if (day3) coordPing_('⚠ הגרלה יומית: השובר נכשל', T.c(w.r, 'שם הזוכה') + ' · ' + p + '\nסיבה: ' + String(ev).slice(0, 150), 'zochim');
+      /* ההגרלה הרגילה (8.99.917) — אותה התראה, פעם לזכייה (התלמיד יכול לנסות שוב). */
+      else {
+        try {
+          var vk = 'alrvp:' + rid, vc = CacheService.getScriptCache();
+          if (!vc.get(vk)) { vc.put(vk, '1', 21600); coordPing_('⚠ בחירת פרס: השובר נכשל', T.c(w.r, 'שם הזוכה') + ' · ' + p + '\nסיבה: ' + String(ev).slice(0, 150), 'zochim'); }
+        } catch (ea) {}
+      }
       throw ev;
     }
     if (day3 && !v && !cx.have) coordPing_('⚠ הגרלה יומית: אין שובר זמין', T.c(w.r, 'שם הזוכה') + ' בחר ' + p + ' - השובר ממתין למלאי.', 'zochim');
@@ -16299,6 +16309,170 @@ function hgAutoTick() {
   try { ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'hgAutoTick') ScriptApp.deleteTrigger(t); }); } catch (e) {}
   PropertiesService.getScriptProperties().deleteProperty('HG_SOON');
   hgAuto_();
+  /* תקלה שהריצה הזו גילתה — התראה עכשיו, לא בעוד שעה (8.99.917). */
+  try { alrSweep_(); } catch (e2) {}
+}
+/* ============================================================
+   התראות לאחיאסף על תקלות בשוברים ובאוטומציות (8.99.917 · SCRIPT_VERSION 391, בקשה 27.12)
+   ============================================================
+   "אני צריך לקבל עדכון שדבר כזה קורה ... בהתראות, אני חייב לקבל עדכון."
+   הכול דרך coordPing_ (מכשירי הרכז), **פעם אחת לכל ארוע** — מה שכבר התריע נשמר במאפיין ALR_SEEN,
+   ו-alrSweep_ רץ בכל הרצה שעתית (autoRecount) ואחרי ריצה מיידית של HappyGift (hgAutoTick).
+   · **ההזמנה האוטומטית נעצרה** (HG_STOP — לא ידוע אם הזמנה עברה, שובר שהופק ולא נכנס למלאי,
+     שלוש שגיאות ברצף): פעם לכל עצירה (לפי at). עצירה ידנית ("נעצר בניהול") — בלי התראה.
+   · **נגמר התקציב** (HG_NOBUD): פעם אחת, ושוב רק אחרי הטענה בניהול או הזמנה שהופקה מאז.
+   · **הזמנה אוטומטית נכשלה** (שגיאה שאינה תקציב): הראשונה, ואחר כך לכל היותר פעם ב-12 שעות;
+     השלישית ברצף מגיעה ממילא כעצירה.
+   · **הריצה של HappyGift עצמה נכשלה** (api/hg.js לא ענה, אין סיסמה, נדחה): פעם לרצף, עד ריצה תקינה.
+   · **המלאי**: לכל פרס שהיה לו פעם מלאי — ירד ל-VCH_LOW_ ומטה (נמוך) או ל-0 (נגמר), כמו בניהול.
+     פעם לכל ירידה; מתאפס כשהמלאי עולה מעל VCH_LOW_. כל הפרסים בהודעה אחת.
+   · **ההתראה לזוכה שהשובר הגיע לא נשלחה** (vchPushDue_ — "נכשל"): פעם לכל שובר, כולם בהודעה אחת.
+   · **שלב של ההרצה השעתית/הלילית שנפל בשגיאה** (autoTry_): פעם, ושוב רק אחרי שעבר בהצלחה ו-12 שעות.
+   · **בחירת פרס בהגרלה הרגילה שנפלה בשגיאה** (rafVPick_) — כמו בהגרלה היומית, פעם לזכייה.
+   בהרצה הראשונה: מצבים נוכחיים (עצירה, תקציב, מלאי) — כן; כישלונות ישנים מהעבר — לא.
+   ?alr=st&key= — המצב (מספרים בלבד) · ?alr=test&key= — התראת בדיקה אחת למכשירי הרכז.
+   ============================================================ */
+var ALR_KEY_ = 'ALR_SEEN';
+var ALR_RUN_ = 'ALR_RUN';
+var ALR_GAP_ = 12 * 3600000;
+var ALR_STEP_N_ = { amda: 'שיוך תלמידים מהעמדה', par: 'שורות לבנים שההורה רשם', pair: 'כרטיסי אבא ובן',
+  live: 'סגירת שיעור חי', tx: 'השלמת נוסחים', rafsun: 'ההגרלות של יום ראשון', tm3arm: 'ההגרלה היומית - תזמון',
+  tm3due: 'ההגרלה היומית', hnkset: 'מבצע חנוכה - תזמון', hnkdue: 'מבצע חנוכה - ההגרלה', vfill: 'חלוקת שוברים מהמלאי',
+  hg: 'ההזמנה האוטומטית של HappyGift', hqg: 'חידון חנוכה', tm: 'זמני שרת', taanit: 'הלילה: הזזת תענית',
+  megila: 'הלילה: הזזת מגילה', whole: 'הלילה: ספירה מלאה', recount: 'הלילה: ספירה', rclearn: 'הלילה: ספירת לימוד',
+  backup: 'הלילה: גיבוי', ov: 'הלילה: סנכרון' };
+/* שלב של ההרצה האוטומטית: כמו try/catch ריק — ובשגיאה התראה (פעם, ראו למעלה). */
+function autoTry_(k, f) {
+  try { f(); } catch (e) { try { alrStepBad_(k, e); } catch (e2) {} return; }
+  try { alrStepOk_(k); } catch (e3) {}
+}
+function alrStepBad_(k, e) {
+  var R = hgProp_(ALR_RUN_) || {}, s = R[k] || {}, now = Date.now();
+  if (s.al && !(s.ok && Date.parse(s.ok) > Date.parse(s.al) && now - Date.parse(s.al) > ALR_GAP_)) return;
+  R[k] = { al: new Date(now).toISOString() };
+  hgProp_(ALR_RUN_, R);
+  coordPing_('⚠ אוטומציה נכשלה: ' + (ALR_STEP_N_[k] || k),
+             'השגיאה: ' + String(e && e.message || e).slice(0, 200) + '\nההרצה תנסה שוב לבד בשעה הבאה.', 'admin');
+}
+/* כותב רק כשיש מה לסמן (שלב שנכשל ועכשיו עבר) — לא בכל הרצה. */
+function alrStepOk_(k) {
+  var R = hgProp_(ALR_RUN_);
+  if (!R || !R[k] || !R[k].al || R[k].ok) return;
+  R[k].ok = new Date().toISOString();
+  hgProp_(ALR_RUN_, R);
+}
+function alrPrzN_(p) {
+  var pn = {};
+  try { pn = JSON.parse(PropertiesService.getScriptProperties().getProperty('VCH_PRZ_N') || '{}') || {}; } catch (e) {}
+  return pn[p] || (p === 'meal4' ? 'ארוחה לארבעה' : p);
+}
+function alrSweep_() {
+  var rc = CacheService.getScriptCache();
+  if (rc.get('alrRun')) return 'busy';
+  rc.put('alrRun', '1', 240);
+  try { return alrSweepGo_(); } finally { rc.remove('alrRun'); }
+}
+function alrSweepGo_() {
+  var S = hgProp_(ALR_KEY_) || {}, S0 = JSON.stringify(S), now = Date.now(), iso = new Date(now).toISOString();
+  var first = !S.init, sent = 0, ping = function (t, b) { coordPing_(t, b, 'admin'); sent++; };
+  var T = null;
+  try { T = hgTbl_(); } catch (eT) {}
+  /* 1. עצירה של ההזמנה האוטומטית. */
+  var st = hgProp_('HG_STOP');
+  if (st && st.at && S.stop !== st.at) {
+    if (st.why !== 'נעצר בניהול') ping('⚠ HappyGift: ההזמנה האוטומטית נעצרה',
+      String(st.why || '').slice(0, 300) + '\nאין הזמנות חדשות עד שתלחץ "המשך" בניהול ← HappyGift.');
+    S.stop = st.at;
+  }
+  /* 2. נגמר התקציב. */
+  var nb = hgProp_('HG_NOBUD');
+  if (S.nobud && (!nb || (T && alrMadeSince_(T, S.nobud)))) delete S.nobud;
+  if (nb && nb.at && !S.nobud && !(T && alrMadeSince_(T, nb.at))) {
+    ping('⚠ HappyGift: נגמר התקציב', String(nb.m || '').slice(0, 200) +
+      '\nאין הזמנות אוטומטיות חדשות עד שתטעין יתרה בניהול ← HappyGift.');
+    S.nobud = nb.at;
+  }
+  /* 3. הזמנה אוטומטית שנכשלה (לא תקציב). */
+  if (T) {
+    var fs = [], seen = S.hgf || [];
+    for (var r = 1; r < T.rows.length; r++) {
+      var u = T.c(r, 'מזהה עסקה');
+      if (!u || T.c(r, 'אופן') !== HG_AUTO_ || T.c(r, 'סטטוס') !== 'שגיאה' || seen.indexOf(u) >= 0) continue;
+      if (/amount_exceeded|budget/i.test(T.c(r, 'מצב תשובה'))) continue;
+      fs.push({ u: u, p: T.c(r, 'פרס') || hgCidP_(T.c(r, 'קופון')), m: T.c(r, 'מצב תשובה') });
+    }
+    if (fs.length && !first && !(S.hgfAt && now - Date.parse(S.hgfAt) < ALR_GAP_)) {
+      var lf = fs[fs.length - 1];
+      ping('⚠ HappyGift: הזמנה אוטומטית נכשלה', (fs.length > 1 ? fs.length + ' הזמנות. האחרונה: ' : '') +
+        alrPrzN_(lf.p) + '\nסיבה: ' + String(lf.m || '').slice(0, 150) + '\nהמערכת תנסה שוב; אחרי שלוש ברצף היא נעצרת.');
+      S.hgfAt = iso;
+    }
+    S.hgf = seen.concat(fs.map(function (f) { return f.u; })).slice(-60);
+  }
+  /* 4. הריצה של HappyGift עצמה. */
+  var la = hgProp_('HG_AUTO_ST');
+  if (la && la.at) {
+    if (la.st === 'ok' || la.st === 'idle') delete S.run;
+    else if (!S.run) {
+      ping('⚠ HappyGift: הריצה האוטומטית נכשלה', 'מצב: ' + la.st + (la.m ? '\n' + String(la.m).slice(0, 200) : '') +
+        '\nההרצה תנסה שוב לבד בשעה הבאה.');
+      S.run = la.at;
+    }
+  }
+  /* 5. המלאי. */
+  var V = null;
+  try { V = vchTbl_(false); } catch (eV) {}
+  if (V) {
+    var by = vchStock_(V).by, lv = S.lv || {}, rank = { '': 0, low: 1, out: 2 }, lines = [];
+    VCH_PRIZES_.forEach(function (p) {
+      var b = by[p];
+      if (!b || !b.n) return;
+      var l = b.a === 0 ? 'out' : b.a <= VCH_LOW_ ? 'low' : '';
+      if (rank[l] > rank[lv[p] || '']) lines.push(alrPrzN_(p) + ': ' + (l === 'out' ? 'נגמר' : b.a === 1 ? 'נשאר שובר אחד' : 'נשארו ' + b.a));
+      if (l === '' || rank[l] > rank[lv[p] || '']) lv[p] = l;
+      if (!lv[p]) delete lv[p];
+    });
+    S.lv = lv;
+    var anyOut = lines.join('\n').indexOf(': נגמר') >= 0;
+    if (lines.length) ping(anyOut && lines.length === 1 ? '⚠ שוברים: נגמר המלאי' : '⚠ שוברים: המלאי נמוך',
+      lines.join('\n') + (anyOut ? '\nזוכה שיבחר פרס שנגמר ימתין לשובר.' : ''));
+    /* 6. ההתראה לזוכה שהשובר הגיע — לא נשלחה. */
+    if (V.ix['התראה'] !== undefined) {
+      var bad = [], vs = S.vpf || [];
+      for (var q = 1; q < V.rows.length; q++) {
+        var id = V.c(q, 'מזהה');
+        if (!id || !/^נכשל/.test(V.c(q, 'התראה')) || vs.indexOf(id) >= 0) continue;
+        bad.push({ id: id, n: String(V.c(q, 'שם') || '').split(/\s+/)[0], m: V.c(q, 'התראה').replace(/^נכשל:\s*/, '') });
+      }
+      if (bad.length && !first) ping('⚠ ההתראה לזוכה שהשובר הגיע לא נשלחה',
+        bad.slice(0, 8).map(function (x) { return x.n; }).join(', ') + (bad.length > 8 ? ' ועוד ' + (bad.length - 8) : '') +
+        '\nסיבה: ' + String(bad[bad.length - 1].m || '').slice(0, 150) + '\nהשובר כבר אצלם באפליקציה; ההתראה לא תישלח שוב לבד.');
+      S.vpf = vs.concat(bad.map(function (x) { return x.id; })).slice(-200);
+    }
+  }
+  S.init = 1;
+  if (JSON.stringify(S) !== S0) hgProp_(ALR_KEY_, S);
+  return sent;
+}
+/* הופק שובר ב-HappyGift אחרי at (כלומר יש שוב תקציב). */
+function alrMadeSince_(T, at) {
+  var t0 = Date.parse(at) || 0;
+  for (var r = T.rows.length - 1; r >= 1; r--) {
+    if (T.c(r, 'סטטוס') === 'הופק' && T.c(r, 'קוד') && (Date.parse(T.c(r, 'עודכן')) || 0) > t0) return true;
+  }
+  return false;
+}
+/* ?alr=st|test&key= — ניהול בלבד. st מחזיר מספרים בלבד (גם ליומן של GitHub, שהוא ציבורי). */
+function alrRoute_(P) {
+  if (!READ_KEY || String(P.key || '') !== READ_KEY) return { status: 'denied' };
+  if (String(P.alr) === 'test') {
+    coordPing_('🔔 בדיקת התראות', 'כך תיראה התראה על תקלה בשוברים או באוטומציה.', 'admin');
+    return { status: 'ok', sent: 1 };
+  }
+  var S = hgProp_(ALR_KEY_) || {}, R = hgProp_(ALR_RUN_) || {};
+  return { status: 'ok', ver: SCRIPT_VERSION, init: S.init ? 1 : 0, stop: S.stop ? 1 : 0, nobud: S.nobud ? 1 : 0,
+           run: S.run ? 1 : 0, low: Object.keys(S.lv || {}).length, hgf: (S.hgf || []).length, vpf: (S.vpf || []).length,
+           steps: Object.keys(R).length };
 }
 function hgTbl_() {
   var sh = sheet_(HG_TAB_);
