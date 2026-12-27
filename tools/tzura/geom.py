@@ -79,8 +79,15 @@ def rows_in(m, x0, x1, y0, y1, th=6, minh=6):
     sub = m[y0:y1, x0:x1]
     prof = sub[:, ::2].sum(1)
     out = []
-    for a, b in runs(prof > th, minh):
-        out.append((y0 + a, y0 + b))
+    # שורה שנחתכה לשתיים בשורת פיקסלים אחת חלשה (כותרת "הדרן עלך" בטור רש"י, מגילה כה:) — מחברים
+    j = []
+    for a, b in runs(prof > th, 5):
+        if j and a - j[-1][1] <= 1 and min(b - a, j[-1][1] - j[-1][0]) >= 5 and max(b - a, j[-1][1] - j[-1][0]) <= minh + 4 and b - j[-1][0] <= 26:
+            j[-1] = (j[-1][0], b)
+        else:
+            j.append((a, b))
+    for a, b in j:
+        if b - a >= minh: out.append((y0 + a, y0 + b))
     return out
 
 def items(path, top=120, bottom=None):
