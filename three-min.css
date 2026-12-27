@@ -1,59 +1,59 @@
-/* שלוש דקות לפחות. צבעי הדף השבועי (כחול, זהב, נייר) וצהוב אחד לדקות שמתמלאות.
+/* שלוש דקות לפחות. פלטה "טורקיז ואלמוג" (אחיאסף בחר, 27.12): טורקיז לדקות שמתמלאות, אלמוג לקישור, ליום הנוכחי ולכפתור.
    עיצוב 27.12 (אחיאסף): מבצע ולא הוראות - סמל "3 דקות", היום בלבד, מונה בעיגול בדף. */
 .tm3-card{box-sizing:border-box;color:var(--ink,#1B2A45);background:var(--surface,#FFFDF8);border:1px solid var(--rule,#E5DAC3);border-radius:var(--r,16px);padding:16px 14px 14px;margin:12px 0 16px;box-shadow:0 2px 10px #17468f14;text-align:start;overflow:hidden}
 .tm3-card h2{color:var(--blue,#17468F);font-size:1.32rem;line-height:1.2;margin:0 0 4px;font-weight:800}
 .tm3-card p{font-size:.9rem;line-height:1.45;color:var(--ink-2,#5A6780);margin:0 0 12px}
 
 /* העיגול שמתמלא: רקע לבן, "עוגה" צהובה. */
-.tm3-pb{fill:#fff;stroke:#17468f26;stroke-width:1}
-.tm3-pf{fill:none;stroke:#FFC928;stroke-width:17;transition:stroke-dashoffset 1s linear}
+.tm3-pb{fill:#fff;stroke:#0f8b8d40;stroke-width:1}
+.tm3-pf{fill:none;stroke:#2EC4B6;stroke-width:17;transition:stroke-dashoffset 1s linear}
 .tm3-pf.tm3-snap{transition:none}
 
-/* הסמל "3 דקות" - עיגול כחול, הספרה בצהוב. */
+/* הסמל "3 דקות" - עיגול טורקיז כהה, הספרה בלבן. */
 .tm3-em{position:relative;flex:none;width:64px;height:64px;border-radius:50%;display:grid;align-content:center;justify-items:center;gap:0;
-  background:radial-gradient(circle at 35% 28%,#2A62B8 0%,#17468F 55%,#0E2F66 100%);box-shadow:0 0 0 3px #FFC92866,0 6px 14px #0e2f6633;color:#fff;line-height:1}
-.tm3-em b{font-size:1.95rem;font-weight:900;color:#FFC928;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-.tm3-em span{font-size:.68rem;font-weight:800;margin-top:1px;opacity:.92}
+  background:radial-gradient(circle at 35% 28%,#1BA8A6 0%,#0F8B8D 55%,#0A6466 100%);box-shadow:0 0 0 3px #2EC4B655,0 6px 14px #0a646633;color:#fff;line-height:1}
+.tm3-em b{font-size:1.95rem;font-weight:900;color:#FFFFFF;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.tm3-em span{font-size:.68rem;font-weight:800;margin-top:1px;color:#E6FFFC}
 .tm3-em i,.tm3-ring i,.tm3-pop-em i{position:absolute;display:grid;place-items:center;border-radius:50%;background:#3E9B4F;color:#fff;font-style:normal;font-weight:900;line-height:1;box-shadow:0 0 0 2px #fff}
 .tm3-em i{width:22px;height:22px;font-size:.78rem;top:-3px;inset-inline-end:-3px;animation:tm3-pop .5s cubic-bezier(.3,1.6,.5,1) both}
 
 /* הכרטיס בבית - כרטיס מבצע: ימי השבוע, כל יום מתמלא בשלישים. */
-.tm3-card.tm3-home{padding:14px 14px 14px;border:1px solid #EBCB7A;border-radius:18px;
-  background:radial-gradient(130% 140% at 0% 100%,#FFE7A3 0%,#FFF4D6 42%,#FFFCF2 100%);box-shadow:0 4px 16px #c08f2b26}
+.tm3-card.tm3-home{padding:14px 14px 14px;border:1px solid #8AD3CE;border-radius:18px;
+  background:linear-gradient(135deg,#DDF5F3 0%,#FFFFFF 100%);box-shadow:0 4px 16px #0f8b8d26}
 .tm3-top{display:flex;align-items:center;gap:12px;margin:0 0 12px}
 .tm3-top .tm3-em{width:54px;height:54px}
 .tm3-top .tm3-em b{font-size:1.6rem}
 .tm3-top .tm3-em span{font-size:.62rem}
-.tm3-k{flex:1;min-width:0;font-size:1.02rem;font-weight:800;color:var(--blue-d,#0E2F66);line-height:1.2}
-.tm3-k b{font-size:1.3rem;font-weight:900;color:var(--blue,#17468F)}
-.tm3-rl{flex:none;border:0;background:none;padding:6px 2px;font:inherit;font-size:.82rem;font-weight:800;color:var(--gold-t,#8C681F);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
-.tm3-rl:focus-visible{outline:2px solid var(--blue,#17468F);outline-offset:2px;border-radius:4px}
+.tm3-k{flex:1;min-width:0;font-size:1.02rem;font-weight:800;color:#0A5A5C;line-height:1.2}
+.tm3-k b{font-size:1.3rem;font-weight:900;color:#0F8B8D}
+.tm3-rl{flex:none;border:0;background:none;padding:6px 2px;font:inherit;font-size:.82rem;font-weight:800;color:#E76F51;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.tm3-rl:focus-visible{outline:2px solid #0F8B8D;outline-offset:2px;border-radius:4px}
 .tm3-week{margin:0;padding:0;list-style:none;display:flex;justify-content:space-between;gap:4px}
 .tm3-day{position:relative;width:40px;height:40px;flex:none}
 .tm3-day svg,.tm3-ring svg,.tm3-pop-em svg{position:absolute;top:0;left:0;width:100%;height:100%;display:block}
-.tm3-day svg+svg{top:9px;left:9px;width:22px;height:22px;color:var(--gold,#C08F2B)}
-.tm3-day b{position:absolute;top:0;left:0;right:0;bottom:0;display:grid;place-items:center;font-size:.92rem;font-weight:900;color:var(--blue-d,#0E2F66)}
+.tm3-day svg+svg{top:9px;left:9px;width:22px;height:22px;color:#E76F51}
+.tm3-day b{position:absolute;top:0;left:0;right:0;bottom:0;display:grid;place-items:center;font-size:.92rem;font-weight:900;color:#083F40}
 .tm3-day .tm3-pf{transition:none}
-.tm3-day.tm3-now .tm3-pb{stroke:var(--blue,#17468F);stroke-width:2}
+.tm3-day.tm3-now .tm3-pb{stroke:#E76F51;stroke-width:2}
 .tm3-day.tm3-wait{opacity:.55}
-.tm3-day:not(.tm3-full):not(.tm3-part):not(.tm3-now) b{color:#17468f80}
-.tm3-card.tm3-won{border-color:#E5B854;background:radial-gradient(130% 140% at 0% 100%,#FFD86B 0%,#FFEDB5 45%,#FFF8E2 100%)}
-.tm3-won .tm3-k{color:#2F7A3D}
+.tm3-day:not(.tm3-full):not(.tm3-part):not(.tm3-now) b{color:#0a5a5c88}
+.tm3-card.tm3-won{border-color:#2EC4B6;background:linear-gradient(135deg,#BDEDE8 0%,#F2FFFD 100%)}
+.tm3-won .tm3-k{color:#0A6466}
 
 /* כללי המבצע - חלון פשוט ובהיר. */
 .tm3-rules .tm3-rules-in{position:relative;width:100%;max-width:22rem;max-height:100%;overflow:auto;box-sizing:border-box;border-radius:22px;padding:20px 20px 16px;text-align:start;
-  color:var(--ink,#1B2A45);background:radial-gradient(120% 80% at 50% 0%,#FFF1C9 0%,#FFF9EA 55%,#FFFDF8 100%);box-shadow:0 18px 50px rgba(0,0,0,.3)}
+  color:var(--ink,#1B2A45);background:radial-gradient(120% 80% at 50% 0%,#D3F3F0 0%,#F3FFFD 55%,#FFFFFF 100%);box-shadow:0 18px 50px rgba(0,0,0,.3)}
 .tm3-rules-in .tm3-em{margin:0 auto 10px}
-.tm3-rules-in h2{margin:0 0 10px;text-align:center;font-size:1.4rem;font-weight:900;color:var(--blue,#17468F)}
+.tm3-rules-in h2{margin:0 0 10px;text-align:center;font-size:1.4rem;font-weight:900;color:#0A6466}
 .tm3-rules-in p{margin:0 0 8px;font-size:.98rem;line-height:1.55;color:var(--ink-2,#3E4B63)}
-.tm3-rules-in ul{margin:10px 0 16px;padding:10px 12px;list-style:none;background:#fff;border:1px solid #EBCB7A;border-radius:14px;display:grid;gap:8px}
-.tm3-rules-in li{position:relative;padding-inline-start:22px;font-size:.95rem;font-weight:700;line-height:1.45;color:var(--blue-d,#0E2F66)}
-.tm3-rules-in li::before{content:'';position:absolute;inset-inline-start:2px;top:.42em;width:12px;height:12px;border-radius:50%;background:#FFC928;box-shadow:0 0 0 2px #FFC92855}
+.tm3-rules-in ul{margin:10px 0 16px;padding:10px 12px;list-style:none;background:#fff;border:1px solid #8AD3CE;border-radius:14px;display:grid;gap:8px}
+.tm3-rules-in li{position:relative;padding-inline-start:22px;font-size:.95rem;font-weight:700;line-height:1.45;color:#083F40}
+.tm3-rules-in li::before{content:'';position:absolute;inset-inline-start:2px;top:.42em;width:12px;height:12px;border-radius:50%;background:#2EC4B6;box-shadow:0 0 0 2px #2EC4B655}
 
 /* המונה בדף האינטראקטיבי - בפינה השמאלית של הפס הכחול (#tm3-spot ב-learn.html). */
 .tm3-ring{position:relative;display:block;width:36px;height:36px;margin:0 auto;transition:opacity .3s ease}
 .tm3-ring .tm3-pb{stroke:#ffffff59;stroke-width:1.5}
-.tm3-ring b{position:absolute;top:0;left:0;right:0;bottom:0;display:grid;place-items:center;font-size:.98rem;font-weight:900;color:#0E2F66;font-variant-numeric:tabular-nums}
+.tm3-ring b{position:absolute;top:0;left:0;right:0;bottom:0;display:grid;place-items:center;font-size:.98rem;font-weight:900;color:#083F40;font-variant-numeric:tabular-nums}
 .tm3-ring i{width:16px;height:16px;font-size:.6rem;bottom:-3px;inset-inline-end:-4px;box-shadow:0 0 0 2px #17468F;transform:scale(0);opacity:0;transition:transform .35s cubic-bezier(.3,1.6,.5,1),opacity .2s}
 .tm3-ring.tm3-ok i{transform:scale(1);opacity:1}
 .tm3-ring.tm3-idle{opacity:.5}
@@ -62,18 +62,18 @@
 
 /* ההכרזה - חלון אחד, בעיצוב המבצע. */
 .tm3-pop .tm3-pop-in{position:relative;width:100%;max-width:22rem;max-height:100%;overflow:auto;box-sizing:border-box;border-radius:24px;padding:22px 20px 18px;text-align:center;color:#fff;
-  background:radial-gradient(120% 90% at 50% 0%,#2A62B8 0%,#17468F 48%,#0B2550 100%);box-shadow:0 18px 50px rgba(0,0,0,.35),inset 0 0 0 1px #FFC92855}
-.tm3-pop-chip{display:inline-block;border-radius:999px;padding:4px 12px;background:#FFC928;color:#0B2550;font-size:.8rem;font-weight:900;margin:0 0 12px}
+  background:radial-gradient(120% 90% at 50% 0%,#1BA8A6 0%,#0F8B8D 50%,#08494A 100%);box-shadow:0 18px 50px rgba(0,0,0,.35),inset 0 0 0 1px #2EC4B655}
+.tm3-pop-chip{display:inline-block;border-radius:999px;padding:4px 12px;background:#F4A261;color:#3A1A0E;font-size:.8rem;font-weight:900;margin:0 0 12px}
 .tm3-pop-em{position:relative;width:118px;height:118px;margin:2px auto 14px;display:grid;align-content:center;justify-items:center;line-height:1}
-.tm3-pop-em .tm3-pb{fill:#fff;stroke:#FFC928;stroke-width:1.2}
+.tm3-pop-em .tm3-pb{fill:#fff;stroke:#2EC4B6;stroke-width:1.2}
 .tm3-pop-em .tm3-pop-run{animation:tm3-fill 2.4s .3s cubic-bezier(.45,.05,.4,1) both}
-.tm3-pop-em b{position:relative;font-size:3.1rem;font-weight:900;color:#0B2550;letter-spacing:-.02em}
-.tm3-pop-em span{position:relative;font-size:.9rem;font-weight:900;color:#0B2550;margin-top:2px}
-.tm3-pop-em i{width:34px;height:34px;font-size:1.05rem;bottom:2px;inset-inline-end:2px;box-shadow:0 0 0 3px #17468F;animation:tm3-pop .5s 2.7s cubic-bezier(.3,1.6,.5,1) both}
+.tm3-pop-em b{position:relative;font-size:3.1rem;font-weight:900;color:#083F40;letter-spacing:-.02em}
+.tm3-pop-em span{position:relative;font-size:.9rem;font-weight:900;color:#083F40;margin-top:2px}
+.tm3-pop-em i{width:34px;height:34px;font-size:1.05rem;bottom:2px;inset-inline-end:2px;box-shadow:0 0 0 3px #0F8B8D;animation:tm3-pop .5s 2.7s cubic-bezier(.3,1.6,.5,1) both}
 .tm3-pop-in h2{margin:0 0 8px;font-size:1.6rem;line-height:1.15;font-weight:900;color:#fff}
-.tm3-pop-in p{margin:0 0 18px;font-size:.98rem;line-height:1.5;color:#E4ECFA}
-.tm3-pop-go{display:block;width:100%;min-height:50px;border:0;border-radius:14px;background:linear-gradient(180deg,#FFD24A,#F2B705);color:#0B2550;font:inherit;font-size:1.08rem;font-weight:900;cursor:pointer;box-shadow:0 4px 0 #C08F2B}
-.tm3-pop-go:active{transform:translateY(2px);box-shadow:0 2px 0 #C08F2B}
+.tm3-pop-in p{margin:0 0 18px;font-size:.98rem;line-height:1.5;color:#E3FAF8}
+.tm3-pop-go{display:block;width:100%;min-height:50px;border:0;border-radius:14px;background:linear-gradient(180deg,#F08A6C,#E76F51);color:#fff;font:inherit;font-size:1.08rem;font-weight:900;cursor:pointer;box-shadow:0 4px 0 #B4513A}
+.tm3-pop-go:active{transform:translateY(2px);box-shadow:0 2px 0 #B4513A}
 .tm3-pop-go:focus-visible{outline:2px solid #ffffff99;outline-offset:3px}
 
 @keyframes tm3-pop{0%{transform:scale(0);opacity:0}100%{transform:scale(1);opacity:1}}
