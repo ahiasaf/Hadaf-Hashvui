@@ -90,12 +90,12 @@ var CALLS = [], VIDS = [], NW = 0, OKAT = '2026-12-15T09:00:00Z';
   var R = await cards('#hot-wks'), raf = (R || []).map(function (c) { return c.t; }).join('\n');
   var H11 = await p.evaluate(function () { return hotWkTtl(11, '13.12'); }), H10 = await p.evaluate(function () { return hotWkTtl(10, '6.12'); });
   /* 23.12: לפי שבועות ולא לפי מבצע — כרטיס לשבוע 10, לשבוע 11, ולשולחן בלי שבוע */
-  ok(R && R.length === 3 && R[0].h === H10 && R[1].h === H11, 'one card per week, oldest first, no campaign split', R && R.map(function (c) { return c.h; }));
+  ok(R && R.length === 3 && R[0].h === H11 && R[1].h === H10, 'one card per week, newest first, no campaign split', R && R.map(function (c) { return c.h; }));
   ok(H10 === UI.hotWkT.replace('{p}', 'וישב').replace('{d}', "ט'") && H11 === UI.hotWkT.replace('{p}', 'מקץ · חנוכה').replace(' · דף {d}', '').replace('{d}', '') || H11 === UI.hotWkTp.replace('{p}', 'מקץ · חנוכה'), 'heading = parsha and daf of the learning week', [H10, H11]);
   ok(!(await p.evaluate(function () { return document.querySelector('#hot-raf,#hot-tbl') ? 1 : 0; })) && raf.indexOf('הגרלת שולחנות') < 0 && raf.indexOf('הגרלה רגילה') < 0, 'no campaign headers');
-  ok(R && R[0].t.indexOf(UI.hotAgo2) >= 0 && R[0].t.indexOf('דמה שבוע קודם') >= 0 && R[0].t.indexOf('שולחןג') >= 0, 'week 10: two weeks ago, its voucher and its table together');
-  ok(R && R[1].t.indexOf(UI.hotAgo1) >= 0 && R[1].t.indexOf('שולחןא') >= 0 && R[1].t.indexOf('שולחןב') >= 0, 'week 11: last week, both tables inside (incl. one approved 21.12)');
-  ok(R && R[0].t.indexOf(UI.hotAdTaskT.replace('{t}', '6.12')) >= 0 && R[1].t.indexOf(UI.hotAdTaskT.replace('{t}', '13.12')) >= 0, 'both published weeks still have poster tasks, with publication date');
+  ok(R && R[1].t.indexOf(UI.hotAgo2) >= 0 && R[1].t.indexOf('דמה שבוע קודם') >= 0 && R[1].t.indexOf('שולחןג') >= 0, 'week 10: two weeks ago, its voucher and its table together');
+  ok(R && R[0].t.indexOf(UI.hotAgo1) >= 0 && R[0].t.indexOf('שולחןא') >= 0 && R[0].t.indexOf('שולחןב') >= 0, 'week 11: last week, both tables inside (incl. one approved 21.12)');
+  ok(R && R[1].t.indexOf(UI.hotAdTaskT.replace('{t}', '6.12')) >= 0 && R[0].t.indexOf(UI.hotAdTaskT.replace('{t}', '13.12')) >= 0, 'both published weeks still have poster tasks, with publication date');
   ok(await p.evaluate(function () { return hotAgoTx(4, 12) === fill(UI.hotAgoN, { n: 8 }) && hotAgoTx(12, 12) === '' && hotAgoTx(11, 12) === UI.hotAgo1; }), 'age: 8 weeks, this week, last week');
   ok(raf.indexOf('דמה נצפה') >= 0, 'no-app: viewed from shared link → card stays');
   ok(raf.indexOf('דמה הועתק') >= 0, 'no-app: old "sent" mark without an open → card stays');
@@ -156,11 +156,11 @@ var CALLS = [], VIDS = [], NW = 0, OKAT = '2026-12-15T09:00:00Z';
 
   /* הגרלת שולחנות — בתוך השבוע */
   var TB = await cards('#hot-wks');
-  ok(TB && TB[1].t.indexOf(UI.hotTblAdTask) >= 0 && TB[0].t.indexOf(UI.hotTblAdTask) >= 0, 'older delivered table keeps its unfinished poster in its draw week');
+  ok(TB && TB[0].t.indexOf(UI.hotTblAdTask) >= 0 && TB[1].t.indexOf(UI.hotTblAdTask) >= 0, 'older delivered table keeps its unfinished poster in its draw week');
   var of4 = UI.hotTblOf.replace('{g}', 'שולחןד').replace('{t}', new Date(OK10).getDate() + '.' + (new Date(OK10).getMonth() + 1));
   ok(TB && TB[2].t.indexOf(of4) >= 0, 'no week → its own card at the end', TB && TB[2].t);
   var of1 = UI.hotTblOf.replace('{g}', 'שולחןא').replace('{t}', '21.12');
-  ok(TB && TB[1].t.indexOf(of1) >= 0, 'later approval date still shown on the table line', of1);
+  ok(TB && TB[0].t.indexOf(of1) >= 0, 'later approval date still shown on the table line', of1);
   ok(!errs.length, 'no page errors', errs);
   await p.evaluate(function () { if (SAYMSG) SAYMSG.el.click(); pplSet('hot-body', admHotHtml()); window.scrollTo(0, 0); });
   if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT, fullPage: true });

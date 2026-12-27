@@ -3379,7 +3379,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.926';
+var APP_VERSION = '8.99.927';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -18099,7 +18099,7 @@ function hotWaitTx(t) {
   return n === 0 ? UI.hotWait0 : n === 1 ? UI.hotWait1 : fill(UI.hotWait, { n: n });
 }
 /* "דחוף" לפי שבועות (23.12, אחיאסף): בלי חלוקה לפי מבצע — כרטיס אחד לכל שבוע, ובו כל מה שפתוח מאותו שבוע
-   (מודעת הזוכים, שוברים, ממתינים לשובר, השולחנות). כותרת — הפרשה והדף של שבוע הלימוד. השבוע הוותיק — למעלה.
+   (מודעת הזוכים, שוברים, ממתינים לשובר, השולחנות). כותרת — הפרשה והדף של שבוע הלימוד. השבוע האחרון — למעלה (27.12).
    "כמה זמן נשאר" — לפי מספר השבועות מאז (שבוע שעבר / שבועיים / N שבועות), לא "שבוע קודם" לכולם.
    wk = שבוע התוכנית שבו נערכה ההגרלה (יום ראשון שאחרי שבוע הלימוד), ולכן שבוע הלימוד הוא cal[wk-2] —
    אותו מספור בהגרלה הרגילה (rafWadm_) ובשולחנות (chWkOf_ מרגע הבחירה). */
@@ -18136,24 +18136,23 @@ function hotTopHtml(L) {
   }
   return h;
 }
-/* שולחן אחד — השורה שלו, משימת המודעה והצעדים שעוד פתוחים. */
+/* שולחן אחד (27.12, פשוט יותר): שורה אחת לשולחן — מי, מתי אושר, כמה מחכה, מה נשאר וכפתור למסך;
+   ומתחתיה משימת המודעה. */
 function hotTblBody(m) {
-  var k = esc(String(m.k)), t = +m.okAt ? new Date(+m.okAt) : null;
+  var k = esc(String(m.k)), t = +m.okAt ? new Date(+m.okAt) : null, st = [];
+  if (m.st === 'אושר') {
+    /* הצעדים שבמסך חבר מביא חבר: שובר לראש השולחן (כמו כפתור hvch שם), וואטסאפ לארבעה, קוד המסירה. */
+    if (!m.code || m.vk) st.push(UI.hotTblStVch);
+    st.push(UI.hotTblStWa, UI.hotTblStCode);
+  }
   var b = '<div class="need"><div class="need-m"><b>' + esc(fill(UI.hotTblOf, { g: m.sel.by.f || '', t: t ? t.getDate() + '.' + (t.getMonth() + 1) : '' })) + '</b></div>' +
-    (t && m.st === 'אושר' ? '<div class="need-w">' + esc(hotWaitTx(t)) + '</div>' : '') + '</div>';
+    (t && m.st === 'אושר' ? '<div class="need-w">' + esc(hotWaitTx(t)) + '</div>' : '') +
+    (st.length ? '<div class="need-t">' + esc(UI.hotTblOpen + ' ' + st.join(' · ')) + '</div>' +
+      '<div class="yr-ch" style="margin-top:8px"><button class="yr-c on" type="button" onclick="admSubGo(\'chal\')">' + esc(UI.hotTblGo) + '</button></div>' : '') + '</div>';
   if (!hotIsDone('tb' + m.k)) {
     b += '<div class="need"><div class="need-m"><b>' + esc(UI.hotTblAdTask) + '</b></div>' +
       '<div class="yr-ch" style="margin-top:8px"><button class="yr-c on" type="button" data-table="' + k + '" onclick="adTblHot(this.dataset.table)">' + esc(UI.adBtn) + '</button>' +
       '<button class="yr-c" type="button" data-table="' + k + '" onclick="hotDoneSet(\'tb\' + this.dataset.table)">' + esc(UI.hotTaskDone) + '</button></div></div>';
-  }
-  if (m.st === 'אושר') {
-    /* הצעדים שבמסך חבר מביא חבר: שובר לראש השולחן (כמו כפתור hvch שם), וואטסאפ לארבעה, קוד המסירה. */
-    var st = [];
-    if (!m.code || m.vk) st.push(UI.hotTblStVch);
-    st.push(UI.hotTblStWa, UI.hotTblStCode);
-    b += '<div class="need"><div class="need-m"><b>' + esc(UI.hotTblOpen) + '</b></div>' +
-      '<div class="need-t">' + st.map(function (x) { return '• ' + esc(x); }).join('<br>') + '</div>' +
-      '<div class="yr-ch" style="margin-top:8px"><button class="yr-c on" type="button" onclick="admSubGo(\'chal\')">' + esc(UI.hotTblGo) + '</button></div></div>';
   }
   return b;
 }
@@ -18177,7 +18176,8 @@ function hotWkHtml(L) {
     if (parseInt(m.wk, 10) > 0) at(m.wk, '').ms.push(m);
     else solo.push(m);
   });
-  ks.sort(function (a, b) { return (parseInt(a, 10) || 9999) - (parseInt(b, 10) || 9999); });
+  /* 27.12 (אחיאסף): הפרשה האחרונה למעלה, ומשם אחורה. בלי שבוע — בסוף. */
+  ks.sort(function (a, b) { return (parseInt(b, 10) || -1) - (parseInt(a, 10) || -1); });
   ks.forEach(function (k) {
     var g = G[k], ago = g.wk ? hotAgoTx(g.wk, now) : '';
     h += '<div class="adm-card hot-sec" data-wk="' + esc(k) + '" style="margin-bottom:11px"><h4>' + esc(hotWkTtl(g.wk, g.day)) + '</h4>' +
@@ -21468,31 +21468,36 @@ function chaMs(m, d, dis) {
       '<p class="h">' + esc(UI.chaDqNote) + '</p></details>';
   }
   if ((m.st === 'אושר' || m.st === 'נמסר') && m.sel) {
-    var all = [m.sel.by].concat(m.sel.f);
+    /* 27.12 (אחיאסף: "בלאגן לא אינטואיטיבי"): הצעדים לפי הסדר, ממוספרים, כל צעד שורה אחת עם הכפתורים שלו;
+       הודעה לכולם ופרטים — בלחיצה. אותן פעולות בדיוק (hvch, deliver, adCha, וואטסאפ לכל אחד). */
+    var all = [m.sel.by].concat(m.sel.f), n = 0;
+    var step = function (title, body) { n++; return '<div class="need"><div class="need-m"><b>' + n + '. ' + esc(title) + '</b></div>' + body + '</div>'; };
+    var waRow = function (tx) {
+      return '<div class="yr-ch">' + all.map(function (p) {
+        return '<a class="yr-c on" target="_blank" rel="noopener" href="' + esc(chaWa(fill(tx, { name: p.f, code: m.code || '' }), p.ph)) + '">💬 ' + esc(p.f || '') + '</a>';
+      }).join('') + '</div>';
+    };
     h += '<div class="cha-win"><b>' + esc(fill(UI.chaOkH, { g: m.sel.by.f })) + '</b><div class="cha-seats">' +
-      all.map(chaSeat).join('') + '</div></div>' +
-      '<details class="hx"><summary>' + esc(UI.chaTbMore) + '</summary>' + chaGrp(m.sel) + '</details>';
-    h += '<button class="btn g" type="button" style="margin-top:8px" onclick="adCha(\'' + k + '\')">' + esc(UI.adBtn) + '</button>';
+      all.map(chaSeat).join('') + '</div></div>';
     if (m.st === 'אושר') {
-      h += all.map(function (p) {
-        return '<a class="btn g" style="margin-top:6px" target="_blank" rel="noopener" href="' +
-          esc(chaWa(fill(UI.chaWinMsg, { name: p.f }), p.ph)) + '">' + esc(fill(UI.chaWinMsgBtn, { name: p.f })) + '</a>';
-      }).join('') +
-        /* אושר בלי שובר (לפני 8.99.540) — שובר לראש השולחן מהמלאי, והתראה לחברים (8.99.559). */
-        ((!m.code || m.vk) && !CHA.test ? '<button class="btn p" type="button" style="margin-top:10px"' + dis + ' onclick="chaAct(\'hvch\',{ms:\'' + k + '\'})">' +
-          esc(fill(UI.chaHVch, { g: m.sel.by.f })) + '</button>' : '') +
-        '<div class="fld" style="margin-top:12px"><label class="label">' + esc(UI.chaCode) + '</label>' +
+      /* אושר בלי שובר (לפני 8.99.540) — שובר לראש השולחן מהמלאי, והתראה לחברים (8.99.559). */
+      if ((!m.code || m.vk) && !CHA.test) {
+        h += step(UI.hotTblStVch, '<div class="yr-ch"><button class="yr-c on" type="button"' + dis + ' onclick="chaAct(\'hvch\',{ms:\'' + k + '\'})">' +
+          esc(fill(UI.chaHVch, { g: m.sel.by.f })) + '</button></div>');
+      }
+      h += step(UI.hotTblStWa, waRow(UI.chaWinMsg));
+      h += step(UI.hotTblStCode, '<div class="fld" style="margin:6px 0 0"><label class="label">' + esc(UI.chaCode) + '</label>' +
         '<input type="text" dir="ltr" id="cha-cd-' + k + '"></div><p class="h">' + esc(UI.chaCodeNote) + '</p>' +
-        '<button class="btn p" type="button"' + dis + ' onclick="chaAct(\'deliver\',{ms:\'' + k + '\',code:chaVal(\'cha-cd-' + k + '\')})">' + esc(UI.chaDlv) + '</button>';
+        '<div class="yr-ch"><button class="yr-c on" type="button"' + dis + ' onclick="chaAct(\'deliver\',{ms:\'' + k + '\',code:chaVal(\'cha-cd-' + k + '\')})">' + esc(UI.chaDlv) + '</button></div>');
     } else {
       h += '<p class="h"><b>' + esc(fill(UI.chaDlvH, { t: chaT(m.dlvAt), code: m.code || '-' })) + '</b></p>' +
-        all.map(function (p) {
-          return '<a class="btn g" style="margin-top:6px" target="_blank" rel="noopener" href="' +
-            esc(chaWa(fill(UI.chaDlvMsg, { name: p.f, code: m.code || '' }), p.ph)) + '">' + esc(fill(UI.chaDlvMsgBtn, { name: p.f })) + '</a>';
-        }).join('');
+        step(UI.chaDlvWaH, waRow(UI.chaDlvMsg));
     }
-    h += chaMsgBox('done' + k, UI.chaMsgDone, d.left > 0 ? fill(UI.chaDoneMsg, { th: m.th, left: d.left }) : fill(UI.chaDoneEnd, { th: m.th }));
-    if (!CHA.test) h += chaPushBox('ms', String(k), m.push, UI.chaPushMTo, dis);
+    h += step(UI.hotTblAdTask, '<div class="yr-ch"><button class="yr-c on" type="button" onclick="adCha(\'' + k + '\')">' + esc(UI.adBtn) + '</button></div>');
+    h += '<details class="hx"><summary>' + esc(UI.chaAllMsgH) + '</summary>' +
+      chaMsgBox('done' + k, UI.chaMsgDone, d.left > 0 ? fill(UI.chaDoneMsg, { th: m.th, left: d.left }) : fill(UI.chaDoneEnd, { th: m.th })) +
+      (CHA.test ? '' : chaPushBox('ms', String(k), m.push, UI.chaPushMTo, dis)) + '</details>' +
+      '<details class="hx"><summary>' + esc(UI.chaTbMore) + '</summary>' + chaGrp(m.sel) + '</details>';
   }
   if (m.st === 'נסגרה ללא זוכה') h += '<p class="h">' + esc(fill(UI.chaNoneH, { t: chaT(m.noneAt) })) + '</p>';
   return h + '</div>';
