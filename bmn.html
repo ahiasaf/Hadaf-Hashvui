@@ -17,9 +17,10 @@
        מסומן ✓ ואינו לחיץ. שם אחד עונה פעם אחת - השרת בודק (bmnAns_).
        נטען פעם אחת בפתיחה, בלי רענון אוטומטי.
      · בלי `k` בכתובת - אין רשימה (הריפו ציבורי). הקישור המלא - בעמוד הספירה.
-     · המפה - SVG בקוד, בלי אריחים. 9 אזורי מודיעין (ui.bmnHoods, לפי הסדר)
-       ו-3 יישובים (ui.bmnTowns, לפי הסדר: חשמונאים, גמזו, בית חורון).
-       השמות נערכים בניהול; המיקום במפה הולך עם מספר השורה.
+     · המפה - SVG בקוד, בלי אריחים, מיקומים אמיתיים (מקורות - ליד HOODS).
+       9 אזורי מודיעין (ui.bmnHoods, לפי הסדר) ו-3 יישובים (ui.bmnTowns, לפי
+       הסדר: חשמונאים, גמזו, בית חורון). השמות נערכים בניהול; המיקום הולך
+       עם מספר השורה. בכניסה - תמונת הוואן (bmn-van.webp), לא במסך המפה.
      · /bmn?r=1 - הספירה לפי אזור, כמה ענו, והקישור לתלמידים. רק בסיסמת
        הניהול (df:cfg.readKey, או שדה סיסמה). השרת בודק (?bmn=res&key=).
      · ישירות לגוגל, ובכישלון (טלפון מסונן) - דרך /api/gs. עם סיסמה - רק ישירות.
@@ -83,15 +84,23 @@ header{padding:calc(env(safe-area-inset-top) + 4px) 0 0}
   padding:7px 12px;cursor:pointer;white-space:nowrap}
 .map{display:block;width:100%;height:auto;margin-top:4px;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 .map [data-a]{cursor:pointer}
-.map .rg{stroke:#fff;stroke-width:2.5;stroke-linejoin:round;transition:fill .15s}
-.map .vl{fill:#FFFDF8;stroke:#C9B88F;stroke-width:1.5;transition:fill .15s}
-.map .lb{font-size:13.5px;font-weight:800;fill:var(--ink);pointer-events:none}
-.map .on .rg,.map .on .vl{fill:var(--blue)}
-.map .on .vl{stroke:var(--blue-d)}
-.map .on .lb.in{fill:#fff}
-.map .on .lb.out{fill:var(--blue-d)}
-.map .city{font-size:12px;font-weight:800;fill:var(--gold-t);letter-spacing:.08em;pointer-events:none}
-.map .rd{fill:none;stroke:#CDBF9C;stroke-width:2;stroke-dasharray:5 5}
+.map .bg{fill:#F3F0E4}
+.map .gr{fill:#DDE8C9}
+.map .ct{fill:#E9E1CF;stroke:#DCCFB2;stroke-width:2;stroke-linejoin:round}
+.map .rdc{fill:none;stroke:#fff;stroke-width:9;stroke-linecap:round;stroke-linejoin:round}
+.map .rd{fill:none;stroke:#E8A07E;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.map .sh{fill:#fff;stroke:#C9805E;stroke-width:1.5}
+.map .sht{font-size:15px;font-weight:800;fill:#8A4B2E;pointer-events:none}
+.map .gt{font-size:18px;font-weight:700;fill:#6F8B4E;pointer-events:none}
+.map .ft{font-size:17px;font-weight:700;fill:#A99C80;pointer-events:none}
+.map .city{font-size:22px;font-weight:800;fill:var(--gold-t);letter-spacing:.06em;pointer-events:none}
+.map .hit{fill:transparent}
+.map .dot{fill:#fff;stroke:var(--blue);stroke-width:3;transition:fill .15s}
+.map .lb{font-size:24px;font-weight:800;fill:var(--ink);paint-order:stroke;stroke:#F3F0E4;stroke-width:5px;stroke-linejoin:round;pointer-events:none}
+.map .ck{font-size:19px;font-weight:800;fill:#fff;pointer-events:none}
+.map .on .dot{fill:var(--blue)}
+.map .on .lb{fill:var(--blue)}
+.van{display:block;width:calc(100% + 36px);height:auto;margin:-16px -18px 12px;border-radius:18px 18px 0 0;aspect-ratio:2/1;object-fit:cover}
 .btn{border:0;border-radius:12px;background:var(--blue);color:#fff;font:inherit;font-weight:800;padding:12px 18px;cursor:pointer}
 .lnkw{margin-top:14px;padding-top:12px;border-top:1px solid var(--rule)}
 .lnk{display:flex;gap:8px;align-items:center}
@@ -115,7 +124,7 @@ input.kin{display:block;width:100%;border:1.5px solid var(--rule);border-radius:
 </header>
 <main class="wrap">
   <div id="vote" hidden>
-    <div class="ban"><h2 id="q"></h2></div>
+    <div class="ban"><img class="van" id="van" src="bmn-van.webp" alt="" width="900" height="450"><h2 id="q"></h2></div>
     <div id="f"></div>
     <p class="msg" id="msg" hidden></p>
   </div>
@@ -210,46 +219,95 @@ function names(g, c) {
     .sort(function (a, b) { return a.localeCompare(b, 'he'); });
 }
 
-/* ---- המפה: אזורי מודיעין (מצולעים) ושלושה יישובים מסביב. צפון למעלה. ---- */
+/* ---- המפה (8.99.925): מיקומים אמיתיים, צפון למעלה. ----
+   מקורות (27.12): נקודות השכונות - OpenStreetMap (צמתי place=suburb: הנביאים, הכרמים,
+   אבני חן, הציפורים, רעות; מורשת - לפי מרפאת "כללית מורשת" ברחוב גולדה מאיר; השבטים,
+   מוריה ומכבים - לפי תוויות השכונה במפה). היישובים - ויקיפדיה ו-OpenStreetMap.
+   הכבישים 1, 431, 443 - לפי נקודות שנקראו מהמפה (מקורב). קו המתאר של העיר - מקורב.
+   ההטלה: עד 3 ק"מ ממרכז העיר - בקנה מידה אחיד (80 יח' לק"מ); מעבר לזה המרחק מוקטן
+   (9 יח' לק"מ), והכיוון נשמר. בית חורון רחוק - נשאר בכיוון שלו, על כביש 443. */
+var MC = [31.900, 35.005];
+function km(p) { return [(p[1] - MC[1]) * 94.5, (p[0] - MC[0]) * 111]; }
+function prj(p) {
+  var k = km(p), r = Math.sqrt(k[0] * k[0] + k[1] * k[1]), s = 80;
+  if (r > 3) s = (240 + (r - 3) * 9) / r;
+  return [Math.round(k[0] * s), Math.round(-k[1] * s)];
+}
+function pts(L) { return L.map(function (p) { var q = prj(p); return q[0] + ',' + q[1]; }).join(' '); }
+/* 9 אזורי מודיעין, לפי סדר ui.bmnHoods. l - מקום השם: [dx, dy, עיגון]. */
 var HOODS = [
-  /* מכבים */   { p: '98,255 115,285 190,275 175,335 120,345 95,300', x: 136, y: 306 },
-  /* רעות */    { p: '190,275 255,290 245,345 175,335', x: 216, y: 313 },
-  /* מוריה */   { p: '255,290 295,270 315,320 290,355 245,345', x: 280, y: 318 },
-  /* אבני חן */ { p: '100,130 120,165 200,150 195,215 105,225 92,180', x: 148, y: 190 },
-  /* הנביאים */ { p: '110,90 195,72 200,150 120,165 100,130', x: 151, y: 122 },
-  /* השבטים */  { p: '195,215 285,235 295,270 255,290 190,275', x: 243, y: 259 },
-  /* הכרמים */  { p: '195,72 280,85 300,140 250,160 200,150', x: 246, y: 120 },
-  /* הציפורים */{ p: '105,225 195,215 190,275 115,285 98,255', x: 145, y: 253 },
-  /* מורשת */   { p: '200,150 250,160 300,140 310,200 285,235 195,215', x: 257, y: 190 }
+  /* מכבים */   { p: [31.8923, 35.0335], l: [0, 38, 'middle'] },
+  /* רעות */    { p: [31.88687, 35.01807], l: [18, 7, 'start'] },
+  /* מוריה */   { p: [31.88251, 35.00605], l: [0, 38, 'middle'] },
+  /* אבני חן */ { p: [31.90352, 34.99653], l: [-18, 7, 'end'] },
+  /* הנביאים */ { p: [31.91217, 35.00568], l: [-18, 7, 'end'] },
+  /* השבטים */  { p: [31.88805, 35.00219], l: [-18, 7, 'end'] },
+  /* הכרמים */  { p: [31.91556, 35.00967], l: [18, 7, 'start'] },
+  /* הציפורים */{ p: [31.89653, 34.99666], l: [-18, 7, 'end'] },
+  /* מורשת */   { p: [31.9015, 34.9785], l: [0, -20, 'middle'] }
 ];
-/* גוונים רכים לאזורים - שהמפה לא תהיה לבנה אחידה. נבחר - כחול (CSS). */
-var TINTS = ['#FBF3DE', '#F3EEDD', '#FFF8E8', '#F6EBD6', '#FFF4DA', '#F1EAD8', '#FCF0D9', '#F7F2E4', '#F4ECD9'];
+/* 3 יישובים, לפי סדר ui.bmnTowns: חשמונאים, גמזו, בית חורון. */
 var TOWNS = [
-  /* חשמונאים - צפון-מזרח */ { x: 346, y: 66, ly: 34, rd: '330,80 292,108' },
-  /* גמזו - מערב */          { x: 46, y: 150, ly: 190, rd: '68,152 100,158' },
-  /* בית חורון - מזרח */     { x: 362, y: 252, ly: 292, rd: '340,246 300,224' }
+  { p: [31.93117, 35.02239], l: [0, -22, 'middle'] },
+  { p: [31.92528, 34.94167], l: [0, 38, 'middle'] },
+  { p: [31.87667, 35.12861], l: [-24, -22, 'middle'] }
 ];
+/* קו מתאר מקורב של העיר (בלי מכבים), ומכבים לבד. */
+var CITY = [[31.9035, 34.9700], [31.9090, 34.9760], [31.9100, 34.9880], [31.9160, 34.9980], [31.9200, 35.0090],
+  [31.9180, 35.0150], [31.9110, 35.0170], [31.9020, 35.0215], [31.8920, 35.0245], [31.8820, 35.0230],
+  [31.8780, 35.0110], [31.8780, 35.0000], [31.8850, 34.9950], [31.8930, 34.9880], [31.8945, 34.9760], [31.8975, 34.9690]];
+var MACC = [[31.8975, 35.0290], [31.8975, 35.0390], [31.8880, 35.0400], [31.8870, 35.0300]];
+var ROADS = [
+  { n: '443', p: [[31.9345, 34.9872], [31.9240, 35.0030], [31.9145, 35.0189], [31.9029, 35.0258], [31.8977, 35.0382],
+    [31.8934, 35.0649], [31.8850, 35.0950], [31.8767, 35.1286]], at: 3 },
+  { n: '431', p: [[31.8930, 34.9500], [31.8934, 34.9713], [31.8950, 34.9893], [31.8952, 35.0030]], at: 1 },
+  { n: '1', p: [[31.9548, 34.8747], [31.9300, 34.9020], [31.9050, 34.9290], [31.8800, 34.9560], [31.8554, 34.9822]], at: 2 }
+];
+/* שטחים ירוקים ושכונות שאינן בסקר - שמות בלבד (ui.bmnMapLbl, לפי הסדר). r - רדיוס בק"מ. */
+var GREEN = [
+  { p: [31.8810, 34.9623], r: 1.3 },  /* יער מודיעין */
+  { p: [31.9358, 34.9537], r: 1.3 },  /* יער בן שמן */
+  { p: [31.8733, 35.0112], r: 0.9 }   /* הגבעות הדרומיות */
+];
+var FAINT = [[31.90503, 35.00992], [31.89811, 35.01635], [31.89497, 35.00992]]; /* הפרחים, הנחלים, משואה */
+var VB = [-295, -270, 655, 528];
 function mapHtml() {
-  var H = lines(UI.bmnHoods), T = lines(UI.bmnTowns), s = '<svg class="map" viewBox="0 0 400 372" role="group" aria-label="' +
-    esc(UI.bmnMapQ) + '"><rect x="2" y="2" width="396" height="368" rx="22" fill="#EEF2E2"/>';
-  TOWNS.forEach(function (t, i) { if (T[i]) s += '<polyline class="rd" points="' + t.rd + '"/>'; });
-  s += '<text class="city" x="200" y="58" text-anchor="middle">' + esc(UI.bmnCity) + '</text>';
-  HOODS.forEach(function (h, i) {
-    var nm = H[i];
-    if (!nm) return;
-    s += '<g data-a="' + esc(nm) + '" role="checkbox" aria-checked="' + !!SEL[nm] + '" tabindex="0"' + (SEL[nm] ? ' class="on"' : '') +
-      '><polygon class="rg" fill="' + TINTS[i] + '" points="' + h.p + '"/><text class="lb in" x="' + h.x + '" y="' + (h.y + 5) +
-      '" text-anchor="middle">' + (SEL[nm] ? '✓ ' : '') + esc(nm) + '</text></g>';
+  var H = lines(UI.bmnHoods), T = lines(UI.bmnTowns), ML = lines(UI.bmnMapLbl), q, s;
+  s = '<svg class="map" viewBox="' + VB.join(' ') + '" role="group" aria-label="' + esc(UI.bmnMapQ) + '">' +
+    '<rect x="' + VB[0] + '" y="' + VB[1] + '" width="' + VB[2] + '" height="' + VB[3] + '" rx="26" class="bg"/>';
+  GREEN.forEach(function (g, i) {
+    q = prj(g.p);
+    s += '<circle class="gr" cx="' + q[0] + '" cy="' + q[1] + '" r="' + Math.round(g.r * (Math.abs(q[0]) > 240 || Math.abs(q[1]) > 240 ? 40 : 70)) + '"/>';
   });
-  TOWNS.forEach(function (t, i) {
-    var nm = T[i];
-    if (!nm) return;
-    s += '<g data-a="' + esc(nm) + '" role="checkbox" aria-checked="' + !!SEL[nm] + '" tabindex="0"' + (SEL[nm] ? ' class="on"' : '') +
-      '><rect x="' + (t.x - 42) + '" y="' + (Math.min(t.y, t.ly) - 24) + '" width="84" height="' + (Math.abs(t.ly - t.y) + 44) +
-      '" fill="transparent"/><circle class="vl" cx="' + t.x + '" cy="' + t.y + '" r="19"/>' +
-      (SEL[nm] ? '<text class="lb in" x="' + t.x + '" y="' + (t.y + 5) + '" text-anchor="middle">✓</text>' : '') +
-      '<text class="lb out" x="' + t.x + '" y="' + (t.ly + 5) + '" text-anchor="middle">' + esc(nm) + '</text></g>';
+  s += '<polygon class="ct" points="' + pts(CITY) + '"/><polygon class="ct" points="' + pts(MACC) + '"/>';
+  ROADS.forEach(function (r) { s += '<polyline class="rdc" points="' + pts(r.p) + '"/><polyline class="rd" points="' + pts(r.p) + '"/>'; });
+  ROADS.forEach(function (r) {
+    q = prj(r.p[r.at]);
+    var w = 12 + r.n.length * 9;
+    s += '<rect class="sh" x="' + (q[0] - w / 2) + '" y="' + (q[1] - 11) + '" width="' + w + '" height="22" rx="5"/>' +
+      '<text class="sht" x="' + q[0] + '" y="' + (q[1] + 6) + '" text-anchor="middle">' + esc(r.n) + '</text>';
   });
+  GREEN.forEach(function (g, i) {
+    q = prj(g.p);
+    if (ML[i]) s += '<text class="gt" x="' + q[0] + '" y="' + (q[1] + 5) + '" text-anchor="middle">' + esc(ML[i]) + '</text>';
+  });
+  FAINT.forEach(function (f, i) {
+    q = prj(f);
+    if (ML[3 + i]) s += '<text class="ft" x="' + q[0] + '" y="' + (q[1] + 5) + '" text-anchor="middle">' + esc(ML[3 + i]) + '</text>';
+  });
+  s += '<text class="city" x="-118" y="-118" text-anchor="middle">' + esc(UI.bmnCity) + '</text>';
+  var spot = function (nm, d) {
+    q = prj(d.p);
+    var on = !!SEL[nm], lx = q[0] + d.l[0], ly = q[1] + d.l[1];
+    return '<g data-a="' + esc(nm) + '" role="checkbox" aria-checked="' + on + '" tabindex="0"' + (on ? ' class="on"' : '') + '>' +
+      '<circle class="hit" cx="' + q[0] + '" cy="' + q[1] + '" r="26"/>' +
+      '<rect class="hit" x="' + (d.l[2] === 'end' ? lx - 112 : d.l[2] === 'start' ? lx : lx - 56) + '" y="' + (ly - 24) + '" width="112" height="32"/>' +
+      '<circle class="dot" cx="' + q[0] + '" cy="' + q[1] + '" r="13"/>' +
+      (on ? '<text class="ck" x="' + q[0] + '" y="' + (q[1] + 7) + '" text-anchor="middle">✓</text>' : '') +
+      '<text class="lb" x="' + lx + '" y="' + ly + '" text-anchor="' + d.l[2] + '">' + esc(nm) + '</text></g>';
+  };
+  HOODS.forEach(function (h, i) { if (H[i]) s += spot(H[i], h); });
+  TOWNS.forEach(function (t, i) { if (T[i]) s += spot(T[i], t); });
   return s + '</svg>';
 }
 
@@ -260,6 +318,7 @@ function selList() {
 function paint() {
   $('q').textContent = UI.bmnQ;
   if (UI.bmnQ) document.title = UI.bmnQ;
+  $('van').hidden = ST === 'map' && !DONE;
   if (DONE) return;
   var f = $('f'), h = '';
   if (ST === 'load') h = '<p class="msg">' + esc(UI.bmnLoading) + '</p>';
@@ -311,6 +370,7 @@ function load() {
 }
 function finish(t, ok) {
   DONE = true;
+  $('van').hidden = false;
   $('f').hidden = true;
   $('msg').textContent = t;
   $('msg').className = 'msg' + (ok ? ' ok' : '');
