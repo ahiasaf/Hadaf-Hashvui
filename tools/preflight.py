@@ -734,7 +734,7 @@ def check_slide_swap():
     out = r.stdout.strip() or r.stderr.strip()
     if r.returncode != 0:
         BAD.append(out)
-    elif 'קיבל שם חדש' in out or 'הוחלף באותו שם' in out:
+    elif 'קיבל שם חדש' in out or 'נשאר בשמו' in out:
         WARN.append(out)
     else:
         OK.append(out)

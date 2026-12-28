@@ -40,11 +40,13 @@ jobs:
           d = json.load(open('tools/slide-swaps.json', encoding='utf-8'))
           pairs = [[p[0], p[1]] for p in d[-40:] if os.path.isfile(p[1])]
           if not pairs:
-              raise SystemExit('אין זוגות')
+              open('pairs.txt', 'w').write('')
+              raise SystemExit(0)
           open('pairs.txt', 'w').write('\n'.join(p[1] for p in pairs) + '\n')
           json.dump({'action': 'slswap', 'key': os.environ['READ_KEY'], 'pairs': pairs},
                     open('body.json', 'w'), ensure_ascii=False)
           PY
+          [ -s pairs.txt ] || { echo "אין זוגות להחלפה"; exit 0; }
           # 1. הקבצים החדשים באתר?
           for i in $(seq 1 40); do
             miss=0
