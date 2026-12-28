@@ -128,6 +128,45 @@ def log_pair(old, new):
         json.dumps(d, ensure_ascii=False, indent=0) + '\n')
 
 
+INUSE = os.path.join(ROOT, 'slides', 'inuse.json')
+PATH_RE = re.compile(r'slides/[A-Za-z0-9._/-]+\.(?:webp|jpe?g|png|gif)')
+
+
+def write_inuse():
+    """slides/inuse.json — לכרטיס "שקפים שהוסרו מהמצגת" בניהול (8.99.943).
+
+    used: כל איור שהפירוש בריפו מפנה אליו (דף מטקסט). old: גרסה ישנה של
+    איור שהוחלף בשם חדש. שניהם אינם "שקף שהוסר", והכרטיס לא מציג אותם.
+    (מה שבגיליון — הניהול שואל את הגיליון בעצמו.) מחזיר True כשהקובץ השתנה.
+    """
+    used = set()
+    for p in ref_files():
+        if os.path.relpath(p, ROOT).startswith(os.path.join('tools', 'iyurim')):
+            continue                          # קטלוג לסגנון, לא הפניה
+        try:
+            used.update(PATH_RE.findall(io.open(p, encoding='utf-8').read()))
+        except Exception:                      # noqa: BLE001
+            pass
+    try:
+        old = sorted(set(x[0] for x in json.load(io.open(LOG, encoding='utf-8'))))
+    except Exception:                          # noqa: BLE001
+        old = []
+    body = json.dumps({'used': sorted(used), 'old': old}, ensure_ascii=False,
+                      separators=(',', ':')) + '\n'
+    try:
+        cur = io.open(INUSE, encoding='utf-8').read()
+    except IOError:
+        cur = ''
+    if cur == body:
+        return False
+    io.open(INUSE, 'w', encoding='utf-8').write(body)
+    try:
+        git('add', '--', os.path.relpath(INUSE, ROOT))
+    except Exception:                          # noqa: BLE001
+        pass
+    return True
+
+
 def main():
     dry = '--dry' in sys.argv
     base = base_ref()
@@ -162,6 +201,8 @@ def main():
               (p, os.path.basename(np_), len(refs), ' [ניסיון]' if dry else ''))
     for p in kept:
         print('%s הוחלף באותו שם (קובץ ממוספר - נשאר בשמו; התיקון ב-sw.js מגן עליו)' % p)
+    if not dry and write_inuse():
+        print('עודכן slides/inuse.json - להוסיף לקומיט')
     if not done and not kept:
         print('אין איור שהוחלף באותו שם')
     elif done and not dry:

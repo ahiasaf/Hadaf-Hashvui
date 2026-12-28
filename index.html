@@ -3368,7 +3368,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.942';
+var APP_VERSION = '8.99.943';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -23110,7 +23110,7 @@ function dkAdd(f) {
 /* כל מה שבתיקייה ואינו במצגת — בלחיצה אחת, לפי סדר שמות הקבצים. */
 function dkAddRest() {
   (dkPool || []).forEach(function (f) {
-    if (dkList.indexOf(dkDir + '/' + f) < 0 && dkList.indexOf(f) < 0) dkAddSilent_(f);
+    if (dkList.indexOf(dkDir + '/' + f) < 0 && dkList.indexOf(f) < 0 && !dkIsUsed(f)) dkAddSilent_(f);
   });
   dkStash(); admPane(); dkAutoSave_();
 }
@@ -23237,9 +23237,50 @@ function dkAsk() {
       dkPool = out;
       dkPendTake(out);
       admPane();
+      dkUsedLoad(want);
     })
     .catch(function () { dkBusy = false; dkPool = null; admPane(); });
 }
+
+/* ============================================================
+   "שקפים שהוסרו מהמצגת" — רק מה שבאמת לא בשימוש (8.99.943).
+   ============================================================
+   "אני רואה פה כל מיני איורים שהכנת, אבל הם נראים באזור שכאילו לא
+   משובץ" (אחיאסף, 28.12). הכרטיס מנה כל קובץ בתיקייה שאינו ברשימת
+   המצגת — וכך גם תרשים שמשובץ בתוך הפירוש (לא במצגת, ובכוונה), וגם
+   גרסה ישנה של איור שהוחלף בשם חדש (tools/slideswap.py). שניהם אינם
+   "שקף שהוסר". עכשיו לא מוצגים:
+     · מה שמופיע בפירוש שבריפו (דף מטקסט) או שהוחלף — `slides/inuse.json`,
+       ש-preflight כותב;
+     · מה שמופיע בגיליון — בלשוניות "פירוש" ו"מצגת" (שאילתה לפי התיקייה).
+   קריאה שנכשלה — לא מסתירים כלום, כמו קודם. */
+var dkUsed = {};          /* נתיב מלא → 1 */
+var dkUsedDir = '';
+function dkUsedLoad(dir) {
+  if (!dir || dkUsedDir === dir) return;
+  dkUsedDir = dir;
+  var add = function (txt) {
+    var re = /slides\/[A-Za-z0-9._\/-]+\.(?:webp|jpe?g|png|gif)/g, m, n = 0;
+    while ((m = re.exec(String(txt || '')))) {
+      if (m[0].indexOf(dir + '/') === 0 && !dkUsed[m[0]]) { dkUsed[m[0]] = 1; n++; }
+    }
+    if (n && dkDir === dir) admPane();
+  };
+  fetch('slides/inuse.json?t=' + Date.now())
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (j) { if (j) add((j.used || []).concat(j.old || []).join(' ')); })
+    ['catch'](function () {});
+  var id = (CFG && CFG.sheetId) || window.SHEET_ID;
+  if (!id) return;
+  ['פירוש', 'מצגת'].forEach(function (tab) {
+    var q = "select C where C contains '" + dir + "/'";
+    fetch('https://docs.google.com/spreadsheets/d/' + id + '/gviz/tq?tqx=out:csv&sheet=' +
+          encodeURIComponent(tab) + '&tq=' + encodeURIComponent(q) + '&t=' + Date.now())
+      .then(function (r) { return r.ok ? r.text() : ''; })
+      .then(add)['catch'](function () {});
+  });
+}
+function dkIsUsed(f) { return !!dkUsed[f.indexOf('/') >= 0 ? f : dkDir + '/' + f]; }
 
 /* **הכתיבה נשענת על הגיליון, לא על המכשיר.** עד 8.99.113 נבנתה
    הלשונית כולה מתוך הטיוטה שבמכשיר (`CFG.decks`), שנושאת את מספרי
@@ -23703,7 +23744,7 @@ function admDecks(el) {
      שקף שהוסר מהמצגת נשאר בריפו, ומכאן אפשר להחזיר אותו. כשאין
      כאלה — הכרטיס כולו אינו מוצג. */
   var rest = (dkPool || []).filter(function (f) {
-    return dkList.indexOf(dkDir + '/' + f) < 0 && dkList.indexOf(f) < 0;
+    return dkList.indexOf(dkDir + '/' + f) < 0 && dkList.indexOf(f) < 0 && !dkIsUsed(f);
   });
   if (rest.length) {
     h += '<div class="adm-card" style="margin-bottom:11px"><h4>שקפים שהוסרו מהמצגת</h4>' +
