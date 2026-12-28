@@ -28,7 +28,9 @@ def core(w):
 def page_words(mas, daf):
     out = []
     for am in 'ab':
-        d = json.load(open(os.path.join(HERE, 'build', mas, '%s_%s%s.json' % (mas, daf, am))))
+        f = os.path.join(HERE, 'build', mas, '%s_%s%s.json' % (mas, daf, am))
+        if not os.path.exists(f): continue   # דף עם עמוד אחד (מגילה לב.)
+        d = json.load(open(f))
         for i, ln in enumerate(d['g']):
             for j, w in enumerate(ln['w']):
                 out.append((am, i, j, w[0]))
@@ -78,7 +80,9 @@ def run(mas, daf, only_check=False):
     if only_check:
         return
     for am in 'ab':
-        d = json.load(open(os.path.join(HERE, 'build', mas, '%s_%s%s.json' % (mas, daf, am))))
+        f = os.path.join(HERE, 'build', mas, '%s_%s%s.json' % (mas, daf, am))
+        if not os.path.exists(f): continue
+        d = json.load(open(f))
         lines = [[None] * len(ln['w']) for ln in d['g']]
         for (a, i, j, _), t in zip(base, toks):
             if a == am:

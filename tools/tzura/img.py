@@ -6,7 +6,8 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.pat
 sys.path.insert(0, HERE)
 import render
 mas, daf = sys.argv[1], sys.argv[2]
-keys = ['%s_%s%s' % (mas, daf, am) for am in 'ab']
+AMS = [am for am in 'ab' if os.path.exists(os.path.join(HERE, 'build', mas, '%s_%s%s.json' % (mas, daf, am)))]   # מגילה לב.: עמוד אחד
+keys = ['%s_%s%s' % (mas, daf, am) for am in AMS]
 tmp = tempfile.mkdtemp(); html = os.path.join(tmp, 'p.html')
 # בדיקת עימוד — תמונה עם שורות זו על זו לא נשמרת (הישנה נשארת), וה-workflow נכשל ומודיע
 bad = [k + ': ' + b for k in keys for b in render.layout(k)]
@@ -17,7 +18,7 @@ render.page(keys, html, '')
 # ברזולוציה כפולה (8.99.737, אחיאסף: "תמונה חדה") — הגדלה קטנה בטלפון נשארת חדה. הקטעים שמורים כשברים, אז אין שינוי בדף.
 SS = int(os.environ.get('TZ_SS', '2'))
 subprocess.run(['node', os.path.join(HERE, 'shot.js'), html, tmp, json.dumps([[k, render.one(k)['cw']] for k in keys])], check=True, env=dict(os.environ, TZ_SS=str(SS)))
-for k, am in zip(keys, 'ab'):
+for k, am in zip(keys, AMS):
     d = json.load(open(os.path.join(HERE, 'build', mas, k + '.json')))
     X0 = d['cols'][0][0]; Y0 = min(l['box'][0] for t in 'grt' for l in d.get(t, [])) - 10
     big = Image.new('RGB', (d['size'][0] * SS, d['size'][1] * SS), 'white')

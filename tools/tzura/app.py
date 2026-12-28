@@ -229,7 +229,9 @@ def pieces(t):
 
 
 def main(mas, daf):
-    pages = {am: load_page(mas, daf, am) for am in 'ab'}
+    # דף עם עמוד אחד (סוף מסכת, מגילה לב.) — רק העמודים שנבנו
+    AMS = [am for am in 'ab' if os.path.exists(os.path.join(HERE, 'build', mas, '%s_%s%s.json' % (mas, daf, am)))]
+    pages = {am: load_page(mas, daf, am) for am in AMS}
     meta = []
     starts, end = read_seg(mas, daf, meta)
     pts = [(am, li, word_idx(pages[am], li, w, k)) for am, li, w, k in starts]
@@ -271,6 +273,7 @@ def main(mas, daf):
     rows = []
     recs = []
     for pg, am in ((1, 'a'), (2, 'b')):
+        if am not in pages: continue
         P = pages[am]
         w, h = P['size']
         mid = P['cols'][1]
@@ -287,7 +290,7 @@ def main(mas, daf):
                 recs[0]['steps'][0]['cont'] = True
         except (OSError, ValueError, KeyError, IndexError):
             pass
-    for pg, rec in ((1, recs[0]), (2, recs[1])):
+    for pg, rec in zip((1, 2), recs):
         rows.append([mas, daf, '0|%d' % pg, json.dumps(rec, ensure_ascii=False)])
     pr = read_peirush(mas, daf)
     own = {'__ids': 1, '__pub': 1}

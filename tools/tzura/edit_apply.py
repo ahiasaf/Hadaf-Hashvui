@@ -48,7 +48,8 @@ def key(p):
 
 def main(mas, daf, rows_file):
     rows = json.load(open(rows_file, encoding='utf-8'))
-    pages = {am: app.load_page(mas, daf, am) for am in 'ab'}
+    pages = {am: app.load_page(mas, daf, am) for am in 'ab'
+             if os.path.exists(os.path.join(HERE, 'build', mas, '%s_%s%s.json' % (mas, daf, am)))}   # מגילה לב.: עמוד אחד
     meta = []
     starts, end = app.read_seg(mas, daf, meta)
     old_ids = app.seg_ids(mas, daf)
