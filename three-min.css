@@ -146,3 +146,9 @@
 .tm3p-miss b{color:#B23A2A}
 .tm3p-miss span{color:var(--ink-2,#5A6780)}
 .tm3p-list small{display:block;font-size:.78rem;color:var(--ink-3,#7A8496)}
+/* הזוכה של היום לכולם (28.12) - בחלק ההגרלה היומית בניהול. */
+.tm3d-all{margin:0 0 10px;padding:10px 12px;border:1px solid #8AD3CE;border-radius:12px;background:#fff;font-size:.86rem;line-height:1.45}
+.tm3d-all p{margin:4px 0 0}
+.tm3d-all .tm3d-on{color:var(--green,#4E8A22);font-weight:700}
+.tm3d-pv{margin:8px 0 0;padding:8px 10px;border-radius:10px;background:#F1F3F6;display:grid;gap:2px}
+.tm3d-pv span{color:var(--ink-2,#3E4B63)}

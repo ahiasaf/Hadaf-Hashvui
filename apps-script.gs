@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 400;
+var SCRIPT_VERSION = 401;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -4945,6 +4945,8 @@ function tm3dDraw_(d, dry) {
   }
   var ws = d2 && d2.w ? d2.w.st : '';
   tm3dLogPut_(d, { st: 'won', at: at, rid: rid, push: ws || '', why: '' });
+  /* הזוכה של היום - התראה לכל התלמידים וההורים (28.12). פתוח רק לתלמיד הבדיקה עד שאחיאסף פותח (tm3dall). */
+  try { tm3dAll_(d, rid); } catch (eA) { try { tm3dLogPut_(d, { all: 'נכשל: ' + String(eA).slice(0, 120) }); } catch (eB) {} }
   if (ws !== 'sent') return { status: 'pushfail', rid: rid, message: (d2 && d2.w && d2.w.msg) || ws || 'לא ידוע' };
   return { status: 'ok', st: 'won', rid: rid };
 }
@@ -5027,12 +5029,78 @@ function tm3dSt_() {
   tm3dLog_().forEach(function (x) { log[x.d] = x; });
   Object.keys(win).forEach(function (d) { if (!log[d]) log[d] = { d: d, st: 'won' }; });
   Object.keys(log).sort().reverse().slice(0, 30).forEach(function (d) {
-    var x = log[d], o = { d: d, st: x.st || '', n: +x.n || 0, nx: +x.nx || 0, why: x.why || '', push: x.push || '' };
+    var x = log[d], o = { d: d, st: x.st || '', n: +x.n || 0, nx: +x.nx || 0, why: x.why || '', push: x.push || '', all: x.all || '' };
     if (win[d]) { o.w = win[d]; if (o.st !== 'won' && win[d].pub) o.st = 'won'; }
     days.push(o);
   });
-  var nd = tm3dNext_(now);
-  return { status: 'ok', on: tm3dOn_() ? 1 : 0, next: nd ? tm3dAt_(nd) : 0, nextD: nd, days: days };
+  var nd = tm3dNext_(now), an = -1;
+  try { an = tm3dAllCount_(); } catch (eC) {}
+  return { status: 'ok', on: tm3dOn_() ? 1 : 0, next: nd ? tm3dAt_(nd) : 0, nextD: nd, days: days,
+           all: { open: featAll_(TM3D_ALL_) ? 1 : 0, n: an } };
+}
+
+/* ============================================================
+   שלוש דקות - הזוכה של היום לכולם (אחיאסף 28.12).
+   ============================================================
+   "כל פעם התראה של הזוכה ... ילדים והורים." אחרי שההגרלה היומית פורסמה -
+   התראה אחת לכל התלמידים ולכל ההורים (תפקיד תלמיד / הורה / אב ב"התראות"),
+   בכל המוסדות חוץ מ-RAF_NEVER (לפיד ו"אחר" - אינם בהגרלה), בלי הזוכה (קיבל את
+   שלו) ובלי מכשירי בדיקה. פעם אחת ליום (שדה `all` ביומן TM3D_LOG), ומזהה הודעה
+   קבוע ליום ולקהל - push-send.js לא שולח פעמיים.
+   הנוסח: ui.tm3dAllT/B. {win} - השם הפרטי של הזוכה, {inst} - הישיבה.
+   **פיצ'ר בבדיקה `tm3dall`:** עד שאחיאסף פותח לכולם - ההתראה רק לתלמידי הבדיקה. */
+var TM3D_ALL_ = 'tm3dall', TM3D_ALL_ROLES_ = [['תלמיד', 's', 'כל התלמידים'], ['הורה', 'p', 'כל ההורים'], ['אב', 'a', 'כל ההורים (אב)']];
+function tm3dAllCodes_() {
+  return Object.keys(rafInstNm_()).filter(function (c) { return RAF_NEVER.indexOf(c) < 0; });
+}
+function tm3dAllTx_() {
+  var T = autoTxMap_(['tm3dAllT', 'tm3dAllB']);
+  return T.tm3dAllB ? { t: T.tm3dAllT || '', b: T.tm3dAllB } : null;
+}
+/* כמה מכשירים יקבלו (תלמידים והורים) - לניהול, לפני הפתיחה. */
+function tm3dAllCount_() {
+  var codes = tm3dAllCodes_(), xs = testIds_(testSess_()), n = 0;
+  TM3D_ALL_ROLES_.forEach(function (r) { n += audCount_({ role: r[0], insts: codes, xids: xs }).dev; });
+  return n;
+}
+function tm3dAll_(d, rid) {
+  var e = tm3dLogOf_(d) || {};
+  if (e.all && !/^נכשל/.test(e.all)) return e.all;
+  var w = rafById_(rafRead_(), rid);
+  if (!w || w.st !== 'פורסם' || !w.rows[0] || !w.rows[0].win) return '';
+  var tx = tm3dAllTx_();
+  if (!tx) { tm3dLogPut_(d, { all: 'אין נוסח' }); return 'אין נוסח'; }
+  var r0 = w.rows[0], first = String(r0.name || '').trim().split(/\s+/)[0] || '', inst = r0.inst || '';
+  var fx = function (q) { return String(q || '').replace(/\{win\}/g, first).replace(/\{inst\}/g, inst).trim(); };
+  var t = fx(tx.t).slice(0, 120) || 'הדף השבועי', b = fx(tx.b).slice(0, 400);
+  var xs = testIds_(testSess_());
+  String(r0.wins || r0.win).split(/\s+/).forEach(function (z) { if (z && xs.indexOf(z) < 0) xs.push(z); });
+  var open = featAll_(TM3D_ALL_), st = 'נשלח', why = '';
+  if (open) {
+    var codes = tm3dAllCodes_();
+    TM3D_ALL_ROLES_.forEach(function (rr) {
+      if (why) return;
+      /* קהל ריק - לא שולחים (אחרת דוח "אין נמענים" בכל ערב). */
+      if (!audCount_({ role: rr[0], insts: codes, xids: xs }).dev) return;
+      var res = ghFire_(t, b, '', '', '', 'שלוש דקות - הזוכה של היום', 'join', rr[0], '',
+                        JSON.stringify({ insts: codes, xids: xs }), false, 'tm3d-all-' + d + '-' + rr[1], rr[2] + ' - זוכה יומי');
+      if (!res || res.status !== 'ok') why = String((res || {}).message || 'לא ידוע');
+    });
+  } else {
+    var ids = [];
+    featTesters_().forEach(function (x) { (x.ids || []).forEach(function (z) { if (z && ids.indexOf(z) < 0) ids.push(z); }); });
+    if (!ids.length) { tm3dLogPut_(d, { all: 'רק אצלך · אין תלמיד בדיקה' }); return 'אין תלמיד בדיקה'; }
+    var res1 = ghFire_(t, b, '', '', '', 'שלוש דקות - הזוכה של היום', 'join', '', '',
+                       JSON.stringify({ ids: ids }), false, 'tm3d-me-' + d, 'תלמיד הבדיקה - זוכה יומי');
+    if (!res1 || res1.status !== 'ok') why = String((res1 || {}).message || 'לא ידוע');
+  }
+  if (why) {
+    st = 'נכשל: ' + why.slice(0, 120);
+    if (!/^נכשל/.test(String(e.all || ''))) coordPing_('⚠ הגרלה יומית: ההתראה לכולם על הזוכה לא נשלחה', 'שלוש דקות · ' + d + '\nסיבה: ' + why.slice(0, 150), 'admin');
+  }
+  var out = (open ? 'כולם' : 'רק אצלך') + ' · ' + st;
+  tm3dLogPut_(d, { all: out });
+  return out;
 }
 
 /* ============================================================

@@ -29,6 +29,7 @@ function dailies() {
 }
 var due = function () { return C.tm3dDue_(); };
 var wins = function () { return PUSH.filter(function (p) { return p.who === 'הגרלה'; }); };
+var alls = function () { return PUSH.filter(function (p) { return p.who === 'שלוש דקות - הזוכה של היום'; }); };
 var alerts = function () { return PUSH.filter(function (p) { return p.role === 'רכז'; }); };
 
 W.props.FEAT_OPEN = JSON.stringify({ tm3:'all' });
@@ -82,13 +83,18 @@ ok(dailies().map(function (x) { return [x.win, x.st, x.n]; }), [['STESTAAA', 'פ
 ok(wins().length, 1, 'התראה אחת');
 ok([wins()[0].t, wins()[0].link, JSON.parse(wins()[0].flt).ids], ['זכית בהגרלה היומית!', 'hagrala', ['STESTAAA']], 'ההתראה לזוכה בלבד, בנוסח היומי, לעמוד ההגרלה');
 ok(wins()[0].b, 'לחץ כאן לבחירת פרס', 'הנוסח הפשוט');
+ok(alls().length, 0, 'הזוכה לכולם: בלי תלמיד בדיקה - לא נשלח לאף אחד');
+ok(/אין תלמיד בדיקה/.test(get({ threemin:'daily', key:'k' }).days[0].all), true, 'הניהול רואה למה לא נשלח');
 at('2026-12-27T21:30:00+02:00'); ok(due(), null, 'פעם אחת ביום');
 ok(learn('STESTBBB', '2026-12-27'), 'ok', 'ב׳ למד אחרי ההגרלה של ראשון');
 ok(Object.keys(C.rafGenWon_(C.rafRead_(), String(C.progWeek_()))), [], 'ההגרלה המוסדית/השבועית לא רואה את הזוכה היומי');
 
 /* שני: א׳ זכה כבר - בחוץ; ב׳ (שלמד אחרי ההגרלה של אתמול) בפנים */
 at('2026-12-28T11:00:00+02:00'); ok(learn('STESTAAA', '2026-12-28'), 'ok', 'א׳ למד גם בשני');
+W.props.FEAT_ME = JSON.stringify([{ id:'STESTCCC', ids:['STESTCCC'], inst:'nertamid' }]);
 at('2026-12-28T21:01:00+02:00'); ok(due().st, 'won', 'שני - הוגרל');
+ok(alls().map(function (p) { return [JSON.parse(p.flt).ids, p.t]; }), [[['STESTCCC'], 'יש זוכה היום! 🎉']], 'הזוכה לכולם: רק לתלמיד הבדיקה עד הפתיחה');
+ok(/^היום זכה בדיקה מישיבת nertamid\./.test(alls()[0].b), true, 'בנוסח - השם הפרטי והישיבה של הזוכה');
 ok(dailies()[1].win, 'STESTBBB', 'שני: ב׳ זכה (א׳ זכה כבר החודש, ב׳ למד מאז ההגרלה הקודמת)');
 /* שלישי: רק א׳ למד - אין משתתפים */
 at('2026-12-29T10:00:00+02:00'); learn('STESTAAA', '2026-12-29');
@@ -97,7 +103,21 @@ ok(dailies().length, 2, 'אין שורה ביום בלי משתתפים');
 /* רביעי: אף אחד; חמישי: ג׳ למד ברביעי אחרי 21:00 */
 at('2026-12-30T21:01:00+02:00'); ok(due().st, 'none', 'רביעי - אף אחד לא למד');
 at('2026-12-30T22:30:00+02:00'); learn('STESTCCC', '2026-12-30');
+var fo = JSON.parse(W.props.FEAT_OPEN); fo.tm3dall = 'all'; W.props.FEAT_OPEN = JSON.stringify(fo);
+var ns = C.sheet_('התראות');
+ns.appendRow(['מזהה', 'קוד ישיבה', 'תפקיד', 'מנוי']);
+[['STESTAAA','nertamid','תלמיד','e1'], ['STESTBBB','nertamid','תלמיד','e2'], ['STESTCCC','nertamid','תלמיד','e3'], ['DAD1','nertamid','אב','e4'],
+ ['STESTLAP','lapid','תלמיד','e5'], ['STAFF1','nertamid','רכז','e6']].forEach(function (x) {
+  ns.appendRow([x[0], x[1], x[2], JSON.stringify({ endpoint:'https://push.example/' + x[3] })]);
+});
+ok(get({ threemin:'daily', key:'k' }).all, { open:1, n:4 }, 'הניהול: פתוח לכולם, 4 מכשירים (תלמידים והורים, בלי לפיד וצוות)');
+var a0n = alls().length;
 at('2026-12-31T21:01:00+02:00'); ok(due().st, 'won', 'חמישי - הוגרל');
+var sent = alls().slice(a0n);
+ok(sent.map(function (p) { return p.role; }), ['תלמיד', 'אב'], 'פתוח לכולם: לתלמידים ולהורים (בלי קהל ריק)');
+ok(JSON.parse(sent[0].flt).insts.indexOf('lapid'), -1, 'בלי לפיד');
+ok(JSON.parse(sent[0].flt).xids.indexOf('STESTCCC') >= 0, true, 'בלי הזוכה');
+ok(sent.map(function (p) { return p.mid; }), ['tm3d-all-2026-12-31-s', 'tm3d-all-2026-12-31-a'], 'מזהה הודעה קבוע ליום');
 ok(dailies()[2].win, 'STESTCCC', 'חמישי: ג׳ שלמד ברביעי בלילה');
 at('2027-01-01T21:01:00+02:00'); ok(due(), null, 'שישי - אין הגרלה');
 at('2027-01-02T21:01:00+02:00'); ok(due(), null, 'מוצ"ש - אין הגרלה');

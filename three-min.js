@@ -342,6 +342,15 @@
     var dt = new Date(d + 'T12:00:00Z'), names = String(UI.tm3DayLetters || '').split('|');
     return (names[dt.getUTCDay()] || '') + ' ' + dt.getUTCDate() + '.' + (dt.getUTCMonth() + 1);
   }
+  /* הזוכה של היום לכולם (28.12): מצב הפתיחה (פיצ'ר בבדיקה tm3dall), כמה מכשירים, והנוסח עם מקום לשם. */
+  function allBox(a) {
+    if (!a || !UI.tm3dAllH) return '';
+    var fx = function (q) { return String(q || '').replace(/\{win\}/g, UI.tm3dAllWin || '').replace(/\{inst\}/g, UI.tm3dAllInst || ''); };
+    return '<div class="tm3d-all"><b>📣 ' + safe(UI.tm3dAllH) + '</b>' +
+      '<p class="' + (a.open ? 'tm3d-on' : 'tm3d-dim') + '">' + safe(a.open ? UI.tm3dAllOpen : UI.tm3dAllMe) + '</p>' +
+      (+a.n >= 0 ? '<p>' + safe(String(UI.tm3dAllN || '').replace('{n}', +a.n)) + '</p>' : '') +
+      '<div class="tm3d-pv"><b>' + safe(fx(UI.tm3dAllT)) + '</b><span>' + safe(fx(UI.tm3dAllB)) + '</span></div></div>';
+  }
   function daily(box, call) {
     box.innerHTML = '<p>' + safe(UI.tm3Loading) + '</p>';
     var draw = function (r) {
@@ -354,12 +363,13 @@
           (x.push && x.push !== 'sent' ? '<span class="tm3d-bad">' + safe(UI.tm3dPushFail) + '</span>' : '');
         else if (x.st === 'none') t = '<span class="tm3d-dim">' + safe(UI.tm3dNone) + '</span>';
         else t = '<span class="tm3d-bad">' + safe(String(UI.tm3dFail || '').replace('{why}', x.why || '')) + '</span>';
+        if (x.all) t += '<span class="' + (/נכשל/.test(x.all) ? 'tm3d-bad' : 'tm3d-prz') + '">📣 ' + safe(x.all) + '</span>';
         return '<li><span class="tm3d-day">' + safe(dayLbl(x.d)) + '</span><span class="tm3d-w">' + t + '</span></li>';
       }).join('');
       /* בלי מתג נפרד (27.12): נדלקת ונכבית עם המבצע. */
       box.innerHTML = '<div class="tm3d-top"><span class="tm3d-st' + (on ? ' tm3d-on' : '') + '">' + safe(on ? UI.tm3dOn : UI.tm3dOff) + '</span>' +
           '<span class="tm3d-with">' + safe(UI.tm3RunWith) + '</span></div>' +
-        nx + '<button type="button" class="btn g tm3d-dry" data-tm3d-dry>' + safe(UI.tm3dDry) + '</button><p class="tm3d-dres" data-tm3d-dres hidden></p>' +
+        nx + allBox(r.all) + '<button type="button" class="btn g tm3d-dry" data-tm3d-dry>' + safe(UI.tm3dDry) + '</button><p class="tm3d-dres" data-tm3d-dres hidden></p>' +
         (rows ? '<ol class="tm3d-list">' + rows + '</ol>' : '<p class="tm3d-dim">' + safe(UI.tm3dEmpty) + '</p>');
       var dry = box.querySelector('[data-tm3d-dry]'), res = box.querySelector('[data-tm3d-dres]');
       dry.onclick = function () {
@@ -473,7 +483,7 @@
     ['tm3TxPop', 'tm3PopChip tm3PopH tm3PopP tm3PopGo'],
     ['tm3TxRules', 'tm3RulesTop tm3RulesH tm3RulesP tm3RulesList tm3RulesOk'],
     ['tm3TxCard', 'tm3WeekK tm3WeekDone tm3DailyLine tm3RulesLink tm3DayLetters'],
-    ['tm3TxPush', 'tm3LaunchT tm3LaunchB tm3dWinT tm3dWinB tm3wWinT tm3wWinB'],
+    ['tm3TxPush', 'tm3LaunchT tm3LaunchB tm3dWinT tm3dWinB tm3dAllT tm3dAllB tm3wWinT tm3wWinB'],
     ['tm3TxPrz', 'przS_book przN_book przS_jetlak przN_jetlak przS_golda przN_golda przX_golda przS_pikabook przN_pikabook przS_shemesh przN_shemesh przS_stbook przN_stbook przBooks przBooksUrl przNoteTm3 przNoneTm3'],
     ['tm3TxStudy', 'tm3Mark tm3Unit tm3AriaWeek']
   ];
