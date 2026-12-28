@@ -1774,6 +1774,17 @@ html.land2 nav button.p{min-height:36px}
   html:root body.chav-on.side-on:not(.side-adm) #side{grid-row:2;grid-column:2;
     border-radius:0;border-start-end-radius:22px;border-inline-start:1px solid var(--rule);box-shadow:none}
 }
+/* ---- טלפון: חלונית האיור לא יורדת על הסרגל (8.99.935, אחיאסף 28.12) ----
+   "התמונה לא אמורה לכסות את הכפתורים." כשהחלונית נמוכה מהשקף (גררו את הפס
+   לטובת הגמרא, או שקף גבוה), השקף נשאר בגובה הטבעי שלו: max-height:100% לא
+   נתפס, כי בסיס ה-flex של .sd-b היה auto (גובה התוכן) ולכן גובהו "לא ידוע"
+   לדפדפן. #side עם z-index מעל הסרגל, אז החלק שגלש צויר על הכפתורים.
+   בסיס 0 = גובה ידוע, והשקף מתכווץ לחלונית; overflow:hidden - רשת ביטחון. */
+@media (max-width:820px),(orientation:landscape) and (max-height:500px){
+  html:root body.side-on:not(.side-adm) #side{overflow:hidden;min-height:0}
+  html:root body.side-on:not(.side-adm) #side .sd-b{flex:1 1 0;min-height:0}
+  html:root body.side-on:not(.side-adm) #side .sd-b img{max-height:100%;object-fit:contain}
+}
 /* ✕ של הפירוש ירד בכל מצב (8.99.783, אחיאסף: "מי שרוצה לכבות מכבה דרך הכפתורים למטה") */
 html .chd button#chclose{display:none}
 /* ---------- מחשב: שלושה חלקים (אחיאסף, 20.12) ----------
