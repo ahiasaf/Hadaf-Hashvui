@@ -103,7 +103,10 @@ def seg_html(chars):
 
 
 def split(chars, segs):
-    """segs: [(מזהה, טקסט וילנא)] → {מזהה: html}"""
+    """segs: [(מזהה, טקסט וילנא)] → {מזהה: html}
+
+    מילה מקדימה שבסוף קטע — "כתיב:", "ומקשינן:", "שנינו במשנתינו:" — היא הפתיחה של הקטע הבא (אחיאסף, 28.12),
+    ולכן החיתוך זז אחורה אל תחילתה (`lead`)."""
     bold = [i for i, c in enumerate(chars) if c[1] and HEB.match(c[0])]
     bs = ''.join(chars[i][0] for i in bold)
     vs, starts = '', []
@@ -112,6 +115,7 @@ def split(chars, segs):
         vs += ''.join(HEB.findall(t))
     sm = difflib.SequenceMatcher(None, vs, bs, autojunk=False)
     blocks = sm.get_matching_blocks()
+    hit = set(bold[j + d] for i, j, n in blocks for d in range(n))   # אותיות מודגשות שהן לשון הגמרא שבדף
 
     def at(x):   # מקום באותיות הגמרא → מקום ברצף המודגש
         for i, j, n in blocks:
@@ -124,14 +128,62 @@ def split(chars, segs):
         while 0 < c < len(chars) and not chars[c - 1][0].isspace() and chars[c - 1][2] == chars[c][2]:
             c -= 1
         return c
+    STOP = '.!?]:'
+
+    def words(i, j):
+        t = ''.join(ch[0] for ch in chars[i:j])
+        return len(t.split()) if HEB.search(t) else 0
+
+    def left(i, j):   # נשאר ביאור בקטע הקודם
+        return HEB.search(''.join(ch[0] for ch in chars[i:j]))
+
+    def lead(c, lo):
+        """פתיחה של הקטע הבא שנשארה בסוף הקודם — "כתיב:", "ומקשינן:", "שנינו במשנתינו:", "והכי", "אי תימא"
+        (אחיאסף, 28.12): הביאור שלפני לשון הגמרא הראשונה של הקטע, עד סוף המשפט שלפניו, עובר לקטע הבא."""
+        while c < len(chars):
+            pi, new = chars[c][2], None
+            i = c
+            while i - 1 > lo and chars[i - 1][2] == pi and (i - 1) not in hit:
+                i -= 1
+            if (i - 1 <= lo or chars[i - 1][2] != pi) and i < c and words(i, c) <= 20:
+                new = i   # כל מה שלפני הגמרא בפסקה — בלי לשון גמרא — שייך לקטע הבא
+            else:
+                j = c
+                while j - 1 > lo and chars[j - 1][0].isspace():
+                    j -= 1
+                if j - 1 > lo and chars[j - 1][0] == ':' and (j - 1) not in hit:
+                    j -= 1
+                q = chars[j][2] if j < c else (chars[j - 1][2] if j > 0 else pi)
+                i = j
+                while i - 1 > lo and chars[i - 1][2] == q and (i - 1) not in hit and chars[i - 1][0] not in STOP:
+                    i -= 1
+                ok = i - 1 <= lo or chars[i - 1][2] != q or chars[i - 1][0] in STOP
+                # בפסקה הקודמת — רק מילה מקדימה שנגמרת בנקודתיים
+                if q != pi and not (j < len(chars) and chars[j][0] == ':' or (j > i and chars[c - 1][0] == ':')):
+                    ok = ok and ''.join(ch[0] for ch in chars[i:c]).rstrip().endswith(':')
+                while i < c and chars[i][0].isspace():
+                    i += 1
+                t = ''.join(ch[0] for ch in chars[i:c]).strip()
+                if not t.endswith(':'):   # בלי נקודתיים — רק מילה-שתיים שפותחות משפט ("והכי", "ומאי", "אי תימא")
+                    ok = ok and words(i, c) <= 3 and ',' not in t and '-' not in t
+                if ok and i < c and 0 < words(i, c) <= 15:
+                    new = i
+            if new is None or new >= c or not left(lo, new):
+                return c
+            c = new
+        return c
     cuts = []
     for k, x in enumerate(starts):
         j = at(x)
         c = bold[j] if j < len(bold) else len(chars)
-        cuts.append(max(back(c), cuts[-1]) if cuts else back(c))
+        c = back(c)
+        if cuts:
+            c = max(lead(c, cuts[-1]), cuts[-1])
+        cuts.append(c)
     # הסוף: אחרי האות האחרונה של הגמרא בדף — עד לשון הגמרא הבאה (של הדף הבא), כולל הביאור שבאמצע
     jl = at(len(vs) - 1) + 1 if vs else len(bold)
-    cuts.append(max(back(bold[jl]) if jl < len(bold) else len(chars), cuts[-1]))
+    c = back(bold[jl]) if jl < len(bold) else len(chars)
+    cuts.append(max(lead(c, cuts[-1]), cuts[-1]))
     return {segs[k][0]: seg_html(chars[cuts[k]:cuts[k + 1]]) for k in range(len(segs))}
 
 
