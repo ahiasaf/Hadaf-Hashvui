@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 397;
+var SCRIPT_VERSION = 398;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -850,7 +850,7 @@ function doPostMain_(e) {
       if (!d.ss) {
         /* גם **אחרי** הכתיבה: חישוב שהתחיל בין המחיקה לכתיבה היה נשמר בלי
            ההרשמה (עריכת פרטים אינה שורה חדשה, ולכן החותמת לא תראה אותה). */
-        try { var jres = joinWrite_(jcols, chCode, hsReq); ptsBust_(); return jres; } catch (jwe) {}
+        try { var jres = joinWrite_(jcols, chCode, hsReq, wAdm); ptsBust_(); return jres; } catch (jwe) {}
       }
       try { jcols = canonJoinCols_(jcols); } catch (cje) {}
       var ures = upsertCols_(d.tab, jcols, 'מזהה', d.ss);
@@ -2031,8 +2031,13 @@ function doGetMain_(e) {
   if (e && e.parameter && e.parameter.pairok) {
     var oid = String(e.parameter.pairok), otag = String(e.parameter.wk || '');
     var oyes = String(e.parameter.yes || '') === '1' ? 'כן' : 'לא';
-    var oHit = 0;
+    var oHit = 0, oids = [oid];
     try {
+      /* מזהה נוסף של זוכה (rafMask_) — הבקשה רשומה על אחד המזהים האחרים שלו. */
+      if (RAF_MASK_RE_.test(oid)) {
+        var ojt = joinTable_(), ojr = rowOfId_(ojt, oid);
+        if (ojr >= 1) oids = rowIds_(ojt, ojt.rows[ojr]);
+      }
       var osh = sheet_('זוגות');
       if (osh && osh.getLastRow() > 1) {
         var or_ = osh.getDataRange().getValues();
@@ -2044,7 +2049,7 @@ function doGetMain_(e) {
           oix['אושר'] = oh.length;
         }
         for (var oz = 1; oz < or_.length; oz++) {
-          if (String(or_[oz][oix['מזהה']] || '').trim() !== oid) continue;
+          if (oids.indexOf(String(or_[oz][oix['מזהה']] || '').trim()) < 0) continue;
           var ot = String(or_[oz][oix['מסלול']] || '') + '|' +
                    String(or_[oz][oix['שבוע']] || '');
           if (ot !== otag) continue;
@@ -2208,7 +2213,8 @@ function doGetMain_(e) {
     try {
       var it = joinTable_(), ir = rowOfId_(it, e.parameter.idFor);
       if (ir >= 1) {
-        ifr.id = it.c(it.rows[ir], 'מזהה');
+        /* זכייה (rafGuard_): מכשיר שנוסף אחרי ההגרלה נשאר עם המזהה שלו. */
+        ifr.id = rafMask_(it, it.c(it.rows[ir], 'מזהה'), String(e.parameter.idFor).trim());
         if (ifr.id !== String(e.parameter.idFor).trim()) ifr.learned = learnedOf_(rowIds_(it, it.rows[ir]));
       }
     } catch (ife) {}
@@ -2242,19 +2248,21 @@ function doGetMain_(e) {
         var w = wt.rows[wr], wc = function (n) { return wt.c(w, n); };
         var WAY_OF = { 'אבות ובנים':'dad', 'חבורת לימוד':'chav', 'לימוד עצמי':'solo' };
         var rel = wc('לומד עם');
+        /* לזוכה (ולהורה שלו) — מזהה נוסף ולא הקבוע: הקבוע פותח את השובר. */
+        var wid0 = rafMask_(wt, wc('מזהה'), ''), wwi = wc('מזהה המזמין') ? rafMask_(wt, wc('מזהה המזמין'), '') : '';
         wres.me = {
-          id: wc('מזהה'), role: wc('תפקיד') === 'הורה' ? 'dad' : 'kid',
+          id: wid0, role: wc('תפקיד') === 'הורה' ? 'dad' : 'kid',
           rel: rel === 'חבר' ? 'friend' : rel === 'בן' ? 'kid' : 'dad',
           inst: wc('קוד ישיבה'), instName: wc('ישיבה'),
           first: wc('שם'), last: wc('משפחה'), grade: wc('שכבה'), klass: wc('כיתה'),
           way: (function (v) { return WAY_OF[v] || v; })(
                  amdaWay_(amdaGroupIds_(), wc('מזהה'), wc('מסגרת'))),
           dadFirst: wc('שם ההורה'), dadLast: wc('משפחת ההורה'),
-          from: wc('הוזמן על ידי'), withId: wc('מזהה המזמין')
+          from: wc('הוזמן על ידי'), withId: wwi
         };
         wres.learned = learnedOf_(rowIds_(wt, w));
       }
-    } catch (we) {}
+    } catch (we) { wres.me = null; if (String(we).indexOf('raf-busy') >= 0) wres.status = 'busy'; }
     return reply_(e, wres);
   }
 
@@ -2292,7 +2300,8 @@ function doGetMain_(e) {
           }
         }
       }
-    } catch (pfe) {}
+      if (pf && pf.id) pf.id = rafMask_(joinTable_(), pf.id, '');
+    } catch (pfe) { pf = null; }
     return reply_(e, { status: 'ok', pending: pf });
   }
 
@@ -2943,7 +2952,7 @@ function upsertCols_(tab, cols, keyName, ssId) {
    (בערכים האמיתיים, לא בתצוגה — כדי שתאריך יישאר תאריך).
    לשונית ריקה — המסלול הרגיל, כמו קודם.
    ============================================================ */
-function joinWrite_(cols, chCode, hsReq) {
+function joinWrite_(cols, chCode, hsReq, adm) {
   cols = chDemoCols_(cols);
   var t = joinTable_();
   if (t.rows.length < 2) {
@@ -2963,6 +2972,16 @@ function joinWrite_(cols, chCode, hsReq) {
     for (var r = 1; r < t.rows.length; r++) {
       if (String(t.rows[r][ixKey] || '').trim() === keyVal) { found = r; break; }
     }
+  }
+  /* שורה של זוכה (או של הורה שלו), ממכשיר שנוסף אחרי ההגרלה: השם, הטלפונים והתפקיד
+     נשארים — לטלפון הזה נשלח קישור השובר. */
+  if (found > 0 && !adm) {
+    try {
+      var gd = rafGuard_();
+      if (!gd[id0] && rowIds_(t, t.rows[found]).some(function (x) { return gd[x]; })) {
+        cols = cols.filter(function (c) { return !c || RAF_GRD_COLS_.indexOf(String(c[0])) < 0; });
+      }
+    } catch (ge) {}
   }
   /* אתגר "חבר מביא חבר": רק שורה חדשה לגמרי — לא מזהה מוכר ולא אדם
      שנבלע כאן בשורה קיימת (canonJoinCols_ החליף לו את המזהה). מי
@@ -14766,7 +14785,7 @@ function rafRedo_(P) {
     var w = rafPickW_(cand, function (z) { return W[z.id]; });
     var was = T.c(r, 'שם הזוכה') + ' (' + T.c(r, 'מזהי הזוכה') + ')';
     var D = { lines: [r] };
-    rafSet_(T, D, [['זוכה', w.id], ['מזהי הזוכה', w.ids.join(' ')], ['שם הזוכה', w.name],
+    rafSet_(T, D, [['זוכה', w.id], ['מזהי הזוכה', w.ids.join(' ')], ['שם הזוכה', w.name], [RAF_DADS_COL_, ''],
                    ['פרס', ''], ['פרס — איך', ''], ['פרס — מתי', ''], ['מצב פרס', ''],
                    ['פרס — עד', new Date(Math.max(rafThu_(Date.now()), RAF_THU_FLOOR_)).toISOString()],
                    ['הוצאו מהזכייה', (out ? out + ' | ' : '') + was + ' · ' + new Date().toISOString() +
@@ -15181,6 +15200,93 @@ function rafWSeen_(P) {
 }
 /* הזכיות של המכשיר (או של הבן/ים, להורה) בכל ההגרלות שפורסמו.
    [{ r, rid, wk, wid, kid, ids }] — ids = מזהי הזוכה באותה שורה. */
+/* ============================================================
+   מי רשאי לשובר של זוכה (SCRIPT_VERSION 398, אחיאסף 28.12).
+   ============================================================
+   שמות הזוכים מתפרסמים, וההרשמה אינה מאמתת טלפון. עד כאן מי שידע את הטלפון
+   של זוכה נרשם כ"הורה" שלו, או שחזר דרך "כבר נרשמתי" (?whoIs) וקיבל את המזהה
+   הקבוע — וראה את קוד השובר. מכאן: מכשיר או הורה שנוספו **אחרי** ההגרלה/הפרסום
+   אינם רואים את הזכייה. הדרך שלהם — הקישור של הרכז (hagrala?ct=, rafCoTok_).
+   · rafSeal_  — ההורים שהיו מחוברים לזוכה בפרסום, בעמודה RAF_DADS_COL_ ('-' = אין).
+     שורה שפורסמה בלי העמודה (לפני הגרסה הזו) — נחתמת בקריאה הראשונה.
+   · rafGuard_ — כל המזהים שפותחים שובר. נתיב ציבורי לא מוסר אותם למי שלא החזיק בהם.
+   · rafMask_  — במקומם: מזהה נוסף לאותו אדם. הלימוד, הכרטיסים והחיבורים עובדים כרגיל. */
+var RAF_DADS_COL_ = 'הורים בפרסום';
+var RAF_MASK_RE_ = /^DG[0-9a-f]{20}$/;
+var RAF_GRD_COLS_ = ['טלפון', 'תפקיד', 'טלפון ההורה', 'מזהה המזמין', 'משפחה', 'משפחת ההורה', 'שם', 'שם ההורה'];
+function rafSeal_(T) {
+  var need = function (X) {
+    var o = [];
+    for (var r = 1; r < X.rows.length; r++) {
+      if (X.c(r, 'סטטוס') === 'פורסם' && X.c(r, 'זוכה') && !X.c(r, RAF_DADS_COL_)) o.push(r);
+    }
+    return o;
+  };
+  if (!need(T).length) return T;
+  var lock = busLock_();
+  if (!lock.tryLock(15000)) throw new Error('raf-busy');
+  try {
+    T = rafRead_();
+    var L = need(T), t = joinTable_(), pm = pairMap_(t.rows);
+    L.forEach(function (r) {
+      var ids = [];
+      (T.c(r, 'מזהי הזוכה') || T.c(r, 'זוכה')).split(/\s+/).forEach(function (w) {
+        ((pm[w] || {}).pids || []).forEach(function (p) {
+          var k = rowOfId_(t, p);
+          if (k < 1 || t.c(t.rows[k], 'תפקיד') !== 'הורה') return;
+          rowIds_(t, t.rows[k]).forEach(function (x) { if (ids.indexOf(x) < 0) ids.push(x); });
+        });
+      });
+      rafSet_(T, { lines: [r] }, [[RAF_DADS_COL_, ids.join(' ') || '-']]);
+    });
+    SpreadsheetApp.flush();
+    rafPrzBump_();
+    return rafRead_();
+  } finally { lock.releaseLock(); }
+}
+function rafGuard_() {
+  var rc = CacheService.getScriptCache(), ck = 'raf:grd:' + rafPrzVer_(), G = bigGet_(rc, ck);
+  if (G) return G;
+  G = {};
+  var add = function (v) { String(v || '').split(/\s+/).forEach(function (x) { if (x && x !== '-') G[x] = 1; }); };
+  var T = rafSeal_(rafRead_());
+  for (var r = 1; r < T.rows.length; r++) {
+    if (T.c(r, 'סטטוס') === 'בוטל' || !T.c(r, 'זוכה')) continue;
+    add(T.c(r, 'זוכה')); add(T.c(r, 'מזהי הזוכה')); add(T.c(r, RAF_DADS_COL_));
+  }
+  var V = vchTbl_(false);
+  if (V) for (var q = 1; q < V.rows.length; q++) {
+    if (V.c(q, 'סטטוס') === 'זמין' || V.c(q, 'סטטוס') === 'בוטל') continue;
+    add(V.c(q, 'שויך לתלמיד')); add(V.c(q, 'מזהי הזוכה'));
+  }
+  bigPut_(rc, 'raf:grd:' + rafPrzVer_(), G, 300);
+  return G;
+}
+/* id — מה שהיה נמסר; asked — המזהה שהמכשיר כבר מחזיק ('' — אין). */
+function rafMask_(t, id, asked) {
+  var G = rafGuard_();
+  if (!id || (asked && G[asked])) return id;
+  var r = rowOfId_(t, id), ids = r >= 1 ? rowIds_(t, t.rows[r]) : [id];
+  if (!ids.some(function (x) { return G[x]; })) return id;
+  if (r < 1) return '';
+  if (asked && ids.indexOf(asked) >= 0) return asked;
+  var free = ids.filter(function (x) { return RAF_MASK_RE_.test(x) && !G[x]; });
+  if (free.length) return free[0];
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(15000)) throw new Error('raf-busy');
+  try {
+    var t2 = joinTable_(), r2 = rowOfId_(t2, id);
+    if (r2 < 1) return '';
+    var al = t2.c(t2.rows[r2], ALIAS_COL), nu = 'DG' + Utilities.getUuid().replace(/-/g, '').slice(0, 20);
+    var again = al.split(/\s+/).filter(function (x) { return RAF_MASK_RE_.test(x) && !G[x]; });
+    if (again.length) return again[0];
+    var head = t2.rows[0].map(function (h) { return String(h).trim(); });
+    t2.sh.getRange(r2 + 1, idx_(t2.sh, head, ALIAS_COL) + 1).setValue((al ? al + ' ' : '') + nu);
+    SpreadsheetApp.flush();
+    ptsBust_();
+    return nu;
+  } finally { lock.releaseLock(); }
+}
 /* קישור בחירה לרכז (8.99.572, אחיאסף): זוכה בלי אפליקציה — הרכז בוחר איתו את הפרס בקישור. האסימון
    קשור לזכייה אחת (הגרלה + זוכה) וחתום בסוד השרת (hasaaSalt_). `ct` בכל נתיבי הזוכה (rafWinsOf_). */
 function rafCoTok_(rid, wid) {
@@ -15208,26 +15314,20 @@ function rafWinsOf_(P, T) {
   var dad = String(P.role || '') === 'dad', wins = [];
   for (var r = 1; r < T.rows.length; r++) if (T.c(r, 'סטטוס') === 'פורסם' && T.c(r, 'זוכה')) wins.push(r);
   if (!wins.length) return [];
-  /* מזהי הבן/ים — להורה בלבד (pairMap_). לתלמיד — המזהים שלו. */
-  var who = [{ ids: mine, kid: '' }];
-  if (dad) {
-    who = [];
-    var t = joinTable_(), pm = pairMap_(t.rows), rr = -1;
-    for (var i = 0; i < mine.length && rr < 1; i++) rr = rowOfId_(t, mine[i]);
-    if (rr < 1 || t.c(t.rows[rr], 'תפקיד') !== 'הורה') return [];
-    rowIds_(t, t.rows[rr]).forEach(function (pid) {
-      ((pm[pid] || {}).pids || []).forEach(function (k) {
-        var kr = rowOfId_(t, k);
-        if (kr >= 1 && t.c(t.rows[kr], 'תפקיד') !== 'הורה') who.push({ ids: rowIds_(t, t.rows[kr]), kid: t.c(t.rows[kr], 'שם') });
-      });
-    });
-  }
-  var out = [];
+  /* לתלמיד — המזהים שהיו שלו בהגרלה ("מזהי הזוכה"). להורה — רק מי שהיה מחובר לזוכה
+     כשהזכייה פורסמה (RAF_DADS_COL_): חיבור שנוצר אחר כך אינו פותח את השובר. */
+  if (dad) T = rafSeal_(T);
+  var out = [], t = null;
   wins.forEach(function (r) {
-    var ws = (T.c(r, 'מזהי הזוכה') || T.c(r, 'זוכה')).split(/\s+/), w = null;
-    who.forEach(function (x) { if (!w && x.ids.some(function (z) { return ws.indexOf(z) >= 0; })) w = x; });
-    if (!w) return;
-    out.push({ r: r, rid: T.c(r, 'מזהה הגרלה'), wk: T.c(r, 'שבוע'), wid: T.c(r, 'זוכה'), kid: w.kid, ids: ws });
+    var ws = (T.c(r, 'מזהי הזוכה') || T.c(r, 'זוכה')).split(/\s+/);
+    var ok = dad ? T.c(r, RAF_DADS_COL_).split(/\s+/) : ws, kid = '';
+    if (!mine.some(function (z) { return ok.indexOf(z) >= 0; })) return;
+    if (dad) {
+      t = t || joinTable_();
+      var kr = rowOfId_(t, T.c(r, 'זוכה'));
+      kid = (kr >= 1 ? t.c(t.rows[kr], 'שם') : '') || String(T.c(r, 'שם הזוכה') || '').split(/\s+/)[0] || ' ';
+    }
+    out.push({ r: r, rid: T.c(r, 'מזהה הגרלה'), wk: T.c(r, 'שבוע'), wid: T.c(r, 'זוכה'), kid: kid, ids: ws });
   });
   return out;
 }
@@ -16298,6 +16398,7 @@ function rafWRep_(P) {
     if (T.c(r, 'מקום')) cols.push(['קוד ישיבה', code]);
     WREP_CLR_.forEach(function (k) { if (T.ix[k] !== undefined && T.c(r, k)) cols.push([k, '']); });
     if (T.ix[WREP_PU_COL_] !== undefined) cols.push([WREP_PU_COL_, '']);
+    if (T.ix[RAF_DADS_COL_] !== undefined) cols.push([RAF_DADS_COL_, '']);   /* הורי הזוכה החדש — rafSeal_ */
     cols.push(['הוצאו מהזכייה', (out0 ? out0 + ' | ' : '') + was + ' · ' + now + ' · החלפת זוכה']);
     cols.push([WREP_COL_, now]);
     rafSet_(T, { lines: [r] }, cols);
@@ -16306,6 +16407,7 @@ function rafWRep_(P) {
     if (T2.c(r, 'זוכה') !== t.c(row, 'מזהה') || T2.c(r, 'מזהי הזוכה') !== ids.join(' ') || T2.c(r, WREP_COL_) !== now) {
       return { status: 'error', message: 'לא נשמר - נסו שוב' };
     }
+    try { rafSeal_(T2); } catch (xs) {}
     try { CacheService.getScriptCache().removeAll(['raf:pub', 'raf:all'].concat(rafMeKeys_())); } catch (xc) {}
     rafPrzBump_();
     return { status: 'ok', name: name, at: now };
@@ -17398,6 +17500,10 @@ function rafflePub_(P) {
       rafSet_(T, d, [['סטטוס', 'פורסם'], ['פורסם', d.pubAt],
                      ['אישר', String(P.who || 'רכז').slice(0, 40)], [RAF_TXT, JSON.stringify(tx)]]);
       rafPartSave_(T, d);
+      /* ההורים של הזוכים נחתמים כאן, לפני שהשמות נראים (rafSeal_). */
+      SpreadsheetApp.flush();
+      try { rafSeal_(rafRead_()); } catch (xs) {}
+      rafPrzBump_();
       try { CacheService.getScriptCache().removeAll(['raf:pub', 'raf:all']); } catch (xc) {}
     }
     var force = String(P.force || '') === '1';
