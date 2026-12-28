@@ -25,7 +25,7 @@
    עכשיו הרשת מתחרה בשעון: לא ענתה בזמן — מגישים מיד את העותק
    השמור, והרשת ממשיכה ברקע ומעדכנת את המטמון לפעם הבאה.
    ============================================================ */
-var CACHE_NAME = 'hadaf-v8.99.940';
+var CACHE_NAME = 'hadaf-v8.99.941';
 // learn.html ו-rights.html אינם כאן בכוונה: המערכת האינטראקטיבית
 // אינה מוצגת כרגע מתוך האפליקציה, ואין סיבה שכל מכשיר מותקן
 // יוריד אותה מראש. כשתוחזר — להחזיר גם אותן לרשימה.
@@ -78,7 +78,7 @@ var NET_TIMEOUT = 2500;
    הגנה: רשימה שה-ver שלה אינו הגרסה של ה-SW הזה (נוצרה לפני העלאת
    הגרסה), או שלא הגיעה — לא סומכים עליה, וההתקנה וההגשה חוזרות
    בדיוק להתנהגות הקודמת. עולה בבקשות, לא שובר. */
-var FILES_REV = '4fb39728c51b';
+var FILES_REV = '57660b5cb5e6';
 var VER = CACHE_NAME.replace(/^hadaf-v/, '');
 var FILES_KEY = '/__df-files';
 var FILES = null;          // { 'join.html': 'ab12…', … } — null = לא סומכים / אין
@@ -362,10 +362,22 @@ self.addEventListener('fetch', function (e) {
       if (!files || !files[key]) return oldFetch(e, req, url);
       return caches.open(CACHE_NAME).then(function (c) {
         return c.match(dfUrl(key)).then(function (hit) {
-          if (hit) return hit;
+          if (hit && dfFresh(hit, files[key])) return hit;
           return fetch(req.mode === 'navigate' ? req : dfNet(key)).then(function (res) {
+            if (res && res.status === 200) return res;
+            /* קובץ שברשימה ענה לא-200 — כנראה שגיאה ששמר הדפדפן (שקף שנפתח לפני
+               שהפריסה הסתיימה, וה-404 נשמר לשנה כמו הקובץ). שואלים את השרת עצמו. */
+            return fetch(dfNet(key), { cache: 'no-cache' })['catch'](function () { return res; });
+          }).then(function (res) {
             if (!res || res.status !== 200) return res;
             return labeled(res).then(function (o) {
+              if (!o.h || o.h === files[key]) return o;
+              /* הטביעה לא תואמת. לפני שמניחים "פריסה חדשה" — שואלים את השרת
+                 עצמו, מעבר למטמון של הדפדפן (ראו dfFresh למטה). */
+              return fetch(dfNet(key), { cache: 'no-cache' }).then(function (r2) {
+                return (r2 && r2.status === 200) ? labeled(r2) : o;
+              })['catch'](function () { return o; });
+            }).then(function (o) {
               /* תוכן של גרסה אחרת (פריסה חדשה) — מגישים, לא שומרים,
                  ומבקשים מהדפדפן לבדוק עדכון. */
               if (o.h && o.h !== files[key]) {
@@ -376,6 +388,8 @@ self.addEventListener('fetch', function (e) {
               return o.res;
             });
           })['catch'](function () {
+            /* בלי רשת — עותק ישן עדיף על כלום. */
+            if (hit) return hit;
             if (req.mode !== 'navigate') return null;
             /* בלי רשת, ועמוד שעוד לא נשמר — נופלים לבית (מסך התלמיד או הראשי). */
             return c.match(dfUrl(/join/.test(url.pathname) ? 'join.html' : 'index.html'))
@@ -388,6 +402,27 @@ self.addEventListener('fetch', function (e) {
   }
   e.respondWith(oldFetch(e, req, url));
 });
+
+/* ============================================================
+   איור שהוחלף באותו שם — מגיע גם למכשיר שכבר ראה את הישן (8.99.941).
+   ============================================================
+   "בכל מכשיר שכבר טען את התמונות הישנות, התמונות החדשות לא מתעדכנות"
+   (אחיאסף, 28.12). שני מנעולים החזיקו את הישן:
+     · כאן, ההגשה מהמטמון לא בדקה את הטביעה. כשהרשימה השתנתה בלי העלאת
+       גרסה — אותו מטמון, והעותק הישן הוגש לנצח.
+     · slides/ נשלחים מ-Vercel עם `immutable` לשנה (vercel.json). לכן גם
+       כשה-SW ביקש מחדש, הדפדפן ענה מהמטמון שלו בלי לשאול את השרת —
+       אותו קובץ ישן, הטביעה לא תאמה, והוא הוגש ולא נשמר. כל פעם מחדש.
+   עכשיו: עותק שהטביעה שלו אינה זו שברשימה — לא מוגש; ואם ההורדה החוזרת
+   עדיין לא תואמת, שואלים את השרת עצמו (`cache:'no-cache'`). רק קובץ
+   שבאמת השתנה יורד מחדש, פעם אחת בכל מכשיר; קובץ שלא השתנה מוגש מהמטמון
+   בלי שום בקשה, בדיוק כמו קודם. עותק בלי טביעה (מכשיר בלי crypto.subtle)
+   — נחשב תקין, כמו קודם. וקובץ שברשימה שענה שגיאה (404 שנשמר בדפדפן, כי
+   השקף נפתח לפני שהפריסה הסתיימה) — גם הוא נשאל מהשרת עצמו. */
+function dfFresh(r, want) {
+  var h = r && r.headers && r.headers.get('x-df-h');
+  return !want || !h || h === want;
+}
 
 /* ההגשה הקודמת, כמו שהייתה — לכל מה שאינו ברשימה. */
 function oldFetch(e, req, url) {

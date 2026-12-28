@@ -721,6 +721,25 @@ def check_sw_files():
         OK.append(out)
 
 
+def check_slide_swap():
+    """איור שהוחלף באותו שם — מקבל שם חדש אוטומטית (ראו tools/slideswap.py).
+
+    רץ לפני check_sw_files, כי השם החדש נכנס לרשימה. ב-CI — לא נוגעים.
+    """
+    import subprocess
+    if os.environ.get('CI'):
+        return
+    tool = os.path.join(ROOT, 'tools', 'slideswap.py')
+    r = subprocess.run([sys.executable, tool], capture_output=True, text=True)
+    out = r.stdout.strip() or r.stderr.strip()
+    if r.returncode != 0:
+        BAD.append(out)
+    elif 'קיבל שם חדש' in out or 'הוחלף באותו שם' in out:
+        WARN.append(out)
+    else:
+        OK.append(out)
+
+
 def main():
     for fn in (check_version, check_font, check_texts,
                check_dupe_vars, check_orphan_classes,
@@ -728,7 +747,7 @@ def main():
                check_share_card,
                check_decks, check_daf_index,
                check_calendar, check_prog_start, check_pii, check_pub_files,
-               check_ov_inst, check_pts_via, check_sw_files):
+               check_ov_inst, check_pts_via, check_slide_swap, check_sw_files):
         try:
             fn()
         except Exception as e:                # noqa: BLE001

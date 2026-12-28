@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 399;
+var SCRIPT_VERSION = 400;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -606,6 +606,12 @@ function doPostMain_(e) {
   if (hd && hd.action === 'hg') {
     if (!READ_KEY || String(hd.key || '') !== READ_KEY) return json_({ status: 'denied' });
     return json_(hgRoute_(hd));
+  }
+  /* איור שהוחלף בשם חדש (8.99.941) — ההפניות בגיליון עוברות לשם החדש.
+     נקרא רק מ-slide-swap.yml, בסיסמה. נעילה קצרה משלו. ראו slSwap_. */
+  if (hd && hd.action === 'slswap') {
+    if (!READ_KEY || String(hd.key || '') !== READ_KEY) return json_({ status: 'denied' });
+    return json_(slSwap_(hd));
   }
   if (hd && hd.action === 'aldlput') {
     if (!READ_KEY || String(hd.key || '') !== READ_KEY) return json_({ status: 'denied', message: 'דורש את סיסמת הסקריפט' });
@@ -11083,6 +11089,75 @@ function ghLs_(dir) {
   } catch (err) {
     return { status: 'error', message: String(err).slice(0, 200) };
   }
+}
+
+/* ============================================================
+   איור שהוחלף — ההפניות בגיליון עוברות לשם החדש (8.99.941).
+   ============================================================
+   איור שמוחלף מקבל שם קובץ חדש (tools/slideswap.py), כי מכשיר שכבר
+   ראה את הישן לא שואל שוב (slides/ נשמרים בדפדפן לשנה). כאן ההפניות:
+     · נתיב מלא (`slides/x/a.webp`) — בכל הלשוניות של הגיליון הציבורי
+       (פירוש, מצגת, הכרעות…), כולל בתוך תא ארוך.
+     · שם בלי תיקייה (`a.webp`) — רק בלשונית "מצגות", בשורות שהתיקייה
+       שלהן היא התיקייה של הקובץ: רשימת הקבצים (D) והשער (F).
+   חוזר על עצמו בלי נזק: אחרי ההחלפה אין עוד מופע של השם הישן (השם
+   החדש אינו מכיל אותו — `a.webp` מול `a_v1b2c3d.webp`).
+   d.pairs = [[ישן, חדש], …]. מחזיר לכל זוג [ישן, מספר החלפות]. */
+function slSwap_(d) {
+  var pairs = Array.isArray(d.pairs) ? d.pairs.slice(0, 60) : [];
+  var ok = /^slides\/[A-Za-z0-9._\/-]+$/, out = [];
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) return { status: 'busy', sw: 1 };
+  try {
+    /* כמו כל כתיבה ללשוניות הדף — קודם הגיבוי היומי (פעם ביום). */
+    try { backupDaily_(); } catch (be) {}
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var good = pairs.filter(function (p) {
+      var a = String((p && p[0]) || ''), b = String((p && p[1]) || '');
+      return ok.test(a) && ok.test(b) && a !== b && a.indexOf('..') < 0 && b.indexOf('..') < 0;
+    });
+    var cnt = {};
+    good.forEach(function (p) {
+      cnt[p[0]] = ss.createTextFinder(String(p[0])).matchCase(true).replaceAllWith(String(p[1]));
+    });
+    var dk = ss.getSheetByName('מצגות');
+    if (dk && dk.getLastRow() > 1) {
+      var rng = dk.getRange(1, 1, dk.getLastRow(), Math.max(6, dk.getLastColumn()));
+      var v = rng.getValues(), r, c;
+      for (r = 1; r < v.length; r++) {
+        var dir = (String(v[r][2] || '').trim().split(/\s+/)[0] || '').replace(/^\/+|\/+$/g, '');
+        if (!dir) continue;
+        good.forEach(function (p) {
+          var a = String(p[0]), b = String(p[1]);
+          var cut = a.lastIndexOf('/');
+          if (a.slice(0, cut) !== dir || b.slice(0, b.lastIndexOf('/')) !== dir) return;
+          var an = a.slice(cut + 1), bn = b.slice(b.lastIndexOf('/') + 1);
+          [3, 5].forEach(function (ci) {
+            var cell = String(v[r][ci] || '');
+            if (!cell) return;
+            var parts = cell.split(','), hit = 0;
+            parts = parts.map(function (t) {
+              if (t.trim() !== an) return t;
+              hit++;
+              return t.replace(an, bn);
+            });
+            if (!hit) return;
+            dk.getRange(r + 1, ci + 1).setValue(parts.join(','));
+            v[r][ci] = parts.join(',');
+            cnt[a] = (cnt[a] || 0) + hit;
+          });
+        });
+      }
+    }
+    pairs.forEach(function (p) {
+      var a = String((p && p[0]) || '');
+      out.push([a, cnt.hasOwnProperty(a) ? cnt[a] : -1]);
+    });
+    SpreadsheetApp.flush();
+  } finally {
+    lock.releaseLock();
+  }
+  return { status: 'ok', sw: 1, ver: SCRIPT_VERSION, res: out };
 }
 
 function ghRoute_(d) {

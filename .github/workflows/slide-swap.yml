@@ -1,0 +1,69 @@
+# ============================================================
+# איור שהוחלף בשם חדש — ההפניות בגיליון עוברות לשם החדש (8.99.941).
+#
+# tools/slideswap.py (רץ מתוך preflight) נותן לאיור שהוחלף שם קובץ
+# חדש, מעדכן את ההפניות שבריפו, ורושם את הזוג ב-tools/slide-swaps.json.
+# כאן — ההפניות שבגיליון (פירוש, מצגת, מצגות, הכרעות…), דרך slSwap_
+# שב-apps-script.gs.
+#
+# הסדר חשוב: קודם מחכים שהקובץ החדש באמת עלה לאתר (Vercel), ורק אז
+# מחליפים בגיליון — אחרת תלמיד היה מקבל הפניה לקובץ שעוד לא קיים.
+# ואם הסקריפט עוד לא נפרס בגרסה שמכירה את הפעולה — מנסים שוב.
+# חוזר על עצמו בלי נזק: זוג שכבר הוחלף מחזיר 0.
+# ============================================================
+name: איור שהוחלף - הפניות בגיליון
+
+on:
+  push:
+    branches: [main]
+    paths: ['tools/slide-swaps.json']
+  workflow_dispatch:
+
+concurrency:
+  group: slide-swap
+  cancel-in-progress: false
+
+jobs:
+  swap:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: החלפה בגיליון
+        env:
+          READ_KEY: ${{ secrets.READ_KEY }}
+        run: |
+          API=$(grep -oE "https://script.google.com/macros/s/[A-Za-z0-9_-]+/exec" data.js | head -1)
+          [ -z "${READ_KEY:-}" ] && { echo "אין READ_KEY"; exit 1; }
+          SITE=https://hadaf-hashvui.vercel.app
+          python3 - <<'PY'
+          import json, os
+          d = json.load(open('tools/slide-swaps.json', encoding='utf-8'))
+          pairs = [[p[0], p[1]] for p in d[-40:] if os.path.isfile(p[1])]
+          if not pairs:
+              raise SystemExit('אין זוגות')
+          open('pairs.txt', 'w').write('\n'.join(p[1] for p in pairs) + '\n')
+          json.dump({'action': 'slswap', 'key': os.environ['READ_KEY'], 'pairs': pairs},
+                    open('body.json', 'w'), ensure_ascii=False)
+          PY
+          # 1. הקבצים החדשים באתר?
+          for i in $(seq 1 40); do
+            miss=0
+            while read -r f; do
+              [ -z "$f" ] && continue
+              c=$(curl -s -o /dev/null -w '%{http_code}' -I "$SITE/$f" || echo 000)
+              [ "$c" = "200" ] || miss=$((miss+1))
+            done < pairs.txt
+            [ $miss -eq 0 ] && { echo "כל הקבצים באתר"; break; }
+            echo "עוד $miss קבצים לא באתר, ממתינים"; sleep 15
+          done
+          [ $miss -eq 0 ] || { echo "קבצים לא עלו לאתר - לא מחליפים"; exit 1; }
+          # 2. הגיליון (הסקריפט אולי עוד בפריסה)
+          for i in $(seq 1 12); do
+            curl -sS -L --max-time 180 -H 'Content-Type: text/plain' --data-binary @body.json "$API" -o out.json || true
+            if python3 -c "import json,sys; d=json.load(open('out.json')); sys.exit(0 if d.get('sw') and d.get('status')=='ok' else 1)" 2>/dev/null; then
+              python3 -c "import json; d=json.load(open('out.json')); print('גרסת סקריפט', d.get('ver')); [print(r[1], r[0]) for r in d.get('res', [])]"
+              exit 0
+            fi
+            echo "עוד לא (ניסיון $i)"; sleep 30
+          done
+          echo "הסקריפט לא ענה"; exit 1
