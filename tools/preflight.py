@@ -612,6 +612,8 @@ def check_pii():
         real = [re.compile(u'(?<![\u0590-\u05FF])' + re.escape(x.strip()) + u'(?![\u0590-\u05FF])')
                 for x in io.open(npath, encoding='utf-8') if len(x.strip()) > 2]
     corpus = re.compile(r'(chav|sfarim|daf|sugya|slides)/')
+    # טקסט הגמרא כרשימת מילים: ["שם", "כל", ...] הוא מילות הגמרא, לא שדה "שם" (מגילה כט, 28.12)
+    gem = re.compile(r'(tools/tzura/(build|hb|pisuk|seg)/|daf-auto/)')
     hits = []
     for f in files:
         if skip.search(f) or f == 'tools/preflight.py':
@@ -632,7 +634,7 @@ def check_pii():
                 if m.group(2) + m.group(3) not in PII_DUMMY and \
                         len(set(m.group(2) + m.group(3))) > 1:
                     hits.append('%s:%d — טלפון' % (f, i))
-            for m in name.finditer(line):
+            for m in ([] if gem.match(f) else name.finditer(line)):
                 if any(w not in PII_PLACEHOLDER for w in m.group(1).split()):
                     hits.append(u'%s:%d — שם בנתונים (%s)' % (f, i, m.group(1)))
             for r in ([] if corpus.match(f) else real):
