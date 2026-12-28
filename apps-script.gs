@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 398;
+var SCRIPT_VERSION = 399;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -394,7 +394,7 @@ function propSrc_(name, fallback) {
 var TM_LOCK_ = 0;
 var TM_WIN_ = 600000;
 var TM_TAB_ = 'זמני שרת';
-var TM_KEYS_ = ['file', 'help', 'setup', 'fire', 'helpdone', 'conflictdone', 'sayDone', 'run', 'resend',
+var TM_KEYS_ = ['gate', 'file', 'help', 'setup', 'fire', 'helpdone', 'conflictdone', 'sayDone', 'run', 'resend',
   'quizPubAll', 'amdaAmb', 'quizSum', 'pts', 'tkd', 'raffle', 'prz', 'quad', 'hash', 'twin', 'challenge',
   'parstat', 'ltime', 'amdaneed', 'test', 'sayCount', 'inbox', 'mark', 'funnel', 'trails', 'arrived', 'push',
   'pairHist', 'pair', 'pairok', 'pairSeen', 'pairFor', 'idFor', 'amdaFor', 'whoIs', 'wid', 'acc', 'accset',
@@ -1774,6 +1774,10 @@ function doGetMain_(e) {
   /* אתגר "חבר מביא חבר" — ראו challengeRoute_. */
   if (e && e.parameter && e.parameter.challenge) return challengeRoute_(e);
   /* מדידת הזמנים — ניהול בלבד (tmNote_). */
+  /* הכניסה לניהול (8.99.937): הסיסמה נכונה או לא, ותו לא. בלי קריאה מהגיליון. */
+  if (e && e.parameter && e.parameter.gate) {
+    return reply_(e, { status: READ_KEY && String(e.parameter.key || '') === READ_KEY ? 'ok' : 'denied', gate: 1 });
+  }
   if (e && e.parameter && e.parameter.tm) {
     if (!READ_KEY || String(e.parameter.key || '') !== READ_KEY) return reply_(e, { status: 'denied', message: 'אין הרשאה' });
     /* `f=hqg` (8.99.690) — גם ההיסטוריה מהלשונית "זמני שרת": השורות שהנתיב שלהן מתחיל ב-f, ולכל

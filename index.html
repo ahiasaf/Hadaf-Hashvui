@@ -1769,15 +1769,6 @@ select:focus,input:focus,textarea:focus{border-color:var(--blue)}
 .ct textarea{margin-top:4px;min-height:44px;font-size:.88rem;padding:11px;font-weight:600}
 
 /* ---------- קוד ---------- */
-.pins{display:flex;justify-content:center;gap:14px;margin:20px 0}
-.pins i{width:15px;height:15px;border-radius:50%;border:2px solid var(--blue);
-  transition:background .15s,transform .15s}
-.pins i.f{background:var(--blue);transform:scale(1.12)}
-.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;max-width:290px;
-  margin:0 auto;direction:ltr}
-.pad button{background:var(--surface);border:none;border-radius:var(--r-s);padding:17px 0;
-  font-size:1.3rem;font-weight:800;color:var(--blue);cursor:pointer;box-shadow:var(--sh-1)}
-.pad button:active{transform:scale(.94)}
 .gate-fld{max-width:290px;margin:16px auto 0}
 .gate-fld label{display:block;font-size:.82rem;font-weight:700;color:var(--ink-3);margin-bottom:6px;text-align:center}
 .gate-fld .row{display:flex;gap:8px}
@@ -3282,8 +3273,6 @@ textarea.pmg-q{resize:vertical;line-height:1.5}
         כניסת צוות</div>
       <p style="text-align:center;font-size:.87rem;color:var(--ink-3);font-weight:600">
         הלימוד השבועי פתוח לכולם גם בלי קוד.</p>
-      <div class="pins" id="pins"><i></i><i></i><i></i><i></i></div>
-      <div class="pad" id="pad"></div>
       <form class="gate-fld" id="gate-fld" onsubmit="return gateFld()"></form>
       <div id="gate-msg" style="text-align:center;font-size:.86rem;color:var(--stop);
            font-weight:800;min-height:24px"></div>
@@ -3379,12 +3368,11 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.936';
+var APP_VERSION = '8.99.937';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
 var myName = localStorage.getItem('dfName') || '';
-var teamCode = '';
 (function () {
   var h = document.getElementById('hdr-mark');   if (h) h.src = LOGO_MARK;
   var l = document.getElementById('splash-logo'); if (l) l.src = LOGO_FULL;
@@ -3496,8 +3484,7 @@ function show(v) {
   }
   if (v === 'reg')    renderReg();
   if (v === 'my')     renderMy();
-  if (v === 'gate')   { teamCode = ''; paintPins();
-                        document.getElementById('gate-msg').textContent = ''; }
+  if (v === 'gate')   { document.getElementById('gate-msg').textContent = ''; }
   paintAdmChip();
 }
 function backToTrack() { openTrack(state.track.id); }
@@ -10908,7 +10895,6 @@ function loadInstAct() {
 function applyCfg() {
   /* אלה נשארים מקומיים: הם מפתחות גישה, לא החלטות תוכן. */
   if (CFG.api) { API = CFG.api; localStorage.setItem('dfApi', CFG.api); }
-  if (CFG.pin) ADMIN_PIN = CFG.pin;
 
   var wa = CV('coordWa'), sg = CV('sugya'), jn = CV('joined'), pr = CV('prices');
   if (wa) COORD_WA = wa;
@@ -30145,21 +30131,10 @@ function admSet(el) {
     'placeholder="נשמר על המכשיר בלבד" value="' + esc(CFG.teamKey || '') +
     '" onchange="cfgSet(\'teamKey\',this.value.trim())"></div></div>' +
 
-    '<div class="adm-card" style="margin-bottom:11px"><h4>קוד הכניסה לניהול</h4>' +
-    '<p class="h">ארבע ספרות. שמור אותו - בלעדיו אין כניסה למסך הזה.</p>' +
-    '<div class="fld"><input type="tel" dir="ltr" maxlength="4" value="' +
-    esc(CFG.pin || ADMIN_PIN) + '" onchange="admPin(this.value)"></div></div>' +
-
     '<div class="adm-card"><h4>גיבוי</h4>' +
     '<p class="h">כל ההגדרות וההרשמות שמורות על המכשיר הזה. שמור גיבוי לפני מחיקת היסטוריה.</p>' +
     '<button class="btn g" onclick="admExport()">העתקת גיבוי</button>' +
     '<button class="btn g" style="margin-top:8px" onclick="admImport()">שחזור מגיבוי</button></div>';
-}
-function admPin(v) {
-  v = String(v).replace(/[^0-9]/g, '').slice(0, 4);
-  if (v.length !== 4) { SayMsg('הקוד חייב להיות בן ארבע ספרות.'); admPane(); return; }
-  cfgSet('pin', v);
-  SayMsg('הקוד עודכן.');
 }
 function admExport() {
   var dump = { cfg:CFG, contacts:contacts(), reg:regSaved(),
@@ -30224,7 +30199,8 @@ function admTakeGo() {
   }
 }
 function adminEntry() {
-  if (Store.get('admOk')) {
+  if (Store.get('admOk') && (CFG.readKey || '').trim()) {
+    gateAgain();
     var to = admTakeHash();
     admTakeGo(); renderAdmin(); show('admin'); admEnterOnce(); admScrollTo(to);
     /* האפליקציה כבר הייתה פתוחה — הרשימה במטמון עוד לא מכירה את מי שהתריע.
@@ -30237,57 +30213,69 @@ function adminEntry() {
 }
 window.addEventListener('hashchange', function () { if (isAdminRoute()) adminEntry(); });
 
-/* ---------- קוד כניסה ---------- */
-(function () {
-  var h = '';
-  [1,2,3,4,5,6,7,8,9].forEach(function (n) {
-    h += '<button onclick="pin(' + n + ')">' + n + '</button>';
-  });
-  h += '<button onclick="pinClear()">C</button><button onclick="pin(0)">0</button>' +
-       '<button onclick="pinDel()">⌫</button>';
-  document.getElementById('pad').innerHTML = h;
-  gateFldPaint();
-})();
-/* שדה רגיל ליד לוח המקשים — למילוי מאובטח (מנהל סיסמאות) או
-   הקלדה. אותו אימות בדיוק: הערך עובר ל-teamCode ול-tryCode. */
+/* ---------- הכניסה לניהול ----------
+   סיסמת הקריאה, והשרת בודק אותה (?gate, SCRIPT_VERSION 399) — אין קוד בקבצים שהדפדפן מקבל. פעם אחת
+   במכשיר: אותה סיסמה פותחת את המסך ומאשרת את השמירה. מכשיר מוכר נכנס מיד, ונבדק ברקע פעם בשבוע;
+   אין חיבור — לא נועלים. `gate:1` בתשובה — שרת ישן עונה 'ok' לכל דבר. */
+function gateAsk(key) {
+  var url = (CFG.api || API || '').trim();
+  if (!url) return Promise.reject(new Error('api'));
+  return pingScript(url + (url.indexOf('?') < 0 ? '?' : '&') + 'gate=1&key=' + encodeURIComponent(key) + '&t=' + Date.now())
+    .then(function (d) {
+      if (!d || d.gate !== 1) throw new Error('gate');
+      return d.status === 'ok';
+    });
+}
+function gateAgain() {
+  var k = (CFG.readKey || '').trim();
+  if (Date.now() - (Store.get('gateAt', 0) || 0) < 7 * 86400000) return;
+  gateAsk(k).then(function (ok) {
+    if (k !== (CFG.readKey || '').trim()) return;
+    if (ok) { Store.set('gateAt', Date.now()); return; }
+    localStorage.removeItem('df:admOk');
+    gateFldPaint(); show('gate');
+    gateSay(UI.gateBad);
+  })['catch'](function () {});
+}
+function gateSay(t) { document.getElementById('gate-msg').textContent = t || ''; }
 function gateFldPaint() {
   var f = document.getElementById('gate-fld');
   if (!f) return;
   f.innerHTML = '<label for="gate-code">' + esc(UI.gateFldLbl) + '</label>' +
-    '<div class="row"><input id="gate-code" name="password" type="password" inputmode="numeric" ' +
-    'autocomplete="current-password" dir="ltr">' +
+    '<div class="row"><input id="gate-code" name="password" type="password" ' +
+    'autocomplete="current-password" autocapitalize="off" dir="ltr">' +
     '<button type="submit" class="btn p">' + esc(UI.gateFldGo) + '</button></div>';
 }
+gateFldPaint();
+var GATE_BUSY = false;
 function gateFld() {
-  var el = document.getElementById('gate-code');
-  var v = el ? String(el.value || '').trim() : '';
-  if (el) el.value = '';
-  if (!v) return false;
-  teamCode = v;
-  tryCode();
-  return false;
-}
-function pin(n) {
-  if (teamCode.length >= 4) return;
-  teamCode += n; paintPins();
-  if (teamCode.length === 4) setTimeout(tryCode, 140);
-}
-function pinDel()   { teamCode = teamCode.slice(0, -1); paintPins(); }
-function pinClear() { teamCode = ''; paintPins(); }
-function paintPins() {
-  var p = document.getElementById('pins').children;
-  for (var i = 0; i < 4; i++) p[i].className = i < teamCode.length ? 'f' : '';
-}
-function tryCode() {
-  if (teamCode === ADMIN_PIN) {
-    teamCode = ''; paintPins();
+  var el = document.getElementById('gate-code'), v = el ? String(el.value || '').trim() : '';
+  if (!v || GATE_BUSY) return false;
+  /* חמש שגויות — דקה המתנה. נשמר במכשיר, כדי שרענון לא יאפס. */
+  var b = Store.get('gateBad', null) || { n: 0, at: 0 };
+  if (b.n >= 5 && Date.now() - b.at < 60000) { gateSay(UI.gateMany); return false; }
+  if (b.n >= 5) b = { n: 0, at: 0 };
+  GATE_BUSY = true;
+  gateSay(UI.gateWait);
+  gateAsk(v).then(function (ok) {
+    GATE_BUSY = false;
+    if (!ok) {
+      Store.set('gateBad', { n: b.n + 1, at: Date.now() });
+      if (el) el.value = '';
+      gateSay(b.n + 1 >= 5 ? UI.gateMany : UI.gateBad);
+      return;
+    }
+    if (el) el.value = '';
+    Store.set('gateBad', null);
+    Store.set('gateAt', Date.now());
+    cfgSet('readKey', v);
     Store.set('admOk', 1);
-    var to = admTakeHash();
-    renderAdmin(); show('admin'); admEnterOnce(); admScrollTo(to);
-    return;
-  }
-  document.getElementById('gate-msg').textContent = 'קוד שגוי';
-  teamCode = ''; setTimeout(paintPins, 350);
+    gateSay('');
+    /* יצא מהמסך בזמן הבדיקה — לא מקפיצים אותו. */
+    if (!document.querySelector('#v-gate.on')) return;
+    adminEntry();
+  })['catch'](function () { GATE_BUSY = false; gateSay(UI.gateFail); });
+  return false;
 }
 
 /* ---------- בוחר מותאם ---------- */

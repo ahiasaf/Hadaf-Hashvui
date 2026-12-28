@@ -202,7 +202,7 @@ serve().then(function (srv) {
       var one = function () {
         if (!list.length) return Promise.resolve();
         var tr = list.shift();
-        return ctxFor(browser, { 'df:admOk':'1' }).then(function (ctx) {
+        return ctxFor(browser, { 'df:admOk':'1', 'df:cfg':'{"readKey":"k"}' }).then(function (ctx) {
           return ctx.newPage().then(function (p) {
             return p.goto(base + '/learn.html?mas=' + C.TrackBase(tr.id) + '&ret=pick-' + tr.id + '-5')
               .then(function () { return p.waitForTimeout(1200); })
