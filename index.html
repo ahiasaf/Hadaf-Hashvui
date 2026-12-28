@@ -3368,7 +3368,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.945';
+var APP_VERSION = '8.99.946';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -25125,7 +25125,16 @@ function amdaSfx(m) {
   var k = amdaDK(m.daf);
   return k === amdaDK(LDaf(m.track, amdaWkDay(m.day))) ? '' : '|' + m.track + ':' + k;
 }
-function amdaSessOf(m) { return m.day && m.slot ? m.day + '|' + m.slot + amdaSfx(m) : 'w' + m.w; }
+/* **אירוע נוכחות (בריף 28.12).** כל פתיחה של מסך הסימון היא אירוע משלה (`oid` ב-amdaSess),
+   והמזהה נכתב בשורה (עמודת `אירוע`). "כבר מסומן" נבדק לפי האירוע, ולא לפי יום|קוד עמדה -
+   בית המדרש הנודד ב-14:30 ובערב הם שני אירועים, אף שלשניהם אותו קוד (Noded). שיעור כיתה
+   (L...) נשאר יום|שיעור: הלוח והמפה שלו בנויים על כך. הספירות לא זזו - עדיין פעם אחת
+   לכל יום|מועד (amdaSessBase). */
+function amdaEvSfx(m) {
+  var e = String(m.ev || m.oid || '');
+  return e && String(m.slot || '').charAt(0) !== 'L' ? '|e:' + e : '';
+}
+function amdaSessOf(m) { return m.day && m.slot ? m.day + '|' + m.slot + amdaSfx(m) + amdaEvSfx(m) : 'w' + m.w; }
 /* יום|מועד — בלי הדף. נוכחות נספרת פעם אחת לכל מועד, גם על שני דפים. */
 function amdaSessBase(sess) { return String(sess).split('|').slice(0, 2).join('|'); }
 /* הדף שנבחר בפתיחה הזו (`s.wk`, שבוע מ-0) — או דף השבוע. */
@@ -25136,7 +25145,7 @@ function amdaWkSel() {
 function amdaSessNow() {
   var s = amdaSess(), tr = s.track || amdaTrack();
   return amdaSessOf({ day: amdaDay(), slot: s.slot, kind: s.kind === 'o' ? 'o' : 'd', track: tr,
-                      daf: LDafName(tr, amdaWkSel()) || '', ttl: s.kind === 'o' ? s.ttl || '' : '' });
+                      daf: LDafName(tr, amdaWkSel()) || '', ttl: s.kind === 'o' ? s.ttl || '' : '', oid: s.oid || '' });
 }
 /* האם התלמיד כבר נמצא ב-`all` (amdaHad2) באותו יום|מועד, על דף כלשהו. */
 function amdaHadIn(all, base, sk) {
@@ -25523,7 +25532,7 @@ function amdaRowCols(m) {
           ['אישור חידון', daf && m.qz ? 'כן' : ''],
           ['שכבה', m.g], ['כיתה', m.c], ['שם', m.n], ['מתי', m.at],
           /* מי סימן (8.99.567) — האופן והשם שבמכשיר; השרת קובע את הערך. */
-          ['מי סימן', (m.by || '') + '|' + (m.bn || '')]]
+          ['מי סימן', (m.by || '') + '|' + (m.bn || '')]].concat(m.oid ? [['אירוע', m.oid]] : [])
          .concat(m.kind === 'o' && m.ttl ? [['כותרת', m.ttl]] : [])
          .concat(m.lrn ? [['לומד', m.lrn === 'n' ? 'לא' : 'כן']] : []);
 }
@@ -25684,7 +25693,7 @@ function amdaConfirm(have, stf, asked) {
   Store.set('amdaQ', q);
   Store.set('amdaDq', dq);
 }
-var AMDA_PULL_COLS = 'מזהה,שכבה,כיתה,שם,יום,קוד עמדה,שבוע,סוג,מקום,מתי,קוד ישיבה,מסלול,דף,כותרת,לומד';
+var AMDA_PULL_COLS = 'מזהה,שכבה,כיתה,שם,יום,קוד עמדה,שבוע,סוג,מקום,מתי,קוד ישיבה,מסלול,דף,כותרת,לומד,אירוע';
 var AMDA_SYNC_AT = 0;
 /* בקשת השיוך שהקריאה המלאה הייתה מריצה לפני שענתה — עכשיו בנפרד, בלי
    לחכות לה, ולכל היותר פעם בדקה מהמכשיר (השרת ממילא משייך פעם בדקה). */
@@ -25726,7 +25735,7 @@ function amdaPull(stf0) {
                                          col(x, 'קוד ישיבה'), g, c.trim(), n.trim(), 0, xt]);
       if (!g || !c || !n) return;
       var m = { day: col(x, 'יום'), slot: col(x, 'קוד עמדה'), w: col(x, 'שבוע'),
-                kind: xo ? 'o' : 'd', track: col(x, 'מסלול'), daf: col(x, 'דף'), ttl: xt };
+                kind: xo ? 'o' : 'd', track: col(x, 'מסלול'), daf: col(x, 'דף'), ttl: xt, ev: col(x, 'אירוע').trim() };
       var sk = amdaKey(g, c, n), sess = m.day === today ? amdaSessOf(m) : '', base = m.day && m.slot ? m.day + '|' + m.slot : 'w' + m.w;
       if (col(x, 'מקום')) seatEv.push({ at: col(x, 'מתי'), slot: m.slot, sk: sk, seat: amdaSeatId(col(x, 'מקום')) });
       /* מי נרשם היום — עם מזהי השורות, להסרה ("אני מסמן"). */
@@ -25773,11 +25782,20 @@ function amdaOpenSelf(kind, ttl) {
   amdaOpen(kind, ttl);
 }
 /* `ttl` — כותרת משלי (רק עם 'o'). */
+var AMDA_EV_GAP = 30 * 60000;
 function amdaOpen(kind, ttl) {
   var r = amdaRoster();
   if (!r || !amdaCount(r).n) { SayMsg(amdaT('admNone')); return; }
-  if (kind) Store.set('amdaSess', { slot: amdaSlotSel(), kind: kind, track: amdaTrack(), lv: amdaLv(),
-                                    oid: Date.now().toString(36), n: 0, ttl: kind === 'o' && ttl ? ttl : '' });
+  if (kind) {
+    /* אירוע חדש בכל פתיחה. חריג אחד: אותה פתיחה בדיוק (יום, מועד, סוג, כותרת ומסלול) שנסגרה
+       לפני פחות מחצי שעה מהפעולה האחרונה בה - ממשיכה את אותו אירוע (סגירה ופתיחה בטעות). */
+    var ns = { slot: amdaSlotSel(), kind: kind, track: amdaTrack(), lv: amdaLv(),
+               oid: Date.now().toString(36), n: 0, ttl: kind === 'o' && ttl ? ttl : '', day: amdaDay(), la: Date.now() };
+    var os = Store.get('amdaSess', null);
+    if (os && os.oid && os.day === ns.day && os.slot === ns.slot && os.kind === ns.kind && (os.ttl || '') === ns.ttl &&
+        (os.track || '') === ns.track && Date.now() - (+os.la || 0) < AMDA_EV_GAP) { ns.oid = os.oid; ns.n = +os.n || 0; }
+    Store.set('amdaSess', ns);
+  }
   var el = document.getElementById('amda');
   if (!el) {
     el = document.createElement('div');
@@ -26472,7 +26490,7 @@ function amdaMarkRec(g, c, n, lrn) {
            /* `by` — 's' איש הצוות סימן ("אני מסמן"), 'u' התלמיד סימן בעמדה. */
            by: amdaSt.all ? 's' : 'u', bn: headMe() ? headWho(headMe()) : '', lrn: lrn || '' });
   Store.set('amdaQ', q);
-  s.n = (+s.n || 0) + 1; Store.set('amdaSess', s);
+  s.n = (+s.n || 0) + 1; s.la = Date.now(); Store.set('amdaSess', s);
   return true;
 }
 /* התלמיד מסמן את עצמו בשיעור כיתה (amdaLrnOn) — לפי המתג שהמורה בחר. */

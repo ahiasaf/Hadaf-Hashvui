@@ -174,10 +174,17 @@ function adDraw(o, im) {
 }
 /* wa (8.99.571) — { n, ph }: הרכז. כפתור ראשי שמעתיק את המודעה ופותח את הצ'אט שלו בוואטסאפ;
    שם רק מדביקים. וואטסאפ אינו מקבל תמונה לנמען מסוים מדפדפן — ולכן ההעתקה. */
+/* תמונת הפרס במודעה: פרסי "שלוש דקות" - promo/prz3-*, השאר - promo/prz-*; וכשאין קובץ - תמונה חלופית (בריף 28.12). */
+function adPrzImg(k) {
+  var t3 = /^(jetlak|golda|pikabook|shemesh|stbook)$/.test(k);
+  return adImg('promo/' + (t3 ? 'prz3-' : 'prz-') + k + '.jpg').then(function (i) {
+    return i || adImg('promo/prz3-none.jpg');
+  });
+}
 function adMake(o, file, done, wa) {
   var c0 = o.all ? '' : o.ppl[0].code || '';
   var load = [adImg(LOGO_MARK), adImg('weekpics/phone.webp'),
-              o.pk ? adImg('promo/prz-' + o.pk + '.jpg') : Promise.resolve(null),
+              o.pk ? adPrzImg(o.pk) : Promise.resolve(null),
               c0 ? adImg('inst-logos/' + encodeURIComponent(c0) + '.png') : Promise.resolve(null)];
   Promise.all(load).then(function (r) {
     var im = { mark: r[0], app: r[1], prz: r[2], logo: {} };

@@ -334,6 +334,10 @@ function przSet(z) {
   if (!z || z.ps !== 'tm3') return PRZ;
   return (z.pz || []).filter(function (k) { return PRZ_TM3.indexOf(k) >= 0; });
 }
+/* תמונה חלופית כשקובץ הפרס חסר או לא נטען (בריף 28.12). */
+var PRZ_NONE = 'promo/prz3-none.jpg';
+function przImgErr(el) { el.onerror = null; el.src = PRZ_NONE; }
+function przImg3(k) { return 'promo/prz3-' + (/^[a-z0-9]+$/.test(k || '') ? k : 'none') + '.jpg'; }
 function przBooksA() {
   var u = String(UI.przBooksUrl || '');
   return /^https:\/\//.test(u) && UI.przBooks ? '<a class="pzbk" href="' + esc(u) + '" target="_blank" rel="noopener">📚 ' + esc(UI.przBooks) + '</a>' : '';
@@ -343,13 +347,13 @@ function przCard(k, on, sel, out, tm3) {
   if (tm3 || (PRZ_TM3.indexOf(k) >= 0 && k !== 'book')) {
     /* כרטיס של המבצע: האיור, הרשת, השם, ושורה נוספת (גולדה). סטימצקי - "אילו ספרים יש" מתחת לכרטיס. */
     return '<div class="pzw"><button class="pz pz3' + (sel ? ' sel' : '') + '"' + (on ? ' onclick="przPick(\'' + k + '\')"' : ' disabled') + '>' +
-      '<img src="promo/prz3-' + k + '.jpg" width="918" height="360" alt="">' +
+      '<img src="' + przImg3(k) + '" width="918" height="360" alt="" onerror="przImgErr(this)">' +
       '<span><b>' + esc(UI['przS_' + k] || '') + '</b><em>' + esc(przName(k)) + '</em>' +
       (UI['przX_' + k] ? '<i class="px">' + esc(UI['przX_' + k]) + '</i>' : '') + '</span></button>' +
       (k === 'stbook' ? przBooksA() : '') + '</div>';
   }
   return '<button class="pz' + (sel ? ' sel' : '') + (out ? ' out' : '') + '"' + (on ? ' onclick="przPick(\'' + k + '\')"' : ' disabled') + '>' +
-    '<img src="promo/prz-' + k + '.jpg" width="612" height="240" alt="">' +
+    '<img src="promo/prz-' + k + '.jpg" width="612" height="240" alt="" onerror="przImgErr(this)">' +
     '<span><b>' + esc(przName(k)) + '</b> <small>· ' + esc(UI['przS_' + k] || '') + '</small>' +
     (out ? ' <i class="so">' + esc(UI.vchSoldOut) + '</i>' : '') + '</span></button>';
 }
@@ -409,11 +413,11 @@ function vinfoMore(i) {
 }
 /* הכרטיסים שעל המסך, לפי מזהה השובר — כדי שהמתג יצייר רק את הכרטיס שלו, במקום. */
 var VCH_M = {};
-function vchHtml(v, p, kid, h3) {
+function vchHtml(v, p, kid, h3, tm3) {
   /* "מומש" (8.99.906) — לא "גון": הכרטיס המלא, אפור, עם המתג דלוק. פג/בוטל — כמו קודם. */
   var n = vchDaysLeft(v.x), usd = v.st === 'used' && !!v.c && n !== null && n >= 0,
       gone = (v.st !== 'in' && !usd) || n === null || n < 0, pk = p || v.p;
-  if (v.id) VCH_M[v.id] = { v: v, p: p, kid: kid, h3: h3 };
+  if (v.id) VCH_M[v.id] = { v: v, p: p, kid: kid, h3: h3, tm3: tm3 };
   var I = !gone && VINFO && VINFO[pk];
   if (!gone && !VINFO) setTimeout(vinfoGet, 0);
   var h = '<div class="vch' + (gone ? ' gone' : usd ? ' vusd' : '') + '"' + (v.id ? ' data-vid="' + esc(v.id) + '"' : '') +
@@ -423,7 +427,10 @@ function vchHtml(v, p, kid, h3) {
   if (gone) return h + (v.c ? '<div class="cd">' + esc(v.c) + '</div>' : '') +
     '<span class="tg">' + esc(v.st === 'used' ? UI.vchUsedL : UI.vchExp) + '</span></div>';
   var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v.x || '')), dmy = m ? (+m[3]) + '.' + (+m[2]) + '.' + m[1] : '';
-  return h + (I && I.pic ? '<img class="im" alt="" src="' + esc(I.pic) + '" onerror="this.remove()">' : '') +
+  /* פרס של מבצע "שלוש דקות" - התמונה של המבצע (promo/prz3-*), עם תמונה חלופית (בריף 28.12). */
+  var t3 = tm3 || (PRZ_TM3.indexOf(pk) >= 0 && pk !== 'book');
+  return h + (t3 ? '<img class="im" alt="" src="' + przImg3(pk) + '" onerror="przImgErr(this)">' :
+              I && I.pic ? '<img class="im" alt="" src="' + esc(I.pic) + '" onerror="this.remove()">' : '') +
     (UI.vchCodeL ? '<div class="cl">' + esc(UI.vchCodeL) + '</div>' : '') +
     '<div class="cd">' + esc(v.c) + '</div>' +
     '<div class="dd">' + esc(n === 0 ? UI.vchDays0 : n === 1 ? UI.vchDays1 : tp(UI.vchDays, { n: n })) +
@@ -503,7 +510,7 @@ function vchCard(vid) {
   var M = VCH_M[vid], el = document.querySelector('.vch[data-vid="' + vid + '"]');
   if (!M || !el) return;
   var w = document.createElement('div');
-  w.innerHTML = vchHtml(M.v, M.p, M.kid, M.h3);
+  w.innerHTML = vchHtml(M.v, M.p, M.kid, M.h3, M.tm3);
   if (w.firstChild) el.parentNode.replaceChild(w.firstChild, el);
 }
 function vchUsed(vid) {
@@ -566,7 +573,7 @@ function vchAll() {
     });
     if (!V.length) { location.replace('hagrala.html?prz=1'); return; }
     $('res').innerHTML = '<div id="prz"><h3>' + esc(UI.vchMineH) + '</h3>' +
-      V.map(function (x) { return vchHtml(x.v, x.p, x.kid, false); }).join('') + '</div>';
+      V.map(function (x) { return vchHtml(x.v, x.p, x.kid, false, x.ps === 'tm3'); }).join('') + '</div>';
     vchSeen(V);
   })['catch'](function () {});
 }
@@ -587,7 +594,7 @@ function przDraw(z, live) {
         (z && z.ps === 'tm3' && !przSet(z).length ? '<p class="soon">' + esc(UI.przNoneTm3) + '</p>' : '') +
         '<div class="pzs">' + przSet(z).map(function (k) { return przCard(k, live && !(z && z.ov), false, vchOut(k), z && z.ps === 'tm3'); }).join('') + '</div>';
   } else if (z.v) {
-    h = vchHtml(z.v, z.p, kid, true);
+    h = vchHtml(z.v, z.p, kid, true, z.ps === 'tm3');
     setTimeout(function () { vchSeen([z]); }, 0);
   } else {
     h = '<h3>' + esc(kid ? tp(UI.przMineDad, { name: kid }) : UI.przMine) + '</h3>' +

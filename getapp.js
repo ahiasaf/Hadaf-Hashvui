@@ -773,6 +773,24 @@ var APPX = (function () {
     location.reload();
   }
 
+  /* רענון מיד (בריף 28.12) - פעם אחת: רענון שכבר קרה בדקה האחרונה (sessionStorage)
+     לא חוזר, ואז נשארים עם הרענון השקט ברקע. באמצע הקלדה - ממתינים לסופה. */
+  var UP_FRESH = 120000, upFresh = Date.now();
+  function upNow() {
+    var at = 0;
+    try { at = +sessionStorage.getItem('df:upNow') || 0; } catch (e) {}
+    if (upBusy || Date.now() - at < 60000) { upLater(); return; }
+    if (upTyping()) {
+      document.activeElement.addEventListener('blur', function () {
+        setTimeout(upNow, 120);
+      }, { once: true });
+      return;
+    }
+    try { sessionStorage.setItem('df:upNow', String(Date.now())); } catch (e) {}
+    upBusy = true;
+    location.reload();
+  }
+
   function update() {
     if (upReady || !('serviceWorker' in navigator)) return;
     upReady = true;
@@ -781,8 +799,15 @@ var APPX = (function () {
 
     navigator.serviceWorker.addEventListener('controllerchange', function () {
       if (!upHad) return;          /* השתלטות ראשונה אינה עדכון */
-      upLater();
+      /* בריף 28.12: גרסה חדשה שמשתלטת סמוך לפתיחה (או לחזרה מהרקע) - רענון
+         אחד עכשיו, כך שפתיחת האפליקציה מספיקה. באמצע שימוש ארוך - כמו קודם,
+         כשהאפליקציה ברקע (לא קוטעים לימוד בכל דחיפה). localStorage לא נגעים בו. */
+      if (Date.now() - upFresh < UP_FRESH) upNow(); else upLater();
     });
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) upFresh = Date.now();
+    });
+    window.addEventListener('pageshow', function () { upFresh = Date.now(); });
 
     navigator.serviceWorker.register('sw.js').then(function (reg) {
       /* לכל היותר פעם ברבע שעה (8.99.886): כל בדיקה היא בקשה ל-sw.js,

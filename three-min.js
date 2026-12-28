@@ -146,11 +146,13 @@
         pie(f) + (i === 6 ? CANDLES : '<b>' + safe(names[i] || '') + '</b>') + '</li>';
     });
     var won = n >= goal;
+    /* בריף 28.12: ✓ ליד "3 דקות" כשהיום כבר הגיע לשלוש דקות. הרשומה לפי יום, ולכן מחר מתאפס לבד. */
+    var todayOk = !!cur && (+entry(key(c, m, cur)).ms || 0) >= GOAL;
     node.hidden = false;
     node.innerHTML = '<section class="tm3-card tm3-home' + (won ? ' tm3-won' : '') + '" aria-label="' +
         safe(UI.tm3Mark + ' - ' + fill(String(UI.tm3AriaWeek || '').replace('{g}', goal), Math.min(n, 7))) + '">' +
       '<div class="tm3-top"><div class="tm3-em" aria-hidden="true"><b>' + GOAL / MIN + '</b><span>' + safe(UI.tm3Unit) + '</span>' +
-        (won ? '<i>✓</i>' : '') + '</div>' +
+        (won || todayOk ? '<i>✓</i>' : '') + '</div>' +
         '<div class="tm3-k" aria-hidden="true">' + (won ? safe(UI.tm3WeekDone) :
           safe(String(UI.tm3WeekK || '').replace('{g}', goal)).replace('{n}', '<b>' + Math.min(n, 7) + '</b>')) + '</div>' +
         (UI.tm3RulesLink ? '<button type="button" class="tm3-rl" data-tm3-rules>' + safe(UI.tm3RulesLink) + '</button>' : '') + '</div>' +
@@ -401,6 +403,9 @@
       }).join('') + '</ul>';
     }).catch(function () { box.innerHTML = '<p>' + safe(UI.tm3dErr) + '</p>'; });
   }
+  /* הארכה בין יום ל-60 (השרת מקבל 1-60, בריף 28.12). */
+  var EXT_DAYS = [];
+  for (var xd = 1; xd <= 60; xd++) EXT_DAYS.push(xd);
   /* המתג האחד של המבצע (27.12): מדליק את המבצע ואת שתי ההגרלות לחודש, ונסגר לבד. call -> ?threemin=run. */
   function runBox(box, call, redraw) {
     box.innerHTML = '<p>' + safe(UI.tm3Loading) + '</p>';
@@ -412,8 +417,8 @@
         r.ended && r.until ? String(UI.tm3RunEnded || '').replace('{d}', dmy(r.until)) : UI.tm3RunOff;
       box.innerHTML = '<div class="tm3d-top"><span class="tm3d-st' + (on ? ' tm3d-on' : '') + '">' + safe(st) + '</span>' +
           '<button type="button" class="ft-sw' + (on ? ' ft-sw-on' : '') + '" role="switch" aria-checked="' + on + '" aria-label="' + safe(UI.tm3RunH) + '" data-tm3r-sw><i></i></button></div>' +
-        (on ? '<div class="tm3r-ext"><select data-tm3r-n>' + [3, 7, 14, 30].map(function (n) {
-            return '<option value="' + n + '"' + (n === 7 ? ' selected' : '') + '>' + safe(String(UI.tm3RunDays || '').replace('{n}', n)) + '</option>'; }).join('') +
+        (on ? '<div class="tm3r-ext"><select data-tm3r-n>' + EXT_DAYS.map(function (n) {
+            return '<option value="' + n + '"' + (n === 7 ? ' selected' : '') + '>' + safe(n === 1 && UI.tm3RunDay1 ? UI.tm3RunDay1 : String(UI.tm3RunDays || '').replace('{n}', n)) + '</option>'; }).join('') +
           '</select><button type="button" class="btn g" data-tm3r-ext>' + safe(UI.tm3RunExt) + '</button></div>' : '');
       var sw = box.querySelector('[data-tm3r-sw]');
       sw.onclick = function () {
