@@ -143,6 +143,16 @@ def items(path, top=120, bottom=None):
                 fin.append((st, p1))
             for p0, p1 in fin: cand.append([a, b, p0, p1])
     cand.sort()
+    # שורת פירוש רחבה שרווח בין מילים נפל בדיוק על המרזב: נקראה שני פריטים צמודים (מגילה ל., שורת רש"י בתחתית).
+    # מחברים שני פריטים באותה שורה בגובה פירוש כשהרווח ביניהם קטן מ-30, ואחד מהם כבר חוצה מרזב.
+    cross = lambda x: any(x[2] < cols[i][1] - 20 and x[3] > cols[i + 1][0] + 20 for i in range(2))
+    for c in cand:
+        for o in cand:
+            if o is c or o[1] - o[0] > 22 or c[1] - c[0] > 22: continue
+            if abs(o[0] - c[0]) <= 3 and abs(o[1] - c[1]) <= 3 and 0 <= o[2] - c[3] < 30 and \
+               (cross(o) or cross(c)):
+                c[0] = min(c[0], o[0]); c[1] = max(c[1], o[1]); c[3] = o[3]; o[0] = o[1] = -1
+    cand = [c for c in cand if c[0] >= 0]
     out = []
     for c in cand:
         dup = False
