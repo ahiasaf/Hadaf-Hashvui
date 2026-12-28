@@ -15,19 +15,22 @@
      לאותה לשונית שממנה הדף קורא. שמירה מוצלחת בזמן שנקודה פתוחה על המסך
      נרשמת בשורה שלה ("נערך הפירוש").
    · נקודה בדף אחר — מעבר עמוד (אחרי שמירת מה שהוקלד); באותו דף — קפיצה
-     לקטע, בלי טעינה. */
+     לקטע, בלי טעינה.
+   · מ-8.99.938 (אחיאסף 28.12): אין פס למעלה. בכל קטע מחכה במגירה חלונית
+     הערה — הנקודה של הקטע, ואם אין — הערה חופשית ("הערה על קטע"). החיצים
+     שבסרגל הכפתורים עוברים רק בין הנקודות; הניווט הרגיל של הדף — בין כל
+     הקטעים. האיורים בפירוש כמו אצל התלמיד (hkrRd_ ב-learn.html). */
 var HKR = (function () {
   var M = /[?&]hkr=([^&#]*)/.exec(location.search);
   var ON = !!M && !/[?&](demo|rec|alon|erev)=1\b/.test(location.search);
   var WANT = M ? decodeURIComponent(M[1] || '') : '';
-  var ADM = false, PTS = [], DEC = {}, LIST = [], CUR = null, ROOT = null;
+  var ADM = false, PTS = [], DEC = {}, LIST = [], CUR = null, LOADED = false, LAST_IDX = -1;
   var EDIT = false, MOB = null, INJ = false;
-  var MIN = false, FLT_OPEN = false, MSG = '', MSG_BAD = false, BUSY = false, REP = {}, DEC_OK = false;
+  var FLT_OPEN = false, MSG = '', MSG_BAD = false, BUSY = false, REP = {}, DEC_OK = false;
   var FLT = { mas: '', daf: '', show: 'open', kind: '' };
   try {
     var f0 = JSON.parse(localStorage.getItem('df:hkrFlt') || 'null');
     if (f0) for (var k0 in FLT) if (f0.hasOwnProperty(k0)) FLT[k0] = String(f0[k0] || '');
-    MIN = localStorage.getItem('df:hkrMin') === '1';
     REP = JSON.parse(localStorage.getItem('df:hkrRep') || '{}') || {};
   } catch (e) {}
   if (FLT.show !== 'all') FLT.show = 'open';
@@ -65,11 +68,23 @@ var HKR = (function () {
   function key() { return typeof cfgReadKey_ === 'function' ? cfgReadKey_() : ''; }
 
   /* ---------- הרשימה ---------- */
+  /* המקום של נקודה בדף שעל המסך (מספר הצעד ב-FLAT), או -1 */
+  function segAt(p) {
+    if (!p || !p.seg || !here(p) || typeof segIdx_ !== 'function' || !FLAT.length) return -1;
+    return segIdx_(p.seg);
+  }
+  /* הנקודה שייכת לקטע שעל המסך (גם קטע שמתפרס על כמה צעדים) */
+  function sameSeg(p, idx) {
+    var i = segAt(p);
+    return i >= 0 && !!FLAT[i] && !!FLAT[idx] && FLAT[i].n === FLAT[idx].n;
+  }
+  /* בדף שעל המסך — לפי סדר הקטעים (נקודה בלי קטע — בסוף); בדף אחר — לפי מספר הקטע שבנקודה */
+  function posAt(p) { var i = segAt(p); return i >= 0 ? i : 99999; }
   function sortPts() {
-    PTS.forEach(function (p, i) { p._i = i; });
+    PTS.forEach(function (p, i) { if (p._i == null) p._i = i; p._o = here(p) && FLAT.length ? posAt(p) : (+p.n || 999); });
     PTS.sort(function (a, b) {
       return (masOrd(a.mas) - masOrd(b.mas)) || (gem(a.daf) - gem(b.daf)) ||
-        ((+a.n || 999) - (+b.n || 999)) || (a._i - b._i);
+        (a._o - b._o) || (a._i - b._i);
     });
   }
   function pass(p, ignoreShow) {
@@ -80,10 +95,62 @@ var HKR = (function () {
     return true;
   }
   function relist() {
+    sortPts();
     LIST = PTS.filter(function (p) { return pass(p) || (CUR && p.id === CUR.id); });
   }
   function leftN() {
     return PTS.filter(function (p) { return pass(p, true) && !isDone(p); }).length;
+  }
+  function allN() {
+    return PTS.filter(function (p) { return pass(p, true); }).length;
+  }
+  /* ---------- הערה חופשית (8.99.938, אחיאסף 28.12) ----------
+     "גם שאר הקטעים שאין לך שאלות עליהם, יהיה לי שם את החלונית". קטע בלי
+     נקודה — "נקודה" בלי הערה של כותב, שהמזהה שלה קבוע לפי הקטע (אותו
+     תבנית מזהה שהשרת מקבל). נשמרת באותה לשונית, בסוג "הערה על קטע". */
+  function h6(t) {
+    var h = 5381;
+    for (var i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0;
+    return ('000000' + (h >>> 0).toString(16)).slice(-6);
+  }
+  function freeFor(idx) {
+    var st = FLAT[idx];
+    if (!st) return null;
+    var sid = st.id || String(st.n);
+    var id = (String(S.mas || '').replace(/[^a-z]/g, '') || 'daf').slice(0, 12) + Math.min(999, gem(dafKey(S.daf)) || 0) +
+      '-' + h6('seg|' + sid);
+    return { id: id, mas: S.mas, daf: dafKey(S.daf), seg: sid, n: '', kind: HKR_V.free, src: '', file: '', text: '',
+      at: new Date().toISOString().slice(0, 10), free: true };
+  }
+  /* הקטע שעל המסך קובע מה במגירה: הנקודה שלו (הפתוחה קודם), ואם אין — הערה חופשית.
+     נקודה בלי קטע שנפתחה בחיצים — נשארת עד שעוברים קטע. */
+  function sync() {
+    if (!FLAT[IDX] || (IDX === LAST_IDX && CUR)) return;
+    LAST_IDX = IDX;
+    if (CUR && !CUR.free && sameSeg(CUR, IDX)) return;
+    var old = CUR;
+    var mine = PTS.filter(function (p) { return sameSeg(p, IDX); });
+    CUR = mine.filter(function (p) { return !isDone(p); })[0] || mine[0] || freeFor(IDX);
+    if (old && old !== CUR && dirtyOf(old)) save(old, { reply: REP[old.id] });
+    if (old && old.id !== (CUR && CUR.id)) { editEnd(); say(''); }
+    relist();
+    try { if (CUR) history.replaceState(null, '', urlFor(CUR)); } catch (e) {}
+  }
+  /* הנקודה הבאה/הקודמת — מהנקודה שעל המסך, ואם עברו קטע בניווט הרגיל — מהקטע שעל המסך */
+  function target(d) {
+    if (!LIST.length) return null;
+    var ids = LIST.map(function (x) { return x.id; });
+    var i = CUR && !CUR.free ? ids.indexOf(CUR.id) : -1;
+    if (i >= 0) return LIST[i + d] || null;
+    var cm = masOrd(S.mas), cd = gem(dafKey(S.daf)), hit = null;
+    LIST.forEach(function (p) {
+      var c = (masOrd(p.mas) - cm) || (gem(p.daf) - cd);
+      var after = c > 0 || (c === 0 && posAt(p) > IDX);
+      var before = c < 0 || (c === 0 && posAt(p) < IDX);
+      if (d > 0 && after && !hit) hit = p;
+      if (d < 0 && before) hit = p;
+    });
+    return hit;
   }
 
   /* ---------- טעינה ---------- */
@@ -108,6 +175,9 @@ var HKR = (function () {
   function repPut(id, v) {
     if (v === ((DEC[id] || {}).reply || '')) delete REP[id]; else REP[id] = v;
     try { localStorage.setItem('df:hkrRep', JSON.stringify(REP)); } catch (e) {}
+  }
+  function dirtyOf(p) {
+    return !!p && ADM && REP[p.id] != null && REP[p.id] !== ((DEC[p.id] || {}).reply || '');
   }
   function repNow() { var t = $id('hkr-rep'); return t ? t.value : null; }
   function repDirty() {
@@ -158,15 +228,14 @@ var HKR = (function () {
   /* ---------- מעבר בין נקודות ---------- */
   function urlFor(p) {
     var q = 'mas=' + encodeURIComponent(p.mas) + '&daf=' + encodeURIComponent(p.daf) +
-      (p.seg ? '&seg=' + encodeURIComponent(p.seg) + '&yr=1' : '') + '&from=hkr&hkr=' + encodeURIComponent(p.id);
+      (p.seg ? '&seg=' + encodeURIComponent(p.seg) + '&yr=1' : '') + '&from=hkr&hkr=' + encodeURIComponent(p.free ? 's' : p.id);
     return location.pathname + '?' + q;
   }
   function jump(p) {
-    if (!p || !p.seg || typeof segIdx_ !== 'function') return;
-    var i = segIdx_(p.seg);
-    if (i < 0) return;
-    YR_N = FLAT[i].n; CHAV_TAB = 'own'; QUIZ_OPEN = false;
-    go(i);
+    CHAV_TAB = 'own'; QUIZ_OPEN = false;
+    var i = p && p.seg && typeof segIdx_ === 'function' ? segIdx_(p.seg) : -1;
+    if (i >= 0) { YR_N = FLAT[i].n; LAST_IDX = i; go(i); }
+    else LAST_IDX = IDX;
     drawer(true);
   }
   /* לפני שעוזבים את הדף: מה שהוקלד בפירוש ובתגובה נשמר. */
@@ -194,21 +263,19 @@ var HKR = (function () {
     }
     var same = CUR && CUR.id === p.id;
     if (!same) editEnd();
-    if (!same && CUR && repDirty()) save(CUR, { reply: REP[CUR.id] != null ? REP[CUR.id] : repNow() });
+    if (!same && dirtyOf(CUR)) save(CUR, { reply: REP[CUR.id] });
     CUR = p;
     if (!same) say('');
     relist();
     try { history.replaceState(null, '', urlFor(p)); } catch (e) {}
     if (fresh !== false) jump(p);
+    else {
+      LAST_IDX = IDX;
+      if (!document.body.classList.contains('chav-on')) { CHAV_TAB = 'own'; QUIZ_OPEN = false; drawer(true); }
+    }
     paint();
   }
-  function step(d) {
-    if (!LIST.length) return;
-    var i = CUR ? LIST.map(function (x) { return x.id; }).indexOf(CUR.id) : -1;
-    var j = i + d;
-    if (j < 0 || j >= LIST.length) return;
-    open(LIST[j]);
-  }
+  function step(d) { open(target(d)); }
 
   /* ---------- הציור ---------- */
   /* בתצוגה בלבד: בלי מזהי הקטעים שהכותבים שמים בתחילת הנקודה (@zabcd, (zabcd)) — הנקודה עצמה
@@ -243,64 +310,65 @@ var HKR = (function () {
       '<label>' + esc(u('hkrFltShow')) + '<select id="hkr-fs">' + opts([['open', u('hkrShowOpen')], ['all', u('hkrShowAll')]], FLT.show) + '</select></label>' +
       '</div>';
   }
-  function paint() {
-    if (!ROOT) return;
-    var keepRep = repNow();
-    if (CUR && keepRep !== null && ADM) repPut(CUR.id, keepRep);
-    var i = CUR ? LIST.map(function (x) { return x.id; }).indexOf(CUR.id) : -1;
-    var d = CUR ? DEC[CUR.id] || {} : {}, done = CUR && isDone(CUR);
-    var where = CUR ? masLbl(CUR.mas) + ' ' + dafLbl(CUR.daf) + (CUR.n ? ' · ' + u('hkrSeg', { n: CUR.n }) : '') : '';
-    var h = '<div class="hkr-hd">' +
-      '<b class="hkr-t">' + esc(u('hkrTitle')) + '</b>' +
-      '<button type="button" class="hkr-nav" id="hkr-prev" aria-label="' + esc(u('hkrPrev')) + '"' + (i > 0 ? '' : ' disabled') + '>›</button>' +
-      '<span class="hkr-pos">' + (LIST.length ? esc(u('hkrPos', { i: i + 1, n: LIST.length })) : '') + '</span>' +
-      '<button type="button" class="hkr-nav" id="hkr-next" aria-label="' + esc(u('hkrNext')) + '"' + (i >= 0 && i < LIST.length - 1 ? '' : ' disabled') + '>‹</button>' +
-      (where ? '<button type="button" class="hkr-where" id="hkr-where" title="' + esc(u('hkrBackSeg')) + '">' + esc(where) + '</button>' : '') +
-      '<span class="sp"></span>' +
-      (DEC_OK || !ADM ? '<span class="hkr-left">' + esc(u('hkrLeft', { n: leftN() })) + '</span>' : '') +
-      '<button type="button" class="hkr-ic' + (FLT_OPEN ? ' on' : '') + '" id="hkr-flt">' + esc(u('hkrFlt')) + '</button>' +
-      (CUR && CUR.seg ? '' : '<button type="button" class="hkr-ic" id="hkr-min" aria-label="' + esc(u(MIN ? 'hkrOpenP' : 'hkrMinP')) + '">' + (MIN ? '▾' : '▴') + '</button>') +
-      '</div>';
-    if (FLT_OPEN) h += fltHtml();
-    /* נקודה עם קטע (8.99.902, אחיאסף 26.12): ההערה והתגובה מתחת לפירוש לנוער,
-       בתצוגת הלמידה (inject). למעלה — רק השורה הזו. בלי קטע — כמו קודם, כאן. */
-    if (!MIN && !(CUR && CUR.seg)) h += '<div class="hkr-bd">' + bodyHtml() + '</div>';
-    ROOT.innerHTML = h;
-    ROOT.classList.toggle('min', MIN);
-    inject();
-    bind();
-  }
-  /* גוף הנקודה: מי כתב, ההערה, והתגובה עם הכפתורים */
-  function bodyHtml() {
-    var h = '';
-    var d = CUR ? DEC[CUR.id] || {} : {}, done = CUR && isDone(CUR);
-    if (!CUR) return '<p class="hkr-none">' + esc(u(PTS.length ? 'hkrNone' : 'hkrNoPts')) + '</p>';
-    h += '<div class="hkr-meta"><span class="hkr-kind' + (CUR.kind === HKR_V.soft ? ' soft' : '') + '">' +
-      esc(CUR.kind === HKR_V.soft ? u('hkrKindSoft') : u('hkrKindOpen')) + '</span>' +
-      '<span>' + esc(u(CUR.src === HKR_V.lamdan ? 'hkrByLamdan' : 'hkrByWriter')) + '</span>' +
-      (done ? '<span class="hkr-ok">' + esc(u('hkrDoneLbl')) + '</span>' : '') +
-      (d.ed ? '<span class="hkr-ed">' + esc(u('hkrEdLbl')) + '</span>' : '') + '</div>' +
-      '<div class="hkr-txt">' + esc2(CUR.text) + '</div>';
-    if (ADM) {
-      var rv = REP[CUR.id] != null ? REP[CUR.id] : (d.reply || '');
-      h += '<textarea id="hkr-rep" rows="3" placeholder="' + esc(u('hkrRepPh')) + '">' + esc(rv) + '</textarea>' +
-        '<div class="hkr-act">' +
-        '<button type="button" class="hkr-b p" id="hkr-save">' + esc(u('hkrSave')) + '</button>' +
-        '<button type="button" class="hkr-b' + (done ? ' on' : '') + '" id="hkr-done">' + esc(u(done ? 'hkrUndo' : 'hkrDone')) + '</button>' +
-        (CUR.seg ? '<button type="button" class="hkr-b' + (EDIT ? ' on' : '') + '" id="hkr-ed">' + esc(u(EDIT ? 'hkrEditDone' : 'hkrEdit')) + '</button>' : '') +
-        '<span class="hkr-msg' + (MSG_BAD ? ' bad' : '') + '" id="hkr-msg">' + esc(MSG) + '</span></div>';
-    } else {
-      h += '<p class="hkr-ro">' + esc(u('hkrRo')) + '</p>';
+  function paint() { inject(); }
+  /* החיצים — SVG ולא תווים: › ו-‹ מתהפכים מעצמם בעברית (8.99.938, "האחורה נראה חץ שמאלה").
+     אחורה — מימין, חץ ימינה; קדימה — משמאל, חץ שמאלה. */
+  var SVG_R = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+  var SVG_L = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+  var SVG_F = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>';
+  /* הניווט בין הנקודות, בסרגל הכפתורים שמתחת לפירוש: אחורה · מד "כמה נשארו" · קדימה · סינון */
+  function navHtml() {
+    var pv = target(-1), nx = target(1);
+    var h = '<span class="hkr-nv">' +
+      '<button type="button" class="hkr-ar" id="hkr-prev" aria-label="' + esc(u('hkrPrev')) + '"' + (pv ? '' : ' disabled') + '>' + SVG_R + '</button>';
+    if (DEC_OK || !ADM) {
+      var all = allN(), left = leftN(), pc = all ? Math.round((all - left) * 100 / all) : 100;
+      var t = esc(u('hkrLeft', { n: left }));
+      h += '<span class="hkr-mt" role="img" title="' + t + '" aria-label="' + t + '"><b>' + left + '</b>' +
+        '<span class="hkr-mtb"><i style="width:' + pc + '%"></i></span></span>';
     }
+    h += '<button type="button" class="hkr-ar" id="hkr-next" aria-label="' + esc(u('hkrNext')) + '"' + (nx ? '' : ' disabled') + '>' + SVG_L + '</button>' +
+      '<button type="button" class="hkr-fb' + (FLT_OPEN ? ' on' : '') + '" id="hkr-flt" aria-label="' + esc(u('hkrFlt')) + '" title="' + esc(u('hkrFlt')) + '">' + SVG_F + '</button>' +
+      '</span>';
     return h;
   }
-  /* מתחת לפירוש לנוער, במגירה — רק כשהיא פתוחה על הקטע של הנקודה. בתוך .chb,
-     ולכן הגודל שנבחר בא/א+ חל גם כאן. */
+  /* גוף המגירה: הנקודה (מי כתב, ההערה) או הערה חופשית, התגובה, והסרגל */
+  function bodyHtml() {
+    var h = '';
+    var d = CUR ? DEC[CUR.id] || {} : {}, done = CUR && !CUR.free && isDone(CUR);
+    if (CUR && !CUR.free) {
+      h += '<div class="hkr-meta"><span class="hkr-kind' + (CUR.kind === HKR_V.soft ? ' soft' : '') + '">' +
+        esc(CUR.kind === HKR_V.soft ? u('hkrKindSoft') : u('hkrKindOpen')) + '</span>' +
+        '<span>' + esc(u(CUR.src === HKR_V.lamdan ? 'hkrByLamdan' : 'hkrByWriter')) + '</span>' +
+        (done ? '<span class="hkr-ok">' + esc(u('hkrDoneLbl')) + '</span>' : '') +
+        (d.ed ? '<span class="hkr-ed">' + esc(u('hkrEdLbl')) + '</span>' : '') + '</div>' +
+        '<div class="hkr-txt">' + esc2(CUR.text) + '</div>';
+    }
+    if (CUR && ADM) {
+      var rv = REP[CUR.id] != null ? REP[CUR.id] : (d.reply || '');
+      h += '<textarea id="hkr-rep" rows="3" placeholder="' + esc(u(CUR.free ? 'hkrFreePh' : 'hkrRepPh')) + '">' + esc(rv) + '</textarea>';
+    } else if (CUR && !CUR.free) {
+      h += '<p class="hkr-ro">' + esc(u('hkrRo')) + '</p>';
+    }
+    if (FLT_OPEN) h += fltHtml();
+    h += '<div class="hkr-act">';
+    if (CUR && ADM) {
+      h += '<button type="button" class="hkr-b p" id="hkr-save">' + esc(u(CUR.free ? 'hkrFreeSave' : 'hkrSave')) + '</button>' +
+        (CUR.free ? '' : '<button type="button" class="hkr-b' + (done ? ' on' : '') + '" id="hkr-done">' + esc(u(done ? 'hkrUndo' : 'hkrDone')) + '</button>') +
+        (CUR.seg ? '<button type="button" class="hkr-b' + (EDIT ? ' on' : '') + '" id="hkr-ed">' + esc(u(EDIT ? 'hkrEditDone' : 'hkrEdit')) + '</button>' : '');
+    }
+    h += navHtml() + '</div>' +
+      '<div class="hkr-msg' + (MSG_BAD ? ' bad' : '') + '" id="hkr-msg">' + esc(MSG) + '</div>';
+    return h;
+  }
+  /* מתחת לפירוש לנוער, במגירה — בכל קטע (8.99.938). בתוך .chb, ולכן הגודל
+     שנבחר בא/א+ חל גם כאן. */
   function inject() {
     var box = $id('chb'), old = $id('hkr-in');
-    var want = !!(box && CUR && CUR.seg && CHAV_TAB === 'own' && !QUIZ_OPEN &&
-      typeof segIdx_ === 'function' && segIdx_(CUR.seg) === IDX);
+    var want = !!(LOADED && box && FLAT[IDX] && CHAV_TAB === 'own' && !QUIZ_OPEN);
     if (!want) { if (old) old.parentNode.removeChild(old); return; }
+    if (old && CUR && ADM) { var tv = repNow(); if (tv !== null) repPut(CUR.id, tv); }
+    sync();
     INJ = true;
     if (old) old.parentNode.removeChild(old);
     var el = document.createElement('div');
@@ -316,12 +384,6 @@ var HKR = (function () {
     var b;
     if ((b = $id('hkr-prev'))) b.onclick = function () { step(-1); };
     if ((b = $id('hkr-next'))) b.onclick = function () { step(1); };
-    if ((b = $id('hkr-where'))) b.onclick = function () { if (CUR) jump(CUR); };
-    if ((b = $id('hkr-min'))) b.onclick = function () {
-      MIN = !MIN;
-      try { localStorage.setItem('df:hkrMin', MIN ? '1' : '0'); } catch (e) {}
-      paint();
-    };
     if ((b = $id('hkr-flt'))) b.onclick = function () { FLT_OPEN = !FLT_OPEN; paint(); };
     var fl = function (id, k) {
       var s = $id(id);
@@ -331,11 +393,7 @@ var HKR = (function () {
         if (k === 'mas') FLT.daf = '';
         try { localStorage.setItem('df:hkrFlt', JSON.stringify(FLT)); } catch (e) {}
         relist();
-        /* הנקודה שעל המסך כבר לא ברשימה — לראשונה שכן */
-        var keep = CUR && pass(CUR);
-        LIST = PTS.filter(function (p) { return pass(p); });
-        if (!keep) { if (LIST.length) open(LIST[0]); else { CUR = null; paint(); } }
-        else { relist(); paint(); }
+        paint();
       };
     };
     fl('hkr-fm', 'mas'); fl('hkr-fd', 'daf'); fl('hkr-fk', 'kind'); fl('hkr-fs', 'show');
@@ -347,7 +405,7 @@ var HKR = (function () {
       save(p, { reply: repNow() || '' }).then(function () { if (CUR === p) paint(); });
     };
     if ((b = $id('hkr-done'))) b.onclick = function () {
-      if (!CUR || BUSY) return;
+      if (!CUR || CUR.free || BUSY) return;
       var p = CUR, o = { st: isDone(p) ? HKR_V.open : HKR_V.done };
       if (repDirty()) o.reply = repNow() || '';
       save(p, o).then(function (good) {
@@ -364,7 +422,7 @@ var HKR = (function () {
       if (!CUR) return;
       if (!EDIT) {
         EDIT = true;
-        if (segIdx_(CUR.seg) !== IDX) jump(CUR); else { CHAV_TAB = 'own'; paintChavArea(); }
+        if (!sameSeg(CUR, IDX)) jump(CUR); else { CHAV_TAB = 'own'; paintChavArea(); }
         var c = $id('chb');
         if (c) try { c.scrollTop = 0; } catch (e) {}
         return;
@@ -387,16 +445,12 @@ var HKR = (function () {
   }
 
   /* ---------- כניסה ---------- */
+  var STARTED = false;
   function init() {
-    if (!ON || ROOT) return;
+    if (!ON || STARTED) return;
+    STARTED = true;
     ADM = isAdminView();
     document.body.classList.add('hkr-on');
-    ROOT = document.createElement('div');
-    ROOT.className = 'hkr'; ROOT.id = 'hkr';
-    ROOT.setAttribute('role', 'region');
-    ROOT.setAttribute('aria-label', u('hkrTitle'));
-    document.body.insertBefore(ROOT, document.querySelector('main'));
-    ROOT.innerHTML = '<div class="hkr-hd"><b class="hkr-t">' + esc(u('hkrTitle')) + '</b><span class="hkr-pos">' + esc(u('hkrLoading')) + '</span></div>';
     /* יציאה — לניהול, ללשונית "הדף" */
     var bk = $id('back');
     if (bk && ADM) {
@@ -439,8 +493,8 @@ var HKR = (function () {
     var chb = $id('chb');
     if (chb && window.MutationObserver) {
       MOB = new MutationObserver(function () {
-        if (INJ || $id('hkr-in') || !CUR || !CUR.seg) return;
-        if (CHAV_TAB === 'own' && segIdx_(CUR.seg) === IDX) inject();
+        if (INJ || $id('hkr-in') || !LOADED) return;
+        if (CHAV_TAB === 'own' && !QUIZ_OPEN) inject();
       });
       MOB.observe(chb, { childList: true });
     }
@@ -450,21 +504,31 @@ var HKR = (function () {
     Promise.all([loadPts(), loadDec()]).then(function () {
       relist();
       LIST = PTS.filter(function (p) { return pass(p); });
-      /* "first" (מהניהול) — הפתוחה הראשונה בדף שעל המסך, ואם אין בו — הראשונה ברשימה */
+      /* "first" (מהניהול) — הפתוחה הראשונה בדף שעל המסך, ואם אין בו — הראשונה ברשימה.
+         "s" — הערה חופשית: הקטע שבכתובת קובע. */
       var p = PTS.filter(function (x) { return x.id === WANT; })[0] ||
-        LIST.filter(function (x) { return here(x); })[0] || LIST[0] || null;
+        (WANT === 'first' ? LIST.filter(function (x) { return here(x); })[0] || LIST[0] || null : null);
       CUR = p;
       relist();
       if (p && !here(p)) { location.replace(urlFor(p)); return; }
-      paint();
+      LOADED = true;
       if (READY && p) open(p, !SEG_Q || SEG_Q !== p.seg);
+      else if (READY) start();
     });
+  }
+  /* בלי נקודה מבוקשת — המגירה פתוחה על הקטע שעל המסך */
+  function start() {
+    LAST_IDX = -1;
+    CHAV_TAB = 'own'; QUIZ_OPEN = false;
+    drawer(true);
   }
   var READY = false;
   /* הדף מוכן (אחרי הקפיצה לקטע מהכתובת) */
   function ready() {
     READY = true;
-    if (CUR && ROOT) open(CUR, !SEG_Q || SEG_Q !== CUR.seg);
+    if (!LOADED) return;
+    if (CUR) open(CUR, !SEG_Q || SEG_Q !== CUR.seg);
+    else start();
   }
   return { on: ON, init: init, ready: ready };
 })();
