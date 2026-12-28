@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 401;
+var SCRIPT_VERSION = 402;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -4616,6 +4616,8 @@ function tm3Mode_(me) {
   return t ? { id: TM3_SELF_, insts: [t.inst], only: String(me), self: t } : null;
 }
 function tm3Status_(me) {
+  /* הטריגר של ההגרלה היומית מתעדכן גם מכאן, פעם בעשר דקות (שינוי שעה נתפס מיד אחרי פריסה). */
+  try { var rcA = CacheService.getScriptCache(); if (!rcA.get('tm3dArm')) { rcA.put('tm3dArm', '1', 600); tm3dArm_(); } } catch (eArm) {}
   var c = tm3Mode_(me);
   if (!c) return { status: 'ok', off: true };
   var wk = tm3Week_(Date.now());
@@ -4767,7 +4769,8 @@ function tm3Admin_(key, me) {
    בבחירת הפרס - התראה (rafVPick_).
    **כבוי עד שאחיאסף מדליק** (מאפיין TM3D_ON, ניהול ← שלוש דקות לפחות).
    טריגר חד-פעמי לכל מועד (tm3dTick), ו-autoRecount כרשת ביטחון. */
-var TM3D_WHO_ = 'יומית - שלוש דקות', TM3D_H_ = 21, TM3D_GAP_ = 30 * 864e5, TM3D_LATE_ = 3 * 3600000;
+/* 19:00 מ-28.12 (אחיאסף: "תשנה את זה לשעה 7 כל ערב"; עד אז 21:00). */
+var TM3D_WHO_ = 'יומית - שלוש דקות', TM3D_H_ = 19, TM3D_GAP_ = 30 * 864e5, TM3D_LATE_ = 3 * 3600000;
 var TM3D_LOG_ = 'TM3D_LOG', TM3D_TRG_ = 'TM3D_TRG', TM3D_TRIES_ = 6;
 /* ימי חג בישראל (התאריך של היום עצמו): ראש השנה, יום כיפור, סוכות, שמיני עצרת,
    פסח ראשון ושביעי, שבועות. נבנה מלוח השנה העברי (Intl, he-u-ca-hebrew). */
