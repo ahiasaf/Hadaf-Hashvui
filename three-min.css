@@ -152,3 +152,12 @@
 .tm3d-all .tm3d-on{color:var(--green,#4E8A22);font-weight:700}
 .tm3d-pv{margin:8px 0 0;padding:8px 10px;border-radius:10px;background:#F1F3F6;display:grid;gap:2px}
 .tm3d-pv span{color:var(--ink-2,#3E4B63)}
+
+/* זיהוי לימוד (8.99.948): בועה קטנה מתחת למונה בדף. לא חוסמת לחיצות. */
+.tm3-tip{position:fixed;z-index:40;box-sizing:border-box;width:-webkit-max-content;width:max-content;max-width:min(17rem,calc(100vw - 20px));padding:11px 15px;border-radius:6px 18px 18px 18px;
+  direction:rtl;text-align:right;font-size:1rem;font-weight:800;line-height:1.4;color:#083F40;background:#fff;border:2px solid #2EC4B6;box-shadow:0 8px 24px #0a646640;
+  pointer-events:none;opacity:0;transform:translateY(-8px) scale(.94);transform-origin:top left;transition:opacity .25s ease,transform .35s cubic-bezier(.3,1.5,.5,1)}
+.tm3-tip.tm3-tip-on{opacity:1;transform:none}
+.tm3-tip.tm3-tip-ok{color:#fff;background:#0F8B8D;border-color:#0F8B8D}
+.tm3-rules-in p.tm3-smart{margin:10px 0 14px;padding:9px 12px;border-radius:12px;background:#fff;border:1px solid #8AD3CE;font-weight:800;color:#0A5A5C}
+@media (prefers-reduced-motion:reduce){.tm3-tip{transition:opacity .2s;transform:none}}

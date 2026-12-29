@@ -185,12 +185,12 @@ serve().then(function (srv) {
               ok(!sheetAm1, 'אין מסך סיום אחרי ע״א');
               ok(s.am === 2 && s.sheet, 'מסך הסיום — בסוף ע״ב (' + clicks + ' לחיצות)');
               ok(loads === 1, 'המעבר ל-ע״ב בלי טעינת עמוד (' + loads + ')');
-              return p.evaluate(function () { return { sub: document.getElementById('done-sub').textContent, q: qFlat_().length, pre: QF_PRE,
+              return p.evaluate(function () { return { sub: document.getElementById('done-tm').textContent, q: qFlat_().length, pre: QF_PRE,
                 dots: document.querySelectorAll('#done-q .dq-dots i').length, l: JSON.parse(localStorage.getItem('df:learned') || '{}') }; });
             })
             .then(function (r) {
               console.log('     "' + r.sub + '"');
-              ok(r.sub === C.JOIN.weekDoneDaf.replace('{daf}', 'ב'), 'הכותרת: סיימת את דף ב');
+              ok(/^למדת במשך/.test(r.sub), 'המשפט הגדול: למדת במשך');
               ok(r.q === 20 && r.pre === n1, 'החידון בע״ב — של שני העמודים');
               ok(r.dots === 2, 'במסך הסיום — שתי השאלות, משני העמודים (' + r.dots + ')');
               return p.click('#dq-back').then(function () { return p.waitForTimeout(800); })

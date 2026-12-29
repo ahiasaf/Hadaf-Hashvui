@@ -13,6 +13,9 @@
   var GOAL = 180000, STEP = 1000, IDLE = 5 * 60000, ACTIVE_TTL = 5 * 60000,
       OFF_TTL = 60 * 60000, GRACE = 48 * 3600000, MIN = 60000, MAX_T = 6 * 3600000;
   var cfg = null, loading = false, sending = false, host, allow, read, go, dafOf, tickId, started = false, ring = null, popOpt = null;
+  /* זיהוי לימוד (smart, 8.99.948). ראו docs/features.md. */
+  var seg = null, V = null, score = 0, runOn = false, spoke = false, told = 0, shown = 0, shownKey = '', tip = null, tipT = null;
+  var NEED_MIN = 6000, NEED_MAX = 10000, RUN_AT = 4, TELL_GAP = 40000;
   var last = 0, lastKey = '', lastDay = null, touched = Date.now(), nextSend = 0, nextLoad = 0, stamp = '', gen = 0;
   function safe(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (x) {
@@ -42,7 +45,7 @@
     /* only - "רק אצלי" (פיצ'רים בבדיקה): הכרטיס והמדידה רק לתלמיד הבדיקה הזה. */
     /* daily - ההגרלה היומית דלוקה (או תלמיד הבדיקה): "יש זוכה כל יום" בכרטיס ובכללים. */
     return { id: r.id, days: r.days, insts: r.insts, goal: +r.goal || 5, at: now,
-      only: typeof r.only === 'string' && r.only ? r.only : '', daily: r.daily === 1 };
+      only: typeof r.only === 'string' && r.only ? r.only : '', daily: r.daily === 1, smart: r.smart === 1 };
   }
   /* תקף לשבוע שבו נמצא הרגע - אחרי מוצאי שבת צריך את השבוע הבא מהשרת. */
   function good(now, m) {
@@ -178,6 +181,7 @@
       /* שורה ריקה - פסקה חדשה; שורה אחת - ירידת שורה (נוסח של אחיאסף, 27.12). */
       String(UI.tm3RulesP || '').split(/\n\s*\n/).filter(function (x) { return x.replace(/\s/g, ''); }).map(function (x) {
         return '<p>' + x.replace(/^\s+|\s+$/g, '').split('\n').map(safe).join('<br>') + '</p>'; }).join('') +
+      (cfg && cfg.smart && UI.tm3SmartRule ? '<p class="tm3-smart">' + safe(UI.tm3SmartRule) + '</p>' : '') +
       (items.length ? '<ul>' + items.map(function (x) { return '<li>' + safe(x) + '</li>'; }).join('') + '</ul>' : '') +
       '<button type="button" class="tm3-pop-go">' + safe(UI.tm3RulesOk) + '</button></div>';
     doc.body.appendChild(el);
@@ -199,7 +203,7 @@
     if (!ring) return;
     var now = Date.now(), m = person(), d = good(now, m) && dayAt(now);
     if (!d || !UI.tm3Title) { if (ring.innerHTML) ring.innerHTML = ''; ring.removeAttribute('data-tm3'); return; }
-    var e = entry(key(cfg, m, d)), t = total(e), n = Math.floor(t / MIN), f = (t - n * MIN) / MIN;
+    var e = entry(key(cfg, m, d)), t = clock(e, key(cfg, m, d)), n = Math.floor(t / MIN), f = (t - n * MIN) / MIN;
     var el = ring.querySelector('.tm3-ring');
     if (!el) {
       ring.innerHTML = '<span class="tm3-ring" aria-hidden="true">' + pie(0) + '<b>1</b><i>✓</i></span>';
@@ -224,6 +228,72 @@
     var ok = e.ms >= GOAL, idle = !(read && read());
     if ((el.className.indexOf('tm3-ok') >= 0) !== ok) el.className = ok ? el.className + ' tm3-ok' : el.className.replace(/ tm3-ok/g, '');
     if ((el.className.indexOf('tm3-idle') >= 0) !== idle) el.className = idle ? el.className + ' tm3-idle' : el.className.replace(/ tm3-idle/g, '');
+  }
+  /* ---------- זיהוי לימוד ---------- */
+  function smart() { return !!(cfg && cfg.smart && seg); }
+  /* מה שהמונה מראה: אף פעם לא חוזר אחורה, ולא עובר את שלוש הדקות לפני שהושלמו. */
+  function clock(e, k) {
+    var t = total(e);
+    if (!smart()) return t;
+    if (shownKey !== k) { shownKey = k; shown = 0; }
+    var s = t + (V && !V.ok ? V.ms : 0);
+    if (e.ms < GOAL) s = Math.min(s, GOAL - 1);
+    return (shown = Math.max(shown, s));
+  }
+  function enter(now) {
+    var x = seg(true);
+    V = x.id ? { id: x.id, i: x.i, had: !!x.had, need: Math.max(NEED_MIN, Math.min(NEED_MAX, +x.need || 0)), ms: 0, at: now, ok: false } : null;
+  }
+  /* התלמיד עבר קטע (learn.html, go) - סוגרים את הקטע הקודם ופותחים את החדש. */
+  function step() {
+    if (!read || !smart()) { V = null; return; }
+    var now = Date.now(), was = V;
+    if (was && seg(false).id === was.id) return;
+    sample(true);
+    enter(now);
+    if (was && !was.ok && now - was.at < was.need) {
+      score += V && V.i > was.i && !was.had ? 1 : 0.5;
+      if (score >= RUN_AT && !runOn && last) {
+        runOn = true;
+        spoke = now - told > TELL_GAP;
+        if (spoke) { told = now; say(pick(UI.tm3SmartRun)); }
+      }
+    } else if (was) score = 0;
+    ringPaint();
+  }
+  /* הקטע נלמד. מי שרץ וחזר ללמוד - מילה טובה, פעם אחת. */
+  function passed() {
+    V.ok = true; score = 0;
+    if (runOn && spoke) say(UI.tm3SmartBack, true);
+    runOn = spoke = false;
+  }
+  var pickN = 0;
+  function pick(t) {
+    var a = String(t || '').split('\n').filter(function (x) { return x.replace(/\s/g, ''); });
+    return a.length ? a[pickN++ % a.length] : '';
+  }
+  /* בועה קטנה מתחת למונה. לא חוסמת לחיצות, ונעלמת לבד. */
+  function say(t, good) {
+    if (!t || !ring) return;
+    if (!tip) {
+      tip = doc.createElement('div');
+      tip.setAttribute('role', 'status');
+      doc.body.appendChild(tip);
+    }
+    clearTimeout(tipT);
+    var r = ring.getBoundingClientRect(), has = r.width > 0 && r.height > 0;
+    tip.style.top = Math.round(has ? r.bottom + 10 : 12) + 'px';
+    tip.style.left = Math.round(has ? Math.max(8, r.left - 4) : 10) + 'px';
+    tip.className = 'tm3-tip' + (good ? ' tm3-tip-ok' : '');
+    tip.textContent = t;
+    if (tip.offsetWidth >= 0) tip.className += ' tm3-tip-on';
+    tipT = setTimeout(function () { tip.className = tip.className.replace(' tm3-tip-on', ''); }, good ? 3200 : 6000);
+  }
+  /* פעם אחת לכל תלמיד: יש כאן מערכת שמזהה לימוד. */
+  function intro(m) {
+    if (!UI.tm3SmartHi || LGet('tm3-smart-hi', '') === m.id) return;
+    LSet('tm3-smart-hi', m.id);
+    say(UI.tm3SmartHi);
   }
   /* ההכרזה: חלון אחד לכל תלמיד בכל מבצע (ב"המסך שלי כתלמיד" - פעם בכל כניסה). */
   function popKey(c, m) { return c.id + '|' + m.id; }
@@ -285,16 +355,27 @@
     if (mark !== stamp) { stamp = mark; paint(host, cfg, m, now); }
     popMaybe(cfg, m);
   }
-  function sample() {
+  function sample(quiet) {
     var now = Date.now(), m = person(), d = good(now, m) && dayAt(now), k = d ? key(cfg, m, d) : '';
     var elapsed = now - last;
     if (last && lastDay && m && cfg && key(cfg, m, lastDay) === lastKey && elapsed > 0 && elapsed <= 3500) {
       var end = Math.min(now, +lastDay.b), e = entry(lastKey), start = Math.max(+lastDay.a, last, e.end || 0);
       /* ms - עד שלוש דקות (ההשלמה). t - כל הזמן של היום, למונה שממשיך 4, 5... */
       if (end > start && total(e) < MAX_T) {
-        var was = e.ms;
-        e.t = Math.min(MAX_T, total(e) + end - start);
-        if (was < GOAL) e.ms = Math.min(GOAL, was + end - start);
+        var was = e.ms, add = end - start;
+        /* הזמן על קטע נצבר בצד עד שהקטע נלמד, ואז נכנס כולו. */
+        if (smart() && V) {
+          if (V.k !== lastKey) { V.k = lastKey; V.ms = 0; }
+          V.ms += add;
+          if (V.ok) add = V.ms;
+          else if (V.ms >= V.need) { add = V.ms; passed(); }
+          else add = 0;
+          if (V.ok) V.ms = 0;
+        }
+        if (add) {
+          e.t = Math.min(MAX_T, total(e) + add);
+          if (was < GOAL) e.ms = Math.min(GOAL, was + add);
+        }
         e.end = end;
         LSet(lastKey, e);
         if (was < GOAL && e.ms >= GOAL) { queue(cfg, lastDay, m.id); sync(); }
@@ -302,6 +383,11 @@
     }
     last = k && !doc.hidden && (!doc.hasFocus || doc.hasFocus()) && now - touched < IDLE && read() ? now : 0;
     lastKey = k; lastDay = d;
+    if (quiet) return;
+    if (last && smart()) {
+      if (!V || seg(false).id !== V.id) enter(now);
+      intro(m);
+    }
     ringPaint();
   }
   function run() {
@@ -486,11 +572,11 @@
   /* לשונית הנוסחים: כל נוסחי המבצע, בקבוצות. field(k) - שדה העריכה של הניהול (textBox) לפי המפתח. */
   var TX_GROUPS = [
     ['tm3TxPop', 'tm3PopChip tm3PopH tm3PopP tm3PopGo'],
-    ['tm3TxRules', 'tm3RulesTop tm3RulesH tm3RulesP tm3RulesList tm3RulesOk'],
+    ['tm3TxRules', 'tm3RulesTop tm3RulesH tm3RulesP tm3SmartRule tm3RulesList tm3RulesOk'],
     ['tm3TxCard', 'tm3WeekK tm3WeekDone tm3DailyLine tm3RulesLink tm3DayLetters'],
     ['tm3TxPush', 'tm3LaunchT tm3LaunchB tm3dWinT tm3dWinB tm3dAllT tm3dAllB tm3wWinT tm3wWinB'],
     ['tm3TxPrz', 'przS_book przN_book przS_jetlak przN_jetlak przS_golda przN_golda przX_golda przS_pikabook przN_pikabook przS_shemesh przN_shemesh przS_stbook przN_stbook przBooks przBooksUrl przNoteTm3 przNoneTm3'],
-    ['tm3TxStudy', 'tm3Mark tm3Unit tm3AriaWeek']
+    ['tm3TxStudy', 'tm3SmartHi tm3SmartRun tm3SmartBack tm3Mark tm3Unit tm3AriaWeek']
   ];
   function texts(node, field, all) {
     var used = {}, out = '<p class="tm3-txinfo">' + safe(UI.tm3TxInfo) + '</p>';
@@ -565,7 +651,9 @@
     /* opt.again - ההכרזה בכל כניסה (ב"המסך שלי כתלמיד"), ולא פעם אחת במכשיר. */
     home: function (node, gate, act, daf, opt) { host = node; allow = gate; go = act; dafOf = daf; popOpt = opt || null; start(); },
     /* spot - המקום בפס הכחול של הדף (#tm3-spot), שבו יושב המונה. */
-    study: function (gate, eligible, spot) { allow = gate; read = eligible; ring = spot || null; start(); },
+    /* segOf(full) - הקטע שעל המסך, לזיהוי הלימוד. */
+    study: function (gate, eligible, spot, segOf) { allow = gate; read = eligible; ring = spot || null; seg = segOf || null; start(); },
+    step: step,
     admin: admin,
     /* אחרי שינוי בפיצ'רים בבדיקה (feat.js) - שואלים את השרת מחדש עכשיו. */
     refresh: function () { gen++; loading = false; cfg = null; LSet('tm3-cfg', null); stamp = ''; last = nextLoad = 0; render(); load(); run(); }

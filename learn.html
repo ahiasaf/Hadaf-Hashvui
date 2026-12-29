@@ -1106,10 +1106,11 @@ nav button.busy{filter:brightness(.92);transform:translateY(1px);
 /* ✕ של מסך הסיום — בפינה, מחוץ לזרימת התוכן. */
 .dn-card{position:relative}
 /* כמה דקות למד — מספר גדול ובולט (dnTimePaint_) */
-.dn-tm{margin:4px auto 10px;line-height:1.1;color:var(--blue-d)}
-.dn-tm b{display:block;font-size:2.9rem;font-weight:800;letter-spacing:-.02em;color:var(--gold-d,#8A6416)}
-.dn-tm span{display:block;font-size:.95rem;font-weight:800}
-.dn-tm i{display:block;font-style:normal;font-size:.95rem;font-weight:700;margin-bottom:2px}
+.dn-card #done-h{font-size:2.1rem;line-height:1.1;font-weight:900;margin:0 0 8px}
+.dn-tm{margin:0 auto 16px;max-width:17rem;font-size:1.45rem;line-height:1.35;font-weight:800;color:var(--blue-d)}
+.dn-tm b{font-size:2.3rem;line-height:1;font-weight:900;letter-spacing:-.02em;color:var(--gold-d,#8A6416)}
+/* שורת הסיסמה מעל הכפתור - קצרה וגדולה */
+.dn-soon .dq-slog{font-size:1.12rem;font-weight:800;line-height:1.5;color:var(--ink);white-space:pre-line}
 /* הכרטיס על הדף שנלמד — נרשם, או כמה דקות חסרות (dnTkPaint_). */
 .dn-tkl{margin:0 auto 10px;font-size:.95rem;font-weight:800;color:var(--blue-d)}
 /* שמירת החידון — מצב, ציון, וכמה כרטיסים יש עכשיו (doneQPaint_). */
@@ -1938,9 +1939,7 @@ html.erev #back{visibility:hidden}
   <button class="dn-x" id="done-x">✕</button>
   <div class="seal">📖</div>
   <h2 id="done-h"></h2>
-  <p id="done-sub"></p>
-  <!-- כמה דקות למד — מספר גדול ובולט (dnTimePaint_). אותו מראה גם
-       מתחת לעשר דקות: אין הודעת פסילה, התלמיד רואה בעצמו. -->
+  <!-- "למדת במשך X דקות ונכנסת להגרלה." - משפט אחד, גדול (dnTimePaint_). -->
   <div id="done-tm" class="dn-tm" style="display:none"></div>
   <!-- רק כשלא נספר (sgPaint_). -->
   <p id="done-sg" class="dn-tkl" style="display:none"></p>
@@ -2386,6 +2385,8 @@ function focus() {
      שורת כתובת ופירוש שנפתח אינם מעבר: הם שומרים עליה. */
   if (DIM && IDX !== FOCUS_AT) ZM = 1;
   FOCUS_AT = IDX;
+  /* "כל הדף" - הזום של התלמיד קובע, ולא הקטע (wholeFocus_). */
+  if (!DIM && WV) { wholeFocus_(sw, sh, st); return; }
 
   if (!st) {
     fx = 0; fy = 0; fw = 1; fh = 1;
@@ -2437,7 +2438,58 @@ function focus() {
   VIEW = { tx: tx, ty: ty, disp: disp, dh: dh, sw: sw, sh: sh };
   rotHint_(!!st && rotWide_(PAGES[st.p].d, st.g));
   PAN.x = 0; PAN.y = 0;          /* כל מיקוד מחזיר את הדף למקומו */
+  if (!DIM) { ZM = 1; applyView(); wholeFrom_(); }
   applyView();
+}
+/* ============================================================
+   "כל הדף" - זום חופשי (8.99.948, אחיאסף 29.12).
+   ============================================================
+   הזום הוא של הדף כולו: 1 = רוחב הדף כרוחב המסך, בלי קשר לקטע. הכניסה
+   ל"כל הדף" לא מזיזה דבר - ממשיכים מהגודל ומהמקום שעל המסך. מכאן הזום
+   נשאר כמו שהתלמיד קבע: במעבר קטע, בסיבוב המסך ובפירוש שנפתח. WV = הנקודה
+   בדף שבמרכז המסך (חלקים מהדף), והקטע שהיה אז. */
+var WV = null;
+function wholeKey_() { return S.mas + '|' + S.daf + '|' + IDX; }
+function wholeBase_(sw, sh) {
+  var dh = sw * R;
+  VIEW = { tx: 0, ty: (sh - dh) / 2, disp: sw, dh: dh, sw: sw, sh: sh };
+}
+/* הזזה כך שהנקודה (cx, cy) בדף תשב במרכז המסך. */
+function wholePan_(cx, cy) {
+  PAN.x = (0.5 - cx) * VIEW.disp * ZM;
+  PAN.y = (0.5 - cy) * VIEW.dh * ZM;
+}
+function wholeFrom_() {
+  if (!VIEW) return;
+  var v = VIEW, z = ZM, disp = v.disp * z, dh = v.dh * z;
+  var tx = v.sw / 2 - (v.sw / 2 - v.tx) * z + PAN.x, ty = v.sh / 2 - (v.sh / 2 - v.ty) * z + PAN.y;
+  WV = { k: wholeKey_(), cx: (v.sw / 2 - tx) / disp, cy: (v.sh / 2 - ty) / dh };
+  wholeBase_(v.sw, v.sh);
+  ZM = disp / v.sw;
+  wholePan_(WV.cx, WV.cy);
+}
+function wholeFocus_(sw, sh, st) {
+  var cx = WV.cx, cy = WV.cy;
+  wholeBase_(sw, sh);
+  ZM = Math.max(zMin_(), Math.min(zMax_(), ZM));
+  /* קטע אחר - הדף זז רק אם הקטע לא כולו על המסך, ובאותו זום. */
+  if (st && WV.k !== wholeKey_()) {
+    var x0 = 1, x1 = 0, y0 = 1, y1 = 0;
+    shapes(PAGES[st.p].d, st.g).forEach(function (r) {
+      x0 = Math.min(x0, r[0]); x1 = Math.max(x1, r[0] + r[2]);
+      y0 = Math.min(y0, r[1]); y1 = Math.max(y1, r[1] + r[3]);
+    });
+    var hw = sw / (VIEW.disp * ZM) / 2, hh = sh / (VIEW.dh * ZM) / 2;
+    if (x1 > x0 && y1 > y0) {
+      if (x0 < cx - hw || x1 > cx + hw) cx = (x0 + x1) / 2;
+      /* קטע גבוה מהמסך - מתחילתו */
+      if (y0 < cy - hh || y1 > cy + hh) cy = y1 - y0 > hh * 2 ? y0 + hh * .94 : (y0 + y1) / 2;
+    }
+  }
+  rotHint_(false);
+  wholePan_(cx, cy);
+  applyView();
+  WV.k = wholeKey_();
 }
 
 /* ============================================================
@@ -2463,6 +2515,20 @@ var VIEW = null, PAN = { x: 0, y: 0 };
    כשהגמרא מוגדלת במיקוד אפשר גם לגרור אותה, אחרת חצי שורה רחבה
    נשאר מחוץ למסך. החזרה לגודל הרגיל — צביטה החוצה עד הסוף. */
 var ZM = 1, ZM_MIN = 1, ZM_MAX = 2, FOCUS_AT = -1;
+/* הטווח: במיקוד 100%-200%. ב"כל הדף" - מחצי הגודל שבו כל הדף נכנס למסך, ועד פי 8 מרוחב המסך. */
+function zMin_() { return DIM || !VIEW ? ZM_MIN : Math.min(1, VIEW.sh / VIEW.dh) / 2; }
+function zMax_() { return DIM ? ZM_MAX : 8; }
+/* זום אל z סביב הנקודה (mx, my) שעל הבמה - היא נשארת במקומה. from = {z0, px, py} שממנו התחילו. */
+function zoomAt_(z, mx, my, from) {
+  z = Math.max(zMin_(), Math.min(zMax_(), z));
+  var cx = VIEW.sw / 2, cy = VIEW.sh / 2, k = z / from.z0;
+  var x0 = cx - (cx - VIEW.tx) * from.z0 + from.px;
+  var y0 = cy - (cy - VIEW.ty) * from.z0 + from.py;
+  ZM = z;
+  PAN.x = mx - (from.mx - x0) * k - (cx - (cx - VIEW.tx) * z);
+  PAN.y = my - (from.my - y0) * k - (cy - (cy - VIEW.ty) * z);
+  applyView(true);
+}
 function applyView(instant) {
   if (!VIEW) return;
   var v = VIEW, z = ZM, disp = v.disp * z, dh = v.dh * z;
@@ -2473,6 +2539,7 @@ function applyView(instant) {
   /* ההזזה נשמרת כפי שהיא על המסך, אחרי העצירה בגבול. אחרת גרירה
      מעבר לקצה נצברת בלי שרואים, והצביטה הבאה קופצת אליה. */
   PAN.x = tx - (cx - (cx - v.tx) * z); PAN.y = ty - (cy - (cy - v.ty) * z);
+  if (!DIM && WV) { WV.cx = (cx - tx) / disp; WV.cy = (cy - ty) / dh; }
   var h = $('holder');
   h.style.transition = instant ? 'none' : '';
   h.style.transform = 'translate(' + tx.toFixed(1) + 'px,' + ty.toFixed(1) + 'px) scale(' +
@@ -6574,6 +6641,7 @@ function go(i) {
   /* מעבר לעמוד אחר שעוד מצויר (TURNING) — לחיצות נוספות בזמן ההמתנה אינן
      נספרות. קודם כל לחיצה כזו קידמה קטע, ובעמוד החדש התלמיד "דילג" קטעים. */
   IDX = i;
+  if (window.TM3 && TM3.step) TM3.step();
   sgTick_();
   var st = FLAT[IDX];
   var turn = SHOWN !== st.p;
@@ -6610,7 +6678,8 @@ function setWhole(on) {
   recStep('whole');
   var el = $('whole');
   el.classList.toggle('on', on);
-  if (!on) ZM = 1;                /* החזרה למיקוד — בגודל הרגיל */
+  if (!on) { ZM = 1; WV = null; }   /* החזרה למיקוד — בגודל הרגיל */
+  else if (VIEW && !WV) wholeFrom_();
   /* רוחב קבוע לשני הכיתובים (אחיאסף, 10.12: "צריך תמיד להישאר יציב") — נמדד פעם אחת, כשהכפתור על המסך */
   if (!el.style.minWidth && el.offsetWidth) {
     var w0 = el.textContent; el.style.minWidth = '';
@@ -6934,15 +7003,6 @@ function finish() {
     bar();
     return;
   }
-  /* "השבועי" — רק בדף של השבוע הזה. מי שמשלים שבוע שעבר מקבל
-     את שם השבוע כפי שהוא כתוב במסלול. */
-  var par = (calOf(S.tr)[S.week] || [])[1] || '';
-  /* וכמה זמן הדף היה פתוח — מספר גדול מתחת לשורה (dnTimePaint_) */
-  var sub = isWeekDaf() || !par ? JOIN.weekDone
-    : String(JOIN.weekDoneOf || JOIN.weekDone).replace('{par}', String(par).trim());
-  /* בזמן מבצע חנוכה — הדף, לא הפרשה של השבוע שלו (8.99.687). */
-  if (hnkJoin_() && !isWeekDaf() && JOIN.weekDoneDaf) sub = fillT(JOIN.weekDoneDaf, { daf: S.daf });
-  $('done-sub').textContent = sub;
   dnTimePaint_();
   sgPaint_();
   dnTkPaint_(0);
@@ -7093,7 +7153,7 @@ function doneQPaint_() {
     esc(UI.dqSend || '') + '</button>' : '';
   h = '<b>' + esc(UI.dnQT || '') + '</b>' +
     '<div class="dq-dots">' + dots + '</div>' +
-    '<p class="nt-q">' + esc(body || '') + '</p>' +
+    '<p class="nt-q' + (t.a ? '' : ' dq-slog') + '">' + esc(body || '') + '</p>' +
     (t.a < t.n ? back + send : send + back);
   box.innerHTML = h;
   $('dq-back').onclick = function () {
@@ -7393,8 +7453,9 @@ function tmTick_() {
   /* יצא מהדף — הדקות של היום לרכז (LDtSend). */
   if (document.hidden && typeof LDtSend === 'function') LDtSend();
 }
-/* מסך הסיום: "סיימת את הלימוד", ומתחתיו המספר הגדול — 27 / דקות
-   (8.99.324). הזמן הוא זה שנשלח עם הסיום ועם החידון (tmMin_), עד הרגע
+/* מסך הסיום: "למדת במשך 27 דקות ונכנסת להגרלה." - משפט אחד, גדול, והמספר
+   בולט (8.99.948, אחיאסף 29.12). "ונכנסת להגרלה" - רק למי שהלימוד שלו נספר:
+   לא ב"עברת מהר", לא בחזרה, לא למי שלא נרשם ולא בכניסה העצמאית. הזמן הוא זה שנשלח עם הסיום ועם החידון (tmMin_), עד הרגע
    הזה. מתחת לעשר דקות — אותו מראה בדיוק, בלי שיפוט ובלי הודעת פסילה:
    הלימוד הקצר נפסל בשקט בחישוב ההגרלה בלבד (rafTmOk_ בשרת), והתלמיד
    רואה בעצמו את המספר הקטן. בלי זמן שמור — אין מספר. */
@@ -7402,10 +7463,12 @@ function dnTimePaint_() {
   var box = $('done-tm');
   tmTick_();
   var m = tmMin_(), r = Math.round(m);
-  if (!(m > 0)) { box.style.display = 'none'; return; }
-  var pre = UI.dnTmPre ? '<i>' + esc(UI.dnTmPre) + '</i>' : '';
-  box.innerHTML = pre + (m < 1 ? '<span>' + esc(UI.dnTime0 || '') + '</span>'
-    : '<b>' + r + '</b><span>' + esc((r === 1 ? UI.dnTmU1 : UI.dnTmUN) || '') + '</span>');
+  var me = (typeof LMe === 'function') ? LMe() : null;
+  var inRaf = !!(me && me.id) && SG_LAST !== 'לא' && !REV_LAST && !InterOn();
+  if (!(m > 0) && !inRaf) { box.style.display = 'none'; return; }
+  var t = m < 1 ? esc(UI.dnTime0 || '') : r === 1 ? esc(UI.dnTm1 || '')
+    : esc(UI.dnTmN || '').replace('{n}', '<b>' + r + '</b>');
+  box.innerHTML = esc((inRaf ? UI.dnTmLine : UI.dnTmLine0) || '').replace('{t}', t);
   box.style.display = '';
 }
 function tmMin_() {
@@ -10480,16 +10543,10 @@ window.addEventListener('DOMContentLoaded', function () {
     if (PINCH) {
       e.preventDefault();
       if (!VIEW || Object.keys(PTS).length < 2) return;
-      var z = Math.max(ZM_MIN, Math.min(ZM_MAX, PINCH.z0 * ptsDist() / PINCH.d0));
-      /* הנקודה שבין האצבעות בתחילת הצביטה נשארת תחתן: ההזזה
-         מפצה על מה שההגדלה סביב מרכז הבמה (applyView) הייתה מזיזה. */
-      var cx = VIEW.sw / 2, cy = VIEW.sh / 2, k = z / PINCH.z0;
-      var x0 = cx - (cx - VIEW.tx) * PINCH.z0 + PINCH.px;
-      var y0 = cy - (cy - VIEW.ty) * PINCH.z0 + PINCH.py;
-      ZM = z;
-      PAN.x = PINCH.mx - (PINCH.mx - x0) * k - (cx - (cx - VIEW.tx) * z);
-      PAN.y = PINCH.my - (PINCH.my - y0) * k - (cy - (cy - VIEW.ty) * z);
-      applyView(true);
+      /* הנקודה שבין האצבעות בתחילת הצביטה נשארת תחתן. ב"כל הדף" הדף גם
+         נע עם האצבעות. */
+      var m1 = DIM ? PINCH : ptsMid();
+      zoomAt_(PINCH.z0 * ptsDist() / PINCH.d0, DIM ? m1.mx : m1.x, DIM ? m1.my : m1.y, PINCH);
       return;
     }
     if (!DRAG) return;
@@ -10517,6 +10574,14 @@ window.addEventListener('DOMContentLoaded', function () {
   };
   $('stage').addEventListener('pointerup', function (e) { ptUp(e); endDrag(e); });
   $('stage').addEventListener('pointercancel', function (e) { ptUp(e); DRAG = null; });
+  /* במחשב, ב"כל הדף": גלגלת (או צביטה במשטח המגע) - זום סביב העכבר. */
+  $('stage').addEventListener('wheel', function (e) {
+    if (DIM || !VIEW || !FLAT.length) return;
+    e.preventDefault();
+    var r = $('stage').getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+    var dy = e.deltaY * (e.deltaMode === 1 ? 16 : 1) * (e.ctrlKey ? 4 : 1);
+    zoomAt_(ZM * Math.exp(-Math.max(-240, Math.min(240, dy)) / 500), mx, my, { z0: ZM, px: PAN.x, py: PAN.y, mx: mx, my: my });
+  }, { passive: false });
   /* אייפון אינו מכבד את user-scalable=no; את הצביטה של הדפדפן
      עוצרים כאן. הבמה מטפלת בצביטה בעצמה, באירועי pointer. */
   ['gesturestart', 'gesturechange'].forEach(function (t) {
@@ -10617,7 +10682,13 @@ window.addEventListener('DOMContentLoaded', function () {
     return READY_AT > 0 && !LEAVING && !TURNING && !ALON_ON && !SIDE_ADM && !QUIZ_OPEN &&
       FLAT[IDX] && !FLAT[IDX].peek && posWeek() >= 0 &&
       $('veil').classList.contains('off') && !document.querySelector('.sheet.on, #pick.on, #gate.on');
-  }, $('tm3-spot'));
+  }, $('tm3-spot'), function (full) {
+    /* הקטע שעל המסך, למבצע. full - גם הזמן שלו, ואם כבר נלמד כאן. */
+    var v = FLAT[IDX], id = v && S.daf ? dmKey(S.mas, S.daf) + '|' + sgId_(v) : '';
+    if (!id || !full) return { id: id };
+    var x = sgGet_()[sgId_(v)];
+    return { id: id, i: IDX, need: sgReq_(v), had: !!(x && +x[0] >= +x[1]) };
+  });
 });
 </script>
 </body>
