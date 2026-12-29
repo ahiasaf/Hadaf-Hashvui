@@ -15,3 +15,10 @@ https://openfontlicense.org — not covered by this repository's LICENSE.
 Noto Sans Hebrew — Copyright 2024 The Noto Project Authors.
 Licensed under the SIL Open Font License, Version 1.1:
 https://openfontlicense.org — not covered by this repository's LICENSE.
+
+`rubik-hebrew.woff2` — **Rubik** (משתנה, עברית, ספרות וסימנים), גופן המודעה היומית של
+הזוכה במבצע 3 דקות (תמונה שמצוירת בטלפון, `TM3.ad` ב-three-min.js). נטען רק כשהמודעה נפתחת.
+
+Rubik — Copyright 2015 The Rubik Project Authors.
+Licensed under the SIL Open Font License, Version 1.1:
+https://openfontlicense.org — not covered by this repository's LICENSE.

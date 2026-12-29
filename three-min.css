@@ -161,3 +161,9 @@
 .tm3-tip.tm3-tip-ok{color:#fff;background:#0F8B8D;border-color:#0F8B8D}
 .tm3-rules-in p.tm3-smart{margin:10px 0 14px;padding:9px 12px;border-radius:12px;background:#fff;border:1px solid #8AD3CE;font-weight:800;color:#0A5A5C}
 @media (prefers-reduced-motion:reduce){.tm3-tip{transition:opacity .2s;transform:none}}
+/* המודעה היומית של הזוכה (29.12) - מסך מעל הכול, התמונה במרכז. */
+.tm3ad{position:fixed;inset:0;z-index:10050;background:#0b2a2bd9;display:flex;align-items:center;justify-content:center;padding:14px;box-sizing:border-box}
+.tm3ad-box{width:100%;max-width:440px;max-height:100%;display:flex;flex-direction:column;gap:12px}
+.tm3ad-img{min-height:120px;display:grid;place-items:center;color:#fff}
+.tm3ad-img img{display:block;width:100%;height:auto;max-height:calc(100vh - 120px);object-fit:contain;border-radius:14px;box-shadow:0 8px 30px #0006}
+.tm3ad-act{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}

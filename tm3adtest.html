@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>tm3adtest</title>
+<link rel="stylesheet" href="three-min.css">
+</head>
+<body>
+<!-- בדיקת המודעה היומית (8.99.950): התמונה של TM3.adShow עם נתונים מהכתובת, בלי שרת.
+     פרמטרים: n (שם), i (ישיבה), m (דקות), d, md, next (תאריכים). לא מקושר משום מקום. -->
+<script src="data.js"></script>
+<script src="learned.js"></script>
+<script src="logo.js"></script>
+<script src="three-min.js"></script>
+<script>
+(function () {
+  var q = {};
+  location.search.replace(/^\?/, '').split('&').forEach(function (kv) {
+    if (!kv) return;
+    var p = kv.split('=');
+    q[decodeURIComponent(p[0])] = decodeURIComponent((p[1] || '').replace(/\+/g, ' '));
+  });
+  TM3.adShow({ name:q.n || '', inst:q.i || '', m:+q.m || 0, d:q.d || '2026-12-29', md:q.md || q.d || '2026-12-29', next:q.next || '2026-12-30' }, q.adm === '1');
+})();
+</script>
+</body>
+</html>

@@ -96,7 +96,7 @@ function bridge(route) {
   }
 }
 
-var ME = { id: 'KIDSMART001', first: 'אלף', last: 'בית', inst: 'nertamid', grade: 'ח׳', klass: '2', role: 'kid', way: 'solo' };
+var ME = { id: 'KIDSMART001', first: 'פלוני', last: 'אלמוני', inst: 'nertamid', grade: 'ח׳', klass: '2', role: 'kid', way: 'solo' };
 var OUT = process.argv[2] || '';
 W.ctx.doPost({ postData: { contents: JSON.stringify({ action: 'row', tab: 'לומדים', cols: JSON.stringify([
   ['מזהה', ME.id], ['שם פרטי', ME.first], ['שם משפחה', ME.last], ['קוד ישיבה', ME.inst],

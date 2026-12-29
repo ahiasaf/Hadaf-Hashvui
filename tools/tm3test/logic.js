@@ -297,6 +297,18 @@ async function main() {
   await home(); await advance(30000);
   ok(JSON.stringify(rowsCamp('tm3-open')) === JSON.stringify([B.id + '|2026-12-27']), "ב' השלים: נרשם בשם 'פתוח לכולם'");
   ok(G({ threemin:'admin', key:'k', me:B.id }).state === 'open', 'ניהול: פתוח לכולם');
+  /* הדקות של היום (29.12, המודעה היומית): אחרי ההשלמה - כל חמש דקות, וביציאה מהדף - כל עלייה. */
+  var minRows = function () {
+    var sh = W.priv.getSheetByName(S.TM3M_TAB_);
+    return sh && sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 4).getDisplayValues().map(function (r) { return r[2] + '|' + r[1].replace(/^'/, '') + '|' + r[3]; }) : [];
+  };
+  cur.close(); cur = page('study'); await flush(); await advance(130000);
+  ok(minRows().length === 1 && minRows()[0] === B.id + '|2026-12-27|5', "ב' הגיע ל-5 דקות היום: שורה אחת עם 5");
+  await advance(60000); cur.C.dispatch('pagehide'); await flush();
+  ok(minRows().length === 2 && minRows()[1] === B.id + '|2026-12-27|6', 'ביציאה מהדף - 6');
+  cur.C.dispatch('pagehide'); await flush();
+  ok(minRows().length === 2, 'בלי עלייה - בלי שליחה');
+  cur.close(); cur = null;
   /* החזרה רק אצלי, וכיבוי הבודק */
   ok(G({ feat:'set', key:'k', f:'tm3', to:'me' }).to === 'me' && G({ threemin:'status', me:B.id }).off === true &&
     G({ threemin:'status', me:A.id }).only === A.id, 'החזרה רק אצלי: לב\' כבוי, לא\' פתוח');

@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 405;
+var SCRIPT_VERSION = 406;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -146,7 +146,7 @@ var PRIVATE_ID_FALLBACK = '';
 /* `נשלחו` — מה שכבר יצא: מפתח אחד לכל שליחה מתוזמנת שהצליחה.
    הוא מה שמונע שליחה כפולה כשהרצה משלימה משבצות שנפספסו, והוא
    נושא מזהי מכשירים — ולכן פרטי כמו השאר. ראו tools/sched.js. */
-var PRIVATE_TABS = ['HappyGift — הזמנות', 'HappyGift — קטלוג', 'הגרלת חנוכה', 'מאגר — לטיפול ידני', 'שיעור חי', 'תמונת בית א', 'תמונת בית ב', 'עלונים להורדה', 'סקירה — אנשי קשר', 'סקירה — קשר', 'סבבים', 'זמני שרת', 'לומדים', 'לימוד', 'זמן יומי', 'שלוש דקות לפחות', 'הרשמות', 'חידות', 'קודים', 'התראות',
+var PRIVATE_TABS = ['שלוש דקות - דקות', 'HappyGift — הזמנות', 'HappyGift — קטלוג', 'הגרלת חנוכה', 'מאגר — לטיפול ידני', 'שיעור חי', 'תמונת בית א', 'תמונת בית ב', 'עלונים להורדה', 'סקירה — אנשי קשר', 'סקירה — קשר', 'סבבים', 'זמני שרת', 'לומדים', 'לימוד', 'זמן יומי', 'שלוש דקות לפחות', 'הרשמות', 'חידות', 'קודים', 'התראות',
                     'הודעות', 'תקועים', 'תזכורות', 'נשלחו',
                     /* חידון חנוכה — שורה לכל משחק (8.99.739). מספרים בלבד, אבל לצד "זמני שרת". ראו hqgSum_. */
                     'חידון חנוכה — משחקים',
@@ -1189,6 +1189,7 @@ function doGetMain_(e) {
   if (tm3 === 'weekly') return reply_(e, tm3wRoute_(e.parameter));
   if (tm3 === 'prz') return reply_(e, tm3PrzRoute_(e.parameter));
   if (tm3 === 'run') return reply_(e, tm3RunRoute_(e.parameter));
+  if (tm3 === 'ad') return reply_(e, tm3dAdRoute_(e.parameter));
   if (e && e.parameter && e.parameter.feat) return reply_(e, featRoute_(e.parameter));
   if (e && e.parameter && e.parameter.alr) return reply_(e, alrRoute_(e.parameter));
   /* פעם אחת — ראו moveOutOfPublic_. כאן ולא רק ב-doPost, כי
@@ -4656,6 +4657,8 @@ function tm3Pupil_(id, dev, insts) {
   return null;
 }
 function tm3Put_(p) {
+  /* הדקות של היום (29.12, המודעה היומית) - שורה בלשונית נפרדת. */
+  if (p && p.op === 'min') return tm3Min_(p);
   if (p && (p.camp === TM3_OPEN_ || p.camp === TM3_SELF_)) return tm3PutFeat_(p);
   var c = tm3Cfg_(), now = Date.now();
   if (!c || !c.on || p.camp !== c.id) return { status: 'off' };
@@ -4934,7 +4937,10 @@ function tm3dDraw_(d, dry) {
         ['חריגים', 'הגרלה יומית - שלוש דקות · ' + d + (E.nx ? ' · ' + E.nx + ' זכו ב-30 הימים האחרונים - בחוץ' : '')], ['סטטוס', 'הוגרל']
       ]);
       SpreadsheetApp.flush();
-      tm3dLogPut_(d, { st: 'drawn', at: at, n: E.L.length, nx: E.nx, rid: rid, why: '' });
+      /* הדקות של הזוכה למודעה היומית - נקבעות ברגע ההגרלה. */
+      var mm = null;
+      try { mm = tm3dMin_(w.ids || [w.id], from, at); } catch (eMm) {}
+      tm3dLogPut_(d, { st: 'drawn', at: at, n: E.L.length, nx: E.nx, rid: rid, why: '', m: mm ? mm.m : 0, md: mm ? mm.md : '' });
     }
   } finally { lock.releaseLock(); }
   /* הפרסום - מחוץ לנעילה (rafflePub_ לוקח אותה בעצמו). התראה לזוכה בלבד. */
@@ -5014,6 +5020,7 @@ function tm3dRoute_(P) {
   var op = String(P.op || 'st');
   /* אין מתג נפרד: ההגרלה דלוקה כשהמבצע פועל (?threemin=run). */
   if (op === 'set') return { status: 'error', message: 'ההגרלות נדלקות עם המבצע' };
+  if (op === 'ad') { try { return tm3dAd_(String(P.d || '')); } catch (eAd) { return { status: 'error', message: String(eAd).slice(0, 200) }; } }
   if (op === 'dry') {
     var now = Date.now(), nd = tm3dNext_(now);
     try { return tm3dDraw_(nd || tm3dToday_(now), true); } catch (e1) { return { status: 'error', message: String(e1).slice(0, 200) }; }
@@ -5087,7 +5094,7 @@ function tm3dAll_(d, rid) {
       if (why) return;
       /* קהל ריק - לא שולחים (אחרת דוח "אין נמענים" בכל ערב). */
       if (!audCount_({ role: rr[0], insts: codes, xids: xs }).dev) return;
-      var res = ghFire_(t, b, '', '', '', 'שלוש דקות - הזוכה של היום', 'join', rr[0], '',
+      var res = ghFire_(t, b, '', '', '', 'שלוש דקות - הזוכה של היום', featAll_(TM3D_AD_) ? 'join#tm3d' : 'join', rr[0], '',
                         JSON.stringify({ insts: codes, xids: xs }), false, 'tm3d-all-' + d + '-' + rr[1], rr[2] + ' - זוכה יומי');
       if (!res || res.status !== 'ok') why = String((res || {}).message || 'לא ידוע');
     });
@@ -5095,7 +5102,7 @@ function tm3dAll_(d, rid) {
     var ids = [];
     featTesters_().forEach(function (x) { (x.ids || []).forEach(function (z) { if (z && ids.indexOf(z) < 0) ids.push(z); }); });
     if (!ids.length) { tm3dLogPut_(d, { all: 'רק אצלך · אין תלמיד בדיקה' }); return 'אין תלמיד בדיקה'; }
-    var res1 = ghFire_(t, b, '', '', '', 'שלוש דקות - הזוכה של היום', 'join', '', '',
+    var res1 = ghFire_(t, b, '', '', '', 'שלוש דקות - הזוכה של היום', 'join#tm3d', '', '',
                        JSON.stringify({ ids: ids }), false, 'tm3d-me-' + d, 'תלמיד הבדיקה - זוכה יומי');
     if (!res1 || res1.status !== 'ok') why = String((res1 || {}).message || 'לא ידוע');
   }
@@ -5105,6 +5112,94 @@ function tm3dAll_(d, rid) {
   }
   var out = (open ? 'כולם' : 'רק אצלך') + ' · ' + st;
   tm3dLogPut_(d, { all: out });
+  return out;
+}
+
+/* ============================================================
+   שלוש דקות - המודעה היומית של הזוכה (אחיאסף 29.12).
+   ============================================================
+   "כל יום ... להפיק מודעה: המבצע, התלמיד הזוכה, וגם כמה דקות הוא למד"
+   (בחר בהצעה 2 - "הדקות במרכז", עם שם מלא).
+   הדקות: הטלפון שולח אחרי ההשלמה את סך הדקות של היום (op:'min', three-min.js),
+   שורה חדשה בכל שליחה, בלי חיפוש ובלי נעילה (כמו "זמן יומי"). בהגרלה
+   (tm3dDraw_) נלקחות הדקות של הזוכה בחלון שלה: לכל יום - הגבוה לכל מכשיר
+   וסכום בין המכשירים, והיום המאוחר שיש בו דקות. נשמר ביומן (m, md).
+   המודעה: ?threemin=ad&me= - הזוכה האחרון שפורסם (עד 4 ימים), שם מלא
+   (TM3D_AD_FULL_), ישיבה, דקות. התמונה מצוירת בטלפון (TM3.ad ב-three-min.js),
+   וההתראה לכולם על הזוכה פותחת אותה (join#tm3d).
+   **פיצ'ר בבדיקה `tm3dad`:** עד שאחיאסף פותח - רק לתלמידי הבדיקה. */
+var TM3M_TAB_ = 'שלוש דקות - דקות', TM3M_COLS_ = ['מבצע', 'יום', 'מזהה תלמיד', 'דקות', 'מכשיר', 'נקלט'];
+var TM3M_SCAN_ = 20000, TM3D_AD_ = 'tm3dad', TM3D_AD_FULL_ = true, TM3D_AD_DAYS_ = 4;
+function tm3Min_(p) {
+  var now = Date.now();
+  if (!PRIVATE_ID) return { status: 'off' };
+  if (typeof p.id !== 'string' || typeof p.dev !== 'string' || !FEAT_ID_RE_.test(p.id) || !FEAT_ID_RE_.test(p.dev)) return { status: 'denied' };
+  var m = parseInt(p.m, 10);
+  if (!(m >= 3 && m <= 360)) return { status: 'denied' };
+  var day = tm3Slot_(String(p.day || ''));
+  if (!day || now < day.a + TM3_GOAL_MS_ || now > day.b + TM3_GRACE_) return { status: 'closed' };
+  var camp = String(p.camp || ''), kid = null;
+  if (camp === TM3_OPEN_ || camp === TM3_SELF_) {
+    var open = camp === TM3_OPEN_;
+    if (open ? !tm3Running_() : !featMe_(p.id)) return { status: 'off' };
+    kid = featKid_(p.id, p.dev, !open);
+  } else {
+    var c = tm3Cfg_();
+    if (!c || !c.on || camp !== c.id) return { status: 'off' };
+    kid = tm3Pupil_(p.id, p.dev, c.insts);
+  }
+  if (!kid) return { status: 'denied' };
+  var sh = sheet_(TM3M_TAB_);
+  if (!sh.getLastRow()) {
+    sh.setRightToLeft(true);
+    sh.getRange(1, 1, 1, TM3M_COLS_.length).setValues([TM3M_COLS_]);
+    sh.setFrozenRows(1);
+  }
+  sh.appendRow([camp, "'" + day.d, kid.id, m, p.dev, new Date().toISOString()]);
+  return { status: 'ok' };
+}
+/* הדקות של הזוכה בחלון [from, to]: {m, md} או null (אין דיווח - גרסה ישנה). */
+function tm3dMin_(ids, from, to) {
+  if (!PRIVATE_ID || !ids || !ids.length) return null;
+  var sh = SpreadsheetApp.openById(PRIVATE_ID).getSheetByName(TM3M_TAB_);
+  if (!sh || sh.getLastRow() < 2) return null;
+  var last = sh.getLastRow(), n = Math.min(last - 1, TM3M_SCAN_);
+  var v = sh.getRange(last - n + 1, 1, n, TM3M_COLS_.length).getDisplayValues();
+  var d0 = tm3dToday_(from), d1 = tm3dToday_(to), per = {}, byDay = {};
+  v.forEach(function (r) {
+    var day = String(r[1]).replace(/^'/, ''), ts = Date.parse(r[5]), m = parseInt(r[3], 10) || 0;
+    if (ids.indexOf(r[2]) < 0 || day < d0 || day > d1 || !(ts <= to) || !(m > 0)) return;
+    var k = day + '|' + r[4];
+    if (!(per[k] >= m)) per[k] = m;
+  });
+  Object.keys(per).forEach(function (k) { var d = k.split('|')[0]; byDay[d] = (byDay[d] || 0) + per[k]; });
+  var ds = Object.keys(byDay).sort();
+  if (!ds.length) return null;
+  return { m: Math.min(byDay[ds[ds.length - 1]], 999), md: ds[ds.length - 1] };
+}
+/* המודעה ליום want (ניהול), או של הזוכה האחרון שפורסם ב-TM3D_AD_DAYS_ הימים האחרונים. */
+function tm3dAd_(want) {
+  var T = rafRead_(), best = null;
+  for (var r = 1; r < T.rows.length; r++) {
+    if (!tm3dRow_(T, r) || T.c(r, 'סטטוס') !== 'פורסם') continue;
+    var x = /^D(\d{4})(\d\d)(\d\d)-/.exec(T.c(r, 'מזהה הגרלה'));
+    if (!x) continue;
+    var d = x[1] + '-' + x[2] + '-' + x[3];
+    if (want ? d !== want : (best && best.d >= d)) continue;
+    best = { d: d, name: T.c(r, 'שם הזוכה'), inst: T.c(r, 'ישיבה') };
+  }
+  if (!best || (!want && Date.now() - tm3dAt_(best.d) > TM3D_AD_DAYS_ * 864e5)) return { status: 'ok', none: 1 };
+  var e = tm3dLogOf_(best.d) || {}, nm = String(best.name || '').trim();
+  return { status: 'ok', ad: { d: best.d, name: TM3D_AD_FULL_ ? nm : (nm.split(/\s+/)[0] || ''), inst: best.inst || '',
+    m: +e.m || 0, md: e.md || best.d, next: tm3dNext_(tm3dAt_(best.d) + 60000) } };
+}
+/* ?threemin=ad&me= - ציבורי. עד הפתיחה לכולם - רק לתלמיד הבדיקה. */
+function tm3dAdRoute_(P) {
+  if (!featAll_(TM3D_AD_) && !featMe_(String(P.me || ''))) return { status: 'ok', off: 1 };
+  var rc = CacheService.getScriptCache(), hit = rc.get('tm3dAd');
+  if (hit) { try { return JSON.parse(hit); } catch (eH) {} }
+  var out = tm3dAd_('');
+  try { rc.put('tm3dAd', JSON.stringify(out), 120); } catch (eP) {}
   return out;
 }
 

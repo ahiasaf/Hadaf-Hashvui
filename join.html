@@ -2104,6 +2104,10 @@ function set(k, v) {
   try { localStorage.setItem('df:' + k, JSON.stringify(v)); } catch (e) {}
 }
 $('hdr-mark').src = window.LOGO_MARK || '';
+/* המודעה היומית של הזוכה במבצע 3 דקות (29.12): ההתראה על הזוכה פותחת את join#tm3d. */
+function tm3dHash() { if (location.hash === '#tm3d' && window.TM3 && TM3.ad) TM3.ad(); }
+window.addEventListener('hashchange', tm3dHash);
+tm3dHash();
 
 /* ---------- הכניסה העצמאית לדף האינטראקטיבי (`ch=inter`) ----------
    ערוץ ציבורי נפרד (בריף 5.11). נדלק בכתובת עם `ch=inter` ונשמר

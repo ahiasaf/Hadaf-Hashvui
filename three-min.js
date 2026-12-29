@@ -121,6 +121,26 @@
       } else nextSend = Date.now() + 25000 + Math.floor(Math.random() * 20000);
     }, function () { sending = false; nextSend = Date.now() + 25000 + Math.floor(Math.random() * 20000); });
   }
+  /* הדקות של היום לשרת (29.12, המודעה היומית של הזוכה): אחרי ההשלמה, כשהמונה עלה בחמש דקות
+     מהשליחה הקודמת, וביציאה מהדף - בכל עלייה. שורה חדשה בכל שליחה; השרת לוקח את הגבוה. */
+  var minBusy = false, minNext = 0;
+  function minSync(force) {
+    var now = Date.now(), m = person(), api = LApi(), d = lastDay || (good(now, m) && dayAt(now));
+    if (minBusy || (!force && now < minNext) || !api || !m || !d || !cfg || !cfg.id || navigator.onLine === false || !w.fetch) return;
+    var k = key(cfg, m, d), e = entry(k), mins = Math.floor(total(e) / MIN), sm = +e.sm || 0;
+    if ((+e.ms || 0) < GOAL || mins < 3 || mins <= sm || (!force && mins < sm + 5)) return;
+    var req = JSON.stringify({ action:'threemin', op:'min', camp:cfg.id, day:d.d, id:m.id, dev:LGet('who-id', m.id), m:mins });
+    var url = typeof GsIs === 'function' && GsIs(api) ? GsVia(api) : api;
+    minBusy = true;
+    fetch(url, { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body:req, keepalive:true }).then(function (r) {
+      if (!r.ok) throw new Error('tm3m');
+      return r.json();
+    }).then(function (r) {
+      minBusy = false;
+      if (r && r.status === 'ok') { var e2 = entry(k); if (!((+e2.sm || 0) >= mins)) { e2.sm = mins; LSet(k, e2); } }
+      else minNext = Date.now() + 5 * MIN;
+    }, function () { minBusy = false; minNext = Date.now() + 2 * MIN; });
+  }
   /* שני נרות - המשבצת של מוצאי שבת. */
   var CANDLES = '<svg viewBox="0 0 28 28" aria-hidden="true">' +
     '<path d="M9.5 3.2c1.6 1.8 2 3.3.1 4.8-1.9-1.5-1.6-3 0-4.8z" fill="currentColor" class="tm3-fl"/>' +
@@ -398,7 +418,7 @@
     }
     if (!tickId) tickId = setInterval(function () {
       if (read) sample(); else render();
-      if (!doc.hidden) { load(); sync(); }
+      if (!doc.hidden) { load(); sync(); if (read) minSync(false); }
       run();
     }, read ? STEP : 15000);
   }
@@ -417,8 +437,8 @@
       if (read) {
         var act = function () { touched = Date.now(); };
         ['pointerdown', 'touchstart', 'keydown', 'scroll'].forEach(function (k) { doc.addEventListener(k, act, true); });
-        w.addEventListener('blur', function () { sample(); last = 0; });
-        w.addEventListener('pagehide', function () { sample(); last = 0; sync(); });
+        w.addEventListener('blur', function () { sample(); last = 0; minSync(true); });
+        w.addEventListener('pagehide', function () { sample(); last = 0; sync(); minSync(true); });
       }
       doc.addEventListener('visibilitychange', wake);
     }
@@ -452,6 +472,7 @@
         else if (x.st === 'none') t = '<span class="tm3d-dim">' + safe(UI.tm3dNone) + '</span>';
         else t = '<span class="tm3d-bad">' + safe(String(UI.tm3dFail || '').replace('{why}', x.why || '')) + '</span>';
         if (x.all) t += '<span class="' + (/נכשל/.test(x.all) ? 'tm3d-bad' : 'tm3d-prz') + '">📣 ' + safe(x.all) + '</span>';
+        if (x.w && x.w.pub && UI.tm3AdImg) t += '<button type="button" class="btn g tm3d-img" data-tm3d-img="' + safe(x.d) + '">' + safe(UI.tm3AdImg) + '</button>';
         return '<li><span class="tm3d-day">' + safe(dayLbl(x.d)) + '</span><span class="tm3d-w">' + t + '</span></li>';
       }).join('');
       /* בלי מתג נפרד (27.12): נדלקת ונכבית עם המבצע. */
@@ -459,6 +480,17 @@
           '<span class="tm3d-with">' + safe(UI.tm3RunWith) + '</span></div>' +
         nx + allBox(r.all) + '<button type="button" class="btn g tm3d-dry" data-tm3d-dry>' + safe(UI.tm3dDry) + '</button><p class="tm3d-dres" data-tm3d-dres hidden></p>' +
         (rows ? '<ol class="tm3d-list">' + rows + '</ol>' : '<p class="tm3d-dim">' + safe(UI.tm3dEmpty) + '</p>');
+      /* המודעה היומית (29.12): אותה תמונה שהתלמידים רואים, עם שיתוף והורדה. */
+      [].forEach.call(box.querySelectorAll('[data-tm3d-img]'), function (b) {
+        b.onclick = function () {
+          b.disabled = true;
+          call({ op:'ad', d:b.getAttribute('data-tm3d-img') }).then(function (x) {
+            b.disabled = false;
+            if (!x || x.status !== 'ok' || !x.ad) throw new Error('tm3ad');
+            adShow(x.ad, true);
+          }).catch(function () { b.disabled = false; if (typeof SayMsg === 'function') SayMsg(UI.tm3AdErr); });
+        };
+      });
       var dry = box.querySelector('[data-tm3d-dry]'), res = box.querySelector('[data-tm3d-dres]');
       dry.onclick = function () {
         dry.disabled = true;
@@ -647,7 +679,139 @@
         }).join('') + '</ol>';
     }, fail);
   }
+  /* ============================================================
+     המודעה היומית של הזוכה (אחיאסף 29.12, הצעה 2 - "הדקות במרכז").
+     ============================================================
+     תמונה 1080x1350 שמצוירת כאן (canvas), מהנתונים של ?threemin=ad:
+     שם המבצע, "הזוכה של יום ...", הדקות בעיגול, השם המלא, הישיבה, ושורת
+     ההזמנה; למטה הסמל העגול ו"הדף השבועי". לתלמיד - מסך עם התמונה וסגירה
+     (מההתראה, join#tm3d). בניהול - גם שיתוף והורדה. גופן: fonts/rubik-hebrew.woff2. */
+  var AD_W = 1080, AD_H = 1350, adFont = null;
+  function adFontLoad() {
+    if (adFont) return adFont;
+    adFont = new Promise(function (ok) {
+      try {
+        if (!w.FontFace || !doc.fonts) { ok(); return; }
+        var f = new FontFace('Tm3Ad', 'url(fonts/rubik-hebrew.woff2)', { weight:'300 900' });
+        doc.fonts.add(f);
+        Promise.all([f.load(), doc.fonts.load('900 40px Tm3Ad'), doc.fonts.load('600 40px Tm3Ad')]).then(function () { ok(); }, function () { ok(); });
+        setTimeout(ok, 6000);
+      } catch (x) { ok(); }
+    });
+    return adFont;
+  }
+  function adDayName(d) {
+    var n = String(UI.tm3Days || '').split('|'), i = new Date(d + 'T12:00:00Z').getUTCDay();
+    return n[i] || '';
+  }
+  function adNextDay(d) { return new Date(Date.parse(d + 'T12:00:00Z') + 864e5).toISOString().slice(0, 10); }
+  function adFit(c, txt, wt, size, max) {
+    for (; size > 30; size -= 4) { c.font = wt + ' ' + size + 'px Tm3Ad, sans-serif'; if (c.measureText(txt).width <= max) break; }
+    return size;
+  }
+  function adText(c, txt, x, y, wt, size, color, align, max) {
+    if (max) size = adFit(c, txt, wt, size, max);
+    c.font = wt + ' ' + size + 'px Tm3Ad, sans-serif';
+    c.fillStyle = color; c.textAlign = align || 'center'; c.textBaseline = 'middle';
+    c.fillText(txt, x, y);
+  }
+  function adRound(c, x, y, ww, hh, r) {
+    c.beginPath();
+    c.moveTo(x + r, y); c.lineTo(x + ww - r, y); c.arc(x + ww - r, y + r, r, -Math.PI / 2, 0);
+    c.lineTo(x + ww, y + hh - r); c.arc(x + ww - r, y + hh - r, r, 0, Math.PI / 2);
+    c.lineTo(x + r, y + hh); c.arc(x + r, y + hh - r, r, Math.PI / 2, Math.PI);
+    c.lineTo(x, y + r); c.arc(x + r, y + r, r, Math.PI, Math.PI * 1.5); c.closePath();
+  }
+  function adLogo() {
+    return new Promise(function (ok) {
+      if (!w.LOGO_MARK) { ok(null); return; }
+      var im = new Image();
+      im.onload = function () { ok(im); }; im.onerror = function () { ok(null); };
+      im.src = w.LOGO_MARK;
+    });
+  }
+  function adDraw(a) {
+    return Promise.all([adFontLoad(), adLogo()]).then(function (got) {
+      var logo = got[1], cv = doc.createElement('canvas'), c;
+      cv.width = AD_W; cv.height = AD_H; c = cv.getContext('2d');
+      try { c.direction = 'rtl'; } catch (x) {}
+      var mins = Math.max(3, Math.round(+a.m || 0)), cx = AD_W / 2;
+      c.fillStyle = '#0F6B6D'; c.fillRect(0, 0, AD_W, AD_H);
+      adText(c, UI.tm3AdCamp || '', cx, 104, 800, 40, '#BDEDE8');
+      adText(c, String(UI.tm3AdHead || '').replace('{day}', adDayName(a.d)), cx, 186, 900, 72, '#FFFFFF', 'center', 960);
+      c.beginPath(); c.arc(cx, 560, 228, 0, Math.PI * 2); c.lineWidth = 44; c.strokeStyle = '#FFB703'; c.stroke();
+      c.beginPath(); c.arc(cx, 560, 206, 0, Math.PI * 2); c.fillStyle = '#0B5658'; c.fill();
+      adText(c, String(mins), cx, 540, 900, mins > 99 ? 170 : 230, '#FFFFFF', 'center', 360);
+      adText(c, a.md && a.md !== a.d ? String(UI.tm3AdMinY || '').replace('{day}', adDayName(a.md)) : (UI.tm3AdMin || ''),
+             cx, 686, 800, 34, '#FFE3A1', 'center', 330);
+      adText(c, a.name || '', cx, 892, 900, 92, '#FFFFFF', 'center', 940);
+      adText(c, a.inst || '', cx, 1000, 600, 40, '#BDEDE8', 'center', 940);
+      var cta = a.next && a.next !== adNextDay(a.d) ? UI.tm3AdCtaNext : UI.tm3AdCta;
+      c.font = '800 40px Tm3Ad, sans-serif';
+      var pw = Math.min(980, Math.max(560, c.measureText(cta || '').width + 120));
+      adRound(c, cx - pw / 2, 1062, pw, 78, 39); c.fillStyle = '#E76F51'; c.fill();
+      adText(c, cta || '', cx, 1102, 800, 40, '#FFFFFF', 'center', pw - 60);
+      c.fillStyle = '#FFFFFF'; c.fillRect(0, 1190, AD_W, AD_H - 1190);
+      c.beginPath(); c.arc(AD_W - 126, 1270, 58, 0, Math.PI * 2); c.fillStyle = '#FFFFFF'; c.fill();
+      c.lineWidth = 3; c.strokeStyle = '#E5DAC3'; c.stroke();
+      if (logo) {
+        var lh = 76, lw = logo.width * lh / logo.height;
+        c.save(); c.beginPath(); c.arc(AD_W - 126, 1270, 55, 0, Math.PI * 2); c.clip();
+        c.drawImage(logo, AD_W - 126 - lw / 2, 1270 - lh / 2, lw, lh); c.restore();
+      }
+      adText(c, UI.tm3AdBrand || '', AD_W - 206, 1248, 800, 38, '#1B2A45', 'right');
+      adText(c, UI.tm3AdBrand2 || '', AD_W - 206, 1294, 600, 28, '#5A6780', 'right');
+      adText(c, String(UI.tm3AdYear || '').replace('{y}', (w.PROGRAM && PROGRAM.year) || ''), 80, 1270, 700, 28, '#0F8B8D', 'left');
+      return cv;
+    });
+  }
+  function adShow(a, admin) {
+    var old = doc.querySelector('.tm3ad'); if (old) old.parentNode.removeChild(old);
+    var el = doc.createElement('div');
+    el.className = 'tm3ad'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
+    el.setAttribute('aria-label', UI.tm3AdAlt || '');
+    el.innerHTML = '<div class="tm3ad-box"><div class="tm3ad-img" aria-live="polite"><p>' + safe(UI.tm3Loading) + '</p></div>' +
+      '<div class="tm3ad-act">' + (admin ? '<button type="button" class="btn p" data-tm3ad-share>' + safe(UI.tm3AdShare) + '</button>' +
+        '<button type="button" class="btn g" data-tm3ad-save>' + safe(UI.tm3AdSave) + '</button>' : '') +
+      '<button type="button" class="btn ' + (admin ? 'g' : 'p') + '" data-tm3ad-x>' + safe(UI.tm3AdClose) + '</button></div></div>';
+    doc.body.appendChild(el);
+    var blob = null, close = function () {
+      if (el.parentNode) el.parentNode.removeChild(el);
+      doc.removeEventListener('keydown', esc);
+      if (location.hash === '#tm3d') { try { history.replaceState(null, '', location.pathname + location.search); } catch (x) {} }
+    };
+    var esc = function (ev) { if (ev.key === 'Escape' || ev.keyCode === 27) close(); };
+    doc.addEventListener('keydown', esc);
+    el.onclick = function (ev) { if (ev.target === el) close(); };
+    el.querySelector('[data-tm3ad-x]').onclick = close;
+    var file = function () { return 'zochim-' + a.d + '.png'; };
+    adDraw(a).then(function (cv) {
+      var src = cv.toDataURL('image/png'), box = el.querySelector('.tm3ad-img');
+      box.innerHTML = '<img alt="' + safe(UI.tm3AdAlt) + '" src="' + src + '">';
+      if (cv.toBlob) cv.toBlob(function (b) { blob = b; }, 'image/png');
+      var sv = el.querySelector('[data-tm3ad-save]'), sh = el.querySelector('[data-tm3ad-share]');
+      if (sv) sv.onclick = function () { var l = doc.createElement('a'); l.href = src; l.download = file(); doc.body.appendChild(l); l.click(); l.parentNode.removeChild(l); };
+      if (sh) sh.onclick = function () {
+        var f = null;
+        try { f = blob && w.File ? new File([blob], file(), { type:'image/png' }) : null; } catch (x) { f = null; }
+        if (f && navigator.canShare && navigator.canShare({ files:[f] })) { navigator.share({ files:[f] }).catch(function () {}); }
+        else if (sv) sv.onclick();
+      };
+    }, function () { el.querySelector('.tm3ad-img').innerHTML = '<p>' + safe(UI.tm3AdErr) + '</p>'; });
+  }
+  /* מההתראה (join#tm3d): הזוכה האחרון. פיצ'ר בבדיקה tm3dad - השרת עונה off למי שאינו תלמיד בדיקה. */
+  function adOpen() {
+    var api = LApi(), m = typeof LMe === 'function' ? LMe() : null;
+    if (!api) return;
+    LJsonp(api + (api.indexOf('?') < 0 ? '?' : '&') + 'threemin=ad&me=' + encodeURIComponent((m && m.id) || '')).then(function (r) {
+      if (r && r.status === 'ok' && r.ad) adShow(r.ad, false);
+    }, function () {});
+  }
   w.TM3 = {
+    /* המודעה היומית של הזוכה - מההתראה (#tm3d). */
+    ad: adOpen,
+    /* התמונה עצמה עם נתונים נתונים (ניהול, tm3adtest.html). */
+    adShow: adShow,
     /* opt.again - ההכרזה בכל כניסה (ב"המסך שלי כתלמיד"), ולא פעם אחת במכשיר. */
     home: function (node, gate, act, daf, opt) { host = node; allow = gate; go = act; dafOf = daf; popOpt = opt || null; start(); },
     /* spot - המקום בפס הכחול של הדף (#tm3-spot), שבו יושב המונה. */
