@@ -261,25 +261,17 @@
 },
 "taanit_יגa": {
 "crash": false,
-"src": "g:OCR · r:OCR · t:OCR",
+"src": "g:HB-טקסט · r:HB-טקסט · t:HB-טקסט",
 "flags": [],
-"bad": null,
-"at": "13.12.2026 20:59"
+"bad": [],
+"at": "29.12.2026 20:55"
 },
 "taanit_יגb": {
 "crash": false,
-"src": "g:OCR · r:OCR · t:OCR",
-"flags": [
-[
-"124",
-"t",
-"0.63",
-"מפרש לקמן (תענית",
-"9 מפרםס <קמן (דף"
-]
-],
-"bad": null,
-"at": "13.12.2026 20:59"
+"src": "g:HB-טקסט · r:HB-טקסט · t:HB-טקסט",
+"flags": [],
+"bad": [],
+"at": "29.12.2026 20:55"
 },
 "taanit_ידa": {
 "crash": false,
