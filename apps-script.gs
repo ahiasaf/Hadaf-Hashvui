@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 406;
+var SCRIPT_VERSION = 407;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -5048,7 +5048,7 @@ function tm3dSt_() {
   var nd = tm3dNext_(now), an = -1;
   try { an = tm3dAllCount_(); } catch (eC) {}
   return { status: 'ok', on: tm3dOn_() ? 1 : 0, next: nd ? tm3dAt_(nd) : 0, nextD: nd, days: days,
-           all: { open: featAll_(TM3D_ALL_) ? 1 : 0, n: an } };
+           all: { open: tm3dAllOn_() ? 1 : 0, n: an } };
 }
 
 /* ============================================================
@@ -5062,14 +5062,19 @@ function tm3dSt_() {
    הנוסח: ui.tm3dAllT/B. {win} - השם הפרטי של הזוכה, {inst} - הישיבה.
    **פיצ'ר בבדיקה `tm3dall`:** עד שאחיאסף פותח לכולם - ההתראה רק לתלמידי הבדיקה. */
 var TM3D_ALL_ = 'tm3dall', TM3D_ALL_ROLES_ = [['תלמיד', 's', 'כל התלמידים'], ['הורה', 'p', 'כל ההורים'], ['אב', 'a', 'כל ההורים (אב)']];
+/* 29.12, אחיאסף: "ההתראה של הזוכה יוצאת לכולם. בלי יוצא מן הכלל" - כל המוסדות, גם לפיד ו"אחר". */
 function tm3dAllCodes_() {
-  return Object.keys(rafInstNm_()).filter(function (c) { return RAF_NEVER.indexOf(c) < 0; });
+  var out = Object.keys(rafInstNm_());
+  RAF_NEVER.forEach(function (c) { if (c && out.indexOf(c) < 0) out.push(c); });
+  return out;
 }
 function tm3dAllTx_() {
   var T = autoTxMap_(['tm3dAllT', 'tm3dAllB']);
   return T.tm3dAllB ? { t: T.tm3dAllT || '', b: T.tm3dAllB } : null;
 }
 /* כמה מכשירים יקבלו (תלמידים והורים) - לניהול, לפני הפתיחה. */
+/* פתוח לכולם (29.12): "זה האישור הסופי שלי, אני רוצה שזה יעבוד" - ההתראה והמודעה לכולם, בלי מתג. */
+function tm3dAllOn_() { return true; }
 function tm3dAllCount_() {
   var codes = tm3dAllCodes_(), xs = testIds_(testSess_()), n = 0;
   TM3D_ALL_ROLES_.forEach(function (r) { n += audCount_({ role: r[0], insts: codes, xids: xs }).dev; });
@@ -5085,16 +5090,16 @@ function tm3dAll_(d, rid) {
   var r0 = w.rows[0], first = String(r0.name || '').trim().split(/\s+/)[0] || '', inst = r0.inst || '';
   var fx = function (q) { return String(q || '').replace(/\{win\}/g, first).replace(/\{inst\}/g, inst).trim(); };
   var t = fx(tx.t).slice(0, 120) || 'הדף השבועי', b = fx(tx.b).slice(0, 400);
+  /* "בלי יוצא מן הכלל" (29.12) - גם הזוכה; בחוץ רק מכשירי בדיקה. */
   var xs = testIds_(testSess_());
-  String(r0.wins || r0.win).split(/\s+/).forEach(function (z) { if (z && xs.indexOf(z) < 0) xs.push(z); });
-  var open = featAll_(TM3D_ALL_), st = 'נשלח', why = '';
+  var open = tm3dAllOn_(), st = 'נשלח', why = '';
   if (open) {
     var codes = tm3dAllCodes_();
     TM3D_ALL_ROLES_.forEach(function (rr) {
       if (why) return;
       /* קהל ריק - לא שולחים (אחרת דוח "אין נמענים" בכל ערב). */
       if (!audCount_({ role: rr[0], insts: codes, xids: xs }).dev) return;
-      var res = ghFire_(t, b, '', '', '', 'שלוש דקות - הזוכה של היום', featAll_(TM3D_AD_) ? 'join#tm3d' : 'join', rr[0], '',
+      var res = ghFire_(t, b, '', '', '', 'שלוש דקות - הזוכה של היום', 'join#tm3d', rr[0], '',
                         JSON.stringify({ insts: codes, xids: xs }), false, 'tm3d-all-' + d + '-' + rr[1], rr[2] + ' - זוכה יומי');
       if (!res || res.status !== 'ok') why = String((res || {}).message || 'לא ידוע');
     });
@@ -5127,7 +5132,7 @@ function tm3dAll_(d, rid) {
    המודעה: ?threemin=ad&me= - הזוכה האחרון שפורסם (עד 4 ימים), שם מלא
    (TM3D_AD_FULL_), ישיבה, דקות. התמונה מצוירת בטלפון (TM3.ad ב-three-min.js),
    וההתראה לכולם על הזוכה פותחת אותה (join#tm3d).
-   **פיצ'ר בבדיקה `tm3dad`:** עד שאחיאסף פותח - רק לתלמידי הבדיקה. */
+   פתוח לכולם (29.12, אחיאסף: "זה האישור הסופי שלי"). בכניסה לבית - קופצת פעם אחת לכל זוכה, אחרי ההכרזה הראשונה. */
 var TM3M_TAB_ = 'שלוש דקות - דקות', TM3M_COLS_ = ['מבצע', 'יום', 'מזהה תלמיד', 'דקות', 'מכשיר', 'נקלט'];
 var TM3M_SCAN_ = 20000, TM3D_AD_ = 'tm3dad', TM3D_AD_FULL_ = true, TM3D_AD_DAYS_ = 4;
 function tm3Min_(p) {
@@ -5193,9 +5198,8 @@ function tm3dAd_(want) {
   return { status: 'ok', ad: { d: best.d, name: TM3D_AD_FULL_ ? nm : (nm.split(/\s+/)[0] || ''), inst: best.inst || '',
     m: +e.m || 0, md: e.md || best.d, next: tm3dNext_(tm3dAt_(best.d) + 60000) } };
 }
-/* ?threemin=ad&me= - ציבורי. עד הפתיחה לכולם - רק לתלמיד הבדיקה. */
+/* ?threemin=ad - ציבורי, לכולם (29.12). */
 function tm3dAdRoute_(P) {
-  if (!featAll_(TM3D_AD_) && !featMe_(String(P.me || ''))) return { status: 'ok', off: 1 };
   var rc = CacheService.getScriptCache(), hit = rc.get('tm3dAd');
   if (hit) { try { return JSON.parse(hit); } catch (eH) {} }
   var out = tm3dAd_('');

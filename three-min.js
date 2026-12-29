@@ -326,13 +326,31 @@
     else LSet('tm3-pop', popKey(c, m));
   }
   var popWait = 0;
+  /* המודעה היומית בכניסה לבית (29.12, אחיאסף): מי שכבר ראה את ההכרזה של המבצע - פעם אחת לכל זוכה.
+     מי שעוד לא ראה - קודם ההכרזה, ובכניסה הבאה המודעה. */
+  var adAsk = 0, popNow = false;
+  function adSeenKey(a, m) { return a.d + '|' + ((m && m.id) || ''); }
+  function adMaybe(m) {
+    var now = Date.now(), api = LApi();
+    if (popNow || !api || !m || (adAsk && now - adAsk < 10 * MIN) || doc.querySelector('.tm3ad') || doc.querySelector('.ch-promo')) return;
+    adAsk = now;
+    LJsonp(api + (api.indexOf('?') < 0 ? '?' : '&') + 'threemin=ad&me=' + encodeURIComponent(m.id)).then(function (r) {
+      if (!r || r.status !== 'ok' || !r.ad) return;
+      if (String(LGet('tm3ad-seen', '')) === adSeenKey(r.ad, m) || doc.querySelector('.tm3ad') || doc.querySelector('.ch-promo')) return;
+      LSet('tm3ad-seen', adSeenKey(r.ad, m));
+      adShow(r.ad, false);
+    }, function () {});
+  }
   function popMaybe(c, m) {
-    if (popWait || !UI.tm3PopH || popSeen(c, m)) return;
+    if (popSeen(c, m)) { adMaybe(m); return; }
+    if (popWait || !UI.tm3PopH) return;
     popWait = setTimeout(function () {
       popWait = 0;
       var now = Date.now(), mm = person();
       if (!host || host.hidden || !good(now, mm) || !dayAt(now) || popSeen(cfg, mm) || doc.querySelector('.ch-promo')) return;
       popMark(cfg, mm);
+      /* ההכרזה קפצה בכניסה הזו - המודעה היומית רק בכניסה הבאה. */
+      popNow = true;
       popShow();
     }, 900);
   }
@@ -799,12 +817,12 @@
       };
     }, function () { el.querySelector('.tm3ad-img').innerHTML = '<p>' + safe(UI.tm3AdErr) + '</p>'; });
   }
-  /* מההתראה (join#tm3d): הזוכה האחרון. פיצ'ר בבדיקה tm3dad - השרת עונה off למי שאינו תלמיד בדיקה. */
+  /* מההתראה (join#tm3d): הזוכה האחרון. פתוח לכולם (29.12). */
   function adOpen() {
     var api = LApi(), m = typeof LMe === 'function' ? LMe() : null;
     if (!api) return;
     LJsonp(api + (api.indexOf('?') < 0 ? '?' : '&') + 'threemin=ad&me=' + encodeURIComponent((m && m.id) || '')).then(function (r) {
-      if (r && r.status === 'ok' && r.ad) adShow(r.ad, false);
+      if (r && r.status === 'ok' && r.ad) { LSet('tm3ad-seen', adSeenKey(r.ad, m)); adShow(r.ad, false); }
     }, function () {});
   }
   w.TM3 = {

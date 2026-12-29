@@ -18,6 +18,8 @@ C.ghFire_ = function (t, b, only, g, k, who, link, role, wait, flt, quiet, mid, 
   return { status:'ok' };
 };
 C.CacheService.getScriptCache().remove = C.CacheService.getScriptCache().remove || function () {};
+/* יש מכשירים בכל קהל (בלי לשונית "התראות" אמיתית). */
+C.audCount_ = function () { return { dev:5 }; };
 function learner(id, inst, extra) {
   return post({ action:'row', tab:'לומדים', cols:JSON.stringify([['מזהה',id], ['שם','פלוני'], ['משפחה','אלמוני'],
     ['קוד ישיבה',inst], ['ישיבה','ישיבת דוגמה'], ['תפקיד','תלמיד']].concat(extra || [])) });
@@ -57,7 +59,7 @@ ok([e.m, e.md], [20, '2026-12-29'], 'ביומן: 20 דקות היום (40 הגי
 
 /* ?threemin=ad - פיצ'ר בבדיקה */
 noCache();
-ok(get({ threemin:'ad', me:'SADAAAAA' }).off, 1, 'עד הפתיחה - כבוי למי שאינו תלמיד בדיקה');
+ok(get({ threemin:'ad', me:'SADAAAAA' }).ad.name, 'פלוני אלמוני', 'פתוח לכולם (29.12) - גם מי שאינו תלמיד בדיקה');
 var a = get({ threemin:'ad', me:'STESTME1' });
 ok([a.status, a.ad.name, a.ad.inst, a.ad.m, a.ad.md, a.ad.d, a.ad.next], ['ok', 'פלוני אלמוני', 'ישיבת דוגמה', 20, '2026-12-29', '2026-12-29', '2026-12-30'],
    'תלמיד הבדיקה: שם מלא, ישיבה, 20 דקות, ההגרלה הבאה מחר');
@@ -70,7 +72,9 @@ ok(get({ threemin:'ad', me:'' }).ad.name, 'פלוני אלמוני', 'אחרי �
 
 /* הקישור בהתראה על הזוכה */
 var me = PUSH.filter(function (p) { return p.who === 'שלוש דקות - הזוכה של היום'; });
-ok(me.length > 0 && me[0].link, 'join#tm3d', 'ההתראה לתלמיד הבדיקה פותחת את המודעה');
+ok(me.length > 0 && me.every(function (p) { return p.link === 'join#tm3d'; }), true, 'ההתראה לכולם פותחת את המודעה');
+ok(me.some(function (p) { return /SADAAAAA/.test(p.flt || ''); }), false, 'בלי יוצא מן הכלל - גם הזוכה לא מוחרג');
+ok(me.every(function (p) { var f = JSON.parse(p.flt); return f.insts && f.insts.indexOf('lapid') >= 0 && f.insts.indexOf('other') >= 0; }), true, 'גם לפיד ו"אחר"');
 
 /* שני מכשירים: הגבוה לכל מכשיר, וסכום ביניהם; הזוכה שלמד רק אתמול בערב */
 learner('SADBBBBB', 'nertamid', [['מזהים','SADBBBBB SADBDEV2']]);
