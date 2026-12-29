@@ -413,7 +413,9 @@ function markRows(state, prints) {
   };
   var go = function (n) {
     return once()['catch'](function (e) {
-      if (n >= 6) {
+      /* "ממתין" לפני השליחה - עוד ניסיונות (29.12: ב-19:01 השרת היה עמוס, ואחרי שישה ניסיונות
+         האחרונים בתור לא קיבלו). השאר - כמו קודם. */
+      if (n >= (state === 'ממתין' ? 10 : 6)) {
         console.log('  ! לא נרשם ב"' + DLV_TAB + '" (' + state + ', ' + prints.length + ' מכשירים)');
         return false;
       }

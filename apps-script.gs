@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 407;
+var SCRIPT_VERSION = 408;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -4956,6 +4956,8 @@ function tm3dDraw_(d, dry) {
   }
   var ws = d2 && d2.w ? d2.w.st : '';
   tm3dLogPut_(d, { st: 'won', at: at, rid: rid, push: ws || '', why: '' });
+  /* המודעה של היום - מיד, ולא מהמטמון של לפני ההגרלה (tm3dAdRoute_). */
+  try { CacheService.getScriptCache().remove('tm3dAd'); } catch (eRc) {}
   /* הזוכה של היום - התראה לכל התלמידים וההורים (28.12). פתוח רק לתלמיד הבדיקה עד שאחיאסף פותח (tm3dall). */
   try { tm3dAll_(d, rid); } catch (eA) { try { tm3dLogPut_(d, { all: 'נכשל: ' + String(eA).slice(0, 120) }); } catch (eB) {} }
   if (ws !== 'sent') return { status: 'pushfail', rid: rid, message: (d2 && d2.w && d2.w.msg) || ws || 'לא ידוע' };

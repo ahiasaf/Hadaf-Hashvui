@@ -328,13 +328,31 @@
   var popWait = 0;
   /* המודעה היומית בכניסה לבית (29.12, אחיאסף): מי שכבר ראה את ההכרזה של המבצע - פעם אחת לכל זוכה.
      מי שעוד לא ראה - קודם ההכרזה, ובכניסה הבאה המודעה. */
-  var adAsk = 0, popNow = false;
+  var adAsk = 0, popNow = false, adReq = null;
+  /* קריאה אחת של ?threemin=ad לכמה דקות, משותפת לכניסה לבית, להודעה המלאה ולהתראה (29.12: ב-19:01 מאות טלפונים
+     נפתחים יחד - כל קריאה מיותרת לשרת מאטה את השליחה עצמה). נשמרת במכשיר 5 דקות. */
+  function adGet(m) {
+    var now = Date.now(), c = LGet('tm3ad-c', null), b = new Date(now);
+    /* מה שנשמר לפני 19:00 של היום אינו תקף אחרי 19:00 (הגרלה חדשה). */
+    b.setHours(19, 0, 0, 0);
+    var edge = now >= b.getTime() ? b.getTime() : 0;
+    if (c && c.r && now - (+c.at || 0) < 5 * MIN && now >= (+c.at || 0) && +c.at >= edge) return Promise.resolve(c.r);
+    if (adReq) return adReq;
+    var api = LApi();
+    if (!api) return Promise.reject(new Error('api'));
+    adReq = LJsonp(api + (api.indexOf('?') < 0 ? '?' : '&') + 'threemin=ad&me=' + encodeURIComponent((m && m.id) || '')).then(function (r) {
+      adReq = null;
+      if (r && r.status === 'ok') LSet('tm3ad-c', { at: Date.now(), r: r });
+      return r;
+    }, function (e) { adReq = null; throw e; });
+    return adReq;
+  }
   function adSeenKey(a, m) { return a.d + '|' + ((m && m.id) || ''); }
   function adMaybe(m) {
     var now = Date.now(), api = LApi();
     if (popNow || !api || !m || (adAsk && now - adAsk < 10 * MIN) || doc.querySelector('.tm3ad') || doc.querySelector('.ch-promo') || doc.querySelector('.ibx-bg')) return;
     adAsk = now;
-    LJsonp(api + (api.indexOf('?') < 0 ? '?' : '&') + 'threemin=ad&me=' + encodeURIComponent(m.id)).then(function (r) {
+    adGet(m).then(function (r) {
       if (!r || r.status !== 'ok' || !r.ad) return;
       if (String(LGet('tm3ad-seen', '')) === adSeenKey(r.ad, m) || doc.querySelector('.tm3ad') || doc.querySelector('.ch-promo') || doc.querySelector('.ibx-bg')) return;
       LSet('tm3ad-seen', adSeenKey(r.ad, m));
@@ -823,9 +841,8 @@
   /* ההודעה המלאה בתוך האפליקציה (inbox.js, 29.12): "אני לא רוצה ... התראה משעממת למטה" - במקום החלונית
      הרגילה של ההתראה על הזוכה, המודעה. shown(true/false) - אם הוצגה; closed - אחרי הסגירה. */
   function adMsg(shown, closed) {
-    var api = LApi(), m = typeof LMe === 'function' ? LMe() : null;
-    if (!api) { shown(false); return; }
-    LJsonp(api + (api.indexOf('?') < 0 ? '?' : '&') + 'threemin=ad&me=' + encodeURIComponent((m && m.id) || '')).then(function (r) {
+    var m = typeof LMe === 'function' ? LMe() : null;
+    adGet(m).then(function (r) {
       if (!r || r.status !== 'ok' || !r.ad) { shown(false); return; }
       LSet('tm3ad-seen', adSeenKey(r.ad, m));
       adShow(r.ad, false, closed);
@@ -833,9 +850,8 @@
     }, function () { shown(false); });
   }
   function adOpen() {
-    var api = LApi(), m = typeof LMe === 'function' ? LMe() : null;
-    if (!api) return;
-    LJsonp(api + (api.indexOf('?') < 0 ? '?' : '&') + 'threemin=ad&me=' + encodeURIComponent((m && m.id) || '')).then(function (r) {
+    var m = typeof LMe === 'function' ? LMe() : null;
+    adGet(m).then(function (r) {
       if (r && r.status === 'ok' && r.ad) { LSet('tm3ad-seen', adSeenKey(r.ad, m)); adShow(r.ad, false); }
     }, function () {});
   }
