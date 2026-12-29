@@ -350,7 +350,8 @@ var HKR = (function () {
   }
   function tpHtml() {
     return tpList().map(function (x) {
-      var parts = String(x[0]).split(TP_MARK), main = parts[0], orig = (x[1] || parts.slice(1).join('\n')).trim();
+      var parts = String(x[0]).split(TP_MARK), main = parts[0],
+        orig = [x[1], parts.slice(1).join('\n')].filter(function (s) { return s && String(s).trim(); }).join('\n\n').trim();
       return '<div class="hkr-tp"><div class="hkr-tp-h">' + esc(u('hkrTpLbl')) + '</div>' +
         '<div class="hkr-tp-t">' + esc(main.trim()).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>') + '</div>' +
         (orig ? '<details class="hkr-tp-o"><summary>' + esc(u('hkrTpOrig')) + '</summary><div>' + esc(orig) + '</div></details>' : '') +
