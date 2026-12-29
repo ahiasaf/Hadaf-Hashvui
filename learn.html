@@ -4555,20 +4555,23 @@ function weBind(st) {
 function wsOk_() {
   var bf = otherBefore(S.daf), pu = prevDaf();
   if (!TZA_ON || !SIDE_ADM || S.week < 0 || S.am || !bf || !pu || dafKey(pu.daf) !== dafKey(bf)) return false;
-  /* השבוע הקודם נגמר מוקדם ופותח את שלנו — משנים שם */
-  return !PAGES.some(function (p) { return p.head; });
+  /* השבוע הקודם נגמר מוקדם ופותח את שלנו: דף סרוק — משנים שם; **דף מטקסט — גם כאן** (8.99.947,
+     אחיאסף 29.12: שני המקומות מזיזים אותה נקודה) */
+  return TzOn(S.mas, bf) || !PAGES.some(function (p) { return p.head; });
 }
 function wsSetNow_() {
   var me = SidDaf(S.daf), on = false;
   (BUILT ? BUILT.pages : []).forEach(function (p) {
     if (!p.head && p.pg === 1 && SidDaf(p.daf) === me && p.d && p.d.prev > 0) on = true;
+    if (p.head) on = true;
   });
   return on;
 }
 function wsHtml(st) {
   if (!st || st.peek || st.part !== 1 || !wsOk_()) return '';
   var pg = PAGES[st.p] || {};
-  if (pg.pg !== 1 || SidDaf(pg.daf) !== SidDaf(S.daf)) return '';
+  /* ראש מהדף הקודם (סוף מוקדם שלו) — גם בו אפשר לקבוע את ההתחלה */
+  if (!pg.head && (pg.pg !== 1 || SidDaf(pg.daf) !== SidDaf(S.daf))) return '';
   var first = FLAT[0] && st.n === FLAT[0].n;
   if (wsSetNow_()) {
     if (!first) return '';
@@ -4582,11 +4585,19 @@ function wsHtml(st) {
 }
 function wsSet(st) {
   /* הקטע שלפני ההתחלה — הוא סוף השבוע הקודם; בעמוד א׳ בלבד */
-  var endId = '';
+  var endId = '', bfEnd = '';
   if (st) {
     var i = FLAT.indexOf(st), pv = i > 0 ? FLAT[i - 1] : null, pp = pv ? PAGES[pv.p] || {} : {};
-    if (!pv || !pv.id || pp.pg !== 1 || SidDaf(pp.daf) !== SidDaf(S.daf)) { toast(UI.weFail || ''); return; }
-    endId = pv.id;
+    var sp = PAGES[st.p] || {};
+    /* נקודה אחת (8.99.947): הקטע שלפני ההתחלה בראש מהדף הקודם — השבוע הקודם נגמר בתוכו (`tzEnd`
+       על הדף הקודם). ההתחלה בקטע הראשון שלנו אחרי הראש — הגבול הרגיל (סוף הדף הקודם). */
+    if (pv && pp.head) {
+      if (!pv.id) { toast(UI.weFail || ''); return; }
+      if (!sp.head) st = null; else bfEnd = pv.id;
+    } else {
+      if (!pv || !pv.id || pp.pg !== 1 || SidDaf(pp.daf) !== SidDaf(S.daf)) { toast(UI.weFail || ''); return; }
+      endId = pv.id;
+    }
   }
   toast(UI.weSaving || '');
   var me = SidDaf(S.daf), bf = otherBefore(S.daf), bk = SidDaf(bf || '');
@@ -4596,7 +4607,7 @@ function wsSet(st) {
     var recs = SidParse(hd ? rows.slice(1) : rows);
     var stale = recs.some(function (R) { return TZ_SEEN[R.key] !== undefined && R.raw[3] !== TZ_SEEN[R.key]; });
     if (stale) { toast(UI.weStale || ''); return; }
-    var Z = null, changed = {};
+    var Z = null, B = null, changed = {};
     recs.forEach(function (R) {
       if (R.mas !== S.mas || R.src !== '0' || !R.d) return;
       if (R.pg === 1 && SidDaf(R.daf) === me) Z = R;
@@ -4608,8 +4619,18 @@ function wsSet(st) {
         if (SidDaf(R.d.tzEndDaf || '') === me && (R.d.tzEnd !== undefined || R.d.tzEndDaf !== undefined)) {
           delete R.d.tzEnd; delete R.d.tzEndDaf; changed[R.key] = R;
         }
+        if (bfEnd && R.pg === 1) B = R;
       }
     });
+    /* ההתחלה בתוך הראש — הסוף של הדף הקודם זז אליה (שורה של עמוד א׳ שלו; אין — נוצרת) */
+    if (bfEnd) {
+      if (!B) {
+        B = { mas: S.mas, daf: bf, src: '0', pg: 1, key: S.mas + '|' + bf + '|0|1', d: {},
+              raw: [S.mas, bf, '0|1', '{}'] };
+        recs.push(B);
+      }
+      B.d.tzEnd = bfEnd; B.d.tzEndDaf = S.daf; changed[B.key] = B;
+    }
     if (!Z && endId) {
       Z = { mas: S.mas, daf: S.daf, src: '0', pg: 1, key: S.mas + '|' + S.daf + '|0|1', d: {},
             raw: [S.mas, S.daf, '0|1', '{}'] };
@@ -4652,13 +4673,20 @@ function weSet(v) {
     var me = SidDaf(S.daf), changed = {}, own = [], myName = S.daf;
     /* דף מטקסט — `tzEnd` (מזהה) על השורה של הדף בגיליון; אין — נוצרת */
     if (TZA_ON) {
-      var Z = null, natural = true, nb = 0;
+      var Z = null, natural = true, nb = 0, nk = SidDaf(nx || ''), N = null, inNx = false;
       recs.forEach(function (R) {
         if (R.mas === S.mas && R.src === '0' && R.pg === 1 && SidDaf(R.daf) === me && R.d) Z = R;
+        if (R.mas === S.mas && R.src === '0' && R.pg === 1 && nk && SidDaf(R.daf) === nk && R.d) N = R;
         /* גלישה ישנה מהסריקה אל הדף הבא — יורדת */
         if (R.mas === S.mas && R.src === '0' && R.d && R.pg === 1 && SidDaf(R.d.prevDaf || '') === me &&
             (R.d.prev !== undefined || R.d.prevDaf !== undefined)) {
           delete R.d.prev; delete R.d.prevDaf; changed[R.key] = R;
+        }
+        /* נקודה אחת (8.99.947): ההתחלה שנקבעה בדף הבא ("כאן מתחיל", `tzPrev` שמצביע עלינו) — יורדת,
+           כי זו אותה נקודה. בלי זה הדף הבא דילג על הראש שלו, וסוף השבוע שלנו לא פתח אותו. */
+        if (R.mas === S.mas && R.src === '0' && R.d && R.pg === 1 && SidDaf(R.d.tzPrevDaf || '') === me &&
+            (R.d.tzPrev !== undefined || R.d.tzPrevDaf !== undefined)) {
+          delete R.d.tzPrev; delete R.d.tzPrevDaf; changed[R.key] = R;
         }
       });
       if (v) {
@@ -4667,6 +4695,23 @@ function weSet(v) {
         for (nb = bi + 1; nb < BUILT.flat.length; nb++) {
           var pq = BUILT.pages[BUILT.flat[nb].p] || {};
           if (!pq.head && SidDaf(pq.daf) === me && !BUILT.flat[nb].cont) natural = false;
+        }
+        /* קטע מעמוד א׳ של הדף מטקסט הבא — השבוע גולש אליו: `tzPrev` על השורה שלו (8.99.947).
+           החלק השני של הקטע האחרון שלנו (קטע שחוצה את הדף) — זה הגבול הרגיל. */
+        var vPg = BUILT.pages[v.p] || {};
+        inNx = !!nk && !vPg.head && SidDaf(vPg.daf || '') === nk && !BUILT.flat.some(function (f) {
+          var fp = BUILT.pages[f.p] || {};
+          return f.n === v.n && !fp.head && SidDaf(fp.daf || '') === me;
+        });
+        if (inNx) {
+          if (vPg.pg !== 1 || !TzOn(S.mas, nx)) throw new Error('shape');
+          natural = true;
+          if (!N) {
+            N = { mas: S.mas, daf: nx, src: '0', pg: 1, key: S.mas + '|' + nx + '|0|1', d: {},
+                  raw: [S.mas, nx, '0|1', '{}'] };
+            recs.push(N);
+          }
+          N.d.tzPrev = v.id; N.d.tzPrevDaf = S.daf; changed[N.key] = N;
         }
       }
       if (!Z) {
@@ -9479,7 +9524,8 @@ function tzNbFiles_(rows) {
     if (a && R.d.tzPrev && SidDaf(R.daf) === SidDaf(a) && SidDaf(R.d.tzPrevDaf || '') === me) want.a = 1;
   });
   if (want.b && TzOn(S.mas, b)) ps.push(tzFile_(b));
-  if (want.a && TzOn(S.mas, a)) ps.push(tzFile_(a));
+  /* בעריכה — תמיד: הנקודה יכולה לזוז אל עמוד א׳ של הדף הבא (8.99.947) */
+  if ((want.a || SIDE_ADM) && a && TzOn(S.mas, a)) ps.push(tzFile_(a));
   return Promise.all(ps);
 }
 function tzFileBefore_() {
@@ -9563,15 +9609,24 @@ function tzMergeRecs_(recs) {
     var dk = SidDaf(R.daf);
     if (R.mas !== S.mas || R.src !== '0' || !tz[dk]) { out.push(R); return; }
     if (TZA_ON && dk === me) TZ_SEEN[R.key] = R.raw[3];
-    if (R.pg === 1 && R.d && R.d.tzEnd) ends[dk] = { id: String(R.d.tzEnd), to: R.d.tzEndDaf || '' };
-    if (R.pg === 1 && R.d && R.d.tzPrev) starts[dk] = { id: String(R.d.tzPrev), from: R.d.tzPrevDaf || '' };
+    if (R.pg === 1 && R.d && R.d.tzEnd) ends[dk] = { id: String(R.d.tzEnd), to: R.d.tzEndDaf || '', t: +R.d.t || 0 };
+    if (R.pg === 1 && R.d && R.d.tzPrev) starts[dk] = { id: String(R.d.tzPrev), from: R.d.tzPrevDaf || '', t: +R.d.t || 0 };
+  });
+  /* **נקודה אחת** (8.99.947, אחיאסף 29.12: "הנקודה הסופית של שבוע אחד היא נקודת הפתיחה של שבוע
+     הבא ... תכלס זה אותה נקודה שזזה"). בין שני דפים מטקסט הגבול נשמר באחד משני מקומות: `tzEnd`
+     על הדף הקודם (נגמר בתוכו) או `tzPrev` על הדף הבא (נגמר בראשו). השמירה מכל צד מוחקת את השני;
+     ואם בכל זאת שניהם שם (סימון ישן) — האחרון שנשמר קובע, בשני הדפים באותו אופן. */
+  Object.keys(ends).forEach(function (dk) {
+    var to = SidDaf(ends[dk].to), b = starts[to];
+    if (!b || SidDaf(b.from) !== dk) return;
+    if (b.t > ends[dk].t) delete ends[dk]; else delete starts[to];
   });
   var use = [S.daf, bf];
   /* דף מטקסט אחרי דף סרוק — הזנב שהשבוע שלנו גולש אליו (ובעריכה — כולו, לסימון) */
   if (!TZA_ON && af && tz[SidDaf(af)] && TZF[dafKey(af)] && (SIDE_ADM || starts[SidDaf(af)])) use.push(af);
   /* דף מטקסט אחרי דף מטקסט — הראש שלו שייך לשבוע שלנו (tzPrev שמצביע עלינו, tzNbFiles_) */
-  else if (TZA_ON && af && tz[SidDaf(af)] && TZF[dafKey(af)] && starts[SidDaf(af)] &&
-           SidDaf(starts[SidDaf(af)].from) === me) use.push(af);
+  else if (TZA_ON && af && tz[SidDaf(af)] && TZF[dafKey(af)] && (SIDE_ADM || (starts[SidDaf(af)] &&
+           SidDaf(starts[SidDaf(af)].from) === me))) use.push(af);
   use.forEach(function (d) {
     if (!d || !tz[SidDaf(d)]) return;
     var a = TZF[dafKey(d)];
