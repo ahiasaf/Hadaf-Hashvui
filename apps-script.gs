@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 404;
+var SCRIPT_VERSION = 405;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -27569,7 +27569,9 @@ function tzdRoute_(P) {
    לסשן שעובר אחר כך על התגובות; השרת לא נוגע בה. רק עם מפתח הניהול. */
 var HKR_TAB_ = 'הכרעות';
 var HKR_COLS_ = ['מזהה', 'מסכת', 'דף', 'קטע', 'מספר קטע', 'סוג', 'כותב', 'קובץ', 'הערה', 'סטטוס', 'תגובה',
-  'נערך הפירוש', 'עודכן', 'טיפול', 'נוסף'];
+  'נערך הפירוש', 'עודכן', 'טיפול', 'נוסף', 'ההערה שטופלה'];
+/* "ההערה שטופלה" (8.99.949, אחיאסף 29.12): כשהסשן מטפל בהערה, ההערה של אחיאסף עוברת לכאן והתגובה
+   מתרוקנת, ו"טיפול" אומר מה השתנה. המכשיר מציג את שתיהן בקטע. */
 var HKR_ID_RE_ = /^[a-z]{2,12}\d{1,3}-[0-9a-f]{6}$/;
 function hkrRoute_(P) {
   if (!READ_KEY || String(P.key || '') !== READ_KEY) return { status: 'denied' };
@@ -27591,7 +27593,7 @@ function hkrRoute_(P) {
     var rows = all();
     for (var i = 0; i < rows.length; i++) if (rows[i][0] === id) { at = i; break; }
     row = at >= 0 ? rows[at].slice() : [id, cut(P.mas, 20), cut(P.daf, 8), cut(P.seg, 12), cut(P.n, 4), cut(P.kind, 30),
-      cut(P.src, 30), cut(P.file, 80), cut(P.text, 6000), 'פתוח', '', '', '', '', cut(P.at, 20)];
+      cut(P.src, 30), cut(P.file, 80), cut(P.text, 6000), 'פתוח', '', '', '', '', cut(P.at, 20), ''];
     if (P.st != null && P.st !== '') row[9] = String(P.st) === 'הוכרע' ? 'הוכרע' : 'פתוח';
     if (P.reply != null) row[10] = cut(P.reply, 20000);
     if (String(P.edited || '') === '1') row[11] = ts;

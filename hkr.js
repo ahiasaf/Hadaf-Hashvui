@@ -165,7 +165,7 @@ var HKR = (function () {
     return jsonp(tzpUrl_({ hkr: 'list', key: key() })).then(function (j) {
       if (!j || j.status !== 'ok') return false;
       DEC = {};
-      (j.rows || []).forEach(function (r) { DEC[r[0]] = { st: r[9], reply: r[10], ed: r[11], at: r[12], tp: r[13] || '' }; });
+      (j.rows || []).forEach(function (r) { DEC[r[0]] = { st: r[9], reply: r[10], ed: r[11], at: r[12], tp: r[13] || '', tpo: r[15] || '' }; });
       DEC_OK = true;
       return true;
     }, function () { return false; });
@@ -206,7 +206,7 @@ var HKR = (function () {
               (o.reply == null || String(r[10]).trim() === String(o.reply).trim()) &&
               (o.st == null || r[9] === o.st) && (o.edited == null || r[11] > since);
             if (good) {
-              DEC[p.id] = { st: r[9], reply: r[10], ed: r[11], at: r[12], tp: r[13] || '' };
+              DEC[p.id] = { st: r[9], reply: r[10], ed: r[11], at: r[12], tp: r[13] || '', tpo: r[15] || '' };
               if (o.reply != null) repPut(p.id, r[10]);
               ok(true);
             } else if (++tries < 6) chk(); else ok(false);
@@ -333,15 +333,15 @@ var HKR = (function () {
     return h;
   }
   /* "טיפלתי" (8.99.949, אחיאסף 29.12): "אם טיפלת בהערה תמחק את ההערה שלי... אתה יכול להגיב
-     בתוך הקטע... לשמור לי על ההקשר". עמודת "טיפול" בלשונית "הכרעות": מה עשיתי, ואחרי השורה
-     "=== ההערה שלך ===" — ההערה שלו כמו שהייתה (נפתחת בלחיצה). כל מה שטופל בקטע שעל המסך. */
+     בתוך הקטע... לשמור לי על ההקשר". עמודת "טיפול" בלשונית "הכרעות": מה עשיתי, ו"ההערה שטופלה"
+     — ההערה שלו כמו שהייתה (נפתחת בלחיצה; או אחרי השורה "=== ההערה שלך ===" בתוך "טיפול"). כל מה שטופל בקטע שעל המסך. */
   var TP_MARK = /\n*=== ההערה שלך ===\n*/;
   function tpList() {
     var out = [], seen = {};
     var add = function (id) {
       var v = id && (DEC[id] || {}).tp;
       if (!v || seen[id]) return;
-      seen[id] = 1; out.push(v);
+      seen[id] = 1; out.push([v, DEC[id].tpo || '']);
     };
     PTS.forEach(function (p) { if (sameSeg(p, IDX)) add(p.id); });
     var fr = freeFor(IDX); if (fr) add(fr.id);
@@ -349,8 +349,8 @@ var HKR = (function () {
     return out;
   }
   function tpHtml() {
-    return tpList().map(function (v) {
-      var parts = String(v).split(TP_MARK), main = parts[0], orig = parts.slice(1).join('\n').trim();
+    return tpList().map(function (x) {
+      var parts = String(x[0]).split(TP_MARK), main = parts[0], orig = (x[1] || parts.slice(1).join('\n')).trim();
       return '<div class="hkr-tp"><div class="hkr-tp-h">' + esc(u('hkrTpLbl')) + '</div>' +
         '<div class="hkr-tp-t">' + esc(main.trim()).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>') + '</div>' +
         (orig ? '<details class="hkr-tp-o"><summary>' + esc(u('hkrTpOrig')) + '</summary><div>' + esc(orig) + '</div></details>' : '') +
