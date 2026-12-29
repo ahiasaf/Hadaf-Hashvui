@@ -78,7 +78,7 @@ var NET_TIMEOUT = 2500;
    הגנה: רשימה שה-ver שלה אינו הגרסה של ה-SW הזה (נוצרה לפני העלאת
    הגרסה), או שלא הגיעה — לא סומכים עליה, וההתקנה וההגשה חוזרות
    בדיוק להתנהגות הקודמת. עולה בבקשות, לא שובר. */
-var FILES_REV = 'd59c66741cc1';
+var FILES_REV = '56a4dd490ce7';
 var VER = CACHE_NAME.replace(/^hadaf-v/, '');
 var FILES_KEY = '/__df-files';
 var FILES = null;          // { 'join.html': 'ab12…', … } — null = לא סומכים / אין
