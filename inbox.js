@@ -141,6 +141,16 @@ var INBOX = (function () {
       if (CHAL.promoMsg(function () { markSeen(m.mid); OPEN = false; next(first); })) return;
       OPEN = false;
     }
+    /* הזוכה היומי במבצע 3 דקות (tm3d-all-… / tm3d-me-…, 29.12): במקום החלונית - המודעה המעוצבת
+       (TM3.adMsg ב-three-min.js). בלי מודעה מהשרת - החלונית הרגילה. */
+    if (/^tm3d-(all|me)-/.test(m.mid) && window.TM3 && TM3.adMsg && !m.plain) {
+      OPEN = true;
+      TM3.adMsg(function (ok) {
+        if (ok) { markSeen(m.mid); return; }
+        OPEN = false; m.plain = true; show(m, first);
+      }, function () { OPEN = false; next(first); });
+      return;
+    }
     style();
     OPEN = true;
     var paras = personal(m.body, first).split('\n').map(function (x) {

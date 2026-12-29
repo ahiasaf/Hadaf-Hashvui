@@ -332,11 +332,11 @@
   function adSeenKey(a, m) { return a.d + '|' + ((m && m.id) || ''); }
   function adMaybe(m) {
     var now = Date.now(), api = LApi();
-    if (popNow || !api || !m || (adAsk && now - adAsk < 10 * MIN) || doc.querySelector('.tm3ad') || doc.querySelector('.ch-promo')) return;
+    if (popNow || !api || !m || (adAsk && now - adAsk < 10 * MIN) || doc.querySelector('.tm3ad') || doc.querySelector('.ch-promo') || doc.querySelector('.ibx-bg')) return;
     adAsk = now;
     LJsonp(api + (api.indexOf('?') < 0 ? '?' : '&') + 'threemin=ad&me=' + encodeURIComponent(m.id)).then(function (r) {
       if (!r || r.status !== 'ok' || !r.ad) return;
-      if (String(LGet('tm3ad-seen', '')) === adSeenKey(r.ad, m) || doc.querySelector('.tm3ad') || doc.querySelector('.ch-promo')) return;
+      if (String(LGet('tm3ad-seen', '')) === adSeenKey(r.ad, m) || doc.querySelector('.tm3ad') || doc.querySelector('.ch-promo') || doc.querySelector('.ibx-bg')) return;
       LSet('tm3ad-seen', adSeenKey(r.ad, m));
       adShow(r.ad, false);
     }, function () {});
@@ -783,7 +783,7 @@
       return cv;
     });
   }
-  function adShow(a, admin) {
+  function adShow(a, admin, onClose) {
     var old = doc.querySelector('.tm3ad'); if (old) old.parentNode.removeChild(old);
     var el = doc.createElement('div');
     el.className = 'tm3ad'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
@@ -794,7 +794,9 @@
       '<button type="button" class="btn ' + (admin ? 'g' : 'p') + '" data-tm3ad-x>' + safe(UI.tm3AdClose) + '</button></div></div>';
     doc.body.appendChild(el);
     var blob = null, close = function () {
-      if (el.parentNode) el.parentNode.removeChild(el);
+      if (!el.parentNode) return;
+      el.parentNode.removeChild(el);
+      if (onClose) { try { onClose(); } catch (x) {} }
       doc.removeEventListener('keydown', esc);
       if (location.hash === '#tm3d') { try { history.replaceState(null, '', location.pathname + location.search); } catch (x) {} }
     };
@@ -818,6 +820,18 @@
     }, function () { el.querySelector('.tm3ad-img').innerHTML = '<p>' + safe(UI.tm3AdErr) + '</p>'; });
   }
   /* מההתראה (join#tm3d): הזוכה האחרון. פתוח לכולם (29.12). */
+  /* ההודעה המלאה בתוך האפליקציה (inbox.js, 29.12): "אני לא רוצה ... התראה משעממת למטה" - במקום החלונית
+     הרגילה של ההתראה על הזוכה, המודעה. shown(true/false) - אם הוצגה; closed - אחרי הסגירה. */
+  function adMsg(shown, closed) {
+    var api = LApi(), m = typeof LMe === 'function' ? LMe() : null;
+    if (!api) { shown(false); return; }
+    LJsonp(api + (api.indexOf('?') < 0 ? '?' : '&') + 'threemin=ad&me=' + encodeURIComponent((m && m.id) || '')).then(function (r) {
+      if (!r || r.status !== 'ok' || !r.ad) { shown(false); return; }
+      LSet('tm3ad-seen', adSeenKey(r.ad, m));
+      adShow(r.ad, false, closed);
+      shown(true);
+    }, function () { shown(false); });
+  }
   function adOpen() {
     var api = LApi(), m = typeof LMe === 'function' ? LMe() : null;
     if (!api) return;
@@ -828,6 +842,7 @@
   w.TM3 = {
     /* המודעה היומית של הזוכה - מההתראה (#tm3d). */
     ad: adOpen,
+    adMsg: adMsg,
     /* התמונה עצמה עם נתונים נתונים (ניהול, tm3adtest.html). */
     adShow: adShow,
     /* opt.again - ההכרזה בכל כניסה (ב"המסך שלי כתלמיד"), ולא פעם אחת במכשיר. */
