@@ -8508,7 +8508,10 @@ function keepQ() {
   return (i ? '&inst=' + i : '') + (FROM ? '&from=' + FROM : '') +
          (RET ? '&ret=' + RET[1] + '-' + RET[2] + '-' + RET[3] : '') +
          (/[?&]for=dad\b/.test(location.search) ? '&for=dad' : '') +
-         (/[?&]show=1\b/.test(location.search) ? '&show=1' : '') + (EREV ? '&erev=1' : '') + '&hop=1';
+         (/[?&]show=1\b/.test(location.search) ? '&show=1' : '') + (EREV ? '&erev=1' : '') +
+         /* מצב הכרעה נשאר גם במעבר לעמוד או לדף הבא (8.99.956, אחיאסף 30.12: "לחצתי על כפתור
+            מצב ההכרעה וזה הביא אותי... לתצוגה הישנה") — "s": המגירה על הקטע שעל המסך. */
+         (window.HKR && HKR.on ? '&hkr=s' : '') + '&hop=1';
 }
 var DEMO_T = null;
 
