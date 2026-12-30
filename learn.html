@@ -984,13 +984,6 @@ textarea.qz-in{min-height:60px;resize:vertical}
 .qz-opt.qz-ab.right.chosen .qz-l{background:#3B7D57;border-color:#3B7D57}
 .qz-opt.qz-ab:disabled{opacity:1;color:var(--ink,#1B2A45);-webkit-text-fill-color:var(--ink,#1B2A45)}
 .qz-opt.qz-ab:disabled:not(.chosen){opacity:.55}
-/* "כדאי לעיין בפירוש לנוער" — אחרי האפשרויות, בשאלה שהרכז הפעיל בה
-   הפניה (qYrGo_). אותה צורה של כפתורי האפליקציה (רוחב מלא, פינות 12),
-   ובשפת הזהב של לשונית "פירוש לנוער" — כדי שיהיה ברור שזה כפתור,
-   ושאינו עוד תשובה. */
-.qz-yr{display:block;width:100%;margin-top:14px;padding:12px 14px;border-radius:12px;
-  border:1.5px solid var(--gold,#C08F2B);background:#FFFBF2;color:var(--blue,#17468F);
-  font-family:inherit;font-size:.9rem;font-weight:800;text-align:center;cursor:pointer}
 /* המתג בעורך השאלה (רכז) */
 .qz-yrsw{display:flex;gap:10px;align-items:flex-start;margin-top:12px;padding:10px;
   border:1.5px solid var(--rule,#E4DCC8);border-radius:10px;cursor:pointer}
@@ -2962,8 +2955,8 @@ function qzBelowPaint_() {
   el.classList.toggle('on', !!el.innerHTML);
   chbAgain_();
 }
-/* הקטע שבו ביקשו את הפירוש לנוער מכפתור של שאלה (או מהכתובת:
-   `seg=<קטע>&yr=1`). -1 = אין בקשה. ראו paintChavArea, qYrGo_. */
+/* הקטע שבו ביקשו את הפירוש לנוער מהכתובת (`seg=<קטע>&yr=1`).
+   -1 = אין בקשה. ראו paintChavArea. */
 var YR_N = -1;
 
 /* העורך כבר נפתח על הקטע שעל המסך לפני שהפירוש הגיע — ריק. אם לא
@@ -7835,9 +7828,6 @@ function paintQuiz(into) {
      שבמסך הסיום (qMarks_). */
   var pq = SIDE_ADM ? [] : pageQs_(), pi = -1;
   pq.forEach(function (it, j) { if (pi < 0 && it.n === n && it.q.q === q.q) pi = j; });
-  /* "הפירוש לנוער" — רק כשהרכז הפעיל את המתג בשאלה, ורק כשיש לקטע
-     פירוש שהתלמיד יכול לראות. בלי פירוש — אין כפתור שמוביל לשום מקום. */
-  var yr = !!q.yr && (SIDE_ADM || ownShown_(n));
   var mv = SIDE_ADM && !quiet() ? (q.qb || qbLikeId_(q)) : '';
   if (mv === QB_ID) mv = '';
   box.innerHTML =
@@ -7855,7 +7845,6 @@ function paintQuiz(into) {
         (k === pick ? ' aria-pressed="true"' : '') + '><span class="qz-l">' + QZ_LET[d] + '</span>' +
         '<span class="qz-t">' + esc(t) + '</span></button>';
     }).join('') +
-    (yr ? '<button class="qz-yr" id="qz-yr">' + esc(UI.qYrBtn || '') + '</button>' : '') +
     (lock ? '<div class="qz-res">' + esc((kept ? UI.qKeptOk : UI.dqLocked) || '') + '</div>'
       : pick >= 0 ? '<div class="qz-res">' + esc(UI.qPicked || '') + '</div>' : '') +
     /* עריכה בדף — רק לשאלה ישנה שעוד אין לה שורה במאגר (מעבר זמני;
@@ -7881,17 +7870,6 @@ function paintQuiz(into) {
   if (!into && QZ_SHOWN !== qk) { QZ_SHOWN = qk; box.scrollTop = 0; }
   var ed = $('qz-edit');
   if (ed) ed.onclick = function () { qEditOpen_(n); };
-  if ($('qz-yr')) $('qz-yr').onclick = function () { qYrGo_(n); };
-}
-/* מהשאלה אל הפירוש לנוער של אותו קטע. החידה נסגרת בלי לגעת במצבה
-   (Q_AT) — חזרה בעיגול מחזירה לאותה שאלה, באותו סדר, עם אותם
-   סימוני ניסיון. הבחירה "חברותא/פירוש" שנזכרת במכשיר אינה משתנה. */
-function qYrGo_(n) {
-  YR_N = n;
-  CHAV_TAB = 'own';
-  QUIZ_OPEN = false;
-  if (!document.body.classList.contains('chav-on')) drawer(true);
-  else paintChavArea();
 }
 /* התשובה נשלחת, וחוזרים ללשונית הרגילה — אין יותר "לסגור",
    כי אין חלון: יש רק מעבר בין לשוניות, וזה בדיוק מה שקורה כאן
