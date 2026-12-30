@@ -2429,18 +2429,20 @@ footer i{display:block;width:34px;height:1px;background:var(--rule);margin:0 aut
 .am-kd{flex:none;font:inherit;font-size:.74rem;font-weight:800;border-radius:9px;padding:6px 9px;
        border:1px solid var(--gold);background:var(--surface);color:var(--gold-t)}
 .am-kd.o{border-color:var(--rule);color:var(--ink-3)}
-/* פס מצב השמירה של העמדה (amdaSvPaint, 8.99.354) — בתחתית, מתחת לעמדה
-   עצמה, ולא חוסם דבר. */
-#amda-sv{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:8999;
-  display:none;align-items:center;gap:10px;max-width:520px;margin:0 auto;padding:11px 14px;border-radius:14px;
-  background:var(--blue-d,#0B2550);color:#fff;font-size:.9rem;font-weight:700;line-height:1.45;
+/* מצב השמירה של העמדה (amdaSvPaint, 8.99.354) — תווית קטנה בצד ימין למטה,
+   ברוחב המלל (8.99.956). לחיצה עוברת דרכה למה שמתחתיה, חוץ מ"נסה שוב". */
+#amda-sv{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:8999;
+  display:none;align-items:center;gap:10px;max-width:min(270px,calc(100vw - 24px));padding:8px 14px;border-radius:14px;
+  pointer-events:none;background:var(--blue-d,#0B2550);color:#fff;font-size:.9rem;font-weight:700;line-height:1.45;
   box-shadow:0 6px 20px rgba(11,37,80,.3)}
 #amda-sv.on{display:flex}
+/* מעל סרגל הניהול / כפתור "עלונים", כשהם על המסך. */
+#amda-sv.up{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 #amda-sv.ok{background:#2F6B47}
 #amda-sv.bad{background:#8C2F25}
 #amda-sv span{flex:1;min-width:0}
 #amda-sv b{font-weight:800}
-#amda-sv button{flex:none;border:1.5px solid #fff;background:none;color:#fff;border-radius:10px;
+#amda-sv button{pointer-events:auto;flex:none;border:1.5px solid #fff;background:none;color:#fff;border-radius:10px;
   padding:7px 12px;font:inherit;font-weight:800;cursor:pointer}
 .am-ex{position:fixed;inset:0;z-index:9002;display:flex;align-items:center;justify-content:center;
        background:rgba(11,37,80,.55);padding:16px}
@@ -3368,7 +3370,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.955';
+var APP_VERSION = '8.99.956';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -25939,8 +25941,12 @@ function amdaSvPaint(st, pts) {
   }
   clearTimeout(AMDA_BG.hideT);
   var left = amdaPendN();
-  if (st === 'busy') el.innerHTML = '<span>' + esc(amdaT('saving')) + '</span>';
-  else if (st === 'ok') {
+  if (st === 'busy') {
+    /* "שומר…" נעלם אחרי 4 שניות (8.99.956) — השמירה והאימות ממשיכים ברקע,
+       והתוצאה ("נשמר" / "עוד לא הושלמה") מופיעה כשהיא ידועה. */
+    el.innerHTML = '<span>' + esc(amdaT('saving')) + '</span>';
+    AMDA_BG.hideT = setTimeout(function () { el.className = 'amda-sv'; }, 4000);
+  } else if (st === 'ok') {
     el.innerHTML = '<span>✓ ' + esc(amdaT('saveOk')) + (pts ? ' · ' + esc(pts) : '') + '</span>';
     AMDA_BG.hideT = setTimeout(function () { el.className = 'amda-sv'; }, pts ? 6000 : 4000);
   } else {
@@ -25950,7 +25956,8 @@ function amdaSvPaint(st, pts) {
       '<button type="button" id="amda-sv-r">' + esc(amdaT('saveRetry')) + '</button>';
     document.getElementById('amda-sv-r').onclick = function () { amdaBg(pts); };
   }
-  el.className = 'amda-sv on ' + st;
+  var up = [].some.call(document.querySelectorAll('.adm-bn,.aldl-fab'), function (x) { return x.getClientRects().length > 0; });
+  el.className = 'amda-sv on ' + st + (up ? ' up' : '');
 }
 /* בפתיחת האפליקציה: רישומים שנשארו בתור (נסגר, רוענן, לא היה אינטרנט) —
    יוצאים ומאומתים ברקע, עם אותו פס. איש צוות — בזהות שנשמרה ברישום. */
