@@ -1,0 +1,10 @@
+# Cloudflare Pages (30.12). ברירת המחדל שם לכל קובץ היא max-age=0, must-revalidate,
+# כמו no-cache ב-vercel.json. כאן רק הקבצים שלא משתנים לעולם.
+/slides/*
+  Cache-Control: public, max-age=31536000, immutable
+/sfarim/*
+  Cache-Control: public, max-age=31536000, immutable
+/daf/*
+  Cache-Control: public, max-age=31536000, immutable
+/promo/*
+  Cache-Control: public, max-age=31536000, immutable

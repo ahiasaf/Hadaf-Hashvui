@@ -32,3 +32,4 @@ docs/marks-word.json
 /*.png
 !icon-*.png
 !logo-*.png
+.wrangler/

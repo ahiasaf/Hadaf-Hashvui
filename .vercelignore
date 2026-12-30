@@ -5,3 +5,9 @@ rakafot/
 /docs/
 /.claude/
 /CLAUDE.md
+# Cloudflare Pages בלבד (30.12)
+/functions/
+/cf/
+/_headers
+/_redirects
+/404.html

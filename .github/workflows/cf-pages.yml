@@ -1,0 +1,53 @@
+# ============================================================
+# פריסה ל-Cloudflare Pages (hadaf-hashvui.pages.dev), 30.12.
+#
+# אותו אתר כמו ב-Vercel, בכתובת השנייה. כל דחיפה ל-main נפרסת
+# (Direct Upload דרך wrangler, בלי חיבור Git ב-Cloudflare). דחיפות
+# צפופות מתקפלות לפריסה אחת (concurrency), כדי לא להגיע למכסה.
+#
+# סודות בגיטהאב (אחיאסף מכניס): CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID.
+# בלי הסודות — הפריסה מדלגת בשקט.
+# ============================================================
+name: פריסה ל-Cloudflare
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+concurrency:
+  group: cf-pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        if: env.CLOUDFLARE_API_TOKEN != ''
+
+      - uses: actions/setup-node@v4
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        with:
+          node-version: '20'
+
+      - name: התיקייה לפריסה (כמו מה ש-Vercel מגיש)
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        run: |
+          mkdir -p /tmp/site
+          rsync -a --exclude='.git' --exclude='.github' --exclude='android' --exclude='rakafot' \
+            --exclude='tools' --exclude='docs' --exclude='.claude' --exclude='CLAUDE.md' \
+            --exclude='api' --exclude='functions' --exclude='cf' --exclude='vercel.json' \
+            --exclude='.vercelignore' --exclude='node_modules' ./ /tmp/site/
+          find /tmp/site -type f | wc -l
+
+      - name: פרויקט (פעם ראשונה בלבד)
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        run: npx --yes wrangler@3 pages project create hadaf-hashvui --production-branch main || true
+
+      - name: פריסה
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        run: npx --yes wrangler@3 pages deploy /tmp/site --project-name hadaf-hashvui --branch main --commit-hash "$GITHUB_SHA" --commit-message "${GITHUB_SHA::7}"

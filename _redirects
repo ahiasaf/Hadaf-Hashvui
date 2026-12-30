@@ -1,0 +1,5 @@
+# Cloudflare Pages (30.12) - כמו redirects ו-rewrites ב-vercel.json
+/av /erev 302
+/Av /erev 302
+/AV /erev 302
+/admin / 200
