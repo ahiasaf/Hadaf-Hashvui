@@ -41,8 +41,10 @@ async function ctxOf(b, W, opt) {
   G(W, { hq: 'open', key: 'k', v: '0' });
   ok(G(W, { hq: 'bdn' }).open === 0, 'again: admin close wins');
   c.HQ_AGAIN_TO_ = 0;
+  /* 30.12.2026 — המבחן פתוח כל השנה, גם בזמן הסגירה של המשחק (hqShut_). */
   G(W, { hq: 'open', key: 'k', v: '1' });
-  ok(G(W, { hq: 'bdn' }).open === 0, 'shut: closed even when open in admin');
+  ok(G(W, { hq: 'bdn' }).open === 1, 'year: open while game shut');
+  ok(G(W, { hqg: 'onew', n: 3 }).status === 'shut', 'year: game still shut');
   G(W, { hq: 'open', key: 'k', v: '0' });
   c.HQ_SHUT_TO_ = 0; W.cache.m = {};
   var net = c.sheet_('תלמידי הרשת');

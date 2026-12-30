@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 408;
+var SCRIPT_VERSION = 409;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -27009,10 +27009,10 @@ function hqShut_() { return Date.now() < HQ_SHUT_TO_; }
    בשבוע הזה הוא פתוח גם בלי "פתוח" בניהול; "סגור" בניהול (HQ_OPEN='0') עדיין סוגר. המשחק נשאר סגור (hqShut_). */
 var HQ_AGAIN_TO_ = 1797976800000;
 function hqAgain_() { return Date.now() < HQ_AGAIN_TO_; }
+/* 30.12.2026 (אחיאסף): המבחן (chidon?k=) פתוח כל השנה למי שרוצה — גם בלי "פתוח" בניהול ובלי קשר לסגירה עד כסלו
+   (hqShut_ סוגר עכשיו רק את המשחק). "סגור" בניהול (HQ_OPEN='0') עדיין סוגר. */
 function hqOpen_() {
-  var v = hqProp_('HQ_OPEN');
-  if (hqAgain_()) return v !== '0';
-  return !hqShut_() && v === '1';
+  return hqProp_('HQ_OPEN') !== '0';
 }
 function hqNow_() { return Utilities.formatDate(new Date(), 'Asia/Jerusalem', 'yyyy-MM-dd HH:mm:ss'); }
 function hqSid_(g, c, n) { return chnGr_(g) + '|' + clsK_(c) + '|' + tzmNm_(n); }
