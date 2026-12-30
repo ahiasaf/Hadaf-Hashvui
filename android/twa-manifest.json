@@ -1,6 +1,6 @@
 {
-  "packageId": "app.vercel.hadaf_hashvui",
-  "host": "hadaf-hashvui.vercel.app",
+  "packageId": "app.dafinteractive",
+  "host": "daf-interactive.pages.dev",
   "name": "הדף השבועי של בני עקיבא",
   "launcherName": "הדף השבועי",
   "display": "standalone",
@@ -20,7 +20,7 @@
     "path": "./upload.keystore",
     "alias": "upload"
   },
-  "appVersionCode": 2,
+  "appVersionCode": 3,
   "shortcuts": [],
   "generatorApp": "bubblewrap-core",
   "fallbackType": "customtabs",

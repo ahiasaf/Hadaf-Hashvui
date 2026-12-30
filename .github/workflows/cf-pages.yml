@@ -1,5 +1,5 @@
 # ============================================================
-# פריסה ל-Cloudflare Pages (hadaf-hashvui.pages.dev), 30.12.
+# פריסה ל-Cloudflare Pages (daf-interactive.pages.dev), 30.12.
 #
 # אותו אתר כמו ב-Vercel, בכתובת השנייה. כל דחיפה ל-main נפרסת
 # (Direct Upload דרך wrangler, בלי חיבור Git ב-Cloudflare). דחיפות
@@ -23,8 +23,8 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     env:
-      # שם הפרויקט = הכתובת (<שם>.pages.dev). ריק עד שאחיאסף בוחר שם — עד אז אין פריסה.
-      CF_PROJECT: ''
+      # שם הפרויקט = הכתובת (<שם>.pages.dev). בחר אחיאסף ב-30.12.
+      CF_PROJECT: 'daf-interactive'
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:

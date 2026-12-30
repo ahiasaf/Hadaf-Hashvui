@@ -4753,3 +4753,14 @@ inbox.js קורא ל-`TM3.adMsg` ומוצגת המודעה המעוצבת (לכ�
 * `tools/push-send.js` (`markRows`): ל"ממתין" עשרה ניסיונות במקום שישה.
 * three-min.js (`adGet`): קריאה אחת ל-`?threemin=ad`, משותפת לכניסה, להודעה המלאה ולהתראה, ונשמרת במכשיר 5 דקות (לא מעבר ל-19:00).
 * `tm3dDraw_`: אחרי הפרסום מוחק את המטמון של המודעה בשרת, כדי שלא תוצג מודעה של אתמול.
+
+## מעבר ל-Cloudflare Pages ואפליקציה לכלל הציבור (30.12)
+* **הכתובת החדשה: daf-interactive.pages.dev** (בחר אחיאסף). אותו אתר נפרס גם שם מכל דחיפה ל-main
+  (`.github/workflows/cf-pages.yml`, wrangler direct upload; סודות CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID).
+  Vercel ממשיך לעבוד כרגיל בכתובת הישנה, כך שאף תלמיד לא נשבר.
+* **פונקציות השרת:** `functions/api/*.js` עוטפים את `api/*.js` דרך `cf/adapt.js` (אותו קוד). `hg` מעביר ל-Vercel,
+  כי פרטי HappyGift רק במשתני הסביבה שם. `404.html` ריק — בלעדיו Pages מגיש את index לכל נתיב לא קיים.
+  `_headers` (מטמון ארוך ל-slides/sfarim/daf/promo), `_redirects` (/av, /admin). כל אלה ב-`.vercelignore`.
+* **אפליקציית גוגל פליי — לכלל הציבור, ללימוד** (אחיאסף: המעטפת של בני עקיבא רק למי שנרשם מישיבה; שם ולוגו
+  חדשים בהמשך). מזהה חדש **`app.dafinteractive`** (נקבע לתמיד בהעלאה הראשונה), כתובת daf-interactive.pages.dev,
+  versionCode 3 / 1.0.0. `assetlinks.json` מחזיק את שני המזהים באותה טביעת מפתח העלאה.
