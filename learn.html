@@ -2384,8 +2384,10 @@ function focus() {
      שורת כתובת ופירוש שנפתח אינם מעבר: הם שומרים עליה. */
   if (DIM && IDX !== FOCUS_AT) ZM = 1;
   FOCUS_AT = IDX;
-  /* "כל הדף" - הזום של התלמיד קובע, ולא הקטע (wholeFocus_). */
-  if (!DIM && WV) { wholeFocus_(sw, sh, st); return; }
+  /* "כל הדף" - בתוך הקטע הזום של התלמיד קובע (wholeFocus_). מעבר לקטע
+     אחר (הבא, הקודם, קפיצה) מתאים את הזום לקטע בדיוק כמו המיקוד, והדף
+     נשאר מלא ולא מעומעם (אחיאסף 1.1.2027). */
+  if (!DIM && WV && WV.k === wholeKey_()) { wholeFocus_(sw, sh, st); return; }
 
   if (!st) {
     fx = 0; fy = 0; fw = 1; fh = 1;
@@ -2445,7 +2447,8 @@ function focus() {
    ============================================================
    הזום הוא של הדף כולו: 1 = רוחב הדף כרוחב המסך, בלי קשר לקטע. הכניסה
    ל"כל הדף" לא מזיזה דבר - ממשיכים מהגודל ומהמקום שעל המסך. מכאן הזום
-   נשאר כמו שהתלמיד קבע: במעבר קטע, בסיבוב המסך ובפירוש שנפתח. WV = הנקודה
+   נשאר כמו שהתלמיד קבע בסיבוב המסך ובפירוש שנפתח. במעבר קטע (1.1.2027)
+   הדף מתאים את עצמו לקטע החדש כמו במיקוד (focus), ומשם שוב חופשי. WV = הנקודה
    בדף שבמרכז המסך (חלקים מהדף), והקטע שהיה אז. */
 var WV = null;
 function wholeKey_() { return S.mas + '|' + S.daf + '|' + IDX; }
@@ -2471,20 +2474,6 @@ function wholeFocus_(sw, sh, st) {
   var cx = WV.cx, cy = WV.cy;
   wholeBase_(sw, sh);
   ZM = Math.max(zMin_(), Math.min(zMax_(), ZM));
-  /* קטע אחר - הדף זז רק אם הקטע לא כולו על המסך, ובאותו זום. */
-  if (st && WV.k !== wholeKey_()) {
-    var x0 = 1, x1 = 0, y0 = 1, y1 = 0;
-    shapes(PAGES[st.p].d, st.g).forEach(function (r) {
-      x0 = Math.min(x0, r[0]); x1 = Math.max(x1, r[0] + r[2]);
-      y0 = Math.min(y0, r[1]); y1 = Math.max(y1, r[1] + r[3]);
-    });
-    var hw = sw / (VIEW.disp * ZM) / 2, hh = sh / (VIEW.dh * ZM) / 2;
-    if (x1 > x0 && y1 > y0) {
-      if (x0 < cx - hw || x1 > cx + hw) cx = (x0 + x1) / 2;
-      /* קטע גבוה מהמסך - מתחילתו */
-      if (y0 < cy - hh || y1 > cy + hh) cy = y1 - y0 > hh * 2 ? y0 + hh * .94 : (y0 + y1) / 2;
-    }
-  }
   rotHint_(false);
   wholePan_(cx, cy);
   applyView();
