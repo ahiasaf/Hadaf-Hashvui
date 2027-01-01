@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 410;
+var SCRIPT_VERSION = 411;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -9970,6 +9970,8 @@ function autoRecount() {
   try { autoTry_('hg', function () { hgAuto_(); }); } catch (hge) {}
   /* התראות לאחיאסף על תקלות בשוברים ובאוטומציות (8.99.917) — פעם לכל ארוע. */
   try { alrSweep_(); } catch (ale) {}
+  /* זוכים שממתינים שהמנהל ישלח להם הודעה (8.99.962) — אחרי חלוקת השוברים. */
+  try { autoTry_('wmw', wmWaitPing_); } catch (wwe) {}
   /* חידון חנוכה — שורה לכל משחק שהסתיים (8.99.739). */
   try { autoTry_('hqg', function () { hqgSweep_(false); }); } catch (hqe) {}
   try { autoTry_('tm', tmFlush_); } catch (te) {}
@@ -10842,7 +10844,7 @@ function ghFire_(title, body, only, grade, klass, who, link, role, wait, flt, qu
    אינה מתריעה על עצמה אם נכשלה. */
 /* `link` — לאן הלחיצה על ההתראה מובילה. בלעדיו — מסך הניהול. */
 function coordPing_(title, body, link) {
-  try { ghFire_(title, body, '', '', '', 'מערכת', link || 'admin', 'רכז', '', '', true); } catch (e) {}
+  try { return ghFire_(title, body, '', '', '', 'מערכת', link || 'admin', 'רכז', '', '', true); } catch (e) { return null; }
 }
 /* ההודעה לא הגיעה בכלל ל-GitHub — כלומר לא נשלחה לאף אחד. */
 function sayAlert_(who, only, body, why) {
@@ -16497,6 +16499,57 @@ function rafWmsg_() {
   });
   return { status: 'ok', vg: 1, n: n, list: list, none: none, coErr: C.co.err ? 1 : 0 };
 }
+/* ============================================================
+   זוכים שממתינים להודעה - התראה לטלפון של המנהל (8.99.962, בריף 31.12)
+   ============================================================
+   בכל הרצה שעתית: מי שפתוח ב-rafWmsg_ (אותו כלל של wmOpen ב-zochim.html) ועוד לא התריע - התראה אחת
+   למכשירי הרכז, כל החדשים יחד. **לזוכים לא נשלח דבר**, ושום נתון זכייה לא נכתב.
+   WMW_SEEN - חותם לכל מקרה פתוח (הגרלה + מקום + הזוכה). כל עוד הוא ממתין - לא חוזרים עליו, גם כשהמצב
+   מתחלף (בחר פרס, השובר הגיע). נשלחה הודעה - החותם יורד; תזכורת או שובר מוכן אחר כך הם מקרה חדש.
+   החותם נשמר לפני השליחה, וחוזר אחורה אם GitHub לא קיבל אותה - וההרצה הבאה תנסה שוב. */
+var WMW_KEY_ = 'WMW_SEEN';
+function wmWaiting_(L) {
+  return L.list.concat(L.none).filter(function (o) { return o.vt ? !o.vwa : !o.sent; });
+}
+function wmwId_(o) {
+  var s = o.rid + '|' + o.code + '|' + o.ct, h = 5381, g = 52711;
+  for (var i = 0; i < s.length; i++) { h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; g = ((g * 31) ^ s.charCodeAt(i)) >>> 0; }
+  return h.toString(36) + (g % 1296).toString(36);
+}
+function wmWaitPing_() {
+  var rc = CacheService.getScriptCache();
+  if (rc.get('wmwRun')) return 0;
+  rc.put('wmwRun', '1', 240);
+  try {
+    /* לשונית ריקה אינה "כולם טופלו" - לא נוגעים בחותמים. */
+    if (!rafRead_().rows.length) return 0;
+    var W = wmWaiting_(rafWmsg_()), old = hgProp_(WMW_KEY_) || [], ids = [], fresh = [];
+    W.forEach(function (o) {
+      var k = wmwId_(o);
+      ids.push(k);
+      if (old.indexOf(k) < 0) fresh.push(o);
+    });
+    /* ערך של מאפיין מוגבל ל-9KB; חותם הוא עד 10 תווים. */
+    ids = ids.slice(-800);
+    if (ids.join() !== old.join()) hgProp_(WMW_KEY_, ids);
+    if (!fresh.length) return 0;
+    var by = {}, wks = [];
+    fresh.forEach(function (o) {
+      var k = String(o.wk);
+      if (!by[k]) { by[k] = { day: o.day, n: [] }; wks.push(k); }
+      by[k].n.push(o.name);
+    });
+    wks.sort(function (a, b) { return (parseInt(b, 10) || 0) - (parseInt(a, 10) || 0); });
+    var body = wks.slice(0, 4).map(function (k) {
+      var g = by[k];
+      return 'הגרלה ' + g.day + ': ' + g.n.slice(0, 6).join(', ') + (g.n.length > 6 ? ' ועוד ' + (g.n.length - 6) : '');
+    }).join('\n') + (wks.length > 4 ? '\nועוד מהגרלות קודמות' : '');
+    var res = coordPing_(fresh.length === 1 ? 'זוכה אחד ממתין שתשלח לו הודעה' : fresh.length + ' זוכים ממתינים שתשלח להם הודעה',
+                         body, 'zochim?r=1');
+    if (!res || res.status !== 'ok') { hgProp_(WMW_KEY_, old); return 0; }
+    return fresh.length;
+  } finally { rc.remove('wmwRun'); }
+}
 /* ?raffle=wmsgo&key=&rid=&code=[&to=c] — "שלח": המצב מחושב שוב תחת הנעילה. כבר נשלח/ראה/מומש — out.
    מסמן "הודעת זכייה" (מתי · למי · מצב) ונקרא שוב; בשובר מוכן — גם "נשלח" של השובר. */
 function rafWmsgGo_(P) {
@@ -17174,7 +17227,7 @@ var ALR_GAP_ = 12 * 3600000;
 var ALR_STEP_N_ = { amda: 'שיוך תלמידים מהעמדה', par: 'שורות לבנים שההורה רשם', pair: 'כרטיסי אבא ובן',
   live: 'סגירת שיעור חי', tx: 'השלמת נוסחים', rafsun: 'ההגרלות של יום ראשון', tm3arm: 'ההגרלה היומית - תזמון',
   tm3due: 'ההגרלה היומית', hnkset: 'מבצע חנוכה - תזמון', hnkdue: 'מבצע חנוכה - ההגרלה', vfill: 'חלוקת שוברים מהמלאי',
-  hg: 'ההזמנה האוטומטית של HappyGift', hqg: 'חידון חנוכה', tm: 'זמני שרת', taanit: 'הלילה: הזזת תענית',
+  hg: 'ההזמנה האוטומטית של HappyGift', hqg: 'חידון חנוכה', wmw: 'התראה על זוכים שממתינים להודעה', tm: 'זמני שרת', taanit: 'הלילה: הזזת תענית',
   megila: 'הלילה: הזזת מגילה', whole: 'הלילה: ספירה מלאה', recount: 'הלילה: ספירה', rclearn: 'הלילה: ספירת לימוד',
   backup: 'הלילה: גיבוי', ov: 'הלילה: סנכרון' };
 /* שלב של ההרצה האוטומטית: כמו try/catch ריק — ובשגיאה התראה (פעם, ראו למעלה). */

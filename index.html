@@ -3370,7 +3370,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.961';
+var APP_VERSION = '8.99.962';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -15566,7 +15566,7 @@ function accGo() {
    אין פס. כל הישיבות, תמיד: דחוף אינו מסונן לפי ישיבה. */
 function admHotList() {
   var all = (stuckRows || []).filter(function (p) { return !p.done && !stuckFull(p); });
-  return { fail: needsFail || [], help: all, acc: accWait(null), calls: callsDue(), ch: chDueItem(), vt: vtItems(),
+  return { fail: needsFail || [], help: all, acc: accWait(null), calls: callsDue(), ch: chDueItem(), vt: vtItems(), wm: wmwItems(),
            ads: hotAdWeeks(), tbl: hotTbls() };
 }
 /* ============================================================
@@ -15581,6 +15581,7 @@ var VT = null;
 function vtLoad() {
   var key = (CFG.readKey || '').trim();
   if (!key) return;
+  wmwLoad();
   /* בחירה אוטומטית (8.99.551): "זכית {p}" — הנוסח ושמות הפרסים נשמרים בשרת להתראה. */
   var pn = {};
   RAF_PRZ.concat(['jetlak', 'golda', 'pikabook', 'shemesh', 'stbook']).forEach(function (k) { pn[k] = UI['przN_' + k] || k; });
@@ -15610,6 +15611,40 @@ function vtLoad() {
     if (admTab === 'hot') pplSet('hot-body', admHotHtml());
   }, function () {});
 }
+/* זוכים שממתינים להודעה (8.99.962, בריף 31.12) - הרשומות הפתוחות של wmsg, אותו כלל של wmOpen ב-zochim.html.
+   השליחה עצמה - רק שם, בלחיצה. קריאה שנכשלה משאירה את מה שהיה. */
+var WMW = null;
+function wmwLoad() {
+  var key = (CFG.readKey || '').trim();
+  if (!key) return;
+  scriptGet({ raffle: 'wmsg', key: key }).then(function (d) {
+    if (!d || d.status !== 'ok' || !d.list) return;
+    WMW = d.list.concat(d.none || []).filter(function (o) { return o.vt ? !o.vwa : !o.sent; });
+    admBell();
+    if (admTab === 'hot') pplSet('hot-body', admHotHtml());
+  }, function () {});
+}
+/* בלי מי שכבר מוצג ב"שוברים לשליחה" (אותה משימה, פעם אחת), ובלי מי שנשלח מהמכשיר הזה והסימון עוד בדרך (df:wmQ). */
+function wmwItems() {
+  if (!WMW || !WMW.length) return [];
+  var skip = {}, q = {};
+  ((VT && VT.send) || []).forEach(function (x) { skip[x.rid + '|' + (x.key || x.code)] = 1; });
+  try { q = JSON.parse(localStorage.getItem('df:wmQ') || '{}') || {}; } catch (e) { q = {}; }
+  return WMW.filter(function (o) { var k = o.rid + '|' + o.code; return !skip[k] && (o.vt || !q[k]); });
+}
+/* נשלח מכאן (שובר) - יורד גם מכאן. */
+function wmwDrop(x) {
+  if (!WMW || !x) return;
+  WMW = WMW.filter(function (o) { return !(o.rid === x.rid && o.code === (x.key || x.code)); });
+}
+function wmwWkHtml(a) {
+  return '<div class="need" data-wmw="' + a.length + '"><div class="need-m"><b>' + esc(a.length === 1 ? UI.hotWm1 : fill(UI.hotWmN, { n: a.length })) + '</b></div>' +
+    '<div class="need-t">' + esc(a.map(function (o) { return o.name + (o.inst ? ' (' + o.inst + ')' : ''); }).join(' · ')) + '</div>' +
+    '<div class="yr-ch" style="margin-top:8px"><a class="yr-c on" href="' + esc(PageUrl('zochim') + '?r=1') + '">' + esc(UI.hotWmGo) + '</a></div></div>';
+}
+document.addEventListener('visibilitychange', function () {
+  if (document.visibilityState === 'visible' && WMW && WMW.length) wmwLoad();
+});
 function vtItems() { return VT && (VT.send.length || VT.wait.length || (VT.dup || []).length || VT.hg) ? VT : null; }
 /* הגרלה שנחסמה — "ראיתי" (8.99.683). */
 function dupOk(id) {
@@ -15663,6 +15698,7 @@ function vtSent(vid) {
   /* בלי אפליקציה (vq): העתקה אינה פתיחה — לא נרשם דבר; הכרטיס יורד רק בפתיחה שנרשמה (vtWaQ). */
   var x = vtFind(vid);
   if (x && x.vq) return;
+  wmwDrop(x);
   VT.send = VT.send.filter(function (x) { return !(x.v && x.v.id === vid); });
   admBell();
   scriptGet({ raffle: 'vsent', key: key, vid: vid }).then(function () {}, function () {});
@@ -15716,6 +15752,7 @@ function vtWaQ(vid) {
         delete VT_WA[vid];
         w.vwa = r.at;
         VT.send = VT.send.filter(function (y) { return y !== x; });
+        wmwDrop(x);
         admBell();
         if (admTab === 'hot') pplSet('hot-body', admHotHtml());
         return;
@@ -15812,7 +15849,7 @@ function chDueLine(x) {
 function admBell() {
   var L = admHotList(), n = L.fail.length + L.help.length + L.acc.length + L.calls.length + (L.ch ? 1 : 0) +
     (L.vt ? L.vt.send.length + (L.vt.wait.length ? 1 : 0) + (L.vt.dup || []).length + (L.vt.hg ? 1 : 0) : 0) +
-    L.ads.length + L.tbl.length;
+    L.ads.length + L.tbl.length + L.wm.length;
   var e = document.getElementById('adm-bell-n');
   if (!e) return;
   var t = n ? String(n) : '';
@@ -15854,7 +15891,7 @@ function admHotHtml() {
       }).join('') + (needsMsg ? '<div class="cond" style="margin-top:8px">' + esc(needsMsg) + '</div>' : '') + '</div>';
   }
   /* "ההיסטוריה" נשמרת: כאן נשאר הפריט עד שמטופל, וכשאין כלום — אומרים. */
-  if (!L.acc.length && !L.help.length && !L.fail.length && !L.calls.length && !L.ch && !L.vt && !L.ads.length && !L.tbl.length) h += '<p class="st-ok">✓ ' + esc(UI.hotNone) + '</p>';
+  if (!L.acc.length && !L.help.length && !L.fail.length && !L.calls.length && !L.ch && !L.vt && !L.ads.length && !L.tbl.length && !L.wm.length) h += '<p class="st-ok">✓ ' + esc(UI.hotNone) + '</p>';
   var subbed = Store.get('rmSub', 0) && window.APPX && APPX.perm() === 'granted';
   if (!subbed) h += '<button class="adm-chip" onclick="rmSubOn()">' + esc(UI.hotSub) + '</button>';
   return h;
@@ -18150,7 +18187,7 @@ function hotWkHtml(L) {
   var h = '', G = {}, ks = [], solo = [], now = hotNowWk();
   var at = function (wk, day) {
     var n = parseInt(wk, 10), k = n > 0 ? String(n) : '';
-    if (!G[k]) { G[k] = { wk: n > 0 ? n : 0, day: '', send: [], wait: [], ad: null, ms: [] }; ks.push(k); }
+    if (!G[k]) { G[k] = { wk: n > 0 ? n : 0, day: '', send: [], wait: [], wm: [], ad: null, ms: [] }; ks.push(k); }
     if (day && !G[k].day) G[k].day = day;
     return G[k];
   };
@@ -18160,6 +18197,7 @@ function hotWkHtml(L) {
     L.vt.send.forEach(function (x) { at(x.wk, x.day).send.push(x); });
     L.vt.wait.forEach(function (x) { at(x.wk, x.day).wait.push(x); });
   }
+  L.wm.forEach(function (o) { at(o.wk, o.day).wm.push(o); });
   L.ads.forEach(function (e) { var g = at(e.wk, e.day); g.ad = e; if (e.day) g.day = e.day; });
   /* שולחן — לפי שבוע הבחירה (wk מהשרת); בלי רגע בחירה — כרטיס לשולחן בסוף, כמו קודם. */
   L.tbl.forEach(function (m) {
@@ -18178,6 +18216,7 @@ function hotWkHtml(L) {
         '<div class="yr-ch" style="margin-top:8px"><button class="yr-c on" type="button" data-week="' + wk + '" onclick="adHotAll(this.dataset.week)">' + esc(UI.adBtn) + '</button>' +
         '<button class="yr-c" type="button" data-week="' + wk + '" onclick="hotDoneSet(\'ad\' + this.dataset.week)">' + esc(UI.hotTaskDone) + '</button></div></div>';
     }
+    if (g.wm.length) h += wmwWkHtml(g.wm);
     if (g.send.length) h += '<div class="label" style="margin-top:8px">' + esc(fill(UI.hotSendSub, { n: g.send.length })) + '</div>' + g.send.map(vtSendRow).join('');
     if (g.wait.length) h += '<div class="label" style="margin-top:8px">' + esc(fill(UI.hotWaitSub, { n: g.wait.length })) + '</div>' + g.wait.map(vtWaitRow).join('');
     g.ms.forEach(function (m) { h += hotTblBody(m); });
