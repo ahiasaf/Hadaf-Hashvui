@@ -1,4 +1,4 @@
-// זוכים שממתינים להודעה - ההתראה לטלפון המנהל (8.99.962, בריף 31.12) — apps-script.gs בזיכרון.
+// זוכים שממתינים להודעה - ההתראה לטלפון המנהל (8.99.964, בריף 31.12) — apps-script.gs בזיכרון.
 // node tools/rafgen/wmwait.js → קוד 1 אם בדיקה נכשלה. מזהים, שמות וטלפונים — מומצאים.
 var M = require('../snaptest/mock.js');
 var W = M.makeWorld(), c = W.ctx, n = 0, fails = 0, PING = [], OTHER = 0, GH = 'ok';

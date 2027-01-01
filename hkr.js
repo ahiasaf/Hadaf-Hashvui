@@ -32,12 +32,13 @@ var HKR = (function () {
   var WANT = M ? decodeURIComponent(M[1] || '') : (AUTO ? 's' : '');
   var ADM = false, PTS = [], DEC = {}, LIST = [], CUR = null, LOADED = false, LAST_IDX = -1;
   var EDIT = false, EDIT_N = null, MOB = null, INJ = false;
-  var FLT_OPEN = false, MSG = '', MSG_BAD = false, BUSY = false, REP = {}, DEC_OK = false;
+  var FLT_OPEN = false, MSG = '', MSG_BAD = false, BUSY = false, REP = {}, REPM = {}, DEC_OK = false;
   var FLT = { mas: '', daf: '', show: 'open', kind: '' };
   try {
     var f0 = JSON.parse(localStorage.getItem('df:hkrFlt') || 'null');
     if (f0) for (var k0 in FLT) if (f0.hasOwnProperty(k0)) FLT[k0] = String(f0[k0] || '');
     REP = JSON.parse(localStorage.getItem('df:hkrRep') || '{}') || {};
+    REPM = JSON.parse(localStorage.getItem('df:hkrRepM') || '{}') || {};
   } catch (e) {}
   if (FLT.show !== 'all') FLT.show = 'open';
   /* מהכרטיס "המצגת של השבוע" (8.99.901): הרשימה של הדף הזה בלבד —
@@ -137,7 +138,6 @@ var HKR = (function () {
     var old = CUR;
     var mine = PTS.filter(function (p) { return sameSeg(p, IDX); });
     CUR = mine.filter(function (p) { return !isDone(p); })[0] || mine[0] || freeFor(IDX);
-    if (old && old !== CUR && dirtyOf(old)) save(old, { reply: REP[old.id] });
     if (old && old.id !== (CUR && CUR.id)) { editEnd(); say(''); }
     relist();
     try { if (CUR) history.replaceState(null, '', urlFor(CUR)); } catch (e) {}
@@ -173,14 +173,96 @@ var HKR = (function () {
       DEC = {};
       (j.rows || []).forEach(function (r) { DEC[r[0]] = { st: r[9], reply: r[10], ed: r[11], at: r[12], tp: r[13] || '', tpo: r[15] || '' }; });
       DEC_OK = true;
+      Object.keys(REP).forEach(function (id) { if (REP[id] === ((DEC[id] || {}).reply || '')) repPut(id, REP[id]); });
       return true;
     }, function () { return false; });
   }
 
   /* ---------- שמירה ---------- */
-  function repPut(id, v) {
-    if (v === ((DEC[id] || {}).reply || '')) delete REP[id]; else REP[id] = v;
-    try { localStorage.setItem('df:hkrRep', JSON.stringify(REP)); } catch (e) {}
+  /* כל הקלדה נשמרת במכשיר (REP), עם פרטי הנקודה (REPM) כדי שאפשר יהיה להעלות אותה גם מדף
+     אחר. לגיליון — בכפתור אחד לכולן, או לבד כשיוצאים מהדף (8.99.963, אחיאסף 1.1: "כמו בפירוש
+     לנוער... מסמן לי למעלה קטעים 4, 5, 6 לא נשמרו, ואז יש לי כפתור אחד שמעלה לי את הכל"). */
+  function repPut(id, v, p) {
+    if (v === ((DEC[id] || {}).reply || '')) { delete REP[id]; delete REPM[id]; }
+    else {
+      REP[id] = v;
+      if (p && p.id === id) REPM[id] = { id: id, mas: p.mas, daf: p.daf, seg: p.seg || '', n: p.n || '', kind: p.kind || '',
+        src: p.src || '', file: p.file || '', text: p.text || '', at: p.at || '', free: !!p.free };
+    }
+    try {
+      localStorage.setItem('df:hkrRep', JSON.stringify(REP));
+      localStorage.setItem('df:hkrRepM', JSON.stringify(REPM));
+    } catch (e) {}
+  }
+  function pOf(id) {
+    return PTS.filter(function (x) { return x.id === id; })[0] || REPM[id] || null;
+  }
+  /* מה שעוד לא הגיע לגיליון — רק אחרי שהלשונית נקראה, אחרת הכול נראה "לא שמור" */
+  function unsaved() {
+    if (!DEC_OK) return [];
+    return Object.keys(REP).filter(function (id) {
+      return REP[id] !== ((DEC[id] || {}).reply || '') && !!pOf(id);
+    });
+  }
+  function segNo(p) {
+    if (p && here(p) && p.seg && typeof segIdx_ === 'function') {
+      var i = segIdx_(p.seg);
+      if (i >= 0 && FLAT[i]) return String(FLAT[i].n);
+    }
+    return p ? dafLbl(p.daf) : '';
+  }
+  /* הבקשות יוצאות יחד; אחר כך קריאה אחת של הלשונית בודקת את כולן */
+  function postOne(p, reply, keep) {
+    var body = { hkr: 'save', key: key(), id: p.id, mas: p.mas, daf: p.daf, seg: p.seg || '', n: p.n || '',
+      kind: p.kind || '', src: p.src || '', file: p.file || '', text: p.text || '', at: p.at || '', reply: reply };
+    try { fetch(API, { method: 'POST', mode: 'no-cors', keepalive: !!keep, body: JSON.stringify(body) }).catch(function () {}); } catch (e) {}
+  }
+  function saveAll() {
+    var ids = unsaved();
+    if (!ids.length || BUSY) return Promise.resolve(true);
+    if (!API || !key()) { say(window.NOKEY_MSG || '', true); return Promise.resolve(false); }
+    var want = {};
+    ids.forEach(function (id) { want[id] = REP[id]; postOne(pOf(id), REP[id]); });
+    BUSY = true; say(u('hkrSaving'));
+    var tries = 0;
+    return new Promise(function (ok) {
+      (function chk() {
+        setTimeout(function () {
+          jsonp(tzpUrl_({ hkr: 'list', key: key() })).then(function (j) {
+            if (j && j.status === 'ok') (j.rows || []).forEach(function (r) {
+              DEC[r[0]] = { st: r[9], reply: r[10], ed: r[11], at: r[12], tp: r[13] || '', tpo: r[15] || '' };
+            });
+            var left = Object.keys(want).filter(function (id) {
+              return String((DEC[id] || {}).reply || '').trim() !== String(want[id]).trim();
+            });
+            Object.keys(want).forEach(function (id) { if (left.indexOf(id) < 0 && REP[id] === want[id]) repPut(id, DEC[id].reply); });
+            if (!left.length) ok(true); else if (++tries < 6) chk(); else ok(false);
+          }, function () { if (++tries < 6) chk(); else ok(false); });
+        }, tries ? 2500 : 2000);
+      })();
+    }).then(function (good) {
+      BUSY = false;
+      say(good ? u('hkrSaved') : u('hkrFail'), !good);
+      paint();
+      return good;
+    });
+  }
+  /* הפס בראש המגירה: אילו קטעים עוד לא הועלו, וכפתור אחד לכולם */
+  function unsvHtml() {
+    var ids = unsaved();
+    if (!ids.length) return '';
+    var ns = ids.map(function (id) { return segNo(pOf(id)); }).filter(function (x, i, a) { return x && a.indexOf(x) === i; });
+    return '<div class="hkr-unsv" id="hkr-unsv"><span>' + esc(fillT(u('hkrUnsv'), { list: ns.join(', ') })) + '</span>' +
+      '<button type="button" class="hkr-b p" id="hkr-upall">' + esc(u('hkrUpAll')) + '</button></div>';
+  }
+  function unsvPaint() {
+    var box = $id('chb'), old = $id('hkr-unsv');
+    var h = ADM && LOADED && box && CHAV_TAB === 'own' && !QUIZ_OPEN ? unsvHtml() : '';
+    if (!h) { if (old) old.parentNode.removeChild(old); return; }
+    var d = document.createElement('div'); d.innerHTML = h; d = d.firstChild;
+    if (old) old.parentNode.replaceChild(d, old);
+    else { var top = $id('hkr-edtop'); box.insertBefore(d, top ? top.nextSibling : box.firstChild); }
+    d.querySelector('#hkr-upall').onclick = function () { saveAll(); };
   }
   function dirtyOf(p) {
     return !!p && ADM && REP[p.id] != null && REP[p.id] !== ((DEC[p.id] || {}).reply || '');
@@ -400,7 +482,7 @@ var HKR = (function () {
     var box = $id('chb'), old = $id('hkr-in');
     var want = !!(LOADED && box && FLAT[IDX] && CHAV_TAB === 'own' && !QUIZ_OPEN);
     if (!want) { if (old) old.parentNode.removeChild(old); return; }
-    if (old && CUR && ADM) { var tv = repNow(); if (tv !== null) repPut(CUR.id, tv); }
+    if (old && CUR && ADM) { var tv = repNow(); if (tv !== null) repPut(CUR.id, tv, CUR); }
     sync();
     INJ = true;
     if (old) old.parentNode.removeChild(old);
@@ -410,8 +492,9 @@ var HKR = (function () {
     var qz = $id('qz-below');
     if (qz && qz.parentNode && box.contains(qz)) qz.parentNode.insertBefore(el, qz);
     else box.appendChild(el);
-    INJ = false;
     bind();
+    unsvPaint();
+    INJ = false;
   }
   function bind() {
     var b;
@@ -431,7 +514,7 @@ var HKR = (function () {
     };
     fl('hkr-fm', 'mas'); fl('hkr-fd', 'daf'); fl('hkr-fk', 'kind'); fl('hkr-fs', 'show');
     var ta = $id('hkr-rep');
-    if (ta) ta.oninput = function () { if (CUR) repPut(CUR.id, ta.value); };
+    if (ta) ta.oninput = function () { if (CUR) { repPut(CUR.id, ta.value, CUR); unsvPaint(); } };
     if ((b = $id('hkr-save'))) b.onclick = function () {
       if (!CUR || BUSY) return;
       var p = CUR;
@@ -549,9 +632,14 @@ var HKR = (function () {
       });
       MOB.observe(chb, { childList: true });
     }
-    window.addEventListener('beforeunload', function (e) {
-      if (repDirty() && !BUSY) { e.preventDefault(); e.returnValue = ''; }
-    });
+    /* יציאה מהדף או מהאפליקציה — מה שלא הועלה יוצא לגיליון לבד (keepalive), בלי לשאול */
+    var flush = function () {
+      if (!ADM || !API || !key()) return;
+      var tv = repNow(); if (CUR && tv !== null) repPut(CUR.id, tv, CUR);
+      unsaved().forEach(function (id) { postOne(pOf(id), REP[id], true); });
+    };
+    window.addEventListener('pagehide', flush);
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flush(); });
     Promise.all([loadPts(), loadDec()]).then(function () {
       relist();
       LIST = PTS.filter(function (p) { return pass(p); });

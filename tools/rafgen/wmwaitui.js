@@ -1,4 +1,4 @@
-/* "דחוף" - זוכים שממתינים להודעה, לפי שבוע (8.99.962, בריף 31.12) — index.html האמיתי מול שרת מדומה.
+/* "דחוף" - זוכים שממתינים להודעה, לפי שבוע (8.99.964, בריף 31.12) — index.html האמיתי מול שרת מדומה.
    NODE_PATH=$(npm root -g) node tools/rafgen/wmwaitui.js · נתוני דמה בלבד. SHOT=<קובץ> — צילום. */
 var http = require('http'), fs = require('fs'), path = require('path');
 var chromium = require('playwright').chromium;
