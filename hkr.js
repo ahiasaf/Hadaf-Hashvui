@@ -31,7 +31,7 @@ var HKR = (function () {
   var ON = (!!M || AUTO) && !/[?&](demo|rec|alon|erev|embed)=1\b/.test(location.search);
   var WANT = M ? decodeURIComponent(M[1] || '') : (AUTO ? 's' : '');
   var ADM = false, PTS = [], DEC = {}, LIST = [], CUR = null, LOADED = false, LAST_IDX = -1;
-  var EDIT = false, MOB = null, INJ = false;
+  var EDIT = false, EDIT_N = null, MOB = null, INJ = false;
   var FLT_OPEN = false, MSG = '', MSG_BAD = false, BUSY = false, REP = {}, DEC_OK = false;
   var FLT = { mas: '', daf: '', show: 'open', kind: '' };
   try {
@@ -464,11 +464,22 @@ var HKR = (function () {
       editEnd(function () { paintChavArea(); });
     };
   }
+  /* בראש העורך — "סיום עריכה", חזרה לתצוגה (8.99.960: "אין לי שום כפתור להחזיר... לתצוגה
+     הראשית"). אותו כפתור יש גם למטה, בסרגל של ההערה. */
+  function edTop() {
+    var box = $id('chb');
+    if (!box || !ADM || $id('hkr-edtop')) return;
+    var d = document.createElement('div');
+    d.id = 'hkr-edtop'; d.className = 'hkr-edtop';
+    d.innerHTML = '<button type="button" class="hkr-b p">' + esc(u('hkrEditDone')) + '</button>';
+    d.firstChild.onclick = function () { editEnd(function () { paintChavArea(); }); };
+    box.insertBefore(d, box.firstChild);
+  }
   function editEnd(then) {
-    if (!EDIT) { if (then) then(); return; }
+    if (!EDIT) { EDIT_N = null; if (then) then(); return; }
     var dirty = typeof ownEditDirty_ === 'function' && window.OWN_EDIT && ownEditDirty_();
     if (dirty) { try { ownSaveNow_(); } catch (e) {} }
-    EDIT = false;
+    EDIT = false; EDIT_N = null;
     if (!then) return;
     var t0 = Date.now();
     (function w() {
@@ -512,10 +523,17 @@ var HKR = (function () {
       var po = window.paintOwn;
       window.paintOwn = function () {
         var st = FLAT[IDX];
+        /* העריכה שייכת לקטע שבו לחצו "עריכה" (8.99.960, אחיאסף 1.1: "כשאני עובר לקטע הבא הוא
+           עדיין שם"). מעבר לקטע אחר — מה שהוקלד נשמר (כמו בענף שלמטה), וחוזרים לתצוגה. */
+        if (EDIT && st && EDIT_N == null) EDIT_N = st.n;
+        if (EDIT && st && EDIT_N !== st.n) { EDIT = false; EDIT_N = null; }
         if (!EDIT && st && typeof paintOwnRead_ === 'function') {
           if (window.OWN_EDIT && window.OWN_EDIT_N !== st.n && ownEditDirty_()) ownSaveAll(window.OWN_EDIT_N, true);
           paintOwnRead_(st.n);
-        } else po.apply(this, arguments);
+        } else {
+          po.apply(this, arguments);
+          edTop();
+        }
         inject();
       };
     } else if (typeof window.paintOwnRead_ === 'function') {
