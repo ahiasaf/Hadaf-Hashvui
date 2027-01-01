@@ -138,7 +138,7 @@
       '.aldlv-dl{background:#1d5fd1;color:#fff;border:1.5px solid #1d5fd1}' +
       '.aldlv-dl[disabled]{opacity:.45;cursor:default}' +
       '.aldlv-pg{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:12px 10px calc(16px + env(safe-area-inset-bottom,0px))}' +
-      '.aldlv-pg canvas{display:block;width:100%;max-width:900px;height:auto;margin:0 auto 12px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.3)}' +
+      '.aldlv-pg canvas{direction:ltr;display:block;width:100%;max-width:900px;height:auto;margin:0 auto 12px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.3)}' +
       '.aldlv-msg{color:#fff;text-align:center;font-weight:700;padding:40px 16px}';
     document.head.appendChild(s);
   }
@@ -198,6 +198,10 @@
             var vp0 = p.getViewport({ scale: 1 });
             var vp = p.getViewport({ scale: (w * dpr) / vp0.width });
             var c = document.createElement('canvas');
+            /* 8.99.968: הקנבס יורש כיוון מהחלון (rtl), ואז pdf.js מצייר כל אות
+               מיושרת לימין של מקומה — האותיות נדחקות זו על זו והעברית מתפרקת.
+               קנבס של PDF תמיד משמאל לימין. */
+            c.dir = 'ltr';
             c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
             pg.appendChild(c);
             return p.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
