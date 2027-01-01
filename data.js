@@ -368,6 +368,80 @@ function SayMsgNext(t) {
   if (t) SayMsg(t);
 })();
 
+/* ------------------------------------------------------------
+   WaGate (1.1.2027, אחיאסף): וואטסאפ שנפתח רק אחרי אימות בשרת — בלי החלון הריק.
+   עד עכשיו הלחיצה פתחה חלון ריק (כדי שהדפדפן יתיר אותו) וחיכתה בו לשרת; באפליקציה
+   המותקנת זה מסך about:blank. עכשיו האימות נעשה מראש כשהמסך נטען (put), והלחיצה
+   פותחת את הקישור כמו כל קישור וואטסאפ רגיל (open). אין אימות טרי — האימות בלחיצה,
+   והפתיחה מיד כשהוא חוזר, כל עוד הלחיצה עוד "חיה" בדפדפן (live). */
+var WaGate = (function () {
+  var C = {}, TTL = 180000;
+  return {
+    fresh: function (k, sig) { var c = C[k]; return !!c && c.sig === sig && Date.now() - c.t < TTL; },
+    put: function (k, sig) { C[k] = { sig: sig, t: Date.now() }; },
+    drop: function (k) { delete C[k]; },
+    live: function (t0) {
+      var u = typeof navigator !== 'undefined' && navigator.userActivation;
+      return u ? !!u.isActive : Date.now() - t0 < 4500;
+    },
+    open: function (url) {
+      var a = document.createElement('a');
+      a.href = url; a.target = '_blank'; a.rel = 'noopener';
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+  };
+})();
+
+/* ------------------------------------------------------------
+   וואטסאפ באנדרואיד (1.1.2027, אחיאסף): קישור wa.me / api.whatsapp.com נפתח לפעמים
+   בתוך האפליקציה המותקנת כדף אינטרנט ("Share on WhatsApp" עם "Open app"), ובמיוחד
+   כשיש וואטסאפ ביזנס. באנדרואיד כל קישור כזה — לחיצה או window.open — עובר
+   ישירות לאפליקציה (intent עם scheme=whatsapp, שגם וואטסאפ וגם וואטסאפ ביזנס
+   מקבלות; כששתיהן מותקנות אנדרואיד שואל באיזו). אין וואטסאפ בטלפון — הקישור הרגיל.
+   במחשב ובאייפון — בלי שינוי. */
+function WaIntent(url) {
+  var m = /^https?:\/\/(?:www\.)?(wa\.me|api\.whatsapp\.com|web\.whatsapp\.com)(\/[^?#]*)?(\?[^#]*)?/i.exec(String(url || ''));
+  if (!m) return '';
+  var path = m[2] || '', qs = (m[3] || '').replace(/^\?/, ''), ph = '', tx = '', i, kv, v;
+  if (m[1].toLowerCase() === 'wa.me') ph = path.replace(/[^0-9]/g, '');
+  else if (!/^\/send\/?$/i.test(path) && path !== '' && path !== '/') return '';
+  qs = qs ? qs.split('&') : [];
+  for (i = 0; i < qs.length; i++) {
+    kv = qs[i].split('=');
+    try { v = decodeURIComponent((kv.slice(1).join('=') || '').replace(/\+/g, ' ')); } catch (e) { v = ''; }
+    if (kv[0] === 'text') tx = v;
+    else if (kv[0] === 'phone' && !ph) ph = v.replace(/[^0-9]/g, '');
+  }
+  var q = [];
+  if (ph) q.push('phone=' + ph);
+  if (tx) q.push('text=' + encodeURIComponent(tx));
+  return 'intent://send/' + (q.length ? '?' + q.join('&') : '') +
+    '#Intent;scheme=whatsapp;S.browser_fallback_url=' + encodeURIComponent(url) + ';end';
+}
+(function () {
+  if (typeof window === 'undefined' || typeof navigator === 'undefined' || !/Android/i.test(navigator.userAgent || '')) return;
+  document.addEventListener('click', function (e) {
+    if (e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    var a = e.target;
+    while (a && a.nodeName !== 'A') a = a.parentNode;
+    if (!a || !a.getAttribute) return;
+    var it = WaIntent(a.getAttribute('href'));
+    if (!it) return;
+    e.preventDefault();
+    window.location.href = it;
+  }, true);
+  var op = window.open;
+  window.open = function (url) {
+    var it = WaIntent(url);
+    if (!it) return op.apply(window, arguments);
+    window.location.href = it;
+    return { closed: true, close: function () {}, location: {} };
+  };
+})();
+
 /* cb רץ אחרי הספירה; onCancel — כשבוטל (לחיצה או יציאה מהמסך).
    msg — כשהפעולה לא באה מלחיצה (העלאה, אחרי קריאה לשרת): הפס בתחתית
    אומר מה עומד לקרות, אחרת "ביטול" לבדו אינו מובן. */
@@ -524,7 +598,7 @@ var SHEET_TAB = 'מוסדות';
    במטמון, ולכן היא נמשכת מהרשת מיד — גם תחת ה-Worker הישן.
 
    חייבת להיות זהה ל-APP_VERSION. `tools/preflight.py` בודק. */
-var DAF_REV = '8.99.968';
+var DAF_REV = '8.99.969';
 /* חידון חנוכה — נקודות לשאלה (אחיאסף, 30.11). */
 var HQ_PTS = 5;
 /* חידון חנוכה — הספירה לאחור אחרי השליחה, בשניות. בבדיקת העומס: 100 שליחות באותה שנייה — האחרונה נקלטה תוך 20. */
@@ -4870,6 +4944,7 @@ var UI = {
   wmVWaAt: 'נפתח בוואטסאפ · {t}',
   wmVWaFail: 'הפתיחה בוואטסאפ לא נרשמה - המשימה נשארת. בדקו את החיבור ונסו שוב.',
   wmVWaBlk: 'הדפדפן לא פתח חלון לוואטסאפ - לא נשלח כלום והמשימה נשארת. אפשרו חלונות קופצים ונסו שוב.',
+  wmVWaAgain: 'השובר והנמען אומתו - לחצו שוב על וואטסאפ כדי לפתוח את השיחה.',
   wmApDue: 'עברו {d} ימים מהתזכורת ועוד לא בחר - הגיע לבחירה אוטומטית (לא מופעלת)',
   wrepBtn: 'החלפת זוכה…',
   wrepHint: 'הזוכה הנוכחי יוצא, וכל מה שהיה שלו בשורה (ראה, הודעות, פרס) מתנקה. התראה לזוכה החדש - רק בלחיצה נפרדת אחרי ההחלפה.',
@@ -11570,6 +11645,7 @@ var TEXT_FIELDS = [
   { k:'ui.wmVWaAt', lbl:'הודעות זכייה · שובר מוכן שנפתח בוואטסאפ ({t})' },
   { k:'ui.wmVWaFail', lbl:'הודעות זכייה · שובר מוכן: הפתיחה בוואטסאפ לא נרשמה' },
   { k:'ui.wmVWaBlk', lbl:'הודעות זכייה · שובר מוכן: הדפדפן חסם את חלון הוואטסאפ' },
+  { k:'ui.wmVWaAgain', lbl:'הודעות זכייה · שובר מוכן: האימות לקח זמן - לחצו שוב לפתיחת וואטסאפ' },
   { k:'ui.wmApDue', lbl:'הודעות זכייה · שבוע אחרי התזכורת בלי בחירה · {d} ימים (תצוגה בלבד)' },
   { k:'ui.wrepBtn', lbl:'החלפת זוכה · כפתור' }, { k:'ui.wrepHint', lbl:'החלפת זוכה · הסבר', ml:1 },
   { k:'ui.wrepQ', lbl:'החלפת זוכה · שדה השם' }, { k:'ui.wrepFind', lbl:'החלפת זוכה · חיפוש' },

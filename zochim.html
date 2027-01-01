@@ -357,7 +357,7 @@ function wmLoad() {
     WMVG = d.vg ? 1 : 0;
     d.list.concat(d.none).forEach(function (o) { WMM[o.rid + '|' + o.code] = o; });
     for (var q in WMQ) if (WMM[q] && !WMM[q].sent) WMM[q].sent = new Date().toISOString();
-    wmCount(); draw(); wmFlush();
+    wmCount(); draw(); wmFlush(); wmVPre();
   }, function () {});
 }
 function wmCount() {
@@ -420,36 +420,59 @@ function wmBtn(o) {
 /* השובר המוכן בלי אפליקציה (המשך 15.12 ב', במקום "יצאה ✓"): הוואטסאפ נפתח מיד, וברקע ?raffle=vwa רושם את הפתיחה
    לשובר ולנמען שהוצגו (לא "נשלח", לא wmsgo). רק תשובה עם מועד מסמנת "נפתח בוואטסאפ"; התחלף / לא נרשם — נשאר פתוח. */
 var WMV = {};
-/* המשך 15.12 (אימות לפני וואטסאפ): חלון ריק בלחיצה, אימות בשרת (s=chk), ורק בהתאמה מפורשת — לשיחה; אחריה רישום
-   עם אימות חוזר (s=rec). חסום / נסגר / אין התאמה / כשל — אין ניווט, לא נרשם, המשימה נשארת. */
+/* המשך 15.12 (אימות לפני וואטסאפ): אימות בשרת (s=chk), ורק בהתאמה מפורשת — לשיחה; אחריה רישום עם אימות חוזר
+   (s=rec). אין התאמה / כשל — אין ניווט, לא נרשם, המשימה נשארת.
+   1.1.2027 (אחיאסף): בלי החלון הריק — האימות רץ מראש כשהרשימה נטענת (wmVPre, WaGate), והלחיצה פותחת את הקישור
+   כמו קישור וואטסאפ רגיל. לא מוכן — האימות בלחיצה ופתיחה כשחוזר; חזר מאוחר מדי לדפדפן — "לחצו שוב". */
+function wmVSig(o) { return [o.vid || '', o.to || '', o.h || '', o.ct || ''].join('|'); }
+function wmVQ(o, s) { return { raffle: 'vwa', rid: o.rid, code: o.code, vid: o.vid || '', to: o.to || '', h: o.h || '', ct: o.ct || '', s: s }; }
+function wmVOk(d, o) { return !!(d && d.status === 'ok' && d.ok === 1 && d.vid === (o.vid || '') && d.to === (o.to || '') && d.h === (o.h || '')); }
+var WMVP = 0;
+function wmVPre() {
+  if (WMVP || !WMM) return;
+  var L = [];
+  for (var k in WMM) {
+    var o = WMM[k];
+    if (o.vt && !o.vwa && o.to && o.to !== 'n' && !WMV[k] && !WaGate.fresh('w' + k, wmVSig(o))) L.push([k, o]);
+  }
+  if (!L.length) return;
+  WMVP = 1;
+  (function next(i) {
+    if (i >= L.length) { WMVP = 0; return; }
+    var k = L[i][0], o = L[i][1], sig = wmVSig(o);
+    coCall(wmVQ(o, 'chk')).then(function (d) {
+      if (wmVOk(d, o)) WaGate.put('w' + k, sig);
+      next(i + 1);
+    }, function () { next(i + 1); });
+  })(0);
+}
 function wmVGo(k) {
   var o = WMM && WMM[k];
   if (!o || !o.vt || o.to === 'n' || WMV[k]) return false;
-  var win = null;
-  try { win = window.open('', '_blank'); } catch (e) { win = null; }
-  if (!win) { SayMsg(UI.wmVWaBlk); return false; }
-  try { win.opener = null; } catch (e) {}
+  var sig = wmVSig(o), t0 = Date.now(), vid = o.vid || '';
   WMV[k] = 1;
-  var vid = o.vid || '', to = o.to || '', h = o.h || '';
-  var q = { raffle: 'vwa', rid: o.rid, code: o.code, vid: vid, to: to, h: h, ct: o.ct || '' };
-  function shut() { try { if (!win.closed) win.close(); } catch (e) {} }
   function bad(d) {
     delete WMV[k];
     if (d && d.status === 'ok' && d.out === 'stale') { SayMsg(UI.wmVStale); wmLoad(); return; }
     if (d && d.status === 'ok' && d.out) { wmLoad(); return; }
     SayMsg(UI.wmVWaFail);
   }
-  q.s = 'chk';
-  coCall(q).then(function (d) {
-    if (!(d && d.status === 'ok' && d.ok === 1 && d.vid === vid && d.to === to && d.h === h)) { shut(); bad(d); return; }
-    if (win.closed) { delete WMV[k]; return; }
-    try { win.location.href = wmUrl(o); } catch (e) { shut(); delete WMV[k]; SayMsg(UI.wmVWaBlk); return; }
-    q.s = 'rec';
-    coCall(q).then(function (r) {
+  function go() {
+    WaGate.drop('w' + k);
+    WaGate.open(wmUrl(o));
+    coCall(wmVQ(o, 'rec')).then(function (r) {
       if (r && r.status === 'ok' && r.at && r.vid === vid) { delete WMV[k]; o.vwa = r.at; wmCount(); draw(); return; }
       bad(r);
     }, function () { bad(null); });
-  }, function () { shut(); bad(null); });
+  }
+  if (WaGate.fresh('w' + k, sig)) { go(); return false; }
+  coCall(wmVQ(o, 'chk')).then(function (d) {
+    if (!wmVOk(d, o)) { bad(d); return; }
+    if (WaGate.live(t0)) { go(); return; }
+    WaGate.put('w' + k, sig);
+    delete WMV[k];
+    SayMsg(UI.wmVWaAgain);
+  }, function () { bad(null); });
   return false;
 }
 /* מה המצב של הזוכה ומה ישלח (8.99.720) — שורה אחת מתחת לשם. */

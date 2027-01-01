@@ -3370,7 +3370,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.968';
+var APP_VERSION = '8.99.969';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -15609,6 +15609,7 @@ function vtLoad() {
     VT = { send: send, wait: wait, dup: d.dup || [], hg: d.hg && (d.hg.stop || d.hg.nobud) ? d.hg : null, list: d.list, vg: d.vg ? 1 : 0 };
     admBell();
     if (admTab === 'hot') pplSet('hot-body', admHotHtml());
+    vtPre();
   }, function () {});
 }
 /* זוכים שממתינים להודעה (8.99.964, בריף 31.12) - הרשומות הפתוחות של wmsg, אותו כלל של wmOpen ב-zochim.html.
@@ -15721,33 +15722,56 @@ function vtWqLbl(x) {
   var w = x.vw2 || {};
   return w.to === 's' ? UI.wmToS : w.to === 'd' ? UI.wmToD : fill(UI.wmToC, { n: (w.co && w.co.n) || '' });
 }
-/* המשך 15.12 (אימות לפני וואטסאפ): ב-href אין מספר ואין נוסח. הלחיצה פותחת חלון ריק (כדי שהדפדפן יתיר אותו),
-   השרת מאמת את השובר, הנמען, חותם הטלפון וקישור הבחירה שהוצגו (s=chk), ורק בהתאמה מפורשת החלון עובר לשיחה.
-   אחרי שהניווט נמסר — רישום עם אימות חוזר בשרת (s=rec). חלון חסום / נסגר / אין התאמה / כשל — החלון נסגר ריק,
-   לא נרשם דבר והמשימה נשארת. */
+/* המשך 15.12 (אימות לפני וואטסאפ): ב-href אין מספר ואין נוסח. השרת מאמת את השובר, הנמען, חותם הטלפון וקישור
+   הבחירה שהוצגו (s=chk), ורק בהתאמה מפורשת וואטסאפ נפתח. אחרי הפתיחה — רישום עם אימות חוזר בשרת (s=rec).
+   אין התאמה / כשל — לא נפתח, לא נרשם והמשימה נשארת.
+   1.1.2027 (אחיאסף): בלי החלון הריק. האימות רץ מראש כשהרשימה נטענת (vtPre, WaGate), והלחיצה פותחת את
+   הקישור כמו קישור וואטסאפ רגיל. אימות שלא מוכן — נעשה בלחיצה ונפתח מיד כשחוזר; חזר מאוחר מדי לדפדפן —
+   נשמר, וההודעה מבקשת ללחוץ שוב. */
+function vtSig(x) { var w = x.vw2 || {}; return [x.v.id, w.to, w.h, w.ct || ''].join('|'); }
+function vtQ(x, key, s) {
+  var w = x.vw2 || {};
+  return { raffle: 'vwa', key: key, rid: x.rid, code: x.code, vid: x.v.id, to: w.to, h: w.h, ct: w.ct || '', s: s };
+}
+function vtChkOk(d, x) {
+  var w = x.vw2 || {};
+  return !!(d && d.status === 'ok' && d.ok === 1 && d.vid === x.v.id && d.to === w.to && d.h === w.h);
+}
+/* אימות מראש לכל שובר מוכן ברשימה — אחד אחרי השני (השרת נועל לכל בדיקה). */
+var VT_PRE = 0;
+function vtPre() {
+  var key = (CFG.readKey || '').trim();
+  if (!key || VT_PRE || !VT) return;
+  var L = (VT.send || []).filter(function (x) {
+    var w = x.vw2;
+    return x.vq && w && w.to !== 'n' && !VT_WA[x.v.id] && !WaGate.fresh('v' + x.v.id, vtSig(x));
+  });
+  if (!L.length) return;
+  VT_PRE = 1;
+  (function next(i) {
+    if (i >= L.length) { VT_PRE = 0; return; }
+    var x = L[i], sig = vtSig(x);
+    scriptGet(vtQ(x, key, 'chk')).then(function (d) {
+      if (vtChkOk(d, x)) WaGate.put('v' + x.v.id, sig);
+      next(i + 1);
+    }, function () { next(i + 1); });
+  })(0);
+}
 function vtWaQ(vid) {
   var key = (CFG.readKey || '').trim(), x = vtFind(vid), w = x && x.vw2;
   if (!key || !x || !x.vq || !w || w.to === 'n' || VT_WA[vid]) return false;
-  var win = null;
-  try { win = window.open('', '_blank'); } catch (e) { win = null; }
-  if (!win) { SayMsg(UI.wmVWaBlk); return false; }
-  try { win.opener = null; } catch (e) {}
+  var sig = vtSig(x), t0 = Date.now();
   VT_WA[vid] = 1;
-  var q = { raffle: 'vwa', key: key, rid: x.rid, code: x.code, vid: vid, to: w.to, h: w.h, ct: w.ct || '' };
-  function shut() { try { if (!win.closed) win.close(); } catch (e) {} }
   function bad(d) {
     delete VT_WA[vid];
     if (d && d.status === 'ok' && d.out === 'stale') { SayMsg(UI.wmVStale); vtLoad(); return; }
     if (d && d.status === 'ok' && d.out) { vtLoad(); return; }
     SayMsg(UI.wmVWaFail);
   }
-  q.s = 'chk';
-  scriptGet(q).then(function (d) {
-    if (!(d && d.status === 'ok' && d.ok === 1 && d.vid === vid && d.to === w.to && d.h === w.h)) { shut(); bad(d); return; }
-    if (win.closed) { delete VT_WA[vid]; return; }
-    try { win.location.href = vtWqUrl(x); } catch (e) { shut(); delete VT_WA[vid]; SayMsg(UI.wmVWaBlk); return; }
-    q.s = 'rec';
-    scriptGet(q).then(function (r) {
+  function go() {
+    WaGate.drop('v' + vid);
+    WaGate.open(vtWqUrl(x));
+    scriptGet(vtQ(x, key, 'rec')).then(function (r) {
       if (r && r.status === 'ok' && r.at && r.vid === vid) {
         delete VT_WA[vid];
         w.vwa = r.at;
@@ -15759,7 +15783,15 @@ function vtWaQ(vid) {
       }
       bad(r);
     }, function () { bad(null); });
-  }, function () { shut(); bad(null); });
+  }
+  if (WaGate.fresh('v' + vid, sig)) { go(); return false; }
+  scriptGet(vtQ(x, key, 'chk')).then(function (d) {
+    if (!vtChkOk(d, x)) { bad(d); return; }
+    if (WaGate.live(t0)) { go(); return; }
+    WaGate.put('v' + vid, sig);
+    delete VT_WA[vid];
+    SayMsg(UI.wmVWaAgain);
+  }, function () { bad(null); });
   return false;
 }
 function vtCpPh(vid) {
