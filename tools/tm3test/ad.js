@@ -45,13 +45,13 @@ ok(mins('SADAAAAA', '2026-12-29', 12), 'ok', 'עוד דיווח - 12');
 ok(mins('SADAAAAA', '2026-12-29', 9), 'ok', 'דיווח ישן יותר - 9 (הגבוה ינצח)');
 var sh = W.priv.getSheetByName(C.TM3M_TAB_);
 ok(!!sh && sh.getLastRow(), 4, 'שלוש שורות בלשונית הפרטית "שלוש דקות - דקות"');
-at('2026-12-29T18:30:00+02:00');
-ok(mins('SADAAAAA', '2026-12-29', 20), 'ok', 'הוא למד גם במכשיר שני... (אותו מכשיר - 20)');
 at('2026-12-29T19:30:00+02:00');
+ok(mins('SADAAAAA', '2026-12-29', 20), 'ok', 'הוא למד גם במכשיר שני... (אותו מכשיר - 20)');
+at('2026-12-29T20:30:00+02:00');
 ok(mins('SADAAAAA', '2026-12-29', 40), 'ok', 'דיווח אחרי ההגרלה - 40');
 
-/* ההגרלה קובעת את הדקות - רק מה שהגיע עד 19:00 */
-at('2026-12-29T19:00:40+02:00');
+/* ההגרלה קובעת את הדקות - רק מה שהגיע עד 20:00 */
+at('2026-12-29T20:00:40+02:00');
 var r = C.tm3dDue_();
 ok(r && r.st, 'won', 'הוגרל');
 var e = C.tm3dLogOf_('2026-12-29');
@@ -80,12 +80,12 @@ ok(me.every(function (p) { var f = JSON.parse(p.flt); return f.insts && f.insts.
 learner('SADBBBBB', 'nertamid', [['מזהים','SADBBBBB SADBDEV2']]);
 at('2026-12-30T12:00:00+02:00');
 ok(learn('SADBBBBB', '2026-12-30'), 'ok', 'ב׳ השלים');
-var mm = C.tm3dMin_(['SADBBBBB'], Date.parse('2026-12-29T19:00:00+02:00'), Date.parse('2026-12-30T19:00:00+02:00'));
+var mm = C.tm3dMin_(['SADBBBBB'], Date.parse('2026-12-29T20:00:00+02:00'), Date.parse('2026-12-30T20:00:00+02:00'));
 post({ action:'threemin', op:'min', camp:'tm3-open', day:'2026-12-30', id:'SADBBBBB', dev:'SADBBBBB', m:7 });
 post({ action:'threemin', op:'min', camp:'tm3-open', day:'2026-12-30', id:'SADBBBBB', dev:'SADBBBBB', m:6 });
-mm = C.tm3dMin_(['SADBBBBB'], Date.parse('2026-12-29T19:00:00+02:00'), Date.parse('2026-12-30T19:00:00+02:00'));
+mm = C.tm3dMin_(['SADBBBBB'], Date.parse('2026-12-29T20:00:00+02:00'), Date.parse('2026-12-30T20:00:00+02:00'));
 ok(mm, { m:7, md:'2026-12-30' }, 'הגבוה של המכשיר');
-ok(C.tm3dMin_(['SADAAAAA'], Date.parse('2026-12-29T19:00:00+02:00'), Date.parse('2026-12-30T19:00:00+02:00')),
+ok(C.tm3dMin_(['SADAAAAA'], Date.parse('2026-12-29T20:00:00+02:00'), Date.parse('2026-12-30T20:00:00+02:00')),
    { m:40, md:'2026-12-29' }, 'למד רק אתמול (אחרי ההגרלה) - הדקות של אתמול');
 ok(C.tm3dMin_(['NOBODY01'], 0, now), null, 'בלי דיווח - אין דקות (המודעה מראה 3)');
 

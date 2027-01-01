@@ -3370,7 +3370,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.960';
+var APP_VERSION = '8.99.961';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -22365,6 +22365,12 @@ function pushInvite(code) {
   try { window.scrollTo(0, 0); } catch (e) {}
 }
 
+function tm3AdPush(b) {
+  if (!window.TM3 || !TM3.adAdmin) return;
+  b.disabled = true;
+  TM3.adAdmin(function (p) { p.threemin = 'daily'; p.key = (CFG.readKey || '').trim(); return scriptGet(p); })
+    .then(function () { b.disabled = false; }, function () { b.disabled = false; SayMsg(UI.tm3AdNone); });
+}
 function admPush(el) {
   if (PU_TAB === 'tmpl') { el.innerHTML = ''; return; }
   if (PU_TAB === 'log') {
@@ -22402,7 +22408,10 @@ function admPush(el) {
   /* 8.99.752: "למי" — בחירה אחת (כולם · צוות · תלמידים); הישיבות — מקופלות מתחת, נפתחות בלחיצה. */
   var MODES = [['', UI.sndAll], ['nolapid', UI.sndNoLapid], ['lapid', UI.sndLapid], ['pick', UI.sndPick]], modeL = UI.sndAll;
   MODES.forEach(function (o) { if (o[0] === mode) modeL = o[1]; });
-  var h = '<div class="adm-card"><h4>שליחת התראה</h4>' +
+  /* המודעה של הזוכה היומי במבצע 3 דקות (אחיאסף 1.1.2027): "שתהיה לי אותה בהתראות, שאוכל להפיק אותה כל יום". */
+  var tm3Ad = window.TM3 && TM3.adAdmin && UI.tm3AdPushH ? '<div class="adm-card"><h4>' + esc(UI.tm3AdPushH) + '</h4>' +
+    '<p class="h">' + esc(UI.tm3AdPushP || '') + '</p><button class="btn p" onclick="tm3AdPush(this)">' + esc(UI.tm3AdPushGo || '') + '</button></div>' : '';
+  var h = tm3Ad + '<div class="adm-card"><h4>שליחת התראה</h4>' +
     '<div class="fld"><div class="label">' + esc(UI.sndWho) + '</div><select ' +
     'onchange="pushSet(\'role\',this.value);admPane()">' +
     ROLES.map(function (o) {

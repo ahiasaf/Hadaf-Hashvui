@@ -328,13 +328,13 @@
   var popWait = 0;
   /* המודעה היומית בכניסה לבית (29.12, אחיאסף): מי שכבר ראה את ההכרזה של המבצע - פעם אחת לכל זוכה.
      מי שעוד לא ראה - קודם ההכרזה, ובכניסה הבאה המודעה. */
-  var adAsk = 0, popNow = false, adReq = null;
+  var adAsk = 0, popNow = false, adReq = null, AD_DRAW_H = 20;
   /* קריאה אחת של ?threemin=ad לכמה דקות, משותפת לכניסה לבית, להודעה המלאה ולהתראה (29.12: ב-19:01 מאות טלפונים
      נפתחים יחד - כל קריאה מיותרת לשרת מאטה את השליחה עצמה). נשמרת במכשיר 5 דקות. */
   function adGet(m) {
     var now = Date.now(), c = LGet('tm3ad-c', null), b = new Date(now);
-    /* מה שנשמר לפני 19:00 של היום אינו תקף אחרי 19:00 (הגרלה חדשה). */
-    b.setHours(19, 0, 0, 0);
+    /* מה שנשמר לפני שעת ההגרלה (20:00 מ-1.1.2027) אינו תקף אחריה (הגרלה חדשה). */
+    b.setHours(AD_DRAW_H, 0, 0, 0);
     var edge = now >= b.getTime() ? b.getTime() : 0;
     if (c && c.r && now - (+c.at || 0) < 5 * MIN && now >= (+c.at || 0) && +c.at >= edge) return Promise.resolve(c.r);
     if (adReq) return adReq;
@@ -849,6 +849,13 @@
       shown(true);
     }, function () { shown(false); });
   }
+  /* בניהול ← התראות (1.1.2027): המודעה של הזוכה האחרון, עם שיתוף והורדה. call -> ?threemin=daily&key=... */
+  function adAdmin(call) {
+    return call({ op:'ad', d:'' }).then(function (x) {
+      if (!x || x.status !== 'ok' || !x.ad) throw new Error('tm3ad');
+      adShow(x.ad, true);
+    });
+  }
   function adOpen() {
     var m = typeof LMe === 'function' ? LMe() : null;
     adGet(m).then(function (r) {
@@ -859,6 +866,7 @@
     /* המודעה היומית של הזוכה - מההתראה (#tm3d). */
     ad: adOpen,
     adMsg: adMsg,
+    adAdmin: adAdmin,
     /* התמונה עצמה עם נתונים נתונים (ניהול, tm3adtest.html). */
     adShow: adShow,
     /* opt.again - ההכרזה בכל כניסה (ב"המסך שלי כתלמיד"), ולא פעם אחת במכשיר. */

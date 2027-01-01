@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 409;
+var SCRIPT_VERSION = 410;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -4774,8 +4774,8 @@ function tm3Admin_(key, me) {
    בבחירת הפרס - התראה (rafVPick_).
    **כבוי עד שאחיאסף מדליק** (מאפיין TM3D_ON, ניהול ← שלוש דקות לפחות).
    טריגר חד-פעמי לכל מועד (tm3dTick), ו-autoRecount כרשת ביטחון. */
-/* 19:00 מ-28.12 (אחיאסף: "תשנה את זה לשעה 7 כל ערב"; עד אז 21:00). */
-var TM3D_WHO_ = 'יומית - שלוש דקות', TM3D_H_ = 19, TM3D_GAP_ = 30 * 864e5, TM3D_LATE_ = 3 * 3600000;
+/* 20:00 מ-1.1.2027 (אחיאסף: "תעביר את שעת ההגרלה לשעה 8"); 19:00 מ-28.12; עד אז 21:00. */
+var TM3D_WHO_ = 'יומית - שלוש דקות', TM3D_H_ = 20, TM3D_GAP_ = 30 * 864e5, TM3D_LATE_ = 3 * 3600000;
 var TM3D_LOG_ = 'TM3D_LOG', TM3D_TRG_ = 'TM3D_TRG', TM3D_TRIES_ = 6;
 /* ימי חג בישראל (התאריך של היום עצמו): ראש השנה, יום כיפור, סוכות, שמיני עצרת,
    פסח ראשון ושביעי, שבועות. נבנה מלוח השנה העברי (Intl, he-u-ca-hebrew). */
@@ -5006,11 +5006,14 @@ function tm3dArm_() {
   }
   var nd = tm3dNext_(Date.now() + 60000);
   if (!nd) return '';
-  var at = tm3dAt_(nd) + 30000;
-  if (mine.length === 1 && pr.getProperty(TM3D_TRG_) === String(at)) return nd;
+  /* שני טריגרים חד-פעמיים: חצי דקה אחרי המועד, ועוד אחד שש דקות אחריו (1.1.2027: ב-30.12 הטריגר
+     לא הופעל, וההגרלה יצאה רק ב-19:33 מההרצה השעתית). tm3dDue_ לא מגריל פעמיים. */
+  var at = tm3dAt_(nd), want = [at + 30000, at + 360000].join(',');
+  if (mine.length === 2 && pr.getProperty(TM3D_TRG_) === want) return nd;
   mine.forEach(function (t) { ScriptApp.deleteTrigger(t); });
-  ScriptApp.newTrigger('tm3dTick').timeBased().at(new Date(at)).create();
-  pr.setProperty(TM3D_TRG_, String(at));
+  ScriptApp.newTrigger('tm3dTick').timeBased().at(new Date(at + 30000)).create();
+  ScriptApp.newTrigger('tm3dTick').timeBased().at(new Date(at + 360000)).create();
+  pr.setProperty(TM3D_TRG_, want);
   return nd;
 }
 function tm3dTick() {
