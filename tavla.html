@@ -95,6 +95,35 @@ table.t thead th.cn{font-family:inherit;font-size:.85rem;padding:8px 6px}
 .sh-ft .ck{width:22px;height:22px;font-size:.8rem;margin:0}
 [hidden]{display:none!important}
 
+/* 8.99.966 — בטלפון: כותרת הגיליון בשתי שורות (הלוגו והכיתה למעלה, הכותרת מתחת ברוחב מלא),
+   והטבלה נכנסת ברוחב המסך: העיגולים מתכווצים לפי מספר הדפים (--n נקבע בציור). */
+.ck{width:var(--ck,30px);height:var(--ck,30px)}
+table.t td.kl{font-weight:800;font-size:.95rem;color:var(--ink-2);white-space:nowrap;padding:0 8px;border-left:2px solid var(--rule)}
+table.t thead th.kl{font-family:inherit;font-size:.9rem;padding:8px 6px}
+.sh-ft{gap:6px 14px;flex-wrap:wrap}
+@media screen and (max-width:640px){
+  .wrap{padding:0 10px}
+  .sheet{padding:12px 10px 14px;border-radius:14px}
+  .sh-hd{flex-wrap:wrap;gap:8px 10px}
+  .sh-hd .m{width:42px;height:42px}
+  .sh-hd .m img{width:28px;height:28px}
+  .sh-br{flex:1}
+  .sh-cls{min-width:0;padding:5px 12px;border-radius:11px}
+  .sh-cls b{font-size:1.35rem;display:inline}
+  .sh-cls span{margin-left:5px}
+  .sh-t{order:3;flex-basis:100%}
+  .sh-t h2{font-size:1.5rem}
+  .sh-t p{font-size:.92rem}
+  table.t{--ck:clamp(15px,calc((100vw - 150px) / var(--n,10) - 5px),30px)}
+  table.t thead th{font-size:1rem;padding:7px 0}
+  table.t thead th:first-child{padding-right:8px;font-size:.85rem}
+  table.t td.nm{white-space:normal;font-size:.9rem;padding:6px 8px;line-height:1.2;min-width:5.5em}
+  table.t td.kl{font-size:.82rem;padding:0 4px}
+  table.t thead th.kl{font-size:.75rem;padding:7px 2px}
+  .ck{margin:4px 1px;font-size:.8rem;border-width:1.6px}
+  .sh-ft{font-size:.82rem}
+}
+
 @media print{
   body{background:#fff;padding:0}
   .noprint{display:none!important}
@@ -113,6 +142,7 @@ table.t thead th.cn{font-family:inherit;font-size:.85rem;padding:8px 6px}
   /* לרוחב (8.99.747) — הדף נמוך יותר: שורות צפופות עוד קצת, כדי שכיתה של שלושים תיכנס בעמוד אחד. */
   table.t td.nm{padding:1px 10px;font-size:.92rem;line-height:1.1}
   .ck{width:19px;height:19px;margin:1px 2px;font-size:.75rem}
+  table.t td.kl{padding:0 6px;font-size:.85rem}
   table.t thead th{padding:3px 2px;font-size:1.15rem}
   .sh-hd{padding-bottom:5px;margin-bottom:5px}
   .sh-t h2{font-size:1.6rem}
@@ -138,6 +168,7 @@ table.t thead th.cn{font-family:inherit;font-size:.85rem;padding:8px 6px}
     <label><span id="masT"></span><select id="masS"></select></label>
     <label><span id="upT"></span><select id="upS"></select></label>
     <label><span id="clsT"></span><select id="clsS"></select></label>
+    <label><span id="whoT"></span><select id="whoS"></select></label>
     <button class="btn" type="button" id="prt"></button>
     <div class="revc" id="revc" hidden><span id="revcT"></span><button class="btn g" type="button" id="revcB"></button></div>
   </div>
@@ -181,6 +212,7 @@ $('instT').textContent = UI.tvInst;
 $('masT').textContent = UI.tvMas;
 $('upT').textContent = UI.tvUpTo;
 $('clsT').textContent = UI.tvCls;
+$('whoT').textContent = UI.tvWho;
 $('prt').textContent = UI.tvPrint;
 $('lre').textContent = UI.tvRetry;
 
@@ -261,6 +293,14 @@ function cK(c) { var s = String(c || '').replace(/["'׳״`\s]/g, ''); return s.r
 
 /* ---------- המצב ---------- */
 var D = null, TAB = qs('tab') === 'r' ? 'r' : qs('tab') === 't' ? 't' : '', MAS = '', UP = '', CLS = '';
+/* 8.99.966 — CLS '*' = כל הישיבה ברשימה אחת (הכיתה בעמודה קטנה). WHO 'l' = רק מי שלמד לפחות דף אחד בטווח.
+   ברירת המחדל: רשימה אחת כשהכיתות כאן קטנות (בממוצע פחות מ-4 תלמידים בכיתה), אחרת דף לכל כיתה. */
+var CLS_SET = false, WHO = '';
+try { WHO = ls('df:tvWho') === 'l' ? 'l' : ''; } catch (e) {}
+function clsDef() {
+  var cl = clsList(), n = (D.s || []).length;
+  return cl.length > 1 && n / cl.length < 4 ? '*' : '';
+}
 try { MAS = ls('df:tvMas') || ''; } catch (e) {}
 
 function load(fresh) {
@@ -278,6 +318,7 @@ function load(fresh) {
     if (TAB === 'r' && !(d.rev && d.rev.on)) TAB = 't';
     if (!MAS || !trackOf(MAS)) MAS = masDef();
     if (!UP) UP = upDef(MAS);
+    if (!CLS_SET) CLS = clsDef();
     show('');
     paintCtl();
     paint();
@@ -328,9 +369,11 @@ function paintCtl() {
   $('masS').innerHTML = TRACKS.map(function (t) { return opt(t.id, t.masechet, t.id === MAS); }).join('');
   $('upS').innerHTML = dafsOf(MAS).map(function (x) { return opt(x.k, x.t, x.k === UP); }).join('');
   var cl = clsList();
-  if (CLS && !cl.some(function (o) { return o.k === CLS; })) CLS = '';
-  $('clsS').innerHTML = (cl.length > 1 ? opt('', UI.tvAll, !CLS) : '') +
+  if (CLS && CLS !== '*' && !cl.some(function (o) { return o.k === CLS; })) CLS = '';
+  if (CLS === '*' && cl.length < 2) CLS = '';
+  $('clsS').innerHTML = (cl.length > 1 ? opt('', UI.tvAll, !CLS) + opt('*', UI.tvOne, CLS === '*') : '') +
     cl.map(function (o) { return opt(o.k, clsName(o), o.k === CLS); }).join('');
+  $('whoS').innerHTML = opt('', UI.tvWhoAll, !WHO) + opt('l', UI.tvWhoL, WHO === 'l');
   $('revc').hidden = !(D.adm);
   if (D.adm) {
     $('revcT').textContent = D.rev && D.rev.on ? UI.tvRevOn : UI.tvRevOff;
@@ -355,24 +398,39 @@ function paint() {
   for (var i = 0; i < all.length; i++) { cols.push(all[i]); if (all[i].k === UP) break; }
   /* תמיד לרוחב (אחיאסף, 9.12): יותר מקום לעמודות הדפים. */
   $('pg').textContent = '@page{size:A4 landscape;margin:9mm}';
-  var rev = TAB === 'r', cl = clsList().filter(function (o) { return !CLS || o.k === CLS; });
+  var rev = TAB === 'r', one = CLS === '*', all2 = clsList();
+  var cl = one ? [{ k: '*' }] : all2.filter(function (o) { return !CLS || o.k === CLS; });
   var nm = instNm(CODE), tr = trackOf(MAS);
+  /* הדפים שבטבלה, לבדיקת "למד" — ✓ אחד לפחות בעמודות המוצגות. */
+  function gotOf(x) { return ' ' + (((rev ? x[6] : x[5]) || {})[MAS] || '') + ' '; }
+  function learned(x) {
+    var g = gotOf(x);
+    for (var i = 0; i < cols.length; i++) if (g.indexOf(' ' + cols[i].k + ' ') >= 0) return true;
+    return false;
+  }
+  var ord = {};
+  all2.forEach(function (o, i) { ord[o.k] = i; });
+  function kOf(x) { return gK(x[2]) + '|' + cK(x[3]); }
   var html = cl.map(function (o) {
-    var L = D.s.filter(function (x) { return gK(x[2]) + '|' + cK(x[3]) === o.k; }).sort(stuSort);
+    var L = D.s.filter(function (x) { return (one || kOf(x) === o.k) && (WHO !== 'l' || learned(x)); });
+    L.sort(one ? function (a, b) { return (ord[kOf(a)] - ord[kOf(b)]) || stuSort(a, b); } : stuSort);
+    if (!L.length) return '';
     /* בחזרה: עמודה "חזר על" — כמה מהדפים שבטבלה הושלמו שוב, ושורת סיכום לכיתה. */
     var cnt = rev && UI.tvRevCnt, nRev = 0;
-    var head = '<tr><th>' + esc(UI.tvName) + '</th>' + cols.map(function (c) {
+    var head = '<tr><th>' + esc(UI.tvName) + '</th>' + (one ? '<th class="kl">' + esc(UI.tvCls) + '</th>' : '') + cols.map(function (c) {
       return '<th>' + esc(c.t) + '</th>';
     }).join('') + (cnt ? '<th class="cn">' + esc(UI.tvRevCnt) + '</th>' : '') + '</tr>';
     var body = L.map(function (x) {
-      var got = ' ' + (((rev ? x[6] : x[5]) || {})[MAS] || '') + ' ', n = 0;
+      var got = gotOf(x), n = 0;
       var tds = cols.map(function (c) {
         var y = got.indexOf(' ' + c.k + ' ') >= 0;
         if (y) n++;
         return '<td><span class="ck' + (y ? (rev ? ' r' : ' y') : '') + '">' + (y ? '✓' : '') + '</span></td>';
       }).join('');
       if (n) nRev++;
-      return '<tr><td class="nm">' + esc(x[0]) + ' <span class="nr">' + esc(x[1]) + '</span></td>' + tds +
+      var k = one ? x[2] || x[3] ? clsName({ g: gK(x[2]), c: cK(x[3]) }) : '' : '';
+      return '<tr><td class="nm">' + esc(x[0]) + ' <span class="nr">' + esc(x[1]) + '</span></td>' +
+        (one ? '<td class="kl">' + esc(k) + '</td>' : '') + tds +
         (cnt ? '<td class="cn">' + (n || '') + '</td>' : '') + '</tr>';
     }).join('');
     var sum = rev && UI.tvRevSum && L.length ? '<p class="sh-sum">' + esc(tp(UI.tvRevSum, { n: nRev, t: L.length })) + '</p>' : '';
@@ -381,8 +439,8 @@ function paint() {
         '<div class="sh-br">' + BRAND + '<div class="yr">' + esc(tp(UI.rstYear, { y: PROGRAM.year })) + '</div></div>' +
         '<div class="sh-t"><h2>' + esc(tp(rev ? UI.tvRevH : UI.tvPrH, { mas: tr ? tr.masechet : '' })) + '</h2>' +
           '<p>' + esc(nm) + '</p></div>' +
-        '<div class="sh-cls"><span>' + esc(UI.tvCls) + '</span><b>' + esc(clsName(o)) + '</b></div></div>' +
-      sum + '<div class="tw"><table class="t"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>' +
+        (one ? '' : '<div class="sh-cls"><span>' + esc(UI.tvCls) + '</span><b>' + esc(clsName(o)) + '</b></div>') + '</div>' +
+      sum + '<div class="tw"><table class="t" style="--n:' + cols.length + '"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>' +
       (rev ? '' : '<div class="sh-ft"><span>' + esc(UI.tvPrSub) + '</span>' +
         '<span class="k"><span class="ck y">✓</span>' + esc(UI.tvKeyApp) + '</span></div>') +
       '</section>';
@@ -403,9 +461,14 @@ $('masS').addEventListener('change', function () {
   paintCtl(); paint();
 });
 $('upS').addEventListener('change', function () { UP = this.value; paint(); });
-$('clsS').addEventListener('change', function () { CLS = this.value; paint(); });
+$('clsS').addEventListener('change', function () { CLS = this.value; CLS_SET = true; paint(); });
+$('whoS').addEventListener('change', function () {
+  WHO = this.value === 'l' ? 'l' : '';
+  try { localStorage.setItem('df:tvWho', WHO); } catch (e) {}
+  paint();
+});
 $('instS').addEventListener('change', function () {
-  CODE = this.value; D = null; CLS = ''; UP = ''; TAB = '';
+  CODE = this.value; D = null; CLS = ''; CLS_SET = false; UP = ''; TAB = '';
   try { history.replaceState(null, '', location.pathname + '?inst=all&filt=' + encodeURIComponent(CODE)); } catch (e) {}
   load();
 });

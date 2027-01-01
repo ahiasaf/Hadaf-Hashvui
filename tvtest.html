@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>tvtest</title>
+<style>
+  body { margin: 0; background: #2b2b2b; font: 12px/1.5 ui-monospace, monospace; color: #eee; }
+  #fr { display: block; border: 0; background: #fff; margin: 0 auto; }
+</style>
+</head>
+<body>
+<!-- בדיקת טבלת הדפים (8.99.966): tavla בתוך מסגרת בגודל טלפון, עם נתוני דמה (tvtest.json, בלי שמות אמיתיים).
+     הקוד — של האתר החי. dfApi מופנה לקובץ הדמה רק עד שהמסגרת נטענה, ואז נמחק, כך שהמכשיר חוזר לשרת האמיתי.
+     פרמטרים: w, h (גודל המסגרת), up (עד דף). לא מקושר משום מקום. -->
+<iframe id="fr"></iframe>
+<script>
+(function () {
+  var q = {};
+  location.search.replace(/^\?/, '').split('&').forEach(function (kv) {
+    if (!kv) return;
+    var p = kv.split('=');
+    q[decodeURIComponent(p[0])] = decodeURIComponent(p[1] || '');
+  });
+  var fr = document.getElementById('fr');
+  fr.style.width = (parseInt(q.w, 10) || 412) + 'px';
+  fr.style.height = (parseInt(q.h, 10) || 1400) + 'px';
+  var had = null;
+  try { had = localStorage.getItem('dfApi'); localStorage.setItem('dfApi', '/tvtest.json'); } catch (e) {}
+  function back() {
+    try { if (had == null) localStorage.removeItem('dfApi'); else localStorage.setItem('dfApi', had); } catch (e) {}
+  }
+  fr.onload = function () {
+    setTimeout(function () {
+      back();
+      try {
+        var d = fr.contentWindow.document, s = d.getElementById('upS');
+        if (q.up && s) { s.value = q.up; s.dispatchEvent(new Event('change')); }
+      } catch (e) {}
+    }, 1500);
+  };
+  fr.src = '/tavla?inst=all&filt=nahal&tab=t';
+})();
+</script>
+</body>
+</html>
