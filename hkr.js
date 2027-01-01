@@ -22,8 +22,14 @@
      הקטעים. האיורים בפירוש כמו אצל התלמיד (hkrRd_ ב-learn.html). */
 var HKR = (function () {
   var M = /[?&]hkr=([^&#]*)/.exec(location.search);
-  var ON = !!M && !/[?&](demo|rec|alon|erev)=1\b/.test(location.search);
-  var WANT = M ? decodeURIComponent(M[1] || '') : '';
+  /* ברירת המחדל במכשיר ניהול (8.99.959, אחיאסף 1.1: "אני רוצה... להפוך את זה לברירת
+     מחדל, לבטל את המצב העריכה הישן. ככה שכל פעם שאני נכנס בניהול, אני רואה את מצב העריכה החדש.
+     אלא אם כן... אני נכנס כתלמיד") — בלי hkr בכתובת, במכשיר ניהול (isAdminView, שכבר לא חל
+     ב"המסך שלי כתלמיד"), זה מצב הכרעה על הקטע שעל המסך. העורך הישן שנפתח מיד במגירה — רק
+     דרך "✎ עריכת הפירוש". */
+  var AUTO = !M && typeof isAdminView === 'function' && isAdminView();
+  var ON = (!!M || AUTO) && !/[?&](demo|rec|alon|erev|embed)=1\b/.test(location.search);
+  var WANT = M ? decodeURIComponent(M[1] || '') : (AUTO ? 's' : '');
   var ADM = false, PTS = [], DEC = {}, LIST = [], CUR = null, LOADED = false, LAST_IDX = -1;
   var EDIT = false, MOB = null, INJ = false;
   var FLT_OPEN = false, MSG = '', MSG_BAD = false, BUSY = false, REP = {}, DEC_OK = false;
@@ -480,7 +486,7 @@ var HKR = (function () {
     document.body.classList.add('hkr-on');
     /* יציאה — לניהול, ללשונית "הדף" */
     var bk = $id('back');
-    if (bk && ADM) {
+    if (bk && ADM && !AUTO) {
       bk.href = '/#admin';
       bk.onclick = function () {
         try { localStorage.setItem('df:admGo', JSON.stringify({ sub: 'hkr' })); } catch (e) {}
