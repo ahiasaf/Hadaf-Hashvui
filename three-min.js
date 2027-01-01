@@ -446,6 +446,12 @@
     }
     ringPaint();
   }
+  /* נכנס היום להגרלה היומית? רק כשהיא פועלת ושלוש הדקות של היום הושלמו (מסך הסיום, learn.html). */
+  function inDaily() {
+    if (read) sample(true);
+    var now = Date.now(), m = person(), d = good(now, m) && dayAt(now);
+    return !!(d && cfg.daily && UI.tm3Title && (+entry(key(cfg, m, d)).ms || 0) >= GOAL);
+  }
   function run() {
     var on = cfg && cfg.id && person();
     if (!on) {
@@ -644,7 +650,7 @@
     ['tm3TxCard', 'tm3WeekK tm3WeekDone tm3DailyLine tm3RulesLink tm3DayLetters'],
     ['tm3TxPush', 'tm3LaunchT tm3LaunchB tm3dWinT tm3dWinB tm3dAllT tm3dAllB tm3wWinT tm3wWinB'],
     ['tm3TxPrz', 'przS_book przN_book przS_jetlak przN_jetlak przS_golda przN_golda przX_golda przS_pikabook przN_pikabook przS_shemesh przN_shemesh przS_stbook przN_stbook przBooks przBooksUrl przNoteTm3 przNoneTm3'],
-    ['tm3TxStudy', 'tm3SmartHi tm3SmartRun tm3SmartBack tm3Mark tm3Unit tm3AriaWeek']
+    ['tm3TxStudy', 'tm3SmartHi tm3SmartRun tm3SmartBack tm3FastIn tm3FastHow tm3Mark tm3Unit tm3AriaWeek']
   ];
   function texts(node, field, all) {
     var used = {}, out = '<p class="tm3-txinfo">' + safe(UI.tm3TxInfo) + '</p>';
@@ -875,6 +881,7 @@
     /* segOf(full) - הקטע שעל המסך, לזיהוי הלימוד. */
     study: function (gate, eligible, spot, segOf) { allow = gate; read = eligible; ring = spot || null; seg = segOf || null; start(); },
     step: step,
+    inDaily: inDaily,
     admin: admin,
     /* אחרי שינוי בפיצ'רים בבדיקה (feat.js) - שואלים את השרת מחדש עכשיו. */
     refresh: function () { gen++; loading = false; cfg = null; LSet('tm3-cfg', null); stamp = ''; last = nextLoad = 0; render(); load(); run(); }

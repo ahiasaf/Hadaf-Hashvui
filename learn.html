@@ -1094,7 +1094,7 @@ nav button.busy{filter:brightness(.92);transform:translateY(1px);
 #toast{position:fixed;inset-inline:0;bottom:calc(var(--bar) + 22px);z-index:30;
   margin:0 auto;width:max-content;max-width:80vw;pointer-events:none;
   background:rgba(11,37,80,.92);color:#fff;font-size:.84rem;font-weight:800;
-  padding:10px 16px;border-radius:999px;opacity:0;transition:opacity .18s}
+  padding:10px 16px;border-radius:22px;white-space:pre-line;text-align:center;line-height:1.5;opacity:0;transition:opacity .18s}
 #toast.on{opacity:1}
 /* ✕ של מסך הסיום — בפינה, מחוץ לזרימת התוכן. */
 .dn-card{position:relative}
@@ -1105,6 +1105,7 @@ nav button.busy{filter:brightness(.92);transform:translateY(1px);
 /* שורת הסיסמה מעל הכפתור - קצרה וגדולה */
 .dn-soon .dq-slog{font-size:1.12rem;font-weight:800;line-height:1.5;color:var(--ink);white-space:pre-line}
 /* הכרטיס על הדף שנלמד — נרשם, או כמה דקות חסרות (dnTkPaint_). */
+#done-sg{white-space:pre-line;line-height:1.6}
 .dn-tkl{margin:0 auto 10px;font-size:.95rem;font-weight:800;color:var(--blue-d)}
 /* שמירת החידון — מצב, ציון, וכמה כרטיסים יש עכשיו (doneQPaint_). */
 .dq-sv{display:block;margin-top:8px;font-size:.92rem;font-weight:700;line-height:1.5}
@@ -2179,7 +2180,8 @@ function toast(t) {
   el.textContent = t;
   el.className = 'on';
   clearTimeout(TOAST);
-  TOAST = setTimeout(function () { el.className = ''; }, 1900);
+  /* הודעה בשתי שורות - יותר זמן לקרוא. */
+  TOAST = setTimeout(function () { el.className = ''; }, String(t).indexOf('\n') > 0 ? 5000 : 1900);
 }
 
 function bands(d, g) {
@@ -6989,7 +6991,7 @@ function finish() {
   /* מי שלמד בלי להירשם — המסך נפתח גם בשביל כפתור ההצטרפות (8.99.543). */
   if (!pq.length && !qOpen && !soon && !pairOn && !dnGuest_()) {
     if (doneMarked_) toast((REV_LAST === 'y' && UI.revOkH) || (REV_LAST === 'n' && UI.revNoH) ||
-                           (SG_LAST === 'לא' && UI.segNo) || JOIN.markedOk);
+                           (SG_LAST === 'לא' && (fastTm3_().join('\n') || UI.segNo)) || JOIN.markedOk);
     bar();
     return;
   }
@@ -7580,6 +7582,12 @@ function sgVerdict_() {
   if (!n) return '';
   return ok >= SG_PASS * n ? 'כן' : 'לא';
 }
+/* עבר מהר, אבל השלים היום שלוש דקות - שתי השורות של המבצע במקום "לא נכנס להגרלה" (בריף 1.1.2027).
+   נקרא רק מ-finish, כלומר רק כשהגיע לסוף הדף. ריק - ההודעה הרגילה. */
+function fastTm3_() {
+  if (SG_LAST !== 'לא' || REV_LAST || !UI.tm3FastIn || !UI.tm3FastHow) return [];
+  return window.TM3 && TM3.inDaily && TM3.inDaily() ? [UI.tm3FastIn, UI.tm3FastHow] : [];
+}
 function sgPaint_() {
   var box = $('done-sg');
   if (!box) return;
@@ -7593,6 +7601,8 @@ function sgPaint_() {
     seal.textContent = ((ry || rn) && UI.revSeal) || seal.getAttribute('data-ic');
   }
   var t = rn ? (UI.revNoP || '') : ry ? (UI.revOkP || '') : no ? (UI.segNoP || UI.segNo) : '';
+  var tm = fastTm3_();
+  if (tm.length) t = tm.join('\n');
   box.textContent = t || '';
   box.style.display = t ? '' : 'none';
 }
