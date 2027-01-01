@@ -18,7 +18,8 @@ function O(rid, wk, day, code, name, ex) { var o = { rid: rid, wk: wk, day: day,
 var WM = { status: 'ok', list: [
   O('R11', '11', '13.12', 'n1', 'דמה אחד'), O('R11', '11', '13.12', 'n2', 'דמה שניים', { st: 'w' }),
   O('R11', '11', '13.12', 'n3', 'דמה נשלח', { sent: T0 }), O('R11', '11', '13.12', 'n4', 'דמה שובר', { st: 'v' }),
-  O('R11', '11', '13.12', 'n5', 'דמה נפתח', { vt: 1, vwa: T0, st: 'v' }), O('R10', '10', '6.12', 'n6', 'דמה קודם'),
+  O('R11', '11', '13.12', 'n5', 'דמה נפתח', { vt: 1, vwa: T0, st: 'v' }), O('R10', '10', '6.12', 'n6', 'דמה קודם', { late: 8 }),
+  O('R11', '11', '13.12', 'n9', 'דמה בשבוע הראשון', { hold: 1 }),
   O('R10', '10', '6.12', 'n8', 'דמה מהמכשיר') ], none: [O('R10', '10', '6.12', 'n7', 'דמה בלי נמען', { to: 'n' })] };
 var WADM = { status: 'ok', vg: 1, dup: [], hg: {}, list: [{ day: '13.12', wk: '11', rid: 'R11', w: [
   { rid: 'R11', code: 'n4', key: 'n4', name: 'דמה שובר', inst: 'גבעת', p: 'book', ph: '0500000000', first: 'א', v: { id: 'V4', p: 'book', c: 'C4', st: 'in', sn: '', snt: '' } }] }] };
@@ -47,6 +48,7 @@ var FAIL = false;
   var r = await R();
   ok(r.wk.length === 2 && r.wk[0].wk === '11' && r.wk[1].wk === '10', 'one card per week, newest first', r);
   ok(r.wk[0].n === 2 && r.wk[0].t.indexOf('דמה אחד') >= 0 && r.wk[0].t.indexOf('דמה שניים') >= 0, 'week 11: two waiting', r.wk[0]);
+  ok(r.wk[0].all.indexOf('דמה בשבוע הראשון') < 0 && r.wk[1].t.indexOf('דמה קודם') >= 0, 'app winner: first week hidden, unseen after a week shown');
   ok(r.wk[0].t.indexOf('דמה נשלח') < 0 && r.wk[0].t.indexOf('דמה נפתח') < 0, 'sent / opened voucher → not waiting');
   ok(r.wk[0].t.indexOf('דמה שובר') < 0 && r.wk[0].all.split('דמה שובר').length === 2, 'winner already in "vouchers to send" → shown once');
   ok(r.wk[1].n === 2 && r.wk[1].t.indexOf('דמה בלי נמען') >= 0 && r.wk[1].t.indexOf('דמה מהמכשיר') < 0, 'week 10: with no-recipient winner, without one sent from this device', r.wk[1]);
