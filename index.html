@@ -15612,15 +15612,15 @@ function vtLoad() {
     vtPre();
   }, function () {});
 }
-/* זוכים שממתינים להודעה (8.99.964, בריף 31.12) - הרשומות הפתוחות של wmsg, אותו כלל של wmOpen ב-zochim.html.
-   השליחה עצמה - רק שם, בלחיצה. קריאה שנכשלה משאירה את מה שהיה. */
+/* זוכים שממתינים להודעה (8.99.964, בריף 31.12) - הרשומות הפתוחות של wmsg, אותו כלל של wmOpen ב-zochim.html,
+   בלי זוכה עם אפליקציה בשבוע הראשון (`hold`, בריף 1.1.2027). השליחה עצמה - רק שם, בלחיצה. קריאה שנכשלה משאירה את מה שהיה. */
 var WMW = null;
 function wmwLoad() {
   var key = (CFG.readKey || '').trim();
   if (!key) return;
   scriptGet({ raffle: 'wmsg', key: key }).then(function (d) {
     if (!d || d.status !== 'ok' || !d.list) return;
-    WMW = d.list.concat(d.none || []).filter(function (o) { return o.vt ? !o.vwa : !o.sent; });
+    WMW = d.list.concat(d.none || []).filter(function (o) { return o.vt ? !o.vwa : !o.sent && !o.hold; });
     admBell();
     if (admTab === 'hot') pplSet('hot-body', admHotHtml());
   }, function () {});

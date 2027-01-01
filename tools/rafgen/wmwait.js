@@ -44,7 +44,7 @@ ok(raf({ raffle: 'wmsg', key: 'k' }).list.some(function (o) { return o.code === 
 ok(run().length === 0, 'picked a prize, still not messaged → silent');
 
 /* זוכה חדש → רק עליו */
-win('R3', '11', 'c1', 'D4', 'דמה ארבע', 1);
+win('R3', '11', 'c1', 'D4', 'דמה ארבע', 7);   /* עם אפליקציה - רק אחרי שבוע (wmweek.js) */
 P = run();
 ok(P.length === 1 && /^זוכה אחד/.test(P[0].t) && P[0].b.indexOf('דמה ארבע') >= 0 && P[0].b.indexOf('דמה אחד') < 0, 'new winner → ping about that one only', P);
 
@@ -73,7 +73,7 @@ ok(run().length === 0, 'after recovery → silent');
 
 /* שום דבר לא נכתב לזוכים ולא נשלח אליהם */
 var snap = JSON.stringify(c.rafRead_().rows);
-win('R4', '12', 'd1', 'D3', 'דמה חדש', 0);
+win('R4', '12', 'd1', 'D3', 'דמה חדש', 7);
 var snap2 = JSON.stringify(c.rafRead_().rows);
 run();
 ok(PING.length === 1 && JSON.stringify(c.rafRead_().rows) === snap2 && snap2 !== snap, 'raffle sheet untouched by the ping');
