@@ -25,13 +25,13 @@
    עכשיו הרשת מתחרה בשעון: לא ענתה בזמן — מגישים מיד את העותק
    השמור, והרשת ממשיכה ברקע ומעדכנת את המטמון לפעם הבאה.
    ============================================================ */
-var CACHE_NAME = 'hadaf-v8.99.973';
+var CACHE_NAME = 'hadaf-v8.99.974';
 // learn.html ו-rights.html אינם כאן בכוונה: המערכת האינטראקטיבית
 // אינה מוצגת כרגע מתוך האפליקציה, ואין סיבה שכל מכשיר מותקן
 // יוריד אותה מראש. כשתוחזר — להחזיר גם אותן לרשימה.
 var CORE = ['./', './index.html', './join.html', './bechira.html', './prj.js', './data.js', './learned.js', './three-min.js', './three-min.css', './feat.js', './feat.css', './links.js',
             './stage.js', './logo.js', './textedit.js', './a11y.js', './deck.js', './alon.js', './qbank.js', './stepid.js', './trail.js',
-            './getapp.js', './ov.js', './inbox.js', './ask.js', './guide.js', './lock.js', './qr.js', './testmode.js', './evdraw.js',
+            './getapp.js', './ov.js', './moked.js', './inbox.js', './ask.js', './guide.js', './lock.js', './qr.js', './testmode.js', './evdraw.js',
             './chal.js', './quad.js', './alonim.js', './sum.js', './ad.js', './alonim.html',
             './manifest.json', './admin-manifest.json', './join-manifest.json',
             './icon-192.png', './icon-512.png',
@@ -78,7 +78,7 @@ var NET_TIMEOUT = 2500;
    הגנה: רשימה שה-ver שלה אינו הגרסה של ה-SW הזה (נוצרה לפני העלאת
    הגרסה), או שלא הגיעה — לא סומכים עליה, וההתקנה וההגשה חוזרות
    בדיוק להתנהגות הקודמת. עולה בבקשות, לא שובר. */
-var FILES_REV = '9b5f9795d449';
+var FILES_REV = '11c83e65ec7b';
 var VER = CACHE_NAME.replace(/^hadaf-v/, '');
 var FILES_KEY = '/__df-files';
 var FILES = null;          // { 'join.html': 'ab12…', … } — null = לא סומכים / אין

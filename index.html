@@ -3359,6 +3359,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="stepid.js"></script>
 <script src="ways.js"></script>
 <script src="ov.js"></script>
+<script src="moked.js"></script>
 <script src="links.js"></script>
 <!-- הבקשה האישית. אותו קוד בדיוק של עמוד הצוות, ולכן גם
      ראש החטיבה מקבל בדיוק את מה שהר"מים כבר מכירים. -->
@@ -3370,7 +3371,7 @@ if (InterOn() && /[?&]st=1(&|$)/.test(location.search)) document.title = (JOIN.i
 <script src="lock.js"></script>
 <script src="trip.js"></script>
 <script>
-var APP_VERSION = '8.99.973';
+var APP_VERSION = '8.99.974';
 
 var API    = localStorage.getItem('dfApi') || APPS_SCRIPT_URL || '';
 var myInst = localStorage.getItem('dfInst') || '';
@@ -9552,7 +9553,11 @@ function ovSug(r) {
   });
   return out;
 }
-function ovRepaint() { if (document.getElementById('calls-body')) renderCalls(); }
+function ovRepaint() {
+  /* במוקד הרכזים — רק המוקד נצבע מחדש, כדי שכרטיס פתוח ושדה באמצע כתיבה לא יתאפסו */
+  if (document.getElementById('kz-root')) { kzPaint(); return; }
+  if (document.getElementById('calls-body')) renderCalls();
+}
 /* קוד לכל שורה בטבלה ששמה **זהה** לשם ברשימת המוסדות — כדי
    שהשרת ידע לכתוב לה את המונים. שם דומה אינו משויך כאן. */
 function ovCodes(rows) {
@@ -9929,7 +9934,7 @@ function ovOneTop(e) {
    הישן — "כלים" בתחתית הסקירה (`tools`, לא נזכר במכשיר). */
 function yshTabGo(t) {
   state.yshTools = t === 'tools';
-  if (t !== 'tools') Store.set('yshTab', t === 'co' || t === 'msg' ? t : 'ov');
+  if (t !== 'tools') Store.set('yshTab', t === 'co' || t === 'msg' || t === 'kz' ? t : 'ov');
   ADM_GEN += 2;   /* מעבר כרטיסייה — כניסה לסקירה, כשחוזרים אליה */
   renderCalls();
   var el = document.getElementById('calls-body');
@@ -9939,8 +9944,10 @@ function renderCalls() {
   var list = contacts();
   var el = document.getElementById('calls-body');
   var yTab = state.yshTools ? 'tools' : Store.get('yshTab', 'ov');
-  if (['ov', 'co', 'msg', 'tools'].indexOf(yTab) < 0) yTab = 'ov';
+  if (['ov', 'co', 'msg', 'kz', 'tools'].indexOf(yTab) < 0) yTab = 'ov';
+  /* מוקד רכזים (moked.js, 2.1.2027): כרטיסייה ראשונה — מקום העבודה עם הרכזים. */
   var yBar = '<div class="tabs sub" style="margin-bottom:12px">' +
+    '<button class="' + (yTab === 'kz' ? 'on' : '') + '" onclick="yshTabGo(\'kz\')">' + esc(UI.yshTabCalls) + '</button>' +
     '<button class="' + (yTab === 'ov' ? 'on' : '') + '" onclick="yshTabGo(\'ov\')">' + esc(UI.yshTabOv) + '</button>' +
     '<button class="' + (yTab === 'co' ? 'on' : '') + '" onclick="yshTabGo(\'co\')">' + esc(UI.yshTabCo) + '</button>' +
     '<button class="' + (yTab === 'msg' ? 'on' : '') + '" onclick="yshTabGo(\'msg\')">' + esc(UI.yshTabMsg) + '</button></div>';
@@ -9951,6 +9958,7 @@ function renderCalls() {
         '<button class="back" style="margin:14px 0 0" onclick="yshTabGo(\'tools\')">' + esc(UI.yshTools) + '</button>';
       ovAdmMount(); return;
     }
+    if (yTab === 'kz') { el.innerHTML = yBar + kzTab(); return; }
     if (yTab === 'co') { el.innerHTML = yBar + coTab(); return; }
     if (yTab === 'msg') { el.innerHTML = yBar + msgTab(list); return; }
   }

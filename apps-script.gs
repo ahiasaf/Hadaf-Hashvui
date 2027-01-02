@@ -101,7 +101,7 @@
 /* מספר שמוצג ב"בדיקת חיבור". אם מה שרואים במסך הניהול נמוך מזה —
    הפריסה בגוגל ישנה, ויש ללחוץ Deploy ← Manage deployments ←
    עריכה ← New version. */
-var SCRIPT_VERSION = 411;
+var SCRIPT_VERSION = 412;
 
 /* ============================================================
    הגיליון הפרטי — מלאו כאן פעם אחת.
@@ -146,7 +146,7 @@ var PRIVATE_ID_FALLBACK = '';
 /* `נשלחו` — מה שכבר יצא: מפתח אחד לכל שליחה מתוזמנת שהצליחה.
    הוא מה שמונע שליחה כפולה כשהרצה משלימה משבצות שנפספסו, והוא
    נושא מזהי מכשירים — ולכן פרטי כמו השאר. ראו tools/sched.js. */
-var PRIVATE_TABS = ['שלוש דקות - דקות', 'HappyGift — הזמנות', 'HappyGift — קטלוג', 'הגרלת חנוכה', 'מאגר — לטיפול ידני', 'שיעור חי', 'תמונת בית א', 'תמונת בית ב', 'עלונים להורדה', 'סקירה — אנשי קשר', 'סקירה — קשר', 'סבבים', 'זמני שרת', 'לומדים', 'לימוד', 'זמן יומי', 'שלוש דקות לפחות', 'הרשמות', 'חידות', 'קודים', 'התראות',
+var PRIVATE_TABS = ['מוקד רכזים', 'שלוש דקות - דקות', 'HappyGift — הזמנות', 'HappyGift — קטלוג', 'הגרלת חנוכה', 'מאגר — לטיפול ידני', 'שיעור חי', 'תמונת בית א', 'תמונת בית ב', 'עלונים להורדה', 'סקירה — אנשי קשר', 'סקירה — קשר', 'סבבים', 'זמני שרת', 'לומדים', 'לימוד', 'זמן יומי', 'שלוש דקות לפחות', 'הרשמות', 'חידות', 'קודים', 'התראות',
                     'הודעות', 'תקועים', 'תזכורות', 'נשלחו',
                     /* חידון חנוכה — שורה לכל משחק (8.99.739). מספרים בלבד, אבל לצד "זמני שרת". ראו hqgSum_. */
                     'חידון חנוכה — משחקים',
@@ -399,7 +399,7 @@ var TM_KEYS_ = ['gate', 'file', 'help', 'setup', 'fire', 'helpdone', 'conflictdo
   'parstat', 'ltime', 'amdaneed', 'test', 'sayCount', 'inbox', 'mark', 'funnel', 'trails', 'arrived', 'push',
   'pairHist', 'pair', 'pairok', 'pairSeen', 'pairFor', 'idFor', 'amdaFor', 'whoIs', 'wid', 'acc', 'accset',
   'netbaks', 'netrun', 'netuni', 'netmarks', 'board', 'ov', 'team', 'recount', 'delrow', 'contactSave', 'archived',
-  'dedupe', 'studioInv', 'sidStep', 'tm', 'read', 'dtime', 'threemin', 'alon', 'amdaok', 'lapid', 'hasaa', 'hlpq', 'acclim', 'chn', 'tzm', 'bus', 'prs', 'mechika', 'limme', 'live', 'hq', 'hqg', 'tavla', 'ghls', 'hnk', 'tzp', 'tzd', 'bmn', 'erev', 'feat', 'hkr', 'alr', 'caf'];
+  'dedupe', 'studioInv', 'sidStep', 'tm', 'read', 'dtime', 'threemin', 'alon', 'amdaok', 'lapid', 'hasaa', 'hlpq', 'acclim', 'chn', 'tzm', 'bus', 'prs', 'mechika', 'limme', 'live', 'hq', 'hqg', 'tavla', 'ghls', 'hnk', 'tzp', 'tzd', 'bmn', 'erev', 'feat', 'hkr', 'alr', 'caf', 'kz'];
 /* שם הבקשה — המפתח הראשון ברשימה שקיים, ועם ערכו רק כשהוא מילה קצרה
    באנגלית (op של האתגר/ההגרלה). מזהה או מספר לעולם אינו נכנס. */
 function tmName_(e, post) {
@@ -1279,6 +1279,11 @@ function doGetMain_(e) {
   if (e && e.parameter && e.parameter.tzp) {
     try { return reply_(e, tzpRoute_(e.parameter)); }
     catch (eTzp) { return reply_(e, { status: 'error' }); }
+  }
+  /* מוקד רכזים — יעדים לכל מוסד וסבב שיחות (ניהול ← ישיבות). ראו kzRoute_. */
+  if (e && e.parameter && e.parameter.kz) {
+    try { return reply_(e, kzRoute_(e.parameter)); }
+    catch (eKz) { return reply_(e, { status: 'error', message: String(eKz) }); }
   }
   /* מצב הכרעה — הרשימה של מה שאחיאסף כבר ענה והכריע (learn.html, index.html). ראו hkrRoute_. */
   if (e && e.parameter && e.parameter.hkr) {
@@ -29718,4 +29723,228 @@ function cafRoute_(P) {
   }
   if (op === 'adm') return cafAdm_();
   return { status: 'bad' };
+}
+
+/* ============================================================
+   מוקד רכזים — יעדים לכל מוסד וסבב שיחות (2.1.2027, אחיאסף).
+   ============================================================
+   "כמו בנחלים": לכל מוסד ארבעה יעדים — שיעור שבועי (w), לימוד
+   בכיתות (c), התקנת האפליקציה (a), אבות ובנים (d). לכל יעד החלטה
+   (פעיל · בתהליך · לא עובד · לא רלוונטי), נימוק וצעדים שסומנו —
+   "כדי שבשנה הבאה אדע מה לא עבד". ולכל מוסד "לחזור אליו" (מתי ובאיזה
+   עניין), שמקפיץ אותו ראשון בסבב השיחות ביום שהגיע.
+
+   · לשונית פרטית `מוקד רכזים`: קוד · יעדים (JSON) · לחזור · בעניין · עודכן.
+     `יעדים` = { w:{ st, why, s:[מספרי הצעדים שבוצעו], src, at }, ... }.
+     src = 'ai' — מולא מהנתונים ועוד לא אושר; כל שינוי מהמסך מוחק אותו.
+   · הסבב (מתי התחיל, באילו מוסדות סיימנו, למי נשלח) — מאפיין סקריפט KZ_RND.
+   · התמונה שמהנתונים (kzSig_): לומדים באפליקציה בכל אחד מששת השבועות
+     האחרונים (ראשון עד שבת, בלי בדיקה ובלי מה שנרשם מהעמדה), סימוני
+     הצוות בעמדה לפי שבוע ולפי שם העמדה, והורים רשומים ופעילים.
+     מספרים ושמות עמדות בלבד — בלי שם של אדם. מטמון עשר דקות.
+   · השיחות עצמן נרשמות ב"סקירה — קשר" (ovCallPut_), כמו בסקירה — כך
+     "קשר אחרון" אחד לשני המסכים.
+   הכול בסיסמת הבעלים בלבד (READ_KEY). */
+var KZ_TAB_ = 'מוקד רכזים';
+var KZ_COLS_ = ['קוד', 'יעדים', 'לחזור', 'בעניין', 'עודכן'];
+var KZ_GOALS_ = ['w', 'c', 'a', 'd'];
+var KZ_ST_ = ['', 'on', 'go', 'no', 'na'];
+function kzRoute_(p) {
+  if (!READ_KEY || String(p.key || '') !== READ_KEY) return { status: 'denied', message: 'דורש את סיסמת הסקריפט' };
+  var op = String(p.kz || '');
+  if (op === 'data') return kzData_(p.fresh === '1');
+  if (op === 'set') return kzSet_(p);
+  if (op === 'rnd') return kzRnd_(p);
+  return { status: 'error', message: 'פעולה לא מוכרת' };
+}
+function kzSh_() {
+  var sh = sheet_(KZ_TAB_);
+  if (!sh.getLastRow()) headRow_(sh, KZ_COLS_);
+  return sh;
+}
+/* { קוד: { r, g:{...}, back, bwhy, at } } — null כשהקריאה נכשלה. */
+function kzRead_() {
+  try {
+    var sh = kzSh_(), a = sh.getDataRange().getDisplayValues();
+    var h = a[0].map(function (x) { return String(x).trim(); }), ix = {};
+    KZ_COLS_.forEach(function (c) { ix[c] = h.indexOf(c); });
+    if (ix['קוד'] < 0) return null;
+    var m = {};
+    for (var i = 1; i < a.length; i++) {
+      var code = String(a[i][ix['קוד']] || '').trim();
+      if (!code) continue;
+      var g = {};
+      try { g = JSON.parse(String(a[i][ix['יעדים']] || '') || '{}') || {}; } catch (e) { g = {}; }
+      m[code] = { r: i + 1, g: g, back: ix['לחזור'] >= 0 ? String(a[i][ix['לחזור']] || '').trim() : '',
+                  bwhy: ix['בעניין'] >= 0 ? String(a[i][ix['בעניין']] || '').trim() : '',
+                  at: ix['עודכן'] >= 0 ? String(a[i][ix['עודכן']] || '').trim() : '' };
+    }
+    return { sh: sh, h: h, ix: ix, m: m };
+  } catch (e) { Logger.log('kzRead_: ' + e); return null; }
+}
+function kzOut_(o) { return { g: o.g, back: o.back, bwhy: o.bwhy, at: o.at }; }
+function kzRndGet_() {
+  var r = {};
+  try { r = JSON.parse(prop_('KZ_RND', '') || '{}') || {}; } catch (e) { r = {}; }
+  return { start: r.start || 0, done: r.done || [], sent: r.sent || [] };
+}
+function kzData_(fresh) {
+  var K = kzRead_();
+  if (!K) return { status: 'error', message: 'הלשונית "' + KZ_TAB_ + '" לא נקראה' };
+  var rows = {};
+  Object.keys(K.m).forEach(function (c) { rows[c] = kzOut_(K.m[c]); });
+  return { status: 'ok', kzv: 1, rows: rows, sig: kzSig_(fresh), round: kzRndGet_(), at: Date.now() };
+}
+/* f=g: יעד אחד (g = w|c|a|d, v = JSON {st, why, s}). f=back: v = "yyyy-MM-dd" או
+   "yyyy-MM-dd HH:mm" או ריק (ביטול), why = בעניין. קריאה חוזרת אחרי הכתיבה. */
+function kzSet_(p) {
+  var code = String(p.code || '').trim(), f = String(p.f || '');
+  if (!/^[a-z0-9_-]{2,30}$/.test(code)) return { status: 'error', message: 'קוד מוסד לא תקין' };
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return { status: 'busy', message: 'עומס - נסו שוב' };
+  try {
+    var K = kzRead_();
+    if (!K) return { status: 'error', message: 'הלשונית לא נקראה' };
+    var o = K.m[code] || { r: 0, g: {}, back: '', bwhy: '' };
+    if (f === 'g') {
+      var gk = String(p.g || '');
+      if (KZ_GOALS_.indexOf(gk) < 0) return { status: 'error', message: 'יעד לא מוכר' };
+      var v = {};
+      try { v = JSON.parse(String(p.v || '{}')) || {}; } catch (e) { return { status: 'error', message: 'ערך לא תקין' }; }
+      var st = String(v.st || '');
+      if (KZ_ST_.indexOf(st) < 0) return { status: 'error', message: 'מצב לא מוכר' };
+      var s = (Array.isArray(v.s) ? v.s : []).map(function (x) { return parseInt(x, 10); })
+        .filter(function (x) { return x >= 0 && x < 20; });
+      o.g[gk] = { st: st, why: String(v.why || '').slice(0, 400), s: s, at: Date.now() };
+    } else if (f === 'back') {
+      var b = String(p.v || '').trim();
+      if (b && !/^\d{4}-\d{2}-\d{2}( \d{2}:\d{2})?$/.test(b)) return { status: 'error', message: 'תאריך לא תקין' };
+      o.back = b; o.bwhy = b ? String(p.why || '').slice(0, 200) : '';
+    } else return { status: 'error', message: 'שדה לא מוכר' };
+    var row = KZ_COLS_.map(function () { return ''; });
+    if (o.r) row = K.sh.getRange(o.r, 1, 1, Math.max(K.h.length, KZ_COLS_.length)).getValues()[0].slice(0, Math.max(K.h.length, KZ_COLS_.length));
+    var put = function (c, val) { if (K.ix[c] >= 0) row[K.ix[c]] = val; };
+    put('קוד', code); put('יעדים', JSON.stringify(o.g)); put('לחזור', o.back ? "'" + o.back : '');
+    put('בעניין', ovSafe_(o.bwhy || '')); put('עודכן', new Date());
+    if (o.r) K.sh.getRange(o.r, 1, 1, row.length).setValues([row]);
+    else K.sh.appendRow(row);
+    SpreadsheetApp.flush();
+    var K2 = kzRead_(), got = K2 && K2.m[code];
+    if (!got) return { status: 'error', message: 'השמירה לא נקראה בחזרה' };
+    return { status: 'ok', kzv: 1, code: code, row: kzOut_(got) };
+  } finally { lock.releaseLock(); }
+}
+/* op=new — סבב חדש (הכול חוזר לתור). op=done / sent — המוסד נוסף לרשימה
+   (undo=1 — יוצא ממנה). */
+function kzRnd_(p) {
+  var op = String(p.op || ''), code = String(p.code || '').trim();
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return { status: 'busy', message: 'עומס - נסו שוב' };
+  try {
+    var r = kzRndGet_();
+    if (op === 'new') r = { start: Date.now(), done: [], sent: [] };
+    else if (op === 'done' || op === 'sent') {
+      if (!/^[a-z0-9_-]{2,30}$/.test(code)) return { status: 'error', message: 'קוד מוסד לא תקין' };
+      if (!r.start) r.start = Date.now();
+      var L = r[op], at = L.indexOf(code);
+      if (p.undo === '1') { if (at >= 0) L.splice(at, 1); }
+      else if (at < 0) L.push(code);
+    } else return { status: 'error', message: 'פעולה לא מוכרת' };
+    PropertiesService.getScriptProperties().setProperty('KZ_RND', JSON.stringify(r));
+    return { status: 'ok', kzv: 1, round: kzRndGet_() };
+  } finally { lock.releaseLock(); }
+}
+/* תחילת השבוע (ראשון) של תאריך, בשעון ישראל — "yyyy-MM-dd". */
+function kzWk_(d) {
+  var s = Utilities.formatDate(d, 'Asia/Jerusalem', 'yyyy-MM-dd'), p = s.split('-');
+  var u = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2]));
+  u.setUTCDate(u.getUTCDate() - u.getUTCDay());
+  return u.toISOString().slice(0, 10);
+}
+function kzSig_(fresh) {
+  var cache = CacheService.getScriptCache();
+  if (!fresh) { var hit = cache.get('kzSig'); if (hit) { try { return JSON.parse(hit); } catch (e) {} } }
+  var now = new Date(), weeks = [], w0 = kzWk_(now);
+  for (var k = 5; k >= 0; k--) {
+    var dd = new Date(Date.UTC(+w0.slice(0, 4), +w0.slice(5, 7) - 1, +w0.slice(8, 10)));
+    dd.setUTCDate(dd.getUTCDate() - 7 * k);
+    weeks.push(dd.toISOString().slice(0, 10));
+  }
+  var wi = {}; weeks.forEach(function (w, i) { wi[w] = i; });
+  var C = {}, cOf = function (code) {
+    return C[code] || (C[code] = { app: [0, 0, 0, 0, 0, 0], st: [0, 0, 0, 0, 0, 0], stn: {}, last: '', dads: 0, dadA: 0 });
+  };
+  var out = { weeks: weeks, c: C, ok: {} };
+  var col = function (h, n) { for (var i = 0; i < h.length; i++) if (String(h[i]).trim() === n) return i; return -1; };
+  /* הורים רשומים — מ"לומדים" */
+  var dadOf = {};
+  try {
+    var js = sheet_(JOIN_TAB), jn = js.getLastRow();
+    if (jn > 1) {
+      var jh = js.getRange(1, 1, 1, js.getLastColumn()).getDisplayValues()[0];
+      var jI = col(jh, 'מזהה'), jC = col(jh, 'קוד ישיבה'), jR = col(jh, 'תפקיד'), jT = col(jh, 'בדיקה');
+      var jw = Math.max(jI, jC, jR, jT) + 1, ja = js.getRange(2, 1, jn - 1, jw).getDisplayValues();
+      ja.forEach(function (r) {
+        var code = String(r[jC] || '').trim(), id = String(r[jI] || '').trim();
+        if (!code || !id || String(r[jR] || '').trim() !== 'הורה' || (jT >= 0 && String(r[jT] || '').trim() === 'כן')) return;
+        if (dadOf[id]) return;
+        dadOf[id] = code; cOf(code).dads++;
+      });
+      out.ok.dads = 1;
+    }
+  } catch (e) { Logger.log('kzSig_ dads: ' + e); }
+  /* לומדים באפליקציה — "לימוד", השורות האחרונות בלבד (שישה שבועות) */
+  try {
+    var ls = sheet_(LEARN_TAB), ln = ls.getLastRow();
+    if (ln > 1) {
+      var lh = ls.getRange(1, 1, 1, ls.getLastColumn()).getDisplayValues()[0];
+      var lD = col(lh, 'תאריך'), lI = col(lh, 'מזהה'), lC = col(lh, 'קוד ישיבה'), lT = col(lh, 'בדיקה'), lS = col(lh, 'מקור');
+      var lw = Math.max(lD, lI, lC, lT, lS) + 1, take = Math.min(ln - 1, 14000);
+      var la = ls.getRange(ln - take + 1, 1, take, lw).getValues();
+      var seen = {}, dadSeen = {}, d14 = now.getTime() - 14 * 864e5;
+      la.forEach(function (r) {
+        var t = r[lD] instanceof Date ? r[lD] : null;
+        if (!t) {
+          /* תאריך שנשמר כמלל: "07/09/2026 11:48:25" */
+          var mt = /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/.exec(String(r[lD] || ''));
+          if (mt) t = new Date(+mt[3], +mt[2] - 1, +mt[1], +(mt[4] || 12), +(mt[5] || 0));
+        }
+        if (!t) return;
+        var id = String(r[lI] || '').trim(), code = String(r[lC] || '').trim();
+        if (!id || !code || (lT >= 0 && String(r[lT] || '').trim()) || (lS >= 0 && String(r[lS] || '').trim() === 'עמדת לימוד')) return;
+        if (dadOf[id] && t.getTime() >= d14 && !dadSeen[id]) { dadSeen[id] = 1; cOf(dadOf[id]).dadA++; }
+        var w = kzWk_(t);
+        if (wi[w] === undefined) return;
+        var sk = code + '|' + w + '|' + id;
+        if (seen[sk]) return;
+        seen[sk] = 1; cOf(code).app[wi[w]]++;
+      });
+      out.ok.app = 1;
+    }
+  } catch (e) { Logger.log('kzSig_ app: ' + e); }
+  /* סימוני הצוות בעמדה — לפי שבוע ולפי שם העמדה */
+  try {
+    var as = sheet_(AMDA_TAB_), an = as.getLastRow();
+    if (an > 1) {
+      var ah = as.getRange(1, 1, 1, as.getLastColumn()).getDisplayValues()[0];
+      var aD = col(ah, 'יום'), aN = col(ah, 'עמדה'), aC = col(ah, 'קוד ישיבה');
+      var aw = Math.max(aD, aN, aC) + 1, at = Math.min(an - 1, 8000);
+      var aa = as.getRange(an - at + 1, 1, at, aw).getDisplayValues();
+      aa.forEach(function (r) {
+        var day = String(r[aD] || '').trim(), code = String(r[aC] || '').trim();
+        if (!code || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return;
+        var p = day.split('-'), u = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2]));
+        u.setUTCDate(u.getUTCDate() - u.getUTCDay());
+        var w = u.toISOString().slice(0, 10), o = cOf(code);
+        if (day > o.last) o.last = day;
+        if (wi[w] === undefined) return;
+        o.st[wi[w]]++;
+        var nm = String(r[aN] || '').trim().slice(0, 40);
+        if (nm) o.stn[nm] = (o.stn[nm] || 0) + 1;
+      });
+      out.ok.st = 1;
+    }
+  } catch (e) { Logger.log('kzSig_ st: ' + e); }
+  try { cache.put('kzSig', JSON.stringify(out), 600); } catch (e) {}
+  return out;
 }

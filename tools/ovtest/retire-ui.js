@@ -61,7 +61,7 @@ function serve() {
   await p.goto(base + '/'); await p.waitForTimeout(1200);
   await open();
   var tabs = await p.$$eval('#calls-body .tabs.sub button', function (L) { return L.map(function (x) { return x.textContent; }); });
-  ok(tabs.join('|') === 'סקירת הישיבות|רכזים|מסר לישיבות', '1: הניווט — בלי "מוקד שיחות"', tabs);
+  ok(tabs.join('|') === 'מוקד שיחות|סקירת הישיבות|רכזים|מסר לישיבות', '1: הניווט — מוקד שיחות (מוקד הרכזים, 8.99.974) ראשון', tabs);
   ok(await p.$('#ov-adm .ov-r') !== null, '1: הסקירה מוצגת');
   if (SHOT) await p.screenshot({ path: SHOT + '/1-ov.png', fullPage: true });
 
